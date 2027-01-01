@@ -348,6 +348,7 @@ export class Workshop {
     mergeStatic(group);
     foldRoofs(group);
     const displays = displayLights(group, buildingBase, groundHeight);
+    for (const l of hero.lamps ?? []) displays.push({ ...l, y: l.y + buildingBase(footprints.nearest(l.x, l.z, 24, own)) });
     raiseBuildings(group, 'landmark');
     group.updateMatrixWorld(true);
     countUses(group);

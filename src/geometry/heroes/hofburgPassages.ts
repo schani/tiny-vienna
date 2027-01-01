@@ -1,8 +1,10 @@
 import * as THREE from 'three';
+import type { GridLamp } from '../../render/lightGrid';
 import type { CityData, Pt2 } from '../../types';
+import { schweizerVault } from './schweizerVault';
 import { drawn } from './hofburgSkins';
 import { garland, scroll, shell } from './hofburgOrnament';
-import { BIBLIOTHEK, FLOOR, HOFDURCHGANG, lengthOf, LEOPOLD, MICHAELERTOR, type Passage, REICHSKANZLEI, ROTUNDA, SCHAUFLER, SCHAUFLERTOR, SCHWEIZERTOR } from './hofburgWays';
+import { BIBLIOTHEK, FLOOR, HOFDURCHGANG, lengthOf, LEOPOLD, MICHAELERTOR, type Passage, REICHSKANZLEI, ROTUNDA, SCHAUFLER, SCHAUFLERTOR, SCHWEIZERTOR, SWISS_HALL, swissPoint } from './hofburgWays';
 import { Part, partMaterials, partMeshes, STREET, type Tint } from './neueBurg';
 
 /** Insides of the ways through the Hofburg, see hofburgWays.ts: the domed hall of the Michaelertor and the vaulted passages. */
@@ -27,8 +29,12 @@ interface Look {
   lamps?: number;
 }
 
+const globes = new WeakMap<Part, P3[]>();
+
 /** lantern on a rod from the crown of a vault at height `top` */
 function lantern(p: Part, x: number, z: number, top: number, y: number, s = 1) {
+  if (!globes.has(p)) globes.set(p, []);
+  globes.get(p)!.push([x, y + 0.28 * s, z]);
   p.limb('iron', [x, top, z], [x, y + 0.75 * s, z], 0.02, 0.02, 6);
   p.lathe('iron', [[0.03, y + 0.78 * s], [0.22 * s, y + 0.6 * s], [0.24 * s, y + 0.56 * s]], x, z, 8);
   p.lathe('glass', [[0.13 * s, y], [0.2 * s, y + 0.56 * s]], x, z, 8);
@@ -68,6 +74,72 @@ function vault(p: Part, hw: number, spring: number, z0: number, z1: number, look
       face(p, look.rib, [[...a, t], [...b, t], [...c, t], [...d, t]], [0, spring, t - 9], 0.96);
     }
     if (look.lamps && k < bays && k % look.lamps === Math.floor(look.lamps / 2)) lantern(p, 0, (f + t) / 2 - l / bays / 2 - (k ? 0 : -0.25), spring + hw, spring + hw * 0.3, hw > 2 ? 1.5 : 1);
+  }
+}
+
+// Looking back to In der Burg, the rollers flank the arch directly below
+// Upper Austria. The guard door is to its right (negative local x).
+// Commons: Schweizertor_2009_IMG_7088b.JPG and 13-05-24-wien-RalfR-130.jpg.
+function swissHall(p: Part) {
+  const { hw, spring } = SCHWEIZERTOR, { left, right, top, front, rear, wicket } = SWISS_HALL;
+  const entry = new Part();
+  entry.arched('putty', -right, -wicket - 0.55, STREET, top, 0, hw - 0.12, spring, 0, front);
+  entry.arched('putty', -wicket - 0.55, -left, STREET, top, -wicket, 0.5, 1.93, -0.08, front);
+  for (const sign of [-1, 1]) {
+    const x = sign * 1.49;
+    entry.box('gateDark', x - 0.15, x + 0.15, 4.10, 4.68, front, front + 0.024, true);
+    entry.box('iron', x - 0.115, x + 0.115, 4.12, 4.66, front + 0.023, front + 0.03);
+    entry.limb('bronze', [x - 0.095, 4.4, front - 0.07], [x + 0.095, 4.4, front - 0.07], 0.175, 0.175, 18);
+    entry.limb('iron', [x - 0.012, 4.4, front - 0.07], [x + 0.012, 4.4, front - 0.07], 0.18, 0.18, 18);
+  }
+  entry.arc('gateDark', 0, spring, 1.53, 1.69, front - 0.04, front + 0.06, 0, Math.PI, 32);
+  for (const side of [-1, 1]) {
+    const x = side * 1.61;
+    entry.box('gateDark', x - 0.08, x + 0.08, STREET, spring, front - 0.04, front + 0.06);
+    entry.ball('gateDark', [side * 1.54, FLOOR - 0.04, front + 0.08], [0.36, 0.24, 0.32], 16);
+  }
+  entry.box('gateDark', -wicket - 0.05, -wicket + 0.05, 3.36, 4.32, front, front + 0.026);
+  entry.box('iron', -wicket - 0.027, -wicket + 0.027, 3.39, 4.29, front + 0.026, front + 0.032);
+  p.add(entry, 0, 0, 0, Math.PI);
+  p.arched('putty', left, right, STREET, top, 0, hw - 0.12, spring, -lengthOf(SCHWEIZERTOR), -rear, 20);
+  for (const x of [left, right]) {
+    const dir = x < 0 ? 1 : -1, out = x + dir * 0.055;
+    face(p, 'putty', [[x, STREET, -front], [x, STREET, -rear], [x, top, -rear], [x, top, -front]], [0, 2, -6], 0.92);
+    p.box('grey', Math.min(x, out), Math.max(x, out), STREET, 0.56, -rear, -front, true, 0.68);
+    p.box('gateDark', Math.min(x, out), Math.max(x, out), top - 0.14, top, -rear, -front, true);
+  }
+  for (const d of [front, rear]) p.box('gateDark', left, right, top - 0.14, top, -d - 0.06, -d + 0.06, true);
+  const z = -(front + rear) / 2;
+  p.box('gateDark', right - 0.11, right, STREET, 3.38, z - 1, z + 1, true);
+  for (const side of [-1, 1]) {
+    const c = z + 0.45 * side;
+    p.box('wood', right - 0.14, right - 0.1, STREET, 3.2, c - 0.44, c + 0.44, true);
+    const jamb = z + side * 0.95;
+    p.box('gateDark', right - 0.21, right - 0.1, STREET, 3.38, jamb - 0.065, jamb + 0.065, true);
+    for (const y of [0.94, 2.38]) {
+      p.box('sash', right - 0.165, right - 0.14, y - 0.56, y + 0.56, c - 0.32, c + 0.32, true);
+      for (const s of [-1, 1]) {
+        const rail = y + s * 0.56, stile = c + s * 0.34;
+        p.box('wood', right - 0.19, right - 0.14, rail - 0.028, rail + 0.028, c - 0.32, c + 0.32, true);
+        p.box('wood', right - 0.19, right - 0.14, y - 0.59, y + 0.59, stile - 0.025, stile + 0.025, true);
+      }
+    }
+    p.ball('bronze', [right - 0.205, 1.38, z + side * 0.1], 0.055);
+    // Paired carved scrolls under the lintel.
+    for (let j = 0; j < 9; j++) {
+      const a = j * Math.PI / 18, b = a + Math.PI / 18;
+      const at = (t: number): P3 => [right - 0.41 + 0.21 * Math.cos(t), 3.11 + 0.21 * Math.sin(t), jamb];
+      p.limb('wood', at(a), at(b), 0.078, 0.078, 6);
+    }
+    p.ball('wood', [right - 0.38, 3.31, jamb], [0.1, 0.095, 0.09]);
+  }
+  p.box('wood', right - 0.46, right, 3.38, 3.51, z - 1.18, z + 1.18, true);
+  // Wall brackets, clear of the painting and the walking line.
+  for (const d of [front + 1.7, rear - 1.7]) {
+    p.box('iron', left, left + 0.09, 3.02, 4.03, -d - 0.08, -d + 0.08, true);
+    p.limb('iron', [left, 3.96, -d], [left + 0.57, 3.96, -d], 0.035, 0.025);
+    p.limb('iron', [left, 3.38, -d], [left + 0.5, 3.96, -d], 0.026, 0.024);
+    lantern(p, left + 0.56, -d, 3.96, 3.14, 0.91);
   }
 }
 
@@ -296,14 +368,22 @@ const setts = () => drawn(512, 512, (c) => {
   }
 }, 2, 2);
 
-export function buildHofburgPassages(data: CityData, emissive: THREE.MeshStandardMaterial[]): THREE.Group {
+export function buildHofburgPassages(data: CityData, emissive: THREE.MeshStandardMaterial[], lamps: GridLamp[] = []): THREE.Group {
   const g = new THREE.Group(), mats = partMaterials(), floor = paving();
   g.name = 'hofburg-passages';
   emissive.push(mats.glass);
   /** puts a part with its +z out of the arch at `a` */
   const put = (part: Part, { a, b }: Passage, id: string) => {
     const world = new Part();
-    world.add(part, a[0], 0, a[1], Math.atan2(a[0] - b[0], a[1] - b[1]));
+    const angle = Math.atan2(a[0] - b[0], a[1] - b[1]);
+    world.add(part, a[0], 0, a[1], angle);
+    if (a !== MICHAELERTOR.a && a !== REICHSKANZLEI.a) {
+      for (const [x, y, z] of globes.get(part) ?? []) lamps.push({
+        x: a[0] + x * Math.cos(angle) + z * Math.sin(angle), y,
+        z: a[1] - x * Math.sin(angle) + z * Math.cos(angle),
+        color: '#ffd29b', power: 2.4, reach: 9,
+      });
+    }
     g.add(...partMeshes(world, mats, data.buildings.findIndex((e) => e.id === id)));
   };
   const pave = (p: Passage, before: number, after: number) => {
@@ -344,7 +424,14 @@ export function buildHofburgPassages(data: CityData, emissive: THREE.MeshStandar
     [BIBLIOTHEK, 'w293340845', { wall: 'chalk', vault: 'white', rib: 'putty', bay: 4.8, lamps: 3 }, 0, [true, true]],
   ] as Array<[Passage, string, Look, number, [boolean, boolean]]>) {
     const p = new Part(), l = lengthOf(way);
-    vault(p, way.hw, way.spring, from, -l, look);
+    if (way === SCHWEIZERTOR) {
+      swissHall(p);
+      g.add(schweizerVault());
+      const { left, right, wicket, front, rear } = SWISS_HALL;
+      for (const [x0, x1, d0, d1] of [[left, right, front, rear], [wicket - 0.5, wicket + 0.5, -0.4, front],
+        [-way.hw, way.hw, -0.4, front], [-way.hw, way.hw, rear, l + 0.4]])
+        floor.add([swissPoint(d0, x0), swissPoint(d1, x0), swissPoint(d1, x1), swissPoint(d0, x1)], Math.atan2(way.b[1] - way.a[1], way.b[0] - way.a[0]) + Math.PI / 2);
+    } else vault(p, way.hw, way.spring, from, -l, look);
     if (ends[0]) portal(p, 'sandLight', way.hw, way.spring, 0);
     if (ends[1]) {
       const far = new Part();
@@ -352,7 +439,7 @@ export function buildHofburgPassages(data: CityData, emissive: THREE.MeshStandar
       p.add(far, 0, 0, -l, Math.PI);
     }
     put(p, way, id);
-    pave(way, 0.4, 0.4);
+    if (way !== SCHWEIZERTOR) pave(way, 0.4, 0.4);
   }
   g.add(floor.mesh());
   return g;

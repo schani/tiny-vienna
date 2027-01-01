@@ -14,7 +14,11 @@ const dom = async (data: CityData, share?: string): Promise<HeroModuleResult> =>
 const HEROES: Record<string, (data: CityData, only?: string) => Promise<HeroModuleResult>> = {
   stephansdom: dom,
   staatsoper: async (data) => (await import('./heroes/staatsoperAndAlbertina')).buildStaatsoperAndAlbertina(data),
-  hofburg: async (data) => (await import('./heroes/hofburgComplex')).buildHofburgComplex(data),
+  hofburg: async (data) => {
+    const hero = (await import('./heroes/hofburgComplex')).buildHofburgComplex(data);
+    await (await import('./heroes/schweizerVault')).paintVault(hero.group);
+    return hero;
+  },
   neueBurg: async (data) => (await import('./heroes/neueBurg')).buildNeueBurg(data),
   churches: async (data, only) => (await import('./heroes/viennaChurches')).buildViennaChurches(data, only),
   iconic: async (data, only) => (await import('./heroes/iconicBuildings')).buildIconicBuildings(data, only),

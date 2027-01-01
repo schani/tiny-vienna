@@ -12,6 +12,8 @@ export interface HeroModuleResult {
   emissiveMaterials: THREE.MeshStandardMaterial[];
   skipIds: string[];
   skipPredicate?: (b: BuildingRecord) => boolean;
+  /** Lamp centres in the same local height datum as the landmark. */
+  lamps?: import('../render/lightGrid').GridLamp[];
   steamPoints?: Array<{ x: number; y: number; z: number }>;
 }
 

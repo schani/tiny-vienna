@@ -28,6 +28,7 @@ export const LEOPOLD: Passage[] = [
   { a: wing(134, -130.4), b: wing(112.4, -130.4), hw: 1.3, spring: 2.3 },
 ];
 export const SCHWEIZERTOR: Passage = { a: [-334.3, -105.1], b: [-324.64, -95.25], hw: 1.75, spring: 2.84 };
+export const SWISS_HALL = { left: -4.12, right: 2.08, top: 4.98, front: 0.72, rear: 12.94, wicket: -3.37 };
 export const SCHWEIZERHOF: Pt2[] = [[-329.6, -90.2], [-313, -107], [-289, -82.7], [-302.9, -69.3], [-308.7, -75.1], [-311.6, -72.3]];
 export const HOFDURCHGANG: Passage = { a: [-290.9, -80.9], b: [-276.67, -66.14], hw: 1.5, spring: 2.5 };
 export const BIBLIOTHEK: Passage = { a: [-270.9, -59.2], b: [-261.98, -47.44], hw: 1.4, spring: 2.6 };
@@ -47,12 +48,17 @@ const hole = (p: Passage, top = p.spring + p.hw, before = 1.5, after = 1.5): Hol
   const { d } = along(p);
   return { a: [p.a[0] - d[0] * before, p.a[1] - d[1] * before], b: [p.b[0] + d[0] * after, p.b[1] + d[1] * after], hw: p.hw + 0.04, top };
 };
+export const swissPoint = (d: number, x: number): Pt2 => {
+  const { a } = SCHWEIZERTOR, { d: [dx, dz] } = along(SCHWEIZERTOR);
+  return [a[0] + dx * d - dz * x, a[1] + dz * d + dx * x];
+};
 export const HOFBURG_HOLES: Record<string, Hole[]> = {
   w1108356918: [hole(MICHAELERTOR, 13), hole(REICHSKANZLEI, 11.6)],
   w1108356919: [hole(REICHSKANZLEI, 10), { a: wing(195.9, -207.9), b: wing(200.5, -207.9), hw: 2.84, top: 9.7 }, { a: wing(214.4, -210.95), b: wing(217.4, -210.95), hw: 1.3, top: 4.6 }],
   w293340853: [hole(LEOPOLD[0], 5.4)],
   w1105055550: LEOPOLD.map((p) => hole(p)),
-  w293340846: [hole(SCHWEIZERTOR), hole(HOFDURCHGANG)],
+  w293340846: [hole(SCHWEIZERTOR), hole(HOFDURCHGANG),
+    { a: swissPoint(-1.5, SWISS_HALL.wicket), b: swissPoint(1, SWISS_HALL.wicket), hw: 0.51, top: 2.43 }],
   w293340845: [hole(BIBLIOTHEK)],
 };
 
@@ -97,6 +103,15 @@ export function hofburgWalks(): Record<string, { y: number; open: Pt2[][]; piers
     schauflertor: ([[196.2, -209.3], [196.2, -206.5], [199.6, -206.5], [199.6, -205.45], [214.95, -205.6], [214.95, -210], [217, -210], [217, -211.9], [206.2, -212], [206.2, -210.35], [199.6, -210.35], [199.6, -209.3]] as Pt2[]).map(([x, z]) => wing(x, z)),
     bibliothek: strip(BIBLIOTHEK),
   };
+  // Step into the wider painted hall, leaving room for the woodwork
+  // and the two wall brackets. The small postern has its own opening.
+  const { left, right, front, rear, wicket } = SWISS_HALL;
+  const lane = s.hw - OFF, far = rear - OFF, near = front + OFF;
+  rings.schweizerhof.splice(2, 2,
+    swissPoint(far, lane), swissPoint(far, right - 0.54), swissPoint(near, right - 0.54), swissPoint(near, lane),
+    side(s, -OUT, 1), side(s, -OUT, -1), swissPoint(near, -lane),
+    swissPoint(near, wicket + 0.16), swissPoint(-OUT, wicket + 0.16), swissPoint(-OUT, wicket - 0.16),
+    swissPoint(near, wicket - 0.16), swissPoint(near, left + OFF), swissPoint(far, left + OFF), swissPoint(far, -lane));
   const cm = ([x, z]: Pt2): Pt2 => [+x.toFixed(2), +z.toFixed(2)];
   return Object.fromEntries(Object.entries(rings).map(([key, ring]) => [`hofburg/${key}`, { y: FLOOR, open: [ring.map(cm)], piers: [] }]));
 }

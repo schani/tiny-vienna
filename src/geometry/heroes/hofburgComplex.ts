@@ -1079,11 +1079,13 @@ export function buildHofburgComplex(data: CityData): HeroModuleResult {
     buildCourtWings(data, emissiveMaterials)
   );
   group.add(buildSchweizertor(data.buildings.findIndex((b) => b.id === 'w293340846')));
-  group.add(buildHofburgPassages(data, emissiveMaterials));
+  const lamps: NonNullable<HeroModuleResult['lamps']> = [];
+  group.add(buildHofburgPassages(data, emissiveMaterials, lamps));
 
   return {
     group,
     emissiveMaterials,
+    lamps,
     skipIds: [...HOFBURG_SKIP_IDS],
   };
 }
