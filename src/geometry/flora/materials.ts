@@ -535,6 +535,9 @@ void main() {
     vec3 up = viewMatrix[ 1 ].xyz;
     vec3 tip = normalize( up + 0.9 * vAlong );
     facing = mix( facing, dot( tip, toSun ), 0.63 );
+    // Sunlit tips of Austrian pines turn olive. Keep the blue skylight
+    // in the shade and the untinted snow on top of the shoots.
+    if ( abs( kind - ${catalogue.leaves.findIndex((l) => l.name === 'pinus')}.0 ) < 0.5 ) sun *= mix( vec3( 1.54, 1.22, 0.91 ), vec3( 1.0 ), max( wood, gSnow ) );
   }
   gSunPart = RECIPROCAL_PI * sun * ( leaf * max( facing, 0.0 ) * mix( 0.6, 1.0, deep ) + through * max( - facing, 0.0 ) );
   // a waxed skin throws the sun and the pale sky back
