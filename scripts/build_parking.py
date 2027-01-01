@@ -249,7 +249,8 @@ def main():
     if len(sys.argv) > 1:
         json.dump(out, open(sys.argv[4], "w"))
         return
-    T["parkedCars"] = out
+    from parking_rules import legal_rows
+    T["parkedCars"] = legal_rows(out, T, rd, T["parkingBans"])
     with open(os.path.join(HERE, "ogd", "parked.json"), "w", encoding="utf-8") as f:
         json.dump(out, f, separators=(",", ":"))
     with open(os.path.join(DATA, "traffic.json"), "w", encoding="utf-8") as f:

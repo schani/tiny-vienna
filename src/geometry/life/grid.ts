@@ -24,7 +24,7 @@ export class WalkGrid {
   readonly cells: Uint8Array;
   /** Surface height in cm (0 = unknown). */
   readonly heights: Uint8Array;
-  /** Surface type index (walkmap SURF + 1; 0 = unknown). */
+  /** Low six bits: walkmap SURF + 1 (0 unknown). High two bits: kerb markings. */
   readonly surf: Uint8Array;
   /** Garage ramps: carriageway that slopes below the street. */
   readonly ramps: Ramp[];
@@ -44,7 +44,7 @@ export class WalkGrid {
   surfAt(x: number, z: number): number {
     const i = Math.floor((x - this.ox) / this.res);
     const j = Math.floor((z - this.oz) / this.res);
-    return i < 0 || j < 0 || i >= this.w || j >= this.h ? 0 : this.surf[j * this.w + i];
+    return i < 0 || j < 0 || i >= this.w || j >= this.h ? 0 : this.surf[j * this.w + i] & 63;
   }
 
   height(x: number, z: number, fallback = 0.2): number {

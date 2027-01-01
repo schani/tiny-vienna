@@ -1,3 +1,4 @@
+import { markKerbs, type Markings } from './kerbs';
 import { NEUE_BURG_STEPS } from '../heroes/neueBurgSite';
 import { passable, RUNS } from '../railings';
 import { OUTLINE, OUTLINE_BOX } from '../../outline';
@@ -37,7 +38,7 @@ export interface StreetscapeLite {
   treeGrates?: Array<[number, number, number]>;
 }
 
-export interface RoadsDetailLite {
+export interface RoadsDetailLite extends Markings {
   surfaces: Array<[string, string, number, number, ...number[][]]>;
   features: { michaelerExcavation?: number[]; ramps?: Ramp[] };
   /** massing blocks beyond the city model: [height, roof colour, x, z, x, z, …] */
@@ -137,6 +138,7 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
     const carKinds = new Set(['primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'service']);
     for (const r of data.roads) if (carKinds.has(r.kind)) grid.stampLine(r.pts, r.width, ROAD);
   }
+  markKerbs(grid, T, rd);
   // arcades and passages: first all floors, as those of neighbours run into one another, then what stands on them
   const floors = new Set<number>();
   for (const { open, y } of walks) grid.fillRings(open, (i) => (floors.add(i), (grid.cells[i] &= ~BLOCK), (grid.heights[i] = Math.round(y * 100))));

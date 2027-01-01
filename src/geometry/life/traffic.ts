@@ -12,6 +12,7 @@ import { Crew, type Ridden } from './crew';
 import { COACH_BASE, coachShapes, PAIR, POLE } from './fiaker';
 import { BLOCK, PARKED, ROAD, TRACK, WATER, WalkGrid, polyline, sampleAt, type Polyline } from './grid';
 import { lifeView, unseen, pick, rng } from './kit';
+import { NO_PARK, CROSSING, markingGrid } from './kerbs';
 import { Herd } from './horses';
 import { Path, smoothAt, Trail, type Halt, type PathStyle } from './path';
 import { DESTS } from './rideAtlas';
@@ -141,13 +142,15 @@ export interface Traffic {
 }
 
 /** where those who turn need the kerb */
-const NARROW: Pt2[] = [[20, 303], [477, -84], [483, -95], [353, 91], [307, 89], [408, 251], [441, 89], [486, 81], [332, 120], [-429, 38], [-436, 30], [492, 78], [390, 293], [215, 523], [389, 64], [248, -384]];
+const NARROW: Pt2[] = [[20, 303], [477, -84], [483, -95], [353, 91], [307, 89], [408, 251], [441, 89], [486, 81], [332, 120], [-429, 38], [-436, 30], [492, 78], [390, 293], [215, 523], [389, 64], [248, -384], [-978, -350]];
 
 export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traffic> {
   const group = new THREE.Group();
   group.name = 'traffic';
   const R = rng(4242);
   road.reset();
+  const paintGrid = markingGrid(grid);
+  road.crossing = (x, z) => !!(paintGrid.get(x, z) & CROSSING);
   const still = new THREE.Group();
   still.name = 'parked';
   const paving = (x: number, z: number) => grid.paving(x, z) + ROAD_Y - 0.2;
@@ -187,7 +190,7 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
     inE[e.to].push(e.i);
   }
   // buses and carriages may drive against some one-way streets
-  for (const e of edges) if (e.oneway && outE[e.to].some((j) => edges[j].to === e.from && Math.abs(edges[j].line.len - e.line.len) < 1)) e.laneBase = e.laneW * 0.5 + 0.1;
+  for (const e of edges) if (e.oneway && e.lanes === 1 && outE[e.to].some((j) => edges[j].to === e.from && Math.abs(edges[j].line.len - e.line.len) < 1)) e.laneBase = e.laneW * 0.5 + 0.1;
   // Ring-parallel approaches share one green phase, cross streets the other
   road.axis = (() => {
     let sx = 0, sz = 0;
@@ -202,11 +205,6 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
   if (due()) await breath();
   // ---------- parked vehicles from OSM parking:* lanes ----------
   const st = { x: 0, z: 0, fx: 0, fz: 0 };
-  const roadHalf = (x: number, z: number, rx: number, rz: number) => {
-    let d = 0;
-    while (d < 12 && grid.get(x + rx * d, z + rz * d) & ROAD) d += 0.25;
-    return d;
-  };
   const avoid: Pt2[] = [
     ...T.crossings,
     ...T.stops.map((s) => [s.x, s.z] as Pt2),
@@ -217,6 +215,20 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
   /** Whole footprint on Fahrbahn/Nebenfahrbahn/Parkfläche (never cycle path, pavement, tram bed or island). */
   const parkable = (x: number, z: number, yaw: number, hl: number, hw: number) => {
     const fx = Math.sin(yaw), fz = Math.cos(yaw);
+    // Test all raster cells touched by the rotated body. Sampling the wheels alone
+    // misses clipped corners, particularly where the kerb runs diagonally.
+    const dx = Math.abs(fx) * hl + Math.abs(fz) * hw, dz = Math.abs(fz) * hl + Math.abs(fx) * hw;
+    const pad = grid.res * (Math.abs(fx) + Math.abs(fz)) / 2;
+    const x0 = grid.ox + (Math.floor((x - dx - grid.ox) / grid.res) + 0.5) * grid.res;
+    const z0 = grid.oz + (Math.floor((z - dz - grid.oz) / grid.res) + 0.5) * grid.res;
+    for (let u = x0; u <= x + dx + grid.res / 2; u += grid.res)
+      for (let v = z0; v <= z + dz + grid.res / 2; v += grid.res) {
+        if (!(paintGrid.get(u, v) & NO_PARK) && !(grid.get(u, v) & (TRACK | WATER))) continue;
+        if (Math.abs((u - x) * fx + (v - z) * fz) <= hl + pad && Math.abs((u - x) * fz - (v - z) * fx) <= hw + pad) return false;
+      }
+    // Tyres must be on a parkable surface. Bumpers may overhang a low kerb.
+    hl -= 0.28;
+    hw -= 0.14;
     for (let a = -hl; a <= hl + 1e-6; a += hl / Math.ceil(hl / 0.4)) {
       for (const b of [-hw, -hw / 2, 0, hw / 2, hw]) {
         const px = x + fx * a + fz * b, pz = z + fz * a - fx * b;
@@ -229,9 +241,9 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
   const parkedSpots: Array<{ kind: string; x: number; z: number; yaw: number }> = [];
   const slotsOf = new Map<(typeof parkedSpots)[number], number>();
   /** Slide a footprint along its normal (preferring side `pref`) until it is on a parking surface and clear. */
-  const fit = (x: number, z: number, yaw: number, hl: number, hw: number, pref: number, mask: number): Pt2 | null => {
+  const fit = (x: number, z: number, yaw: number, hl: number, hw: number, pref: number, mask: number, steps = 8): Pt2 | null => {
     const nx = Math.cos(yaw), nz = -Math.sin(yaw);
-    for (let k = 0; k <= 8; k++) {
+    for (let k = 0; k <= steps; k++) {
       for (const sg of k ? [pref, -pref] : [1]) {
         const px = x + nx * k * 0.3 * sg, pz = z + nz * k * 0.3 * sg;
         if (parkable(px, pz, yaw, hl, hw) && grid.clearRect(px, pz, yaw, hl, hw, mask)) return [px, pz];
@@ -275,31 +287,6 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
     m.pose(i, x, ROAD_Y, z, yaw);
     m.move(i, k * 0.37, ((k * 0.618) % 1 - 0.5) * 0.5, 0, 0);
   });
-  // where the surface model and the orthophoto show them (scripts/build_parking.py); bikes and huts of today go first
-  for (const [x, z, yaw, tall = 15, paint] of T.parkedCars ?? []) {
-    if (due()) await breath();
-    // the same car whatever stands elsewhere
-    const own = rng(Math.abs(Math.round(x * 97 + z * 7919)) + 1);
-    if (nearAvoid(x, z, 3)) {
-      bump('parked: kept free');
-      continue;
-    }
-    const kinds: VehicleKind[] = tall >= 21 ? ['van'] : tall >= 19 ? ['bussy'] : tall >= 16 ? ['suv', 'suv', 'suv', 'combi'] : tall >= 14 ? ['golf', 'leon', 'small', 'combi', 'combi', 'electric', 'suv'] : ['golf', 'leon', 'sedan', 'sedan', 'coupe', 'electric', 'combi', 'fiat'];
-    let kind = pick(own, kinds);
-    // both ways round are as common, except that people reverse into slanted bays rarely
-    const way = yaw + (own() < 0.5 ? Math.PI : 0);
-    let stands = false;
-    for (let tries = 0; tries < 2 && !stands; tries++, kind = 'golf') {
-      const hl = lengthOf(kind) / 2 - 0.25;
-      const at = grid.clearRect(x, z, way, hl, 0.7, BLOCK | WATER | TRACK) ? ([x, z] as Pt2) : fit(x, z, way, hl, 0.85, 1, BLOCK | WATER | TRACK);
-      if (!at || Math.hypot(at[0] - x, at[1] - z) > 0.95) continue;
-      if (placeStatic(kind, at[0], at[1], way + (own() - 0.5) * 0.05, 0, paint) >= 0) bump('parked');
-      stands = true;
-    }
-    if (!stands) bump('parked: no room');
-  }
-
-  // ---------- taxi ranks (TAXIOGD, with their hours; 15:00 by day, 22:00 at night) ----------
   const extents = edges.map(({ line: { pts } }) => {
     const xs = pts.map((p) => p[0]), zs = pts.map((p) => p[1]);
     return [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)];
@@ -309,7 +296,8 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
     for (const e of edges) {
       if (!(m === 1 ? e.car : e.carr)) continue;
       const [x0, z0, x1, z1] = extents[e.i];
-      if (best && Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)) > best.d) continue;
+      const reach = best?.d ?? Infinity;
+      if (x < x0 - reach || x > x1 + reach || z < z0 - reach || z > z1 + reach) continue;
       const pts = e.line.pts;
       for (let k = 0; k + 1 < pts.length; k++) {
         const [x1, z1] = pts[k], [x2, z2] = pts[k + 1];
@@ -321,6 +309,42 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
     }
     return best;
   };
+  /** Positive lateral displacement is to the right in x-east, z-south coordinates. */
+  const direction = (x: number, z: number, yaw: number) => {
+    const ne = nearestCarEdge(x, z);
+    if (!ne || ne.d > 11) return yaw;
+    const e = edges[ne.e];
+    sampleAt(e.line, ne.dist, st);
+    const left = (x - st.x) * st.fz - (z - st.z) * st.fx > 0;
+    const heading = ne.yaw + (!e.oneway && left ? Math.PI : 0);
+    return Math.cos(yaw - heading) < -0.9 ? yaw + Math.PI : yaw;
+  };
+  // where the surface model and the orthophoto show them (scripts/build_parking.py); bikes and huts of today go first
+  for (const [x, z, yaw, tall = 15, paint] of T.parkedCars ?? []) {
+    if (due()) await breath();
+    // the same car whatever stands elsewhere
+    const own = rng(Math.abs(Math.round(x * 97 + z * 7919)) + 1);
+    if (nearAvoid(x, z, 3)) {
+      bump('parked: kept free');
+      continue;
+    }
+    const kinds: VehicleKind[] = tall >= 21 ? ['van'] : tall >= 19 ? ['bussy'] : tall >= 16 ? ['suv', 'suv', 'suv', 'combi'] : tall >= 14 ? ['golf', 'leon', 'small', 'combi', 'combi', 'electric', 'suv'] : ['golf', 'leon', 'sedan', 'sedan', 'coupe', 'electric', 'combi', 'fiat'];
+    let kind = pick(own, kinds);
+    // The survey gives the gaps. Small local variations are applied before testing the body.
+    const way = yaw + (own() - 0.5) * 0.055;
+    const dx = (own() - 0.5) * 0.12, dz = (own() - 0.5) * 0.12;
+    let stands = false;
+    for (let tries = 0; tries < 2 && !stands; tries++, kind = 'golf') {
+      const v = VEHICLES[kind];
+      const at = fit(x + dx, z + dz, way, Math.max(v.front, v.rear), v.half, 1, BLOCK, 2);
+      if (!at) continue;
+      if (placeStatic(kind, at[0], at[1], direction(...at, way), 0, paint) >= 0) bump('parked');
+      stands = true;
+    }
+    if (!stands) bump('parked: no room');
+  }
+
+  // ---------- taxi ranks (TAXIOGD, with their hours; 15:00 by day, 22:00 at night) ----------
   const taxiSlots: Array<{ x: number; z: number; yaw: number; day: boolean; night: boolean }> = [];
   for (const rank of T.taxiRanks) {
     if (due()) await breath();
@@ -344,12 +368,13 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
       sampleAt(edges[ne.e].line, ne.dist, st);
       pref = (st.x - t.x) * Math.cos(t.yaw) - (st.z - t.z) * Math.sin(t.yaw) >= 0 ? 1 : -1;
     }
-    const at = fit(t.x, t.z, t.yaw, 2.45, 0.95, pref, BLOCK | WATER);
+    const at = fit(t.x, t.z, t.yaw, 2.47, 0.95, pref, BLOCK | WATER);
     if (!at) continue;
     // the city lists some ranks twice, for day and night hours
     const sin = Math.sin(t.yaw), cos = Math.cos(t.yaw);
     if (taxis.some((o) => Math.abs((o.x - at[0]) * sin + (o.z - at[1]) * cos) < 4.9 && Math.abs((o.x - at[0]) * cos - (o.z - at[1]) * sin) < 1.8)) continue;
     [t.x, t.z] = at;
+    t.yaw = direction(t.x, t.z, t.yaw);
     parkedSpots.push({ kind: 'taxi', x: t.x, z: t.z, yaw: t.yaw });
     const m = parkedOf('taxi');
     const slot = m.take();
@@ -373,10 +398,10 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
     const yaw = Math.atan2(st.fx, st.fz);
     // start at the OGD zone (kerbside) and slide towards the carriageway
     const pref = (st.x - lz.x) * Math.cos(yaw) - (st.z - lz.z) * Math.sin(yaw) >= 0 ? 1 : -1;
-    const at = fit(lz.x, lz.z, yaw, lengthOf(kind) / 2, 1.0, pref, BLOCK | WATER | TRACK);
+    const at = fit(lz.x, lz.z, yaw, Math.max(VEHICLES[kind].front, VEHICLES[kind].rear), VEHICLES[kind].half, pref, BLOCK | WATER | TRACK);
     if (!at) continue;
     const [x, z] = at;
-    const slot = placeStatic(kind, x, z, yaw, R() < 0.5 ? 3 : 0);
+    const slot = placeStatic(kind, x, z, direction(x, z, yaw), R() < 0.5 ? 3 : 0);
     if (slot < 0) continue;
     vansDay.push({ kind, slot, x, z, yaw });
     bump('loadingVan');
@@ -515,7 +540,9 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
       sampleAt(e.line, d + middle, st);
       const x = st.x - st.fz * lat, z = st.z + st.fx * lat;
       const ramp = [-0.5, 0, 0.5].some((o) => rampAt(grid.ramps, x + st.fx * o * FIAKER_LEN, z + st.fz * o * FIAKER_LEN));
-      return !ramp && grid.clearRect(x, z, Math.atan2(st.fx, st.fz), FIAKER_LEN / 2, 0.9, BLOCK | WATER | TRACK);
+      const yaw = Math.atan2(st.fx, st.fz);
+      return !ramp && grid.clearRect(x, z, yaw, FIAKER_LEN / 2, 0.9, BLOCK | WATER | TRACK)
+        && paintGrid.clearRect(x, z, yaw, FIAKER_LEN / 2, 0.9, CROSSING);
     };
     let best = { cap: 0, head: 0, lat: 0 };
     for (const o of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2])
@@ -567,12 +594,15 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
   const onRamp = new Set(edges.filter((e) => mouths.has(e.from) || mouths.has(e.to)).map((e) => e.i));
   /** streets that lead through below a bridge */
   const lowWay = new Set(edges.filter((e) => runsUnder(e.line.pts)).map((e) => e.i));
-  const after = (e: Edge, goes: (e: Edge) => boolean) => outE[e.to].filter((j) => goes(edges[j]) && edges[j].to !== e.from);
-  const before = (e: Edge, goes: (e: Edge) => boolean) => inE[e.from].filter((j) => goes(edges[j]) && edges[j].from !== e.to);
+  const forCars = (e: Edge) => e.car && !e.tight;
+  const turnAt = (a: Edge, b: Edge) => Math.atan2(Math.sin(b.headOut - a.headIn), Math.cos(b.headOut - a.headIn));
+  const allowed = (a: Edge, b: Edge, goes: (e: Edge) => boolean) =>
+    b.to !== a.from && (goes !== forCars || (Math.abs(turnAt(a, b)) < 2.55 && !T.noTurns?.[a.i]?.includes(b.i)));
+  const after = (e: Edge, goes: (e: Edge) => boolean) => outE[e.to].filter((j) => goes(edges[j]) && allowed(e, edges[j], goes));
+  const before = (e: Edge, goes: (e: Edge) => boolean) => inE[e.from].filter((j) => goes(edges[j]) && allowed(edges[j], e, goes));
   const atRim = (n: number) => atBorder(n) || mouths.has(n);
   const exitsOf = (goes: (e: Edge) => boolean) => edges.filter((e) => goes(e) && atRim(e.to) && !after(e, goes).length);
   const entriesOf = (goes: (e: Edge) => boolean) => edges.filter((e) => goes(e) && atRim(e.from) && !before(e, goes).length);
-  const forCars = (e: Edge) => e.car && !e.tight;
   /** streets that lead out of the map without turning round */
   const leadsOut = (() => {
     const ok = new Set<number>(exitsOf(forCars).map((e) => e.i));
@@ -580,7 +610,6 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
     while (open.length) for (const j of before(edges[open.pop()!], forCars)) if (!ok.has(j)) ok.add(j), open.push(j);
     return ok;
   })();
-  const turnAt = (a: Edge, b: Edge) => Math.atan2(Math.sin(b.headOut - a.headIn), Math.cos(b.headOut - a.headIn));
   const light = (k: string) => k === 'bike' || k === 'scooter';
   const chooseNext = (kind: string, e: Edge): number => {
     const cands = after(e, forCars).filter((j) => leadsOut.has(j));
@@ -630,7 +659,7 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
       }
       for (const j of outE[edges[u].to]) {
         const e = edges[j];
-        if (e.to === edges[u].from) continue;
+        if (e.to === edges[u].from || T.noTurns?.[u]?.includes(j)) continue;
         const c = dist[u] + (goals.has(j) ? 1 : cost(e)) + (Math.abs(turnAt(edges[u], e)) > 2.4 ? 400 : 0);
         if (c >= dist[j]) continue;
         dist[j] = c;
@@ -671,13 +700,33 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
     }
     const keepsRight = r.way !== 'car' || light(r.kind) || r.kind === 'sight';
     r.lane = keepsRight || side < 0 ? e.lanes - 1 : side > 0 ? 0 : Math.min(r.lane, e.lanes - 1);
+    // On a marked approach use the lane for the upcoming movement. A designated
+    // bus lane has mask zero. Unmarked continuations inherit the nearest open lane.
+    if (prev && !keepsRight && Math.abs(turnAt(prev, e)) > 0.6)
+      r.lane = turnAt(prev, e) < 0 ? e.lanes - 1 : 0;
+    const masks = r.way === 'car' && T.laneTurns?.[e.i];
+    if (masks && masks.some(Boolean)) {
+      const movement = side < 0 ? 4 : side > 0 ? 1 : 2;
+      const use = masks.some((m) => m & movement) ? movement : 7;
+      const want = r.lane;
+      let distance = Infinity;
+      masks.forEach((m, k) => {
+        const gap = Math.abs(k - want);
+        if ((m & use) && gap < distance) {
+          distance = gap;
+          r.lane = k;
+        }
+      });
+    }
     const lat = e.laneBase + r.lane * e.laneW + (light(r.kind) ? Math.max(0, e.laneW / 2 - 0.75) : 0);
     const sd = r.leg === r.standLeg ? stands[r.stand] : null;
     const zero = path.length ? path.length - 1 : 0;
     const waits = { lat: sd?.lat ?? 0, pinned: true };
     // changes lanes gently, unless it turns anyway
-    const by = prev && Math.abs(turnAt(prev, e)) < 0.5 ? lat - r.lat : 0, over = Math.min(e.line.len, Math.abs(by) * 12);
-    r.lat = lat;
+    const by = prev && Math.abs(turnAt(prev, e)) < 0.5 ? lat - r.lat : 0, over = Math.abs(by) * 9;
+    // A signal can split a street into several two-metre edges. Carry the
+    // unfinished change through them instead of swerving a full lane on each.
+    r.lat = e.line.len < over ? lat - by * (1 - soft(0, over, e.line.len)) : lat;
     const rolls = (d: number) => ({ lat: d < over ? lat - by * (1 - soft(0, over, d)) : lat });
     path.add(e.line.pts, (d) => (sd && d > sd.head - sd.cap * PITCH && d < sd.head + 3 ? waits : rolls(d)), r.kind === 'fiaker' && (e.kind === 'pedestrian' || e.kind === 'living_street') ? 1.6 : e.vmax, e.i);
     const halts: Halt[] = [];
@@ -699,7 +748,12 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
     if (prev) {
       if (merges(prev, e)) box(zero - 6 - front, zero + 5);
       const t = turnAt(prev, e);
-      if (Math.abs(t) > 0.5) path.mark({ bend: [zero, Math.sign(t)] });
+      if (Math.abs(t) > 0.5) {
+        path.mark({ bend: [zero, Math.sign(t)] });
+        // A signal on a short outgoing connector may refer to this junction.
+        // Keep the entire turn clear, even when that halt was already laid.
+        path.mark({ box: [Math.floor(zero - 6 - front), zero + 6] });
+      }
     }
     for (const [m, w] of e.tracks) box(zero + m - w - front, zero + m + w);
     for (const [leg, dest] of r.signs) if (leg === r.leg) path.mark({ sign: [zero, dest] });
@@ -709,6 +763,7 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
   const extend = (r: Ride) => {
     const { path, d } = r;
     if (path.closed || path.n - d.i > AHEAD) return;
+    const start = path.n;
     while (path.n - d.i < AHEAD + 30 && !path.closed) {
       while (r.roams && r.route.length < r.leg + 5) {
         const j = chooseNext(r.kind, edges[r.route[r.route.length - 1]]);
@@ -721,6 +776,7 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
       }
       path.settle();
     }
+    path.keepClear(start, d.frame.front, d.frame.half, d.frame.tail, road.crossing);
     for (const t of r.trails) t.grow();
   };
 
@@ -785,7 +841,14 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
     r.gait[3] = r.gait[1];
     d.i = Math.round(o.at);
     extend(r);
-    if (o.at >= path.n - 6 || !d.place(Math.round(o.at), o.v ?? 99)) return null;
+    let start = Math.round(o.at);
+    if (o.v !== 0 && path.box[start]) {
+      // A scheduled bus can start inside a long junction at the map boundary.
+      // Find its first clear starting point. Never seed a queue across a crossing.
+      if (way === 'bus') while (start < path.n && path.box[start]) start++;
+      else return null;
+    }
+    if (start >= path.n - 6 || !d.place(start, o.v ?? 99)) return null;
     if (isFiaker) {
       r.trot = soft(2, 2.6, d.v);
       const [a, b] = pick(R, HORSES), bonnet = pick(R, BONNETS), g = coaches.take();
@@ -874,7 +937,11 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
       cum.push(acc);
       acc += edges[ei].line.len;
     }
-    return r.stops.map((d) => {
+    // A stop beyond the clipped route can project onto its last point, e.g.
+    // Akademietheater on 4A. Do not open the doors in the preceding junction.
+    const [x, z] = T.nodes[edges[r.edges[r.edges.length - 1]].to];
+    return r.stops.filter((d) => d < acc - 0.1 ||
+      T.stops.some((s) => s.lines.includes(r.ref) && Math.hypot(x - s.x, z - s.z) < 8)).map((d) => {
       let k = 0;
       while (k + 1 < cum.length && cum[k + 1] <= d) k++;
       return [k, d - cum[k]];
