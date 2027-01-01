@@ -24,3 +24,16 @@ export const contextRecords = (context: Array<Array<number | string>>, meta: Arr
     outer: Array.from({ length: (rec.length - 2) >> 1 }, (_, k) => [rec[2 + k * 2], rec[3 + k * 2]] as [number, number]),
     holes: meta[i]?.[2] ?? [],
   }));
+
+// The Antiquariat frontage extends the surveyed wall of context-2649
+// to the adjoining palace. The survey splits the block along a tile edge
+// and leaves out the ground below this part of the bookshop.
+export const BOOKSHOP_WIDTH = 9.5;
+const length = Math.hypot(11.72, 5.5);
+export const BOOKSHOP_FOOTPRINT: Pt2[] = [
+  [683.57, -148.3],
+  [683.57 + 11.72 * BOOKSHOP_WIDTH / length, -148.3 + 5.5 * BOOKSHOP_WIDTH / length],
+  [691.72, -142.99],
+  [689.74, -143.93],
+  [683.57, -143.93],
+];

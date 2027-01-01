@@ -1,3 +1,4 @@
+import { BOOKSHOP_WIDTH as GAP } from '../../context';
 import type { Pt2 } from '../../../types';
 import type { Mat, Part } from '../../heroes/iconicKit';
 import { letters, type Hole } from './herrengassePieces';
@@ -24,7 +25,7 @@ const shop = (x: number, w: number, kind: string, more: Partial<Hole> = {}): Hol
 /** ground floor and shallow storey over it: `at` shifts the shops, that stand in the house's own holes only on its own edge */
 const low = (q: Part, L: number, n: number): void => { q.wall(GR, 0, L, 3.62, LOW - 0.35, Array.from({ length: n }, (_, i): Win => ({ x: i * PITCH + 0.21 + PITCH / 2, w: 2.5, lo: 4.55, hi: 5.95 })), 0, 0.2); for (let i = 0; i < n; i++) { const v: Win = { x: i * PITCH + 0.21 + PITCH / 2, w: 2.5, lo: 4.55, hi: 5.95 }; three(q, v, -0.18, i * 3 + 1); } q.box(F, 0, L, 3.4, 3.62, 0, 0.12, true); for (let i = 0; i <= n; i++) q.box(F, i * PITCH, i * PITCH + 0.42, -0.9, LOW - 0.35, 0, 0.07, true); };
 const num = (q: Part, x: number, y: number, s: string, w = 0.32): void => { q.box('#25305c', x - w / 2, x + w / 2, y - 0.15, y + 0.15, 0.07, 0.1); letters(q, '#e8e8e4', s, x, y, w > 0.5 ? 0.1 : 0.17, 0.102, w * 0.82, 0.003, true); };
-const GAP = 9.5, FULL = 22.45;
+const FULL = GAP + 12.95;
 export const Grauhaus = house({
   key: 'grauhaus', house: 'context-2649', photos: PH, top: EAVE, foot: 3.6, wall: GR, trim: F, base: GR, sashes: D, rows: [], members: [], ground: { foot: [0.3, 0.05, '#77746f'] },
   sides: [

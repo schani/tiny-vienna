@@ -1,3 +1,4 @@
+import { BOOKSHOP_FOOTPRINT } from '../context';
 import { outlines, raised, rimSeat } from '../michaelerplatzPlan';
 import { markKerbs, type Markings } from './kerbs';
 import khm from '../landmarks/khm.json';
@@ -109,6 +110,7 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
     for (const ring of rings) grid.stampLine([...ring, ring[0]], 0.8, flag);
   };
   for (const b of data.buildings) if (b.minH < 2.6) solid(b.outer, b.holes);
+  solid(BOOKSHOP_FOOTPRINT);
   for (const w of data.water) grid.fillPoly(w.outer, WATER);
   for (const p of data.parks) if (p.kind === 'grass') grid.fillPoly(p.outer, GRASS);
   if (rd) {
