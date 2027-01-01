@@ -138,6 +138,13 @@ function packData(): Plugin {
         await unlink(roadsJson);
       }
       const gz = promisify(gzip);
+      // Keep the editable scene manifests as JSON, ship the same bytes compressed.
+      for (const hall of ['dom', 'prunksaal']) {
+        const scene = join(out, 'data', hall, 'scene.json');
+        if (!existsSync(scene)) continue;
+        await writeFile(join(out, 'data', hall, 'scene.bin'), await gz(await readFile(scene), { level: 9 }));
+        await unlink(scene);
+      }
       await Promise.all(['data/roofs.bin', 'data/terrain.bin', 'data/dogs.bin', 'data/trees/trees.bin'].map(async (rel) => {
         const p = join(out, rel);
         if (!existsSync(p)) return;

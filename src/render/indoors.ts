@@ -1,4 +1,4 @@
-import { need } from '../need';
+import { maybeGunzip, need } from '../need';
 import * as THREE from 'three';
 import { loadLight } from '../geometry/dom/load';
 import type { Figure, Flame, Light } from '../geometry/dom/insideKit';
@@ -96,7 +96,8 @@ export async function furnishNave(nave: Nave, base: string, target: () => THREE.
   const { hall } = nave, { shapes: dir } = hall.files, shape = (name: string) => nave.clusters.load(`${base}${dir}${name}.twg`);
   const paint = hall.paint && nave.paper(base);
   const [scene, light, sheet, stone, panes, door, shell, ...more] = await Promise.all([
-    need(`${base}${dir}scene.json`, (r) => r.json() as Promise<Scene>), loadLight(base, hall), loadPictures(base, hall), shape('stone'), shape('panes'), shape('door'), shape('shell'), ...(hall.files.more ?? []).map(({ name }) => shape(name)),
+    need(`${base}${dir}scene.${__BUILD__ ? 'bin' : 'json'}`, async (r) =>
+      JSON.parse(new TextDecoder().decode(await maybeGunzip(await r.arrayBuffer()))) as Scene), loadLight(base, hall), loadPictures(base, hall), shape('stone'), shape('panes'), shape('door'), shape('shell'), ...(hall.files.more ?? []).map(({ name }) => shape(name)),
   ]);
   if (!wanted()) { sheet.dispose(); return null; }
   const turned = (hall.files.more ?? []).flatMap(({ turns }, i) => turns.map(([x, z]) => ({ shape: more[i], place: new THREE.Matrix4().makeScale(x, 1, z) })));
