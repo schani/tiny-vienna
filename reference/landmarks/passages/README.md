@@ -6,9 +6,11 @@ building_passage segments stopped the walker on 5234fcbf. Of these, 113 hit
 a blocked cell, nine caught a shoulder, and three hit a post. The broad
 category also includes vehicle drives and a disused railway.
 
-The district survey now finds 31 stops (16 blocked cells, eight shoulder
+The district survey now finds 28 stops (13 blocked cells, eight shoulder
 contacts, seven posts). Nine of those have a parallel line through the same
-way. The walking graph went from 1,275 to 939 stops in 12,326 segments.
+way. The walking graph went from 1,275 to 1,109 stops in 12,326 segments.
+The 933 stops before the street furniture survey omitted collisions with
+signals, bins and post boxes. See the [access ledger](survey.md).
 The separate steps survey fell from 93 to 67 of 261. Both improvements
 include registering the station entrances in the test as the page does. Do not infer opening hours
 or public access from a clear ray.
@@ -73,11 +75,13 @@ are additional leads. A street photograph only records the outside.
   test both open approaches as well as the closure.
 - In the Burgtheater drive (360818417) the mapped Vestibül summer tables
   occupy the passage. The winter test walks the full length.
-- 1592988940 is a disused railway. 326831105, 558833257, 562528793,
+- 1592988940 is a disused railway. 326831105,
   1226011514, 1226011519, 725981449 and 264671201 are service routes.
   Vehicle restrictions alone do not establish foot restrictions. These
-  still need individual access checks, particularly the permissive drive
-  and the offset Melkerhof yard entrances.
+  need individual access checks. The three surveyed Melkerhof arches
+  are now exercised independently of the offset mapped centre lines.
+- 558833257 now follows the drive over the two Kursalon ramps. The
+  two stops on 562528793 cleared after opening the KHM delivery portal.
 - 253360113 meets the modelled rear door in the museum vestibule.
   388375555 ends inside Palais Hardegg with no onward way at its last
   node. 424683642 crosses two custom Hofburg wings. None of

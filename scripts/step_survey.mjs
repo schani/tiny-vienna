@@ -48,6 +48,9 @@ export function stepSurvey(ways, ss, M, trace, list, ground) {
   // surveyed approaches in check_flights.mjs and test the vertical change.
   const burg = (x, z) => [-379.86 + x * 0.74571 + z * 0.66628, 72.92 - x * 0.66628 + z * 0.74571];
   const paths = [
+    // Between the handrail and the quay wall. The OSM line itself hits
+    // the wall where the last treads turn onto the landing.
+    ['Marienbrücke (133677637)', 5.8, [[521.8538, -680.4155], [507.3038, -688.5555]]],
     [
       'Blutgasse 3 (345867064)',
       1,

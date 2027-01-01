@@ -1,8 +1,8 @@
 // Run from the repository root. --list prints every stopped segment. --models [key …]
 // also casts through the finished landmark meshes (one at a time, much slower).
 // --invisible compares summer and winter walk cells to the submitted street meshes.
-// Gate tests fail the check. OSM, bollard, mesh and invisible-cell reports are
-// leads for inspection: e.g. the middle of a footway may meet a real bollard.
+// Require a reason for every stopped stair or building passage. A recorded
+// detour must still work. Other OSM and mesh reports are inspection leads.
 import { execFileSync } from 'node:child_process';
 import { readdir, readFile, unlink } from 'node:fs/promises';
 import { build, stop } from 'esbuild';
@@ -27,6 +27,7 @@ await build({
   export { gardenTables } from './geometry/cafeLayout';
   export { HUTS } from './geometry/christmas/sites';
   export { furnitureSpace } from './geometry/ground';
+  export { plinthPoint, FACE } from './geometry/landmarks/museums/plinth';
   export { blutPoint } from './geometry/blutYard';
   export { porchAt } from './geometry/landmarks/maria-am-gestade/westPlan';
   export { world as bridge } from './geometry/landmarks/hohe-bruecke/plan';
@@ -108,6 +109,10 @@ function trace([x, z], [u, v], carry = false, maxRise = Infinity) {
     p.y = next;
   }
 }
+if (process.argv.includes('--sections')) {
+  const { walkSections } = await import('./walk_sections.mjs');
+  await walkSections(process.argv[process.argv.indexOf('--sections') + 1], M, grid);
+}
 let failed = 0;
 function gate(name, a, b, closed = false) {
   const result = [trace(a, b), trace(b, a)];
@@ -115,6 +120,30 @@ function gate(name, a, b, closed = false) {
   if (bad) failed++;
   if (bad || list) console.log('gate', name, a, b, closed ? 'closed' : 'open', result);
 }
+for (const [dx,dz] of [[0,1],[1,0],[0,-1],[-1,0]]) {
+  const at = t => M.plinthPoint(dx*(M.FACE+t),dz*(M.FACE+t));
+  gate('Maria Theresia granite steps', at(1.8), at(0));
+  gate('Maria Theresia chain', at(0), at(-1), true);
+}
+// Both approaches to the Kursalon rise to the same porch. Never start
+// the walker on the upper deck to test the ramps.
+const drive = (x, z) => {
+  const a = 34.5 * Math.PI / 180;
+  return [593 + x * Math.cos(a) - z * Math.sin(a), 302 + x * Math.sin(a) + z * Math.cos(a)];
+};
+for (const z of [27.5, 28, 28.5]) {
+  const left = drive(-20,z), right = drive(19,z), high = ground(...drive(0,z));
+  if (high - Math.max(ground(...left), ground(...right)) < 2.6 ||
+      trace(left,right,false,.4) || trace(right,left,false,.4)) {
+    console.error('Kursalon ramp', z, 'failed');
+    failed++;
+  }
+}
+gate('Kursalon porch rail', drive(0,28), drive(0,31), true);
+// Use the centres of the vaulted passages on the measured Schottengasse front.
+gate('Melkerhof southern street gate', [-454.70,-704.76], [-466.25,-698.80]);
+gate('Melkerhof northern street gate', [-469.83,-734.08], [-485.83,-725.83]);
+gate('Melkerhof inner southern gate', [-475.13,-694.21], [-485.80,-688.71]);
 // The centre node is a removable bollard. Leave it in place.
 gate('Bäckerstraße under the Dominikanerhof', [685.31, -211.22], [672.59, -219.15]);
 grid.winter = true;
@@ -309,6 +338,8 @@ if (process.argv.includes('--invisible')) {
 }
 // The city's surface survey classifies each hit. The shipped graph includes
 // the supplementary arcade and quay walks as well as ordinary OSM footways.
+const stops = JSON.parse(await readFile(new URL('./route_stops.json', import.meta.url), 'utf8'));
+const pending = new Set(Object.keys(stops));
 function survey(label, ways) {
   let count = 0,
     stopped = 0,
@@ -334,6 +365,12 @@ function survey(label, ways) {
         return !trace(p, q) && !trace(q, p);
       });
       if (alternative) beside++;
+      if (label === 'steps' || label === 'building_passage') {
+        if (!pending.delete(id) || (stops[id] === 'Clear within one metre' && !alternative)) {
+          console.error('New stop', label, id, a, b, stop, alternative ?? 'no parallel route');
+          process.exitCode = 1;
+        }
+      }
       if (list) console.log(label, id, ...stop, alternative ?? 'no parallel route');
     }
   }
@@ -381,6 +418,12 @@ for (const kind of new Set(osm.map((e) => e[0])))
     kind,
     osm.filter((e) => e[0] === kind).map((e) => e.slice(1)),
   );
+
+if (pending.size) {
+  // Keep resolved stops out of the ledger so a later relapse fails.
+  console.error('Review obsolete route stops', [...pending]);
+  process.exitCode = 1;
+}
 
 // Independent reverse test. Rasterise triangles to 10 cm, cut at knee and
 // 2.05 m, then require 45 cm clearance on both sides of each ray and

@@ -3,7 +3,7 @@
 // precedence over the general street raster, as in Walk.go and main.ts.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-export async function reachableStreets(M, grid) {
+export async function reachableStreets(M, grid, postHeight = (_x, _z, y) => y) {
   const old = globalThis.fetch;
   try {
     globalThis.fetch = async (path) => new Response(readFileSync(join(process.cwd(), 'public', path)));
@@ -63,7 +63,7 @@ export async function reachableStreets(M, grid) {
       if (floor[q] - from >= 65 || from - floor[q] >= 110) continue;
       const x = ox + ((q % w) + 0.5) * res,
         z = oz + (Math.floor(q / w) + 0.5) * res;
-      if (!grid.clearOfPosts(x, z, (floor[q] - 32768) / 100)) continue;
+      if (!grid.clearOfPosts(x, z, postHeight(x, z, (floor[q] - 32768) / 100))) continue;
       reached[q] = floor[q];
       queue[count++] = q;
     }
