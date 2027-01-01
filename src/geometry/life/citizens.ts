@@ -218,7 +218,7 @@ export const isHere = (who: number): boolean => here[who - 1] === true;
 
 const ofKind: Record<string, number[]> = { man: [], woman: [], child: [] };
 /** bare shoulders or shorts, and short sleeves or a shirt alone */
-const BARE = ['Female_Adult_03', 'Male_Adult_01'], LIGHT = ['Female_Adult_01', 'Female_Adult_08', 'Female_Adult_13', 'Female_Adult_17', 'Male_Adult_09', 'Male_Adult_11', 'Male_Adult_16', 'Male_Adult_20', 'Business_Male_06', 'Business_Male_07'];
+const BARE = ['Female_Adult_03', 'Male_Adult_01', 'Female_Child_01', 'Male_Child_02'], LIGHT = ['Female_Adult_01', 'Female_Adult_08', 'Female_Adult_13', 'Female_Adult_17', 'Male_Adult_09', 'Male_Adult_11', 'Male_Adult_16', 'Male_Adult_20', 'Business_Male_06', 'Business_Male_07'];
 /** in a coat, a jacket or thick wool: who stands about in the cold */
 const WARM = ['Female_Adult_04', 'Female_Adult_05', 'Female_Adult_07', 'Female_Adult_09', 'Female_Adult_14', 'Business_Female_01', 'Business_Female_02', 'Business_Female_04', 'Male_Adult_02', 'Male_Adult_03', 'Male_Adult_04', 'Male_Adult_05', 'Male_Adult_07', 'Male_Adult_12', 'Male_Adult_17', 'Male_Adult_18', 'Male_Adult_20', 'Business_Male_01', 'Business_Male_02'];
 let indoors: string[] = [];
@@ -232,7 +232,7 @@ export interface Guise { /** 1.. */ who: number; dye: number; person: Person }
 /** who somebody is; `r` 0..1 decides; in a costume: a suit whose coat may be dyed */
 export function guise(kind: BodyKind, r: number, suit: boolean, costume = false, warm = false): Guise | null {
   const all = ofKind[kind === 'lady' ? 'woman' : kind === 'costume' ? 'man' : kind] ?? [];
-  const some = kind === 'child' ? all : warm ? all.filter((i) => WARM.includes(people[i].name)) : all.filter((i) => people[i].name.startsWith('Business') === suit && (!costume || people[i].mean[0] > 0) && !indoors.includes(people[i].name));
+  const some = kind === 'child' ? all.filter((i) => !indoors.includes(people[i].name)) : warm ? all.filter((i) => WARM.includes(people[i].name)) : all.filter((i) => people[i].name.startsWith('Business') === suit && (!costume || people[i].mean[0] > 0) && !indoors.includes(people[i].name));
   if (!some.length) return null;
   const x = r * some.length, i = some[Math.min(some.length - 1, Math.floor(x))], f = x % 1;
   // a third as in the photograph

@@ -785,9 +785,9 @@ export class BodyMesh {
     const g = this.real && !plain && !(l.mask & PLAIN) ? guise(this.real, l.who ?? (Math.imul(i + 1, 0x9e3779b1) >>> 0) / 2 ** 32, (l.mask & SUIT) !== 0, (l.mask & (1 << WEAR.MOZART)) !== 0, l.warm) : null;
     if (g) {
       // the plain figure that stands in from afar wears the same
-      // These scans include a raised hood, cap or hard hat. A second
+      // These scans include a raised hood or cap. A second
       // knitted hat would leave the peak sticking out below its cuff.
-      if (['Male_Adult_17', 'Male_Adult_18', 'Delivery_Male_01', 'Gardener_Male_01', 'Wood_Male_01'].includes(g.person.name)) l = { ...l, mask: l.mask & ~(1 << WEAR.BEANIE) };
+      if (['Male_Adult_17', 'Male_Adult_18', 'Wood_Male_01'].includes(g.person.name)) l = { ...l, mask: l.mask & ~(1 << WEAR.BEANIE) };
       const hex = (k: number) => parseInt(g.person.far[k].slice(1), 16);
       if (l.mask & ((1 << WEAR.JACKET) | (1 << WEAR.COAT))) l = { ...l, top: l.coat };
       l = { ...l, top: g.dye & 1 && g.person.mean[0] ? l.top : hex(0), bottom: g.dye & 2 && g.person.mean[1] ? l.bottom : hex(1), skin: hex(2), hair: hex(3), shoes: hex(4), mask: (l.mask & ~NOT_REAL) >>> 0, girth: 0.24 };

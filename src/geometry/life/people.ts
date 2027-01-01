@@ -472,7 +472,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     counts[mode] = (counts[mode] ?? 0) + 1;
     return ag;
   };
-  // Children go out with a class. Its guide picks the route and the whole
+  // Children go out with a guided group. Its guide picks the route and the whole
   // party comes and goes together, including at closing time (atHome).
   const adult = (): BodyKind => (R() < 0.52 ? 'woman' : 'man');
   const anyRole = (): Role => (R() < 0.35 ? 'tourist' : 'street');
@@ -546,14 +546,14 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     drop(lead, 4);
     lead.u = 0.5;
     const li = agents.length - 1;
-    const size = 8 + Math.floor(R() * 10), school = g % 3 === 1;
+    const size = 8 + Math.floor(R() * 10), family = g % 2 === 1;
     for (let k = 0; k < size; k++) {
       const back = 1.4 + Math.floor(k / 3) * 0.9, side = ((k % 3) - 1) * 0.8;
       const fx = Math.sin(lead.w.yaw), fz = Math.cos(lead.w.yaw);
       let x = lead.w.x - fx * back + fz * side, z = lead.w.z - fz * back - fx * side;
       if (between(lead.w.x, lead.w.z, x, z) !== 0 || !grid.free(x, z)) [x, z] = [lead.w.x - fx * 0.1 * k, lead.w.z - fz * 0.1 * k];
-      // A second adult brings up the rear.
-      const f = add(school && k < size - 1 ? 'child' : adult(), 'follow', 'tourist', x, z);
+      // In the middle of the first row, flanked by two adults.
+      const f = add(family && k === 1 ? 'child' : adult(), 'follow', 'tourist', x, z);
       if (!f) break;
       f.leader = li;
       f.rank = k;
