@@ -36,7 +36,9 @@ const smooth = (lo, hi, x) => {
 const intervals = [...shader.matchAll(/smoothstep\(([\d.]+), ([\d.]+), meter.g\)/g)].map(m => m.slice(1).map(Number));
 assert.equal(intervals.length, 2);
 const [limit, road] = shader.match(/vLimit = mix\(([\d.]+), ([\d.]+)/).slice(1).map(Number);
-const [area, opening, ease] = [...shader.matchAll(/smoothstep\(([\d.]+), ([\d.]+), (?:meter.b|aperture)\)/g)].map(m => m.slice(1).map(Number));
+const [area, ease] = [...shader.matchAll(/smoothstep\(([\d.]+), ([\d.]+), (?:meter.b|aperture)\)/g)].map(m => m.slice(1).map(Number));
+const opening = shader.match(/ground \*= smoothstep\( ([\d.]+), ([\d.]+), wide/).slice(1).map(Number);
+const foreground = (aperture, lower) => lower * smooth(...opening, aperture);
 const short = Number(shader.match(/vShort = ([\d.]+) \//)[1]);
 const [mid, roadMid] = shader.match(/vMid = mix\(([\d.]+), ([\d.]+)/).slice(1).map(Number);
 function ev(y, aperture, count, lower = 0) {
@@ -44,7 +46,7 @@ function ev(y, aperture, count, lower = 0) {
   const knee = 0.25 + 0.025 * Math.max(0, open - 1.5);
   const b = y * 0.86 * exposure;
   const long = exposure * open * (b + knee) / (knee + open * b);
-  const ground = smooth(...area, lower) * smooth(...opening, aperture);
+  const ground = smooth(...area, foreground(aperture, lower));
   const bound = limit + (road - limit) * ground * (1 - smooth(...ease, aperture));
   const weight = Math.max(ground, intervals.reduce((sum, [a, b]) => sum + 0.5 * smooth(a, b, count), 0));
   return Math.log2(long + (Math.min(long, Math.max(short, bound * long)) - long) * weight * y ** 3 / (y ** 3 + (mid + (roadMid - mid) * ground) ** 3));
@@ -79,14 +81,83 @@ for (let step = 0; step <= 85; step++) {
 
 // Depth-masked 16x16 measurements on the Ring at 15:00, and the
 // same foreground measurement elsewhere. Hold the shade within 0.01 EV.
-for (const [view, eye, bright, lower] of [
+const scenes = [
   ['Ring', 3.037, 0.000001, 0.2263], ['Graben', 1.729, 0.00834, 0.0898],
   ['Graben down', 1, 0.01735, 0.1614], ['Freyung', 1.850, 0.03513, 0.0468],
   ['Heldenplatz', 1.027, 0.0255, 0.0477], ['Roses', 9, 0, 0],
-]) {
+  ['Heldenplatz 14 h', 0.966, 0.1405, 0.0044], ['Stephansplatz', 4.59, 0, 0],
+  ['Stephansplatz morning', 1.308, 0.0344, 0.1943], ['Neuer Markt', 1.585, 0, 0.2515],
+  ['Herrengasse', 1.413, 0.01193, 0.1289], ['Lane', 7.6, 0, 0], ['Burggarten', 2, 0.03787, 0.0115],
+  ['Albertina', 1.716, 0.14014, 0.0016], ['Graben reverse', 1.323, 0.07184, 0.0256],
+  ['Kärntner Straße', 3.502, 0.00101, 0.0108], ['Kohlmarkt', 1.258, 0.12311, 0.0172],
+];
+for (const [view, eye, bright, lower] of scenes) {
   const delta = y => ev(y, eye, bright, lower) - ev(y, eye, bright);
   assert.ok(Math.abs(delta(0.037)) < 0.01, view);
   const sun = delta(0.223);
   assert.ok(view === 'Ring' ? sun < -0.7 && sun > -0.9 : sun === 0, view);
   console.log(view, 'foreground change in EV', sun.toFixed(3));
+}
+
+// Walk every pair both ways. Interpolation of two inactive readings
+// must never activate the meter, even when only one aperture is wide.
+for (const [a, eyeA, , groundA] of scenes) {
+  for (const [b, eyeB, , groundB] of scenes) {
+    const from = foreground(eyeA, groundA), to = foreground(eyeB, groundB);
+    let previous = smooth(...area, from);
+    for (let i = 0; i <= 32; i++) {
+      const value = smooth(...area, from + (to - from) * i / 32);
+      assert.ok((value - previous) * (to - from) >= 0, `${a} to ${b}`);
+      if (a !== 'Ring' && b !== 'Ring') assert.equal(value, 0);
+      previous = value;
+    }
+  }
+}
+
+// Ring, 15:00. Directly lit neutral midtones as percentages at the 16x16
+// sky-masked sample centres, before the vertical weighting. Bottom row first.
+// All rows above these were zero. Reproject the rays through the walking
+// camera, treating newly visible pixels as dark to test the lower bound.
+const ring = [
+  [0, 100, 92, 100, 100, 100, 16, 100, 100, 64, 100, 0, 100, 100, 97, 73],
+  [0, 0, 0, 80, 100, 100, 31, 87, 100, 100, 41, 96, 57, 100, 68, 1],
+  [0, 0, 0, 23, 0, 100, 46, 99, 100, 100, 100, 63, 26, 30, 61, 0],
+  [0, 0, 0, 97, 76, 100, 100, 100, 100, 100, 100, 95, 100, 100, 28, 24],
+  [0, 0, 0, 0, 0, 0, 100, 100, 100, 100, 100, 92, 0, 5, 96, 89],
+  [0, 84, 6, 0, 0, 0, 100, 100, 100, 87, 0, 0, 0, 0, 100, 100],
+  [0, 0, 0, 0, 0, 15, 0, 6, 86, 99, 100, 0, 0, 0, 0, 0],
+];
+const falloff = shader.match(/float below = 1.0 - smoothstep\( ([\d.]+), ([\d.]+)/).slice(1).map(Number);
+function coverage(pitch, occluded) {
+  const t = Math.tan(31 * Math.PI / 180), a = pitch * Math.PI / 180;
+  const c = Math.cos(a), s = Math.sin(a);
+  let sum = 0;
+  for (let j = 0; j < 16; j++) {
+    const y = (j + 0.5) / 8 - 1, z = c - y * t * s;
+    const row = Math.floor(8 + 8 * (c * y + s / t) / z);
+    for (let i = 0; i < 16; i++) {
+      if (occluded(i, j)) continue;
+      const col = Math.floor(8 + (i - 7.5) / z);
+      sum += (ring[row]?.[col] ?? 0) * (1 - smooth(...falloff, (j + 0.5) / 16));
+    }
+  }
+  return sum / 25600;
+}
+const clear = () => false;
+const person = (i, j) => i >= 7 && i <= 8 && j >= 2 && j <= 9;
+const cloud = (i, j) => i >= 6 && i <= 9 && j >= 2 && j <= 5;
+const reference = coverage(0, clear);
+assert.ok(Math.abs(reference - 0.2263) < 0.005);
+for (const mask of [clear, person, cloud]) {
+  const scores = Array.from({ length: 49 }, (_, i) => coverage(i / 4 - 6, mask));
+  const low = Math.min(...scores);
+  assert.ok(low > area[0], mask.name);
+  if (mask === clear) assert.ok(smooth(...area, low) > 0.95);
+  // Half a second of occlusion at the least favourable pitch. Check the
+  // integrated meter, which sees a passing obstruction for only a few frames.
+  const rate = Number(shader.match(/const rate = THREE.MathUtils.lerp\([\d.]+, ([\d.]+)/)[1]);
+  const filtered = low + (reference - low) * Math.exp(-0.5 * rate);
+  assert.ok(smooth(...area, filtered) > 0.95, mask.name);
+  assert.ok(smooth(...area, coverage(0, mask)) > 0.95, mask.name);
+  console.log('Ring ±6°', mask.name, 'minimum foreground fraction', low.toFixed(3));
 }

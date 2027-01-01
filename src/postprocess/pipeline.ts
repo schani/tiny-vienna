@@ -225,6 +225,10 @@ void main() {
   // Count bright surfaces against the full frame. A few glints in a
   // narrow lane should not close the aperture. Filter the fraction
   // over time before choosing the exposure in the vertex shader.
+  // Qualify the foreground before temporal blending. Otherwise the
+  // aperture of a dark lane and the paving of the previous bright square
+  // can combine to give a brief exposure change on entering the lane.
+  ground *= smoothstep( 1.60, 1.90, wide );
   gl_FragColor = vec4( wide, vec2( highlights, ground ) / ${(METER * METER).toFixed(1)}, uShare );
 }`;
 
@@ -284,7 +288,7 @@ export class Pipeline {
             (smoothstep(0.006, 0.036, meter.g) + smoothstep(0.082, 0.14, meter.g));
           // The foreground needs protection when deep shade elsewhere
           // has opened the aperture. Both measurements adapt together.
-          float ground = smoothstep(0.115, 0.22, meter.b) * smoothstep(1.25, 1.90, aperture);
+          float ground = smoothstep(0.10, 0.17, meter.b);
           vHighlights = smoothstep(0.76, 0.97, uAdapt) * max(bright, ground);
           // At the widest apertures the long exposure already rolls off
           // steeply. Ease the limit back to keep the response increasing.
