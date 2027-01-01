@@ -8,8 +8,8 @@ import { heathenTower, northTower, southTower } from './heroes/domTowers';
 import { corners, DomSurvey } from './stephansdomParts';
 
 /** origin and turn of the cathedral's own axes: -x is the west front, +z the side of the south tower */
-const ORIGIN = new THREE.Vector3(219.82, 0, -275.37);
-const TURN = THREE.MathUtils.degToRad(-35);
+export const ORIGIN = new THREE.Vector3(219.82, 0, -275.37);
+export const TURN = THREE.MathUtils.degToRad(-35);
 
 type Soot = (x: number, y: number, z: number) => number;
 /** the stonework in parts: how far soot has blackened each at a place, and how to draw it */

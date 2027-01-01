@@ -690,7 +690,7 @@ export class DomKit extends Kit {
     if (!this.level) return this.either(...both(() => this.saint(x, y, z, h, spire)));
     const far = this.level !== 'near';
     this.at(x, y, z, 0, () => {
-      this.lathe(TRIM, [[0.02, -h * 0.46], [h * 0.07, -h * 0.42], [h * 0.07, -h * 0.35], [h * 0.12, -h * 0.32], [h * 0.12, -h * 0.26], [h * 0.19, -h * 0.22], [h * 0.17, -h * 0.17], [h * 0.17, -h * 0.07], [h * 0.23, -h * 0.03], [h * 0.23, 0]], 0, h * 0.16, 8);
+      this.lathe(TRIM, [[0.02, -h * 0.46], [h * 0.07, -h * 0.42], [h * 0.07, -h * 0.35], [h * 0.12, -h * 0.32], [h * 0.12, -h * 0.26], [h * 0.19, -h * 0.22], [h * 0.17, -h * 0.17], [h * 0.17, -h * 0.07], [h * 0.23, -h * 0.03], [h * 0.23, 0], [0, 0]], 0, h * 0.16, 8);
       const top = h * (spire ? 1.1 : 1.04);
       if (!spire) {
         // little canopy within the cornice
