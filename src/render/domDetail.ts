@@ -43,6 +43,9 @@ export class DomDetail {
   private shown = 0;
 
   constructor(private readonly renderer: THREE.WebGLRenderer, private readonly library = false) {
+    // One eighth-size coverage of each sheet while the full image
+    // streams, in the same linear-light colours. See check_picture_colour.
+    this.image(5, library ? 'prunksaal-preview' : 'dom-preview');
     if (!library) void typeSheet().then(t => {
       if (this.gone) return;
       this.type = t;
@@ -116,6 +119,13 @@ export class DomDetail {
       gl.activeTexture(gl.TEXTURE1 + i);
       gl.bindTexture(gl.TEXTURE_2D, (this.renderer.properties.get(t) as { __webglTexture: WebGLTexture }).__webglTexture);
       gl.uniform1i(p.of(['uPrint', 'uChoir', 'uAisles', 'uChapel', 'uIcon'][i]), i + 1);
+    }
+    const preview = this.textures[5];
+    gl.uniform1f(p.of('uPreviewReady'), preview ? 1 : 0);
+    if (preview) {
+      gl.activeTexture(gl.TEXTURE8);
+      gl.bindTexture(gl.TEXTURE_2D, (this.renderer.properties.get(preview) as { __webglTexture: WebGLTexture }).__webglTexture);
+      gl.uniform1i(p.of('uPreview'), 8);
     }
     gl.uniform1f(p.of('uSlabs'), this.library ? -1 : this.shown);
     if (this.type && this.layout) {

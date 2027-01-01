@@ -122,22 +122,31 @@ in vec3 vN;
 in vec2 vUv;
 in vec2 vWhat;
 uniform sampler2D uSheet, uPrint, uChoir, uAisles, uChapel, uIcon;
-uniform float uIconBlend;
+uniform float uIconBlend, uPreviewReady;
+uniform sampler2D uPreview;
 uniform vec4 uDetail;
 in vec3 vDetail;
 layout( location = 0 ) out vec4 oBase;
 layout( location = 1 ) out uvec4 oNor;
 ${FROM_CORNER}
 ${SLAB_GLSL}
+// Rectangles counted from the foot of the flipped preview. The library
+// has one sheet of its own and uses the full rectangle.
+vec3 preview(vec2 uv,vec3 rect,vec3 fallback) {
+  if (uPreviewReady<.5) return fallback;
+  if (uSlabs<0.) return texture(uPreview,uv).rgb;
+  vec2 q=vec2(0.,rect.z)+clamp(uv*rect.xy,vec2(.5),rect.xy-.5);
+  return texture(uPreview,q/vec2(256.,792.)).rgb;
+}
 void main() {
   vec3 surfaceN = normalize(vN);
   vec3 color;
   if (vUv.x >= 3.0) {
-    color = mix(vec3(0.13, 0.067, 0.033), texture(uIcon, vUv - vec2(3,0)).rgb, uIconBlend);
+    color = mix(preview(vUv-vec2(3,0),vec3(200.,128.,0.),vec3(0.13, 0.067, 0.033)), texture(uIcon, vUv - vec2(3,0)).rgb, uIconBlend);
   } else if (vUv.x > 2.0) {
-    color = mix(vec3(0.17, 0.12, 0.085), texture(uChapel, vUv - vec2(2,0)).rgb, uDetail.w);
+    color = mix(preview(vUv-vec2(2,0),vec3(128.,154.,128.),vec3(0.17, 0.12, 0.085)), texture(uChapel, vUv - vec2(2,0)).rgb, uDetail.w);
   } else if (vUv.x > 1.0) {
-    color = mix(vec3(0.84, 0.77, 0.64), texture(uPrint, vUv - vec2(1,0)).rgb, uDetail.x);
+    color = mix(preview(vUv-vec2(1,0),vec3(256.,510.,282.),vec3(0.84, 0.77, 0.64)), texture(uPrint, vUv - vec2(1,0)).rgb, uDetail.x);
   } else {
     color = texture(uSheet, vUv).rgb;
     if (vDetail.z < -.5 && uSlabs >= 0. && abs(vWhat.x-18.) < .5) color = inscription(vDetail, surfaceN);
