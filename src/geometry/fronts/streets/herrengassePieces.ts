@@ -105,8 +105,17 @@ export function way(q: Part, x: number, w: number, spring: number, z0: number, z
   // ribs
   for (const t of [0.3, 0.62]) {
     const z = z0 + (z1 - z0) * t, d = 0.14;
-    for (let k = 0; k < n; k++) { const [a, b] = [at(k), at(k + 1)], s = (p: Pt2): V3 => [x + (p[0] - x) * (1 - d / half), spring + (p[1] - spring) * (1 - d / rise), z]; q.quad(m, s(b), s(a), [a[0], a[1], z], [b[0], b[1], z], 0.6); }
-    for (const e of [-1, 1]) q.box(m, Math.min(x + e * half, x + e * (half - d)), Math.max(x + e * half, x + e * (half - d)), 0.04, spring, z - 0.4, z, false, 0.62);
+    // The rib can be seen from either end of the passage, and from below.
+    // Keep the same twelve spring points as the vault, even for a flat arch.
+    const inner = ([u, v]: Pt2, depth: number): V3 => [x + (u - x) * (1 - d / half), v - Math.min(d, rise * 0.8) * (v - spring) / rise, depth];
+    const rear = z - 0.4;
+    for (let k = 0; k < n; k++) {
+      const [a, b] = [at(k), at(k + 1)];
+      q.quad(m, [...a, z], inner(a, z), inner(b, z), [...b, z], 0.6);
+      q.quad(m, [...b, rear], inner(b, rear), inner(a, rear), [...a, rear], 0.6);
+      q.quad(m, inner(a, z), inner(a, rear), inner(b, rear), inner(b, z), 0.5);
+    }
+    for (const e of [-1, 1]) q.box(m, Math.min(x + e * half, x + e * (half - d)), Math.max(x + e * half, x + e * (half - d)), 0.04, spring, rear, z, true, 0.62);
   }
   if (!yard) q.flat(m, x - half, x + half, -1, spring + rise, z1, 0.45);
   if (yard) {
@@ -148,7 +157,7 @@ export function opening(q: Part, o: Hole, trim: Mat, z = 0): void {
     const beam = arch ? spring : hi - Math.max(rise, 0) - (o.light ? 0.75 : 0), closed = arch || o.light;
     if (as === 'door') leaves(q, m, x, w, -0.05, closed ? beam - 0.1 : hi, z - 0.28);
     if (closed) {
-      q.box(m, x - half, x + half, beam - 0.14, beam + 0.06, z - 0.34, z - 0.18);
+      q.box(m, x - half, x + half, beam - 0.14, beam + 0.06, z - 0.34, z - 0.18, as === 'way');
       if (o.light === 'glass') q.pane(arch ? { x, w, lo: beam, hi, arch } : { x, w, lo: beam, hi }, z - 0.28, m, arch ? 3 : 3, 0, 0.06, GLASS);
       else if (o.light === 'wood' || as === 'door') { if (arch) q.arc(m, x, spring, 0, half, z - 0.3, z - 0.28, 0, Math.PI, 16); else q.flat(m, x - half, x + half, beam, hi, z - 0.28); }
     }
