@@ -19,7 +19,9 @@ function concourseMaterial(map: THREE.Texture) {
         eye = (inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
       }`,
+    // the scene is drawn into several pictures at once: a shader which leaves one out is not drawn at all
     fragmentShader: `
+      #include <dithering_pars_fragment>
       varying vec3 point;
       varying vec3 eye;
       uniform sampler2D captured;
@@ -58,6 +60,7 @@ function concourseMaterial(map: THREE.Texture) {
         gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
+        #include <dithering_fragment>
       }`,
   });
 }
