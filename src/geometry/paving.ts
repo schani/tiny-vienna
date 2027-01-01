@@ -355,10 +355,29 @@ vec3 pave( vec2 at ) {
   vec4 grit = pGrain( at * 1.7, 1.7 ), wide = pWide, chips = pChips, h = s.h, k = s.k, fate = s.fate;
   vec2 q = s.q, out_ = s.out_, size = s.half_ * 2.0;
   float d = s.d, slant = s.slant;
-  // edges are worn round, not cut with a knife
-  float soft = fine * 0.7 + mix( 0.0006, 0.0032, min( 1.0, pAge.x * 1.5 ) );
-  float on = smoothstep( soft, - soft, d );
+  // Each edge sees the pixel projected onto its own normal. A long footprint
+  // down the street must not blur a lengthwise joint across the street.
+  float skew = ( h.x - 0.5 ) * pLay.z * 1.2;
+  vec2 dx = pAx + vec2( 0.0, slant * pAx.x ), dy = pAy + vec2( 0.0, slant * pAy.x );
+  dx += vec2( -dx.y, dx.x ) * skew;
+  dy += vec2( -dy.y, dy.x ) * skew;
+  vec2 span = sqrt( dx * dx + dy * dy );
+  float across = length( vec2( dot( dx, out_ ), dot( dy, out_ ) ) );
+  float wear = mix( 0.0006, 0.0032, min( 1.0, pAge.x * 1.5 ) );
+  vec2 soft = 0.7 * span + wear;
+  // Subtract the CDFs at both sides of each finite strip. Their integral
+  // is the physical gap, including when the entire joint fits in one pixel.
+  vec2 inset = max( vec2( 0.0 ), 0.5 * pStone.yx * vec2( s.col.y - s.col.x, s.row.y - s.row.x ) - s.half_ );
+  vec2 edge = abs( q ) - s.half_;
+  vec2 cover = smoothstep( -soft, soft, edge ) - smoothstep( -soft, soft, edge - 2.0 * inset );
+  float bevel = 0.7 * across + wear;
+  float rounded = 1.0 - smoothstep( -bevel, bevel, d );
+  float on = mix( rounded, ( 1.0 - cover.x ) * ( 1.0 - cover.y ), smoothstep( pStone.z, 3.0 * pStone.z, fine ) );
   float rim = pRim( s );
+  // Parallax needs the full footprint. The shoulder, its cavity and
+  // specular lobe can still be seen across the short axis after it stops.
+  float resolved = 1.0 - smoothstep( 0.6 * pEdge.x, 3.0 * pEdge.x, across );
+  float relief = max( pRelief, resolved );
 
   vec4 deep = pGrain( at * 0.6 + h.xy, 0.6 );
   vec3 tone = pTones[ int( h.y * 7.99 ) ];
@@ -381,7 +400,7 @@ vec3 pave( vec2 at ) {
     // much of its sparkle is under dirt
     tone *= mix( vec3( 1.0 ), face.tone, 0.62 ) * mix( 1.0, dot( skin.tone, vec3( 0.333 ) ), 0.45 ) * ( 1.0 + 0.28 * ( h.z - 0.5 ) * ( 1.0 - pArc.z ) );
   } else tone *= 0.93 + 0.14 * h.z + 0.34 * ( grit.g - 0.5 ) + 0.2 * ( deep.g - 0.5 ) + 0.26 * pAge.x * ( deep.r - 0.5 );
-  tone *= 1.0 - 0.22 * rim * rim * ( 1.0 - 0.5 * pReal );
+  tone *= 1.0 - 0.22 * resolved * rim * rim * ( 1.0 - 0.5 * pReal );
   // dirt creeps in from the joints
   // (a hand's breadth on old pavements, hardly a finger's on those that are washed)
   float creep = pAge.y * smoothstep( ( - 0.03 - 0.1 * chips.r * k.x ) * mix( 0.25, 1.0, smoothstep( 0.45, 1.0, pAge.y ) ), 0.0, d + 0.05 * pAge.y * ( deep.r - 0.5 ) );
@@ -418,21 +437,27 @@ vec3 pave( vec2 at ) {
   on = mix( on, 1.0, 0.45 * pAge.x * pFill );
   // little light gets down into a joint, and stones that have sunk are framed by their neighbours
   float pit = smoothstep( 0.002, pDepth.x, pLow );
-  vec3 color = mix( bed * mix( 0.8, 0.42, pit * pRelief ), tone * ( 1.0 - 0.3 * pRelief * pit * rim ), on );
+  vec3 color = mix( bed * mix( 0.8, 0.42, pit * mix( 0.5, 1.0, relief ) ), tone * ( 1.0 - 0.3 * relief * pit * rim ), on );
 
-  pSlope = out_ * ( - mix( 2.0 * rim, 2.0 * rim * rim * rim, pReal ) * pEdge.y / pEdge.x ) + pEdge.z * ( k.xw * 2.0 - 1.0 );
+  pSlope = resolved * out_ * ( - mix( 2.0 * rim, 2.0 * rim * rim * rim, pReal ) * pEdge.y / pEdge.x ) + pEdge.z * ( k.xw * 2.0 - 1.0 );
   // the flank of a stone falls away into the joint
-  pSlope -= out_ * 1.1 * pRelief * ( 1.0 - pFill ) * smoothstep( - 0.007, - 0.001, d ) * smoothstep( 0.006, 0.001, d );
-  pSlope = pSlope * mix( on, 1.0, pRelief * 0.5 ) + ( pReal > 0.0 ? mix( dust.slope, face.slope, on ) : ( grit.ba - 0.5 ) * 0.3 ) + pAge.x * ( ( deep.ba - 0.5 ) * 0.1 + ( wide.ba - 0.5 ) * 0.05 );
+  pSlope -= out_ * 1.1 * relief * ( 1.0 - pFill ) * smoothstep( - 0.007, - 0.001, d ) * smoothstep( 0.006, 0.001, d );
+  pSlope = pSlope * mix( on, 1.0, relief * 0.5 ) + ( pReal > 0.0 ? mix( dust.slope, face.slope, on ) : ( grit.ba - 0.5 ) * 0.3 ) + pAge.x * ( ( deep.ba - 0.5 ) * 0.1 + ( wide.ba - 0.5 ) * 0.05 );
   pSlope.x += pSlope.y * slant;
   pRough = mix( 0.97, 0.74 + 0.16 * h.w, on );
 #ifndef P_LINING
   // Shoes polish high spots on exposed stone. Use the filtered wear maps
   // and let the lobe broaden again as the footfalls become subpixel.
-  float highStone = on * ( 1.0 - rim ) * ( 1.0 - pit ) * ( 1.0 - max( creep, split ) );
+  float highStone = on * ( 1.0 - resolved * rim ) * ( 1.0 - pit ) * ( 1.0 - max( creep, split ) );
   float polish = highStone * face.open * smoothstep( 0.18, 0.78, wide.r * 0.6 + deep.g * 0.4 );
   pRough = mix( pRough, 0.49 + 0.06 * h.w, polish * ( 1.0 - smoothstep( 0.015, 0.07, fine ) ) );
 #endif
+  // Add the unresolved second moment of the two opposing shoulders to
+  // squared GGX alpha (perceptual roughness to the fourth power).
+  float slope = 2.0 * pEdge.y / pEdge.x;
+  float variance = ( 1.0 - resolved * resolved ) * slope * slope * mix( 0.33333, 0.14286, pReal );
+  float shoulder = clamp( ( pEdge.x + 0.5 * across + d ) / max( across, 0.0001 ), 0.0, 1.0 );
+  pRough = min( 1.0, sqrt( sqrt( pow( pRough, 4.0 ) + variance * shoulder * on ) ) );
   pOpen = mix( dust.open, face.open, on );
   if ( pAge.x > 0.9 ) {
     // here and there a hole was filled with asphalt
