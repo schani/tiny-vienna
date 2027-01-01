@@ -128,6 +128,7 @@ export function dogSample(coat: THREE.Texture): { material: THREE.Material; dept
 export async function loadDogs(base: string): Promise<void> {
   try {
     const [data, coat] = await Promise.all([need(`${base}dogs.bin`, (r) => r.arrayBuffer().then(maybeGunzip)), need(`${base}dogs.jpg`, async (r) => new THREE.Texture(await createImageBitmap(await r.blob())))]);
+    coat.onUpdate = () => (coat.image as ImageBitmap).close();
     coat.colorSpace = THREE.SRGBColorSpace;
     coat.flipY = false;
     coat.needsUpdate = true;

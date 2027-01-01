@@ -21,6 +21,19 @@ try {
   });
   const page = context.pages()[0] ?? await context.newPage();
   if (process.env.STRICT) await page.addInitScript((await import(process.env.STRICT)).strict);
+  await page.addInitScript(() => {
+    const canvas = HTMLCanvasElement.prototype;
+    const get = canvas.getContext;
+    const sources = new Set();
+    canvas.getContext = function (kind, ...args) {
+      if (kind === '2d' && this.width === 2048 && this.height === 3072) sources.add(new WeakRef(this));
+      return get.call(this, kind, ...args);
+    };
+    window.vehicleCanvasBytes = () => Array.from(sources).reduce((n, ref) => {
+      const c = ref.deref();
+      return n + (c ? 4 * c.width * c.height : 0);
+    }, 0);
+  });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   const browser = await context.browser().newBrowserCDPSession();
@@ -96,6 +109,7 @@ try {
       [G.gLamps.value, G.gLampDir.value].every(t => t && renderer.properties.get(t).__webglTexture);
   }, null, { timeout: 15000 });
   await measure('night-again');
+  assert.equal(await page.evaluate(() => window.vehicleCanvasBytes()), 0, 'vehicle panels still hold the source canvases');
   assert.deepEqual(errors, []);
 } finally {
   try { await context?.close(); } finally { rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }

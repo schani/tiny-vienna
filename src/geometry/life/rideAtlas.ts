@@ -244,6 +244,8 @@ export function rideAtlas(): Atlas {
   }
   const texture = (c: CanvasRenderingContext2D, srgb: boolean) => {
     const t = new THREE.CanvasTexture(c.canvas);
+    // The panels are painted once. Changing a destination selects another panel.
+    t.onUpdate = () => { c.canvas.width = c.canvas.height = 0; };
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     if (!srgb) t.format = THREE.RGFormat;
     t.minFilter = THREE.LinearMipmapLinearFilter;
