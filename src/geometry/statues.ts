@@ -1,4 +1,4 @@
-import { mozartReliefs } from './statueRelief';
+import { statueReliefs } from './statueRelief';
 import { need } from '../need';
 import * as THREE from 'three';
 import { breath, due } from '../render/breath';
@@ -145,7 +145,7 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
     slot.g.add(m);
     m.updateMatrixWorld();
     m.userData.bytes = m.geometry.attributes.position.count * 20 + m.geometry.index!.array.byteLength;
-    if (lod === 0 && slot.r.id === 'mozart') m.userData.bytes += mozartReliefs(m, () => arrived([], [], true));
+    if (lod === 0) m.userData.bytes += statueReliefs(slot.r.id, m, () => arrived([], [], true));
     held += m.userData.bytes;
     return m;
   };
