@@ -79,7 +79,11 @@ const HOLE = (at: string, more: THREE.ShaderMaterialParameters, stone = false) =
   });
 
 export async function loadPictures(base: string, hall: Hall): Promise<THREE.Texture> {
-  const t = new THREE.Texture(await need(`${base}${hall.files.sheet}`, async (r) => createImageBitmap(await r.blob(), { imageOrientation: 'flipY' })));
+  const bitmap = await need(`${base}${hall.files.sheet}`, async (r) => createImageBitmap(await r.blob(), { imageOrientation: 'flipY' }));
+  const t = new THREE.Texture(bitmap);
+  // Only the GPU samples the sheet. A cancelled visit may dispose it before upload.
+  t.onUpdate = () => bitmap.close();
+  t.addEventListener('dispose', () => bitmap.close());
   t.flipY = false;
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
