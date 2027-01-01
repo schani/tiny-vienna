@@ -110,8 +110,11 @@ export function guideposts(group: THREE.Group, sites: Xf[], body: THREE.Material
     });
   }
   poles.forEach((list, i) => {
-    const h = 2.28 + 0.36 * i;
-    instanced(group, new Kit().cyl(0.035, 0.039, h, '#747879', 0, h / 2), body, list, true, 'info');
+    // Seat the plate on the post. A through-post would obscure the
+    // middle of both faces of the lower sign.
+    const post = new Kit().cyl(0.035, 0.039, 2.27, '#747879', 0, 1.135);
+    if (i) post.cyl(0.035, 0.035, 0.04, '#747879', 0, 2.61);
+    instanced(group, post, body, list, true, 'info');
   });
   panels.forEach((list, i) => instanced(group, plate(!!i), body, list, true, 'info'));
   const setting: Setting = { face: 'bold' };
