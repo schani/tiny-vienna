@@ -11,10 +11,12 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { deflateRawSync } from 'node:zlib';
 import { relief } from './relief.mjs';
+import { ORIGIN, TURN } from '../src/geometry/heroes/neueBurgSite.ts';
 import { openModels } from './walk_models.mjs';
 
 /** Landmarks; `record`: whose base they stand on, if not that of the first they replace; `shut`: circles [x, z, r] nobody gets into, as doors of a hollow model; `top`: highest floor; `west`: only what lies west of this x. */
 const PLACES = {
+  neueBurg: { record: 'w1105055548', top: 3 },
   parlament: {}, universitaet: {}, khm: {}, nhm: {}, justizpalast: {}, burgtheater: {}, boerse: {},
   // the bastion behind it has a level of its own
   dominikanerkirche: { west: 670 },
@@ -22,7 +24,7 @@ const PLACES = {
   'west/Akademie der bildenden Künste': { record: 'context-161' },
 };
 /** side of a square; squares of a tile; a step up or down; room over the floor; how far over the street a floor is one of its own; stairs reach down to here; as far as one jumps down */
-const RES = 0.125, N = 32, STEP = 0.3, KNEE = 0.38, HEAD = 1.75, OVER = 0.22, DEEP = -8, JUMP = 1.1;
+const RES = 0.125, N = 32, STEP = 0.3, KNEE = 0.38, HEAD = 1.75, OVER = 0.055, DEEP = -8, JUMP = 1.1;
 /** codes: street that stays open beside stairs, wall, and from here on centimetres over 20 m under the datum of the model */
 const OPEN = 1, WALL = 2, CM = 10, DATUM = 20;
 const argv = process.argv.slice(2), look = argv[0] === '--look' ? argv.splice(0, 2)[1] : null, given = argv[0] === '--from' ? argv.splice(0, 2)[1] : null;
@@ -38,7 +40,22 @@ await mkdir(look, { recursive: true });
 
 for (const key of keys) {
   const { shut = [], top = 14, west = Infinity, record } = PLACES[key], t0 = performance.now();
-  const { x0, z0, x1, z1, tris, ids } = await model(key, [], true), foot = record ?? [...ids][0];
+  // The two fronts of the Neue Burg differ in level by more than a metre.
+  // Sample the entire width before importing the model, including the flared ends.
+  if (key === 'neueBurg') {
+    const feet = {}, c = Math.cos(TURN), s = Math.sin(TURN);
+    for (const [name, x, z, w] of [['garden', 0, 58.8, 10.4], ['west', -40.3, 50, 2.7], ['east', 40.3, 50, 2.7], ['square', 0, -23.44, 9.4]]) {
+      const levels = Array.from({ length: 41 }, (_, i) => {
+        const u = x + (i / 20 - 1) * w;
+        return ground(ORIGIN[0] + u * c + z * s, ORIGIN[1] - u * s + z * c) - base(record) + 0.2;
+      });
+      feet[name] = [Math.min(...levels), Math.max(...levels)].map((v) => +v.toFixed(3));
+    }
+    await writeFile(join(root, 'src/geometry/heroes/neueBurgFeet.json'), JSON.stringify(feet) + '\n');
+  }
+  const { tris, ids, ...bounds } = await model(key, [], true), foot = record ?? [...ids][0];
+  // Omit the distant wings and courtyards beyond the two terraces.
+  const { x0, z0, x1, z1 } = key === 'neueBurg' ? { x0: -430, z0: 26, x1: -290, z1: 158 } : bounds;
   const w = Math.ceil((x1 - x0) / RES / N) * N, h = Math.ceil((z1 - z0) / RES / N) * N, tw = w / N, th = h / N, size = N * RES;
   /** street outside, where the model stands on a slope */
   const own = base(foot), streets = new Float32Array(w * h).fill(NaN);
@@ -117,7 +134,11 @@ for (const key of keys) {
   // stairs that end too high over a sloping street: nobody gets up, but nobody walks through them either
   const level = flood(() => 0.2);
   let lost = 0;
-  for (let k = 0; k < at.length; k++) if (!(at[k] > street(k) + OVER) && level[k] > Math.max(0.2, street(k)) + OVER) (at[k] = level[k]), lost++;
+  for (let k = 0; k < at.length; k++) if (!(at[k] > street(k) + OVER) && level[k] > Math.max(0.2, street(k)) + OVER) {
+    // On the surveyed terraces only keep routes actually reached from outside.
+    if (key !== 'neueBurg' && key !== 'burgtheater') at[k] = level[k];
+    lost++;
+  }
   // where there is room for a body, and parts of some size
   const near = (m, r) => { const d = far(m, w, h); return m.map((_, k) => (d[k] <= r / RES ? 1 : 0)); };
   const high = Uint8Array.from(at, (y, k) => (y > street(k) + OVER ? 1 : 0)), core = near(near(high.map((v, k) => (v || at[k] === at[k] ? 0 : 1)), 0.3).map((v, k) => (v || !high[k] ? 0 : 1)), 0.45);

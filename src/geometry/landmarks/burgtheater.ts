@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CityData } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
 import { litSkins, meshes, Part } from '../heroes/iconicKit';
-import { AXIS, half, middle, names } from './burgtheater/front';
+import { AXIS, entranceSteps, half, middle, names } from './burgtheater/front';
 import { mirror } from './burgtheater/kit';
 import { rear, rearMiddle } from './burgtheater/rear';
 import { auditorium, lowRoofs, stage } from './burgtheater/stage';
@@ -35,5 +35,11 @@ export default (data: CityData): HeroModuleResult => {
   p.add(house(), -637.88 + AXIS * c, 0, -467.5 - AXIS * n, Math.atan2(n, c));
   const group = new THREE.Group();
   group.add(...backs(meshes(p, data, 'burgtheater'), 1.2));
+  const low = new Part(), steps = entranceSteps();
+  for (const side of [steps, mirror(steps)]) low.add(side, -637.88 + AXIS * c, 0, -467.5 - AXIS * n, Math.atan2(n, c));
+  for (const m of meshes(low, data, info.replaces[0])) {
+    m.userData.rigid = true;
+    group.add(m);
+  }
   return { group, emissiveMaterials: litSkins(), skipIds: info.replaces };
 };

@@ -352,17 +352,6 @@ export function half(): Part {
   p.on([ex, ez], [31.9, 20.2], (q, l) => parapet(q, l, [[l, 1.6]], { z: 0 }));
   p.on([31.9, 20.2], [31.9, -12.5], (q, l) => parapet(q, l, [[0, 1.6], [4.35, 1.3], [7.3, 0.7], [10.4, 0.7], [13.5, 0.7], [16.6, 0.7], [19.7, 0.7], [22.8, 0.7], [27.65, 1.3], [l, 1.6]], { z: 0 }));
 
-  // three broad steps round the whole front
-  const foot = (d: number): Pt2[] => [[0, LINE + 0.95 + d], [12.2 + d * 0.8, LINE + 0.95 + d], ...Array.from({ length: 13 }, (_, i): Pt2 => onArc(20.5 + i * 2.6, ARC.r + 0.95 + d)), [32.35, 20.9 + d * 0.4]];
-  for (let i = 0; i < 3; i++) {
-    const [y0, y1] = [0.2 + i * 0.153, 0.2 + (i + 1) * 0.153];
-    const o = foot(1.35 - i * 0.42);
-    const q = foot(-3.5);
-    for (let k = 0; k + 1 < o.length; k++) {
-      p.quad(S, [o[k][0], y0, o[k][1]], [o[k + 1][0], y0, o[k + 1][1]], [o[k + 1][0], y1, o[k + 1][1]], [o[k][0], y1, o[k][1]], 0.97 + 0.04 * rnd(k, i));
-      p.quad(S, [o[k][0], y1, o[k][1]], [o[k + 1][0], y1, o[k + 1][1]], [q[k + 1][0], y1, q[k + 1][1]], [q[k][0], y1, q[k][1]], 0.97 + 0.04 * rnd(k, i + 4));
-    }
-  }
   lantern(p, 12.75, LINE + 1.35);
   return p;
 }
@@ -435,5 +424,24 @@ export function names(): Part {
   ['LESSING', 'GOETHE', 'SCHILLER'].forEach((t, i) => put(t, (q) => p.add(q, (i - 1) * BAY, 0, LINE)));
   ['CALDERON', 'SHAKESPEARE', 'MOLIERE'].forEach((t, i) => put(t, (q) => bend(p, q, 0, ARC.z, ARC.r, -BAYS[2 - i] * rad)));
   ['HEBBEL', 'GRILLPARZER', 'FRIEDRICH HALM'].forEach((t, i) => put(t, (q) => bend(p, q, 0, ARC.z, ARC.r, BAYS[i] * rad)));
+  return p;
+}
+
+/** Three exposed courses at the high end. Continue the same profile below
+ * model zero down to the Ring instead of stretching its first riser. */
+export function entranceSteps(): Part {
+  const p = new Part();
+  const foot = (d: number): Pt2[] => [[0, LINE + 0.95 + d], [12.2 + d * 0.8, LINE + 0.95 + d], ...Array.from({ length: 13 }, (_, i): Pt2 => onArc(20.5 + i * 2.6, ARC.r + 0.95 + d)), [32.35, 20.9 + d * 0.4]];
+  for (let i = -6; i < 3; i++) {
+    const [y0, y1] = [0.2 + i * 0.153, 0.2 + (i + 1) * 0.153];
+    const o = foot(1.35 - i * 0.42);
+    const q = foot(i === 2 ? -3.5 : 1.35 - (i + 1) * 0.42);
+    for (let k = 0; k + 1 < o.length; k++) {
+      p.quad(S, [o[k][0], y0, o[k][1]], [o[k + 1][0], y0, o[k + 1][1]], [o[k + 1][0], y1 - 0.018, o[k + 1][1]], [o[k][0], y1 - 0.018, o[k][1]], 0.97 + 0.04 * rnd(k, i));
+      const lip = (j: number): V3 => [o[j][0] * 1.0004, y1, o[j][1] + 0.013];
+      p.quad(S, [o[k][0], y1 - 0.018, o[k][1]], [o[k + 1][0], y1 - 0.018, o[k + 1][1]], lip(k + 1), lip(k));
+      p.quad(S, lip(k), lip(k + 1), [q[k + 1][0], y1, q[k + 1][1]], [q[k][0], y1, q[k][1]], 0.97 + 0.04 * rnd(k, i + 4));
+    }
+  }
   return p;
 }
