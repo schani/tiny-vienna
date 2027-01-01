@@ -953,7 +953,9 @@ async function init() {
       living.walker = null;
       pipeline.setStreet(null, G.gZenith.value, 0, 0, 0, 0);
       indoors.update(null, outside(), 0);
-      facade.update(null);
+      // A move between walking views can leave and re-enter in the same turn.
+      // Release the cathedral before the next paint only if we stayed on the map.
+      queueMicrotask(() => { if (!walk.on) facade.update(null); });
       peopleFrom(null);
       thrift = was = spared = 0;
       fit();
