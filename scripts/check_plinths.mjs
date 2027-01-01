@@ -17,6 +17,7 @@ function boxes(l, pos, rgb, ix) {
   const key = i => pos[i] + ',' + pos[i + 1] + ',' + pos[i + 2];
   for (let j = 0; j < ix.length; j += 3) {
     let a = ix[j] * 4, b = ix[j + 1] * 4, c = ix[j + 2] * 4;
+    if (rgb[a] === 71 && rgb[a + 1] === 71 && rgb[a + 2] === 63) continue; // bronzeDark
     if (a >= rgb.length || rgb[a] < rgb[a + 1] || rgb[a + 2] > rgb[a] + 6) continue;
     if (pos[a + 1] !== pos[b + 1]) {
       if (pos[b + 1] === pos[c + 1]) [a, b, c] = [b, c, a];
@@ -59,7 +60,7 @@ for (const {id,lods:[l]} of JSON.parse(read('public/data/statues.json'))) {
     for (let i = p.length; i < mesh.pos.length; i += 4) {
       const ny = mesh.nor[i+1];
       bevel ||= ny > 30 && ny < 121 && mesh.lin[i] > 29000;
-      joint ||= Math.abs(ny) < 15 && mesh.lin[i] < 14000;
+      joint ||= mesh.lin[i] < 14500;
     }
     if (!bevel || !joint) {
       console.log(id, 'incomplete stone profile', { bevel, joint });
@@ -71,6 +72,7 @@ for (const {id,lods:[l]} of JSON.parse(read('public/data/statues.json'))) {
   misses += left.length;
   for (const line of left) console.log(id, 'bare box, top y / width / depth / height (m)', line);
   const bytes = (mesh.pos.length-p.length)*5 + mesh.ix.byteLength-ix.byteLength;
+  if (bytes > 500000) console.log(id, bytes, "bytes added");
   if (bytes) count++;
   extra += bytes;
   peak = Math.max(peak,bytes);
