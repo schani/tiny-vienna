@@ -1,4 +1,4 @@
-// node scripts/check_ceilings.mjs [--fronts] [--interiors] [--routes] [--district] [walk name ...]
+// node scripts/check_ceilings.mjs [--shops] [--fronts] [--interiors] [--routes] [--district] [walk name ...]
 // Upward orthographic rays. Rasterise only the XZ footprints of triangles
 // onto sampled walking positions, keeping the first visible face from below.
 import { execFileSync } from 'node:child_process';
@@ -344,6 +344,41 @@ async function vestibules() {
 
 // Stream transformed triangles out of the modelling kits. Keeping the
 // carpenter's full carved surfaces in a second scene costs several GB.
+// All packed shop windows come from these full offline models. Diglas has
+// three apertures cut from the same room. Test its ceiling just once.
+async function bakedShops() {
+  const registry = JSON.parse(await readFile('src/geometry/interiors.json','utf8'));
+  const slugs = [...new Set(registry.map(r => r.slug.replace(/^diglas-.+$/, 'diglas')))];
+  const m = await load('baked-ceilings',`
+    export { Box3, DoubleSide, Group, InstancedMesh, Matrix4, MeshBasicMaterial } from 'three';
+    ${slugs.map((slug,i)=>`export { room as make${i} } from '../../interiors/${slug}/room';`).join('\n')}`);
+  for (const [i,slug] of slugs.entries()) {
+    const room=m['make'+i]();
+    // The offline path tracer flips a back-facing normal toward the
+    // ray (interiors/engine). Curved shells can be lit on either side.
+    const [w,h,d]=room.size, group=new m.Group(), material=new m.MeshBasicMaterial({side:m.DoubleSide});
+    const points=[];
+    for (let x=-w/2+.12; x<w/2-.1; x+=.21) for (let z=-d+.13; z<-.1; z+=.21)
+      points.push({x,z,eye:1.64,top:h+.2});
+    // Skip displays below the ceiling. From some sample positions the
+    // eye would otherwise start inside a shelf or a stock cupboard.
+    for (const {geometry,places=[new m.Matrix4()]} of room.things) {
+      geometry.computeBoundingBox();
+      const box=new m.Box3();
+      const above=places.filter(p=>{
+        box.copy(geometry.boundingBox).applyMatrix4(p);
+        return box.max.y>=h-.1 && box.min.y>1.65;
+      });
+      if (!above.length) continue;
+      const mesh=new m.InstancedMesh(geometry,material,above.length);
+      above.forEach((p,j)=>mesh.setMatrixAt(j,p));
+      group.add(mesh);
+    }
+    if (!points.length || !room.lamps.length) throw Error('Missing dimensions or lights '+slug);
+    survey('Shop '+slug,group,points);
+  }
+}
+
 async function interiors() {
   const m = await load('ceilings-inside',`
     export { InKit } from './dom/insideKit';
@@ -469,6 +504,10 @@ try {
   await below();
   await courts();
   await rivers();
+  if (process.argv.includes('--shops')) {
+    await bakedShops();
+    execFileSync(process.execPath,['scripts/check_shop_ceilings.mjs'],{stdio:'inherit'});
+  }
   if (process.argv.includes('--interiors')) await interiors();
   if (process.argv.includes('--fronts')) await vestibules();
   if (process.argv.includes('--routes')) await routes();
