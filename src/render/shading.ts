@@ -1,3 +1,4 @@
+import { waves, WATER_LIGHT, WATER_PARS, WATER_SURFACE } from './waves';
 import { air, drift } from './breeze';
 import { cumulus, FOLD } from './cumulus';
 import * as THREE from 'three';
@@ -59,6 +60,11 @@ export const G = {
   gClose: { value: 1 },
   gFlood: { value: 0 },
   /** Local reflection atlas and probe centre, with the initial ray distance in w */
+  gFreeze: { value: 0 },
+  gPool: { value: null as THREE.Texture | null },
+  gPoolAt: { value: new THREE.Vector4(0, 0, 0, 0) },
+  gPoolClip: { value: new THREE.Matrix4() },
+  gWaves: { value: null as THREE.Texture | null },
   gMirror: { value: null as THREE.Texture | null },
   gMirrorAt: { value: new THREE.Vector4(0, 0, 0, 0) },
   ...cumulus,
@@ -127,7 +133,7 @@ uniform vec2 gMist, gDome;
 uniform sampler2D gMirror;
 uniform vec4 gMirrorAt;
 #endif
-#if defined(G_MIRROR) || defined(G_GLAZING)
+#if defined(G_WATER) || defined(G_MIRROR) || defined(G_GLAZING)
 uniform sampler2D uHeaps;
 uniform vec2 uHeapsGone;
 uniform float uHeapsHere, gCoverSky;
@@ -144,7 +150,7 @@ float gPane = 0.0, gPaneShine = 0.17, gPaneBlur = 0.0;
 vec3 gPaneTo = vec3( 0.0, 0.0, 1.0 );
 #endif
 
-${SKY_NOISE}${GRID_CELL}/** xyz: where the open sky lies, w: how much of it there is */
+${SKY_NOISE}${WATER_PARS}${GRID_CELL}/** xyz: where the open sky lies, w: how much of it there is */
 vec4 gOpenSky( vec3 w ) {
   vec4 s = texture( gSky, gCell( w ) );
   return mix( vec4( 0.0, 0.25, 0.0, 0.5 ), vec4( ( s.rgb - 0.5 ) * 0.5, s.a * 0.5 ), gOn );
@@ -202,7 +208,7 @@ vec3 gSkyImage( vec3 r, float rough ) {
   vec3 sky = mix( gHorizon, gZenith, pow( clamp( r.y, 0.0, 1.0 ), 0.55 ) );
   return mix( gEarth, mix( sky, 0.5 * ( gHorizon + gZenith ), rough * 0.6 ), up ) * gSkyPower;
 }
-#if defined(G_MIRROR) || defined(G_GLAZING)
+#if defined(G_WATER) || defined(G_MIRROR) || defined(G_GLAZING)
 // Same moving field and lighting as heaven.ts, one tap through the glass.
 vec3 gGlassSky( vec3 r ) {
   vec3 sky = gSkyImage( r, 0.0 );
@@ -901,6 +907,7 @@ float gAbove = gW.y - gStreet( gW.xz );
 float gGloss = 0.0;
 /** for the ink lines, which follow the shape and not its grain */
 vec3 gEven = normal;
+${WATER_SURFACE}
 {
 #ifndef G_CLEAN
   gPixel = max( length( dFdx( vViewPosition ) ), length( dFdy( vViewPosition ) ) );
@@ -1049,7 +1056,11 @@ ${LAWN}
 ${PATINA}
 #endif
 `;
-chunk.lights_physical_fragment = SURFACE + chunk.lights_physical_fragment;
+chunk.lights_physical_fragment = SURFACE + chunk.lights_physical_fragment + /* glsl */ `
+#ifdef G_WATER
+  material.specularColor = vec3( 0.02037 );
+#endif
+`;
 chunk.lights_lambert_fragment = SURFACE + chunk.lights_lambert_fragment;
 swap('lights_fragment_begin', 'getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal )', 'gIndirect( gW, gN, gS, hemisphereLights[ i ].skyColor, hemisphereLights[ i ].groundColor )');
 swap('lights_fragment_begin', 'getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n\t\tdirectLight.color *= gCloud( gW.xz );');
@@ -1072,6 +1083,7 @@ chunk.lights_fragment_maps += /* glsl */ `
 #if defined( RE_IndirectSpecular )
   vec3 gR = reflect( - geometryViewDir, geometryNormal ) * mat3( viewMatrix );
   float gDull = 1.0;
+${WATER_LIGHT}
 #ifdef G_STATUE
   if ( metalnessFactor > 0.5 && gPixel < 0.045 ) {
     float shine = 1.0 - smoothstep( 0.018, 0.045, gPixel );
@@ -1172,6 +1184,7 @@ Object.defineProperty(THREE.Material.prototype, 'onBeforeCompile', {
     const own = hooks.get(this);
     return (shader, renderer) => {
       own?.call(this, shader, renderer);
+      if (this.defines?.G_WATER !== undefined) G.gWaves.value ??= waves();
       Object.assign(shader.uniforms, G, SCANS);
     };
   },
@@ -1184,8 +1197,8 @@ THREE.Material.prototype.customProgramCacheKey = function (this: THREE.Material)
 };
 
 /** Paving cleared of snow, things kept clean, and so on. */
-export function mark(mat: THREE.Material, ...flags: Array<'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_GLAZING' | 'G_PANES' | 'G_PANE' | 'G_TIMBER' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE' | 'G_SPRIG' | 'G_LAWN' | 'G_PATH' | 'G_SOIL' | 'G_CONCRETE' | 'G_SHARP' | 'G_STAIN'>): void {
+export function mark(mat: THREE.Material, ...flags: Array<'G_WATER' | 'G_RIVER' | 'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_GLAZING' | 'G_PANES' | 'G_PANE' | 'G_TIMBER' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE' | 'G_SPRIG' | 'G_LAWN' | 'G_PATH' | 'G_SOIL' | 'G_CONCRETE' | 'G_SHARP' | 'G_STAIN'>): void {
   if (flags.includes('G_MIRROR') || flags.includes('G_GLAZING')) flags.push('G_PANES');
-  if (flags.includes('G_MIRROR')) mat.defines = { ...mat.defines, USE_UV: '' };
+  if (flags.includes('G_MIRROR') || flags.includes('G_RIVER')) mat.defines = { ...mat.defines, USE_UV: '' };
   mat.defines = { ...mat.defines, ...Object.fromEntries(flags.map((f) => [f, ''])) };
 }

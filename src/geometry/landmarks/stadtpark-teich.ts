@@ -3,7 +3,7 @@ import type { CityData, Pt2 } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
 import { litSkins, offset, Part, type Mat, type V3 } from '../heroes/iconicKit';
 import { EDGE, islandRows } from './stadtpark-teich/ground';
-import { duck, jet, reeds } from './stadtpark-teich/life';
+import { duck, reeds } from './stadtpark-teich/life';
 import json from './stadtpark-teich/plan.json';
 import info from './stadtpark-teich.json';
 import { barField, fence, sloped } from './water/banks';
@@ -143,11 +143,8 @@ export default (data: CityData): HeroModuleResult => {
     solid.add(k % 3 ? hen : drake, x + 0.8, y, z + 0.5, noise(i, 23) * 6.3 + 0.4);
     k++;
   }
-  for (let k = 0; k < 4; k++) jet(solid, [741, y, 152], [Math.cos(0.7 + (k * Math.PI) / 2), Math.sin(0.7 + (k * Math.PI) / 2)], 1.9, 3.4, k);
-  jet(solid, [757.4, y, 121], [-0.45, 0.9], 2.6, 9.5, 9);
-  jet(solid, [757.4, y, 121], [-0.45, 0.9], 2.1, 7.5, 12);
   group.add(...coat.finish(stones, furnished(data)));
   group.add(...settled(solid, data, lift), ...settled(iron, data, lift, true), ...shrubs(green, lift));
-  group.add(settle(sheet({ rings: [r, PLAN.island], y: level, deep: '#40552f', shore: '#59653c', reach: 2.5, lively: 0.12, cell: 9 }), lift));
+  group.add(settle(sheet({ rings: [r, PLAN.island], y: level, cell: 9 }), lift));
   return { group, emissiveMaterials: litSkins(), skipIds: info.replaces };
 };

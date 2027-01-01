@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { mark } from '../../render/shading';
 import type { Pt2 } from '../../types';
-import { softNoise } from './noise';
 
 /** Still water in basins and ponds: ripples, reflections, depth by the distance to the shore, ice. */
 
@@ -87,7 +86,6 @@ export function buildSheets(sheets: Sheet[], cell: number, shared: Record<string
 
   const uniforms: WaterUniforms = {
     uShore: { value: shores },
-    uNoise: { value: softNoise() },
     uFlow: { value: 0 },
     uGust: { value: 0.4 },
     uIce: { value: 0 },
@@ -121,7 +119,7 @@ export interface WaterUniforms extends Record<string, THREE.IUniform> {
 
 function waterMaterial(u: WaterUniforms): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.09 });
-  mark(mat, 'G_CLEAN', 'G_NO_SNOW');
+  mark(mat, 'G_CLEAN', 'G_NO_SNOW', 'G_WATER');
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, u);
     shader.vertexShader = shader.vertexShader
@@ -150,12 +148,11 @@ vSpot = ( modelMatrix * vec4( position, 1.0 ) ).xz;`
         `#include <common>
 varying vec2 vShore, vSpot, vWater;
 varying vec3 vShallow, vDeep;
-uniform sampler2D uShore, uNoise;
+uniform sampler2D uShore;
 uniform float uFlow, uGust, uIce;
 uniform vec3 uRings[ ${RINGS} ];
 uniform int uRinged;
-uniform vec3 uAround;
-vec2 wSlope( vec2 p ) { return texture2D( uNoise, p ).ba - 0.5; }`
+uniform vec3 uAround;`
       )
       .replace(
         '#include <color_fragment>',
@@ -165,20 +162,12 @@ vec2 wTilt = vec2( 0.0 );
 {
   float deep = smoothstep( 0.0, 1.0, wShore * vWater.y );
   if ( uIce > 0.5 ) {
-    float drift = texture2D( uNoise, vSpot * 0.07 ).r * 0.65 + texture2D( uNoise, vSpot * 0.23 ).g * 0.35;
+    float drift = texture2D( gGrain, vSpot * 0.07 ).r * 0.65 + texture2D( gGrain, vSpot * 0.23 ).g * 0.35;
     vec3 col = mix( vec3( 0.33, 0.45, 0.5 ), vec3( 0.72, 0.79, 0.82 ), smoothstep( 0.36, 0.66, drift ) );
-    float crack = abs( texture2D( uNoise, vSpot * 0.045 + 0.3 ).g - 0.5 );
+    float crack = abs( texture2D( gGrain, vSpot * 0.045 + 0.3 ).g - 0.5 );
     col = mix( vec3( 0.82, 0.88, 0.9 ), col, smoothstep( 0.0, 0.006 + fwidth( crack ), crack ) );
     diffuseColor.rgb = mix( vec3( 0.78, 0.83, 0.84 ), col, smoothstep( 0.1, 0.7, wShore ) );
-    wTilt = wSlope( vSpot * 0.4 ) * 0.05;
   } else {
-    // three trains of ripples that cross each other, longer ones where it is calm
-    vec2 spot = vSpot * ( 0.35 + 0.65 * min( 1.0, vWater.x ) );
-    vec2 a = spot * 0.21 + uFlow * vec2( 0.021, 0.013 );
-    vec2 b = mat2( 0.8, 0.6, - 0.6, 0.8 ) * spot * 0.47 - uFlow * vec2( 0.037, - 0.022 );
-    vec2 c = mat2( 0.28, - 0.96, 0.96, 0.28 ) * spot * 1.13 + uFlow * vec2( 0.06, 0.05 );
-    wTilt = wSlope( a ) * 0.42 + wSlope( b ) * mat2( 0.8, 0.6, - 0.6, 0.8 ) * 0.34 + wSlope( c ) * mat2( 0.28, - 0.96, 0.96, 0.28 ) * 0.2 * vWater.x;
-    wTilt *= vWater.x * ( 0.55 + 0.75 * uGust );
     for ( int i = 0; i < uRinged; i ++ ) {
       float age = uRings[ i ].z;
       if ( age < 0.0 ) continue;
@@ -189,7 +178,7 @@ vec2 wTilt = vec2( 0.0 );
     diffuseColor.rgb = mix( vShallow, vDeep, deep );
     // light that the ripples gather on the floor
     vec2 bent = vSpot + wTilt * 0.5;
-    float net = 1.0 - abs( texture2D( uNoise, bent * 0.52 + uFlow * 0.017 ).r - texture2D( uNoise, bent * 0.49 - uFlow * 0.015 + 0.4 ).g ) * 5.0;
+    float net = 1.0 - abs( texture2D( gGrain, bent * 0.52 + uFlow * 0.017 ).r - texture2D( gGrain, bent * 0.49 - uFlow * 0.015 + 0.4 ).g ) * 5.0;
     float pale = dot( diffuseColor.rgb, vec3( 0.3, 0.6, 0.1 ) );
     diffuseColor.rgb *= 1.0 + smoothstep( 0.1, 1.0, net ) * 0.13 * smoothstep( 0.05, 0.4, pale );
     diffuseColor.rgb *= 0.55 + 0.45 * smoothstep( 0.0, 0.09, wShore );
@@ -197,15 +186,7 @@ vec2 wTilt = vec2( 0.0 );
 }`
       )
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif ( uIce > 0.5 ) roughnessFactor = 0.5;')
-      .replace(
-        '#include <normal_fragment_maps>',
-        `#include <normal_fragment_maps>
-vec3 wLevel = normal;
-normal = normalize( ( viewMatrix * vec4( - wTilt.x, 1.0, - wTilt.y, 0.0 ) ).xyz );`
-      )
-      .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\nradiance *= uAround;')
-      // ripples are no edges for the ink
-      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngNormalOut.rgb = wLevel * 0.5 + 0.5;');
+      .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\ntotalEmissiveRadiance *= uAround;');
   };
   mat.customProgramCacheKey = () => 'tiny-wien-water-v3';
   return mat;

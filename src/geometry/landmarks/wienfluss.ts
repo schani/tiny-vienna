@@ -60,7 +60,7 @@ export default (data: CityData): HeroModuleResult => {
   group.add(...settled(solid, data, lift), ...settled(iron, data, lift, true));
   group.add(...coat.finish(stones, furnished(data)), ...settled(stones, data, () => 0));
   group.add(...shrubs(green, lift), ...creepers(vines, lift));
-  for (const w of PLAN.water) group.add(settle(sheet({ rings: w.map(flat2), y: waterAt(PLAN), deep: '#4a4631', shore: '#6d634a', reach: 3, lively: 0.2, cell: 14 }), lift));
+  for (const w of PLAN.water) group.add(settle(sheet({ rings: w.map(flat2), y: waterAt(PLAN), axis: PLAN.axis, piers: PLAN.decks.flatMap((d) => d.piers.map(flat2)), cell: 14 }), lift));
   return { group, emissiveMaterials: litSkins(), skipIds: info.replaces };
 };
 

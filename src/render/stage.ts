@@ -1,3 +1,4 @@
+import { WaterView, waterSurface } from './waterView';
 import { Mirror } from './mirror';
 import * as THREE from 'three';
 import type { CameraState, IsometricCameraController } from '../camera';
@@ -195,6 +196,7 @@ export class Stage {
     private readonly courier: Courier
   ) {
     this.rooms = new RoomView(renderer);
+    this.water.findPools(parts.moving);
     const small = Math.min(window.innerWidth, window.innerHeight) < 600;
     this.detail = createDetail(parts.still, coarseness(), shaper);
     this.grove = createGrove(parts.grove);
@@ -857,6 +859,7 @@ export class Stage {
 
   // ---------- on foot ----------
 
+  private readonly water = new WaterView();
   private readonly mirror = new Mirror();
   private readonly heaven = heaven();
   private clouds: Cumulus | null = null;
@@ -870,6 +873,7 @@ export class Stage {
     arrived: 0,
     at: 0,
     through: ALL as Area,
+    water: [] as THREE.Mesh[],
     spotNear: [] as Array<{ m: THREE.Mesh; cx: number; cz: number; r: number; d: number; clear: boolean; hidden: number }>,
     spotFar: [] as Array<{ m: THREE.Mesh; cx: number; cz: number; r: number; hidden: number }>,
     spotInst: [] as Array<{ m: THREE.InstancedMesh; clear: boolean; glow: boolean }>,
@@ -927,6 +931,8 @@ export class Stage {
 
   /** Paints the map anew after a walk. */
   leaveStreet(): void {
+    this.water.drop();
+    this.onFoot.water = [];
     this.mirror.drop();
     this.onFoot.key = this.onFoot.spotKey = '';
     this.onFoot.near = this.onFoot.far = this.onFoot.small = this.onFoot.clear = [];
@@ -1243,6 +1249,8 @@ export class Stage {
         if (s.clear) me.clear.push(s.m);
         else me.near.push(s.m);
       }
+      me.water = me.near.filter(waterSurface);
+      this.water.addPools(eye, me.water);
       me.far = [];
       for (const s of me.spotFar) if (inFront(s.cx, s.cz, s.r) && shownBy(s)) me.far.push(s.m);
       me.small = [];
@@ -1287,6 +1295,15 @@ export class Stage {
       this.slices.children = [];
       this.slices.fog = this.heldFog;
     };
+    if (!within) this.water.step(camera, me.water, target, this.look, (c) => {
+      const behind = this.behind;
+      this.behind = null;
+      renderer.setRenderTarget(target);
+      renderer.clear();
+      const banks = me.spotNear.filter(({ m, clear, d, r }) => !clear && !isRoom(m) && !waterSurface(m) && d - r < 92 && r > 1);
+      draw(all, banks.map(({ m }) => m), c);
+      this.behind = behind;
+    }, (m, to) => this.stamp(m, to));
     // Capture a sector before the street takes the colour and depth buffers.
     // The walker's horizon culls precisely the houses we need behind them.
     if (!within) this.mirror.step(camera, target, this.look, finer, (c, cathedral) => {

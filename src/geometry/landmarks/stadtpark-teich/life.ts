@@ -38,14 +38,3 @@ export function duck(drake: boolean): Part {
   p.limb(bill, [0.3, 0.27, 0], [0.38, 0.255, 0], 0.024, 0.016, 5);
   return p;
 }
-/** water thrown up: drops along the way they fly */
-export function jet(p: Part, from: V3, dir: [number, number], high: number, far: number, seed: number) {
-  p.detail(0.08, () => {
-    for (let k = 0; k < 7; k++) {
-      const a = Math.atan2(dir[1], dir[0]) + (noise(seed, k) - 0.5) * 0.3;
-      const [h, f] = [high * (0.8 + 0.3 * noise(seed + 1, k)), far * (0.8 + 0.4 * noise(seed + 2, k))];
-      const at = (t: number): V3 => [from[0] + Math.cos(a) * f * t, from[1] + 4 * h * t * (1 - t), from[2] + Math.sin(a) * f * t];
-      for (let i = 0; i < 16; i++) if (i < 9 || (i + k) % 3) p.limb('#dbe6e6', at(i / 16), at((i + (i < 9 ? 1 : 0.7)) / 16), 0.007, 0.007, 3);
-    }
-  });
-}
