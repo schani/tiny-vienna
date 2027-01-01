@@ -28,14 +28,20 @@ try {
         calm = stage.look === last ? calm + 1 : 0;
         last = stage.look;
       }
-      const from = stage.look, values = () => Object.fromEntries(Object.entries(G).filter(([, u]) => typeof u.value === 'number').map(([k, u]) => [k, u.value])), before = values();
-      let frames = 0, still = 0;
-      for (const end = performance.now() + 2500; performance.now() < end; frames++) {
-        await new Promise(requestAnimationFrame);
-        if (stage.rooms.stillFrames) still++;
+      // what fades in once, like the clouds after loading, is over by the second or third time; a running value never is
+      let got;
+      for (let k = 0; k < 3; k++) {
+        const from = stage.look, values = () => Object.fromEntries(Object.entries(G).filter(([, u]) => typeof u.value === 'number').map(([k, u]) => [k, u.value])), before = values();
+        let frames = 0, still = 0;
+        for (const end = performance.now() + 2500; performance.now() < end; frames++) {
+          await new Promise(requestAnimationFrame);
+          if (stage.rooms.stillFrames) still++;
+        }
+        const after = values();
+        got = { looks: stage.look - from, still, frames, names: Object.keys(after).filter((k) => after[k] !== before[k]) };
+          if (!got.looks) break;
       }
-      const after = values();
-      return { looks: stage.look - from, still, frames, names: Object.keys(after).filter((k) => after[k] !== before[k]) };
+      return got;
     }, [x, z, azimuth, walk, hour, weather]);
     const shops = name.startsWith('graben');
     if (looks || (shops && still < frames * 0.8)) bad++;
