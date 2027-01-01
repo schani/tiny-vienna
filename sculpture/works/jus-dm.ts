@@ -44,19 +44,30 @@ function pedestal(s: Sculpt) {
   // The rounded granite tablets project over the bottom of the bronze.
   // The narrow bevel follows the segmental arch, including its shoulders.
   const tablet = (inset: number): P2[] => {
-    const w = 0.55 - inset;
-    const arch = Array.from({ length: 21 }, (_, i): P2 => {
-      const t = i / 10 - 1;
-      return [t * w, -(1.72 - inset - 0.145 * t * t)];
+    // Quarter-round returns, a little flatter on the exposed upper corners.
+    const w = 0.55 - inset, r = 0.019 - inset;
+    const edge = (sign: number, upper: boolean): P2[] => Array.from({ length: 5 }, (_, i) => {
+      const angle = i * Math.PI / 8;
+      const x = w - r + r * Math.cos(angle);
+      const crown = 1.72 - inset - 0.145 * (x / w) ** 2;
+      const wear = upper ? 0.002 * Math.sin(angle * 2) : 0;
+      return [sign * x, upper ? -crown + (1 - Math.sin(angle)) * r + wear : -1.06 - inset - (1 - Math.sin(angle)) * r];
     });
-    return [[-w, -1.06 - inset], ...arch, [w, -1.06 - inset]];
+    const arch = Array.from({ length: 23 }, (_, i): P2 => {
+      const x = (w - r) * ((i + 1) / 12 - 1);
+      return [x, -(1.72 - inset - 0.145 * (x / w) ** 2)];
+    });
+    return [...edge(-1, false).reverse(), ...edge(-1, true), ...arch, ...edge(1, true).reverse(), ...edge(1, false)];
   };
   for (const [ry, name, place] of [[0, 'FEUERTAUFE', 'BEI ZENTA 1697'], [180, 'GRAF SORO', 'BEI KOLIN 1757']] as const) {
     s.at({ ry }, () => {
       s.at({ rx: 90 }, () => {
         s.frustum(tablet(0), tablet(0), 1.86, 2.225, G);
-        s.frustum(tablet(0), tablet(0.005), 2.225, 2.237, G);
-        s.frustum(tablet(0.005), tablet(0.016), 2.237, 2.242, G);
+        for (let i = 0; i < 4; i++) {
+          const a = i * Math.PI / 8, b = a + Math.PI / 8;
+          s.frustum(tablet(0.017 * (1 - Math.cos(a))), tablet(0.017 * (1 - Math.cos(b))),
+            2.225 + 0.017 * Math.sin(a), 2.225 + 0.017 * Math.sin(b), G);
+        }
       });
       const cast = { depth: 0.008, fat: 0.012, track: 0.06 };
       letter(s, name, [0, 1.51, 2.243], 0.077, ry ? 0.55 : 0.62, '#433d32', cast);

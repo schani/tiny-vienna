@@ -344,22 +344,18 @@ const cut = (h: number, c: number): P2 => [[h - c, h], [h, h - c], [h, c - h], [
 const mini = (s: Sculpt, x: number, y: number, h: number, ry: number, m: string, o: HumanOpt, z = 0.012) =>
   s.at({ pos: [x, y, z], ry, scale: h / 1.8 }, () => human(s, { tone: m, face: false, dress: 'robe', hem: 0.02, ...o }));
 /** bronze relief panel w x h standing 2 cm proud of a wall facing +Z, its scene modelled round the origin */
-function panel(s: Sculpt, w: number, h: number, m: string, scene: () => void) {
+function panel(s: Sculpt, w: number, h: number, m: string, scene?: () => void) {
   s.block([0, 0, -0.01], [w, h, 0.03], m);
   for (const q of [-1, 1]) {
     s.block([(q * (w - 0.035)) / 2, 0, 0.018], [0.035, h, 0.04], m);
     s.block([0, (q * (h - 0.035)) / 2, 0.018], [w, 0.035, 0.04], m);
   }
+  if (!scene) return;
   s.piece(() => {
     // uneven ground
     s.tube([[-w * 0.44, -h * 0.45, 0.01], [-w * 0.1, -h * 0.43, 0.02], [w * 0.2, -h * 0.445, 0.022], [w * 0.44, -h * 0.44, 0.01]], 0.028, { m, k: 0.01 });
     scene();
   }, 0.0125);
-}
-/** tree of a relief: trunk with boughs from the ground up, foliage in small tufts */
-function reliefTree(s: Sculpt, trunk: V3[], tufts: Array<[number, number, number]>, m: string) {
-  s.tube(spline(trunk, 4), trunk.flatMap((_, i) => (i + 1 < trunk.length ? [0, 1, 2, 3].map((k) => 0.03 - 0.016 * ((i + k / 4) / (trunk.length - 1))) : [0.014])), { m, k: 0.008, folds: { n: 5, amp: 0.004, twist: 1 } });
-  tufts.forEach(([x, y, r], t) => { for (let i = 0; i < 9; i++) { const a = i * 2.4 + t; const q = r * Math.sqrt(i / 9); s.ell([x + Math.cos(a) * q, y + Math.sin(a) * q * 0.8, 0.012], [0.026, 0.014, 0.016], { m, k: 0.003, rz: (a * 57) % 180 }); } });
 }
 /** lion looking out of a round opening, paws on the sill: head, tongue, two paws; R = half-width of the opening */
 function lionPort(s: Sculpt, R: number, st: string, m: string) {
@@ -382,7 +378,7 @@ function grabenFountain(s: Sculpt, saint: 'josef' | 'leopold') {
   const st = 'limestone';
   const lead = '#5a6060';
   const br = '#4c5252';
-  s.nearTris = 125000;
+  s.nearTris = saint === 'leopold' ? 112000 : 125000;
   [3.95, 3.6, 3.25].forEach((r, i) => s.frustum(ngon(r, 8, 0.5), ngon(r, 8, 0.5), i * 0.16, i * 0.16 + 0.16, 'graniteLight'));
   // basin wall: moulded profile, breaking forward round every corner
   const prof: P2 = [[2.95, 0.48], [2.95, 0.6], [2.88, 0.64], [2.79, 0.7], [2.76, 0.76], [2.8, 0.84], [2.86, 0.96], [2.86, 1.08], [2.8, 1.2], [2.74, 1.27], [2.75, 1.33], [2.84, 1.38], [2.94, 1.42], [2.97, 1.48], [2.96, 1.54], [2.9, 1.57]];
@@ -438,7 +434,7 @@ function grabenFountain(s: Sculpt, saint: 'josef' | 'leopold') {
   // lions on the flanks
   for (const q of [-90, 90]) s.at({ ry: q }, () => s.at({ pos: [0, 2.58, 0.65] }, () => lionPort(s, 0.3, st, br)));
   // reliefs in front and behind
-  const rel = (ry: number, scene: () => void) => s.at({ ry }, () => s.at({ pos: [0, 2.56, 0.655] }, () => panel(s, 0.72, 1.02, br, scene)));
+  const rel = (ry: number, scene?: () => void) => s.at({ ry }, () => s.at({ pos: [0, 2.56, 0.655] }, () => panel(s, 0.72, 1.02, br, scene)));
   const G = -0.45;
   if (saint === 'josef') {
     // Joseph's dream: the angel stands over the sleeper, palm fronds arch behind
@@ -464,21 +460,9 @@ function grabenFountain(s: Sculpt, saint: 'josef' | 'leopold') {
       mini(s, -0.14, G + 0.02, 0.62, 158, br, { beard: 'full', hair: 'curly', footL: [0.13, 0.07, -0.14], footR: [-0.12, 0.07, 0.14], handL: [0.36, 0.9, 0.12], handR: [-0.2, 0.9, 0.16], head: { yaw: -30 } }, 0.05);
     });
   } else {
-    // the hunting party finds the veil in the elder tree
-    rel(0, () => {
-      reliefTree(s, [[-0.17, G + 0.02, 0.012], [-0.25, -0.25, 0.012], [-0.28, 0.0, 0.012], [-0.24, 0.2, 0.012], [-0.15, 0.36, 0.01]], [[-0.24, 0.38, 0.1], [-0.12, 0.42, 0.09], [-0.27, 0.22, 0.08], [-0.14, 0.25, 0.09], [-0.22, 0.06, 0.07], [0.0, 0.42, 0.06], [-0.27, -0.12, 0.06]], br);
-      for (let i = 0; i < 3; i++) s.tube(spline([[-0.16, 0.34 - i * 0.03, 0.02], [-0.06, 0.3 - i * 0.03, 0.026], [0.02, 0.35 - i * 0.035, 0.022], [0.09, 0.33 - i * 0.045, 0.014]], 4), 0.0135, { m: br, k: 0.006 });
-      const hunter = { dress: 'tunic' as const, hem: 0.56, hair: 'curly' as const };
-      mini(s, 0.14, G + 0.05, 0.66, 10, br, { ...hunter, hat: 'cap', dress: 'robe', hem: 0.3, head: { yaw: -20, pitch: -8 }, handR: [-0.2, 1.2, 0.2] }, 0.0);
-      mini(s, 0.23, G + 0.03, 0.68, -20, br, { ...hunter, head: { yaw: -30, pitch: -10 }, handL: [0.1, 1.05, 0.2], cloak: { hem: 0.5, wide: 0.24 } }, 0.022);
-      mini(s, 0.05, G + 0.02, 0.68, 150, br, { ...hunter, footL: [0.14, 0.07, -0.05], footR: [-0.12, 0.07, 0.06], handL: [0.42, 1.55, 0.05], elbowL: [1, -0.6, 0], handR: [-0.3, 0.98, 0.1], head: { yaw: 30, pitch: -16 }, sash: true }, 0.045);
-      // sitting hound
-      s.tube([[-0.01, G + 0.06, 0.03], [-0.06, G + 0.13, 0.034], [-0.09, G + 0.21, 0.034]], [0.046, 0.04, 0.028], { m: br, k: 0.012 });
-      s.limb([-0.09, G + 0.235, 0.036], [-0.145, G + 0.255, 0.036], 0.026, 0.014, { m: br, k: 0.006 });
-      s.limb([-0.075, G + 0.24, 0.045], [-0.06, G + 0.2, 0.05], 0.012, 0.009, { m: br, k: 0.003 });
-      s.limb([-0.09, G + 0.16, 0.036], [-0.1, G + 0.03, 0.036], 0.018, 0.013, { m: br, k: 0.006 });
-      s.limb([0.0, G + 0.04, 0.045], [-0.06, G + 0.025, 0.045], 0.018, 0.013, { m: br, k: 0.006 });
-    });
+    // The hunting party and veil are in the measured front panel.
+    s.reliefScan = true;
+    rel(0);
     // founding of Klosterneuburg: Leopold and Agnes with the master builder, masons at the wall
     rel(180, () => {
       mini(s, 0.0, G + 0.05, 0.64, 4, br, { female: true, hat: 'hood', dress: 'gown', head: { yaw: -16, pitch: 8 }, handL: [0.1, 1.06, 0.24], handR: [-0.12, 1.06, 0.24] }, 0.0);

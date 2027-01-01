@@ -11,16 +11,21 @@ const mozart = [
   { file: 'mozart-masks', area: 230 * 195, center: 0.02205, width: 0.5635, height: 0.4719, top: 3.09664, sign: 1 },
 ];
 
-const karl = [{ file: 'karl-grosse', area: 620 * 536, center: 0, width: 4.68, height: 5.055, top: 5.73, sign: 1 }];
+const slabs = new Map([
+  ['karl-grosse', { area: 620 * 536, width: 4.68, height: 5.055, top: 5.73 }],
+  ['leopoldsbrunnen', { area: 464 * 676, width: 0.656, height: 0.956, top: 3.038 }],
+  ['elisabeth-stele', { area: 300 * 300, width: 0.51, height: 0.51, top: 1.295 }],
+]);
 
 /** A small print on each inset slab. Each draw has just one map and skips
  * the procedural stone finish. The baked marble remains if a print fails. */
 export function statueReliefs(id: string, mesh: THREE.Mesh, redraw: () => void): number {
+  const slab = slabs.get(id);
   const drum = id === 'jus-dm-reliefs';
   const wing = id === 'grillparzer-reliefs-links' ? -1 : id === 'grillparzer-reliefs-rechts' ? 1 : 0;
   const door = id.startsWith('handelskammer-tuer-');
   const lead = door || id.startsWith('handelskammer-relief-');
-  const panels = id === 'mozart' ? mozart : id === 'karl-grosse' ? karl : lead ? [{
+  const panels = id === 'mozart' ? mozart : slab ? [{ file: id, center: 0, sign: 1, ...slab }] : lead ? [{
     file: id, center: 0, area: door ? 332 * 1176 : 924 * 422, width: door ? 0.72 : 1.75,
     height: door ? 2.55 : 0.8, top: door ? 2.55 : 0.8, sign: 1,
   }] : wing ? [{
@@ -72,8 +77,9 @@ export function statueReliefs(id: string, mesh: THREE.Mesh, redraw: () => void):
     g.addGroup(start, end - start, part);
   }
   let gone = false;
+  const metal = lead || drum || id === 'leopoldsbrunnen';
   const prints = panels.map(({ file }) => {
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: lead || drum ? 0.65 : 0.76, metalness: lead || drum ? 0.12 : 0 });
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: metal ? 0.65 : 0.76, metalness: metal ? 0.12 : 0 });
     mark(mat, 'G_CLEAN');
     mat.onBeforeCompile = statueMaterial.onBeforeCompile;
     void need(`./data/statues/${file}.webp`, async r => createImageBitmap(await r.blob(), { colorSpaceConversion: 'none' }))
