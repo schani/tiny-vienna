@@ -66,7 +66,7 @@ export function westChapels(k: InKit) {
                 0.48,
                 8,
               );
-              k.stand(id, 0, y, 0.6, h, 0, madonna ? undefined : WHITE);
+              k.stand(id, 0, y, madonna ? 0.67 : 0.6, h, 0, madonna ? undefined : WHITE);
               k.lathe(
                 STONE,
                 [
