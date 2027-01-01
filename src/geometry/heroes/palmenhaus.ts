@@ -548,6 +548,8 @@ function hall(p: Part, g: Glass, lamp: Part) {
   }
   p.box(STONE, X(-10), X(10), 0, 0.95, z0 - 0.5, zf + 0.15);
   p.volume(block(X(-10), X(10), z0 - 0.4, zf + 0.35), 7.35, roof, COPPER_DARK, STONE);
+  // The entablature projects over the café. Its soffit is visible between the columns.
+  p.quad(STONE, [X(-10), 7.35, z0 - 0.4], [X(10), 7.35, z0 - 0.4], [X(10), 7.35, zf + 0.35], [X(-10), 7.35, zf + 0.35], 0.84);
   p.run([[X(-10), zf + 0.05], [X(10), zf + 0.05]], [[0.02, 7.35], [0.02, 7.75], [0.1, 7.8], [0.1, 8.3], [0.32, 8.45], [0.62, 8.62], [0.68, 8.95], [0.2, 8.96]], STONE);
   p.dentils(STONE, X(-10), X(10), 8.32, 8.52, zf + 0.12, zf + 0.5, 0.55);
   const zw = z0 + 0.1;
