@@ -106,7 +106,7 @@ export class Herd extends Fleet {
       mesh.visible = many[k] > 0;
       if (!many[k]) return;
       contact.count = many[k];
-      if (k < 2) projectRide(shade, mesh); else shade.visible = false;
+      if (k < 2) projectRide(shade, mesh, shapes[2]); else shade.visible = false;
       for (const a of [mesh.instanceMatrix, ...attrs]) {
         a.clearUpdateRanges();
         a.addUpdateRange(0, many[k] * a.itemSize);

@@ -284,7 +284,21 @@ export function roadShade(body: THREE.InstancedMesh, articulated: boolean): THRE
 export function projectRide(shade: THREE.InstancedMesh, body: THREE.InstancedMesh, shape = body.geometry): void {
   shade.visible = G.gLampOn.value > 0.3 && !lifeView.far;
   shade.count = body.count;
-  shade.geometry = shape;
+  if (!shade.visible) return;
+  // A projected silhouette needs the coarse outline only. Share its
+  // buffers but take the pose from this batch, including the horse gait.
+  if (shape.getAttribute('iMove')) shade.geometry = shape;
+  else if (shade.geometry.index !== shape.index) {
+    const g = new THREE.BufferGeometry();
+    g.setIndex(shape.index);
+    g.setDrawRange(shape.drawRange.start, shape.drawRange.count);
+    for (const [key, a] of Object.entries(shape.attributes)) g.setAttribute(key, a);
+    for (const key of ['iMove', 'iA', 'iB', 'iC']) {
+      const attr = body.geometry.getAttribute(key);
+      if (attr) g.setAttribute(key, attr);
+    }
+    shade.geometry = g;
+  }
 }
 
 // Screen-space occlusion cannot see the far side of a thin wheel or a

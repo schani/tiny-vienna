@@ -108,7 +108,7 @@ export class CarMesh extends Fleet {
       });
       l.solid.count = l.clear.count = list.length;
       l.solid.visible = l.clear.visible = true;
-      if (l.shade) projectRide(l.shade, l.solid);
+      if (l.shade) projectRide(l.shade, l.solid, shapeFor(this.model, LODS - 1)?.shape.solid);
       for (const t of [l.solid.instanceMatrix, l.look, l.move]) {
         t.clearUpdateRanges();
         t.addUpdateRange(0, list.length * t.itemSize);

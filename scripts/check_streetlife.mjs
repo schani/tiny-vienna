@@ -107,6 +107,8 @@ async function audit() {
       for (const suffix of (f === fleet[0] || f === fleet[1]) ? ['contact', 'lamp shade'] : ['lamp shade']) {
         const c = mesh.children.find(m => m.name.endsWith(suffix));
         assert.ok(c?.visible && c.count === mesh.count && c.instanceMatrix === mesh.instanceMatrix, suffix);
+        assert.equal(c.geometry.getAttribute('iMove'), mesh.geometry.getAttribute('iMove'));
+        if (suffix === 'lamp shade') assert.ok(c.geometry.drawRange.count <= mesh.geometry.drawRange.count || c.geometry.index.count <= mesh.geometry.index.count);
         await checkShader(c.material);
       }
     }
