@@ -1633,6 +1633,7 @@ function buildSchanigarten(group: THREE.Group, data: StreetscapeData, isClear: (
   instanced(group, woodenChair(), bodyMat, chairs[1], true, 'sg-chairs');
   instanced(group, new Kit().turn([[0.24, 0], [0.24, 0.05], [0.05, 0.08], [0.045, 0.3], [0.024, 0.31], [0.024, 2.85]], '#a9aeb1'), bodyMat, poles, false);
   const cloth = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.85, side: THREE.DoubleSide });
+  mark(cloth, 'G_CLOTH');
   for (const [tops, cols, round] of [[canopies, canopyCols, false], [domes, domeCols, true]] as const) {
     if (!tops.length) continue;
     const im = instancedM(group, umbrella(true, round), cloth, tops, true)!;

@@ -1307,6 +1307,7 @@ export function buildShopfronts(
     alphaTest: 0.5,
   });
   const awningMat = flapping(new THREE.MeshStandardMaterial({ map: trim.map, vertexColors: true, side: THREE.DoubleSide, roughness: 0.85 }));
+  mark(awningMat, 'G_CLOTH');
   const glowMat = new THREE.MeshLambertMaterial({
     color: '#000000',
     emissive: new THREE.Color('#9a6a34'),

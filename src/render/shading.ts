@@ -1269,6 +1269,10 @@ swap('shadowmap_pars_fragment', 'unpackRGBAToDepth( texture2D( depths, uv ) )', 
 // Keep the stock lookup for shop windows, which also sample the street from inside.
 swap('shadowmap_vertex', 'shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias', `shadowWorldNormal *
 #if defined( SHADOWMAP_TYPE_PCF_SOFT ) && !defined( G_PANES )
+  #ifdef G_CLOTH
+    // A double-sided sheet may be wound either way. Bias towards the sun.
+    ( dot( shadowWorldNormal, vec3( directionalShadowMatrix[ i ][ 0 ].z, directionalShadowMatrix[ i ][ 1 ].z, directionalShadowMatrix[ i ][ 2 ].z ) ) > 0.0 ? -1.0 : 1.0 ) *
+  #endif
   min( directionalLightShadows[ i ].shadowNormalBias, 0.85 * directionalLightShadows[ i ].shadowRadius )
 #else
   directionalLightShadows[ i ].shadowNormalBias
@@ -1326,6 +1330,15 @@ swap('lights_fragment_begin', 'getDirectionalLightInfo( directionalLight, direct
   // sky occlusion still subtracts exactly the light we added.
   const sun = /* glsl */ `
 #if UNROLLED_LOOP_INDEX == 0
+  #ifdef G_CLOTH
+    // The same cloud and shadow lookup lights both faces. The dye filters
+    // the light twice on its way through the woven fibres.
+    float backSun = max( 0.0, -dot( geometryNormal, directLight.direction ) );
+    vec3 dye = material.diffuseColor;
+    vec3 pass = 0.16 * dye * dye;
+    reflectedLight.directDiffuse *= 1.0 - pass;
+    reflectedLight.directDiffuse += RECIPROCAL_PI * directLight.color * backSun * pass;
+  #endif
   #ifdef G_SCULPTURE
     float paleSun = min( reflectedLight.directDiffuse.r, min( reflectedLight.directDiffuse.g, reflectedLight.directDiffuse.b ) );
     reflectedLight.directDiffuse *= 1.0 - 0.56 * max( paleSun - 0.19, 0.0 ) / max( paleSun, 0.19 );
@@ -1495,7 +1508,7 @@ THREE.Material.prototype.customProgramCacheKey = function (this: THREE.Material)
 };
 
 /** Paving cleared of snow, things kept clean, and so on. */
-export function mark(mat: THREE.Material, ...flags: Array<'G_WATER' | 'G_RIVER' | 'G_INOX' | 'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_GLAZING' | 'G_PANES' | 'G_PANE' | 'G_SHEET' | 'G_TIMBER' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE' | 'G_SPRIG' | 'G_LAWN' | 'G_PATH' | 'G_SOIL' | 'G_CONCRETE' | 'G_SHARP' | 'G_STAIN'>): void {
+export function mark(mat: THREE.Material, ...flags: Array<'G_CLOTH' | 'G_WATER' | 'G_RIVER' | 'G_INOX' | 'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_GLAZING' | 'G_PANES' | 'G_PANE' | 'G_SHEET' | 'G_TIMBER' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE' | 'G_SPRIG' | 'G_LAWN' | 'G_PATH' | 'G_SOIL' | 'G_CONCRETE' | 'G_SHARP' | 'G_STAIN'>): void {
   if (flags.includes('G_MIRROR') || flags.includes('G_GLAZING')) flags.push('G_PANES');
   if (flags.includes('G_MIRROR') || flags.includes('G_RIVER')) mat.defines = { ...mat.defines, USE_UV: '' };
   mat.defines = { ...mat.defines, ...Object.fromEntries(flags.map((f) => [f, ''])) };
