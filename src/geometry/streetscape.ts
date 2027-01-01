@@ -1,6 +1,7 @@
 import { guideposts } from './guideposts';
 import { bins } from './litterBin';
 import { gardenTables, hash, kioskExtras, roundTable, underUmbrella } from './cafeLayout';
+import { stairwell } from './stairwell';
 import * as THREE from 'three';
 import { breath, due } from '../render/breath';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -228,6 +229,17 @@ export async function buildStreetscape(
   if (due()) await breath();
   await preparePrints();
   buildLamps(group, data, isClear, lampGlobeMat, lampHaloMat);
+  // Recessed luminaires under the two long lips. Use the shared night
+  // circuit so these contribute to the district light grid too.
+  const lights: Xf[] = [];
+  for (const [ax, az, bx, bz] of [[-258.48, -222.92, -247.93, -192.35], [-248.5, -223.69, -240.29, -199.73]]) {
+    const yaw = Math.atan2(bx - ax, bz - az);
+    for (let j = 0; j < 5; j++) {
+      const t = (j + 0.5) / 5;
+      lights.push([ax + t * (bx - ax), 0.72, az + t * (bz - az), yaw]);
+    }
+  }
+  instanced(group, new Kit().pad(0.14, 0.055, 0.48, 0.02, '#ece5d4'), lampGlobeMat, lights, false, 'excavation-lights');
   if (due()) await breath();
   buildSeatingAndBins(group, data, isClear);
   if (due()) await breath();
@@ -958,7 +970,7 @@ function buildUtilities(group: THREE.Group, data: StreetscapeData, isClear: (x: 
 const paneMat = new THREE.MeshStandardMaterial({ color: '#cfe3ea', transparent: true, opacity: 0.35, roughness: 0.1 });
 mark(paneMat, 'G_GLAZING');
 
-function buildStairwells(group: THREE.Group, data: StreetscapeData, glow: THREE.MeshStandardMaterial) {
+export function buildStairwells(group: THREE.Group, data: StreetscapeData, glow: THREE.MeshStandardMaterial) {
   if (!data.stairwells.length) return;
   const solid = new Kit();
   const glass = new Kit();
@@ -966,30 +978,29 @@ function buildStairwells(group: THREE.Group, data: StreetscapeData, glow: THREE.
   const letters = new Kit();
   const scrolls: THREE.Matrix4[] = [];
   for (const s of data.stairwells) {
-    const G = gy(s.x, s.z);
-    const ux = Math.sin(s.r),
-      uz = Math.cos(s.r);
-    const px = Math.cos(s.r),
-      pz = -Math.sin(s.r);
+    const { at: W, roofed, len, w } = stairwell(s, data.pavilions);
+    const G = gy(...W(-0.12));
     const loos = s.t === 'loos';
     const ladies = s === data.stairwells.find((o) => o.t === 'loos');
-    const mx = s.x + (ux * s.len) / 2, mz = s.z + (uz * s.len) / 2;
-    const roofed = !!data.pavilions?.some(([k, , r]) => k === 'glass' && inRing(mx, mz, r));
-    const len = roofed ? 6.8 : s.len,
-      w = roofed ? 5.2 : s.w;
-    const W = (a: number, o: number): [number, number] => [s.x + ux * a + px * o, s.z + uz * a + pz * o];
-    // descending steps, darker with depth
-    const n = Math.max(6, Math.round(len / 0.45));
+    // Closed risers and retained sides. End at a landing under the far parapet.
+    const depth = Math.min(3.1, len * 0.52);
+    const n = Math.ceil(len / 0.32), rise = depth / n;
     for (let i = 0; i < n; i++) {
-      const a = (i + 0.5) * (len / n);
-      const [cx, cz] = W(a, 0);
-      const t = i / n;
-      const shade = Math.round(150 - t * 120);
+      const [cx, cz] = W((i + 0.5) * len / n);
+      const shade = Math.round(154 - (i / n) * 99);
       const col = `rgb(${shade},${shade - 4},${shade - 10})`;
-      solid.box(w - 0.3, 0.02, len / n - 0.03, col, cx, G + 0.02, cz, s.r);
+      solid.box(w - 0.18, rise + 0.03, len / n + 0.01, col, cx, G - rise * (i + 0.5) - 0.015, cz, s.r);
     }
-    const [ex, ez] = W(len + 0.4, 0);
-    solid.box(w, 0.02, 0.8, '#141516', ex, G + 0.02, ez, s.r);
+    for (const side of [-1, 1]) {
+      const [x, z] = W(len / 2 + 0.4, side * w / 2);
+      solid.box(0.21, depth + 0.15, len + 0.8, '#837e73', x, G - depth / 2 - 0.06, z, s.r);
+    }
+    const [ex, ez] = W(len + 0.4);
+    solid.box(w, 0.12, 0.85, '#35312c', ex, G - depth - 0.06, ez, s.r);
+    const [endX, endZ] = W(len + 0.8);
+    solid.box(w, depth + 0.15, 0.2, '#514d48', endX, G - depth / 2 - 0.06, endZ, s.r);
+    const [headX, headZ] = W(-0.035);
+    solid.box(w, 0.6, 0.1, '#948f87', headX, G - 0.3, headZ, s.r);
     // side curbs
     for (const side of [-1, 1]) {
       const [cx, cz] = W(len / 2, side * (w / 2));
@@ -1005,7 +1016,7 @@ function buildStairwells(group: THREE.Group, data: StreetscapeData, glow: THREE.
       if (o > w / 2 - 0.6) break;
       const [ex0, ez0] = W(-0.2, o);
       const [ex1, ez1] = W(len, o);
-      solid.bar([ex0, G + 0.9, ez0], [ex1, G - 2.2, ez1], 0.1, '#26282a').beam([ex0, G + 0.45, ez0], [ex1, G - 2.65, ez1], 0.8, '#8b9296');
+      solid.bar([ex0, G + 0.9, ez0], [ex1, G + 0.9 - depth, ez1], 0.1, '#26282a').beam([ex0, G + 0.45, ez0], [ex1, G + 0.45 - depth, ez1], 0.8, '#8b9296');
     }
     const runs: Array<[[number, number], [number, number]]> = roofed ? [] : [
       [W(0, -w / 2), W(len + 0.8, -w / 2)],

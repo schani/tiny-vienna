@@ -657,6 +657,10 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
       dress(ag);
     }
   }
+  // Visitors at the excavation, facing the cellar and the garden wall.
+  for (const [x, z, tx, tz] of [[-257.9, -218.6, -254, -217], [-243.5, -211.9, -249, -207], [-243.2, -211, -249, -206], [-251.9, -201, -247, -200]]) {
+    if (grid.clearDisc(x, z, 0.29)) stay(adult(), 'tourist', x, z, Math.atan2(tx - x, tz - z));
+  }
   // street musicians and a half circle of listeners (Graben, Kärntner Straße)
   for (const [bx, bz] of [[-40, -300], [70, -60], [50, 160]]) {
     const p = findFree(bx, bz, 10, 1.5);
