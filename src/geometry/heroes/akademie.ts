@@ -236,7 +236,22 @@ function portico(p: Part, c: number, step: number, doors: Win[], beside: Win[]) 
   }
   // steps up to the doors
   const [a, b] = [c - step * 1.42, c + step * 1.42];
-  for (let i = 0; i < 10; i++) p.box(STONE, a, b, 0.2, 1.9 - i * 0.17, 0, 1.7 + i * 0.36);
+  // Schillerplatz rises 13 cm from left to right here. Ease the crossfall
+  // out over the flight, keeping the landing level at the three doors.
+  for (let i = 0; i < 10; i++) {
+    const z = 1.7 + i * 0.36, back = i ? z - 0.36 : 0;
+    const left = 1.9 - i * 0.173, right = 1.9 - i * 0.162;
+    const low = i === 9 ? 0.1 : left - 0.173, high = i === 9 ? 0.1 : right - 0.162;
+    p.quad(STONE, [a, low, z], [b, high, z], [b, right - 0.015, z], [a, left - 0.015, z], 0.94);
+    p.quad(STONE, [a, left - 0.015, z], [b, right - 0.015, z], [b, right, z - 0.012], [a, left, z - 0.012]);
+    p.quad(STONE, [a, left, z - 0.012], [b, right, z - 0.012], [b, right, back], [a, left, back]);
+    for (const x of [a, b]) {
+      const y = x === a ? left : right;
+      const face: V3[] = [[x, 0.1, back], [x, 0.1, z], [x, y - 0.015, z], [x, y, z - 0.012], [x, y, back]];
+      if (x === b) face.reverse();
+      for (let j = 1; j < 4; j++) p.tri(STONE, face[0], face[j], face[j + 1], 0.9);
+    }
+  }
   for (const s of [-1, 1]) {
     const x = c + s * step * 1.98;
     p.box(MARBLE, x - 0.75, x + 0.75, 0.2, 2.1, 2.1, 4.9, true);

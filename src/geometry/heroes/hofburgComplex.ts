@@ -196,10 +196,18 @@ function buildHofbibliothek(
   const panel = (p: THREE.Object3D, mat: THREE.Material, x: number, y: number, w: number, h: number, rise: number, z: number, d = 0.1) =>
     add(p, new THREE.ExtrudeGeometry(opening(w, h, rise), { depth: d, bevelEnabled: false, curveSegments: 18 }), mat, x, y, z - d);
   const window = (p: THREE.Object3D, x: number, y: number, w: number, h: number, rise = 0) => {
-    panel(p, trimMat, x, y - 0.2, w + 0.5, h + 0.45, rise ? rise + 0.1 : 0, 0.16, 0.2);
-    panel(p, glassMat, x, y, w, h, rise, 0.2);
-    box(p, trimMat, 0.12, h - 0.1, 0.06, x, y, 0.22);
-    box(p, trimMat, w, 0.12, 0.06, x, y + (h - rise) * (rise > w / 3 ? 1 : 0.55), 0.22);
+    // A solid trim panel just 4 cm behind a pane breaks through it when
+    // the two materials are simplified separately. Cut a real opening,
+    // rebating the glass behind its edge, including on the angled returns.
+    const sill = y < 8.5 ? 0.18 : 0;
+    const frame = opening(w + 0.5, h + 0.45, rise ? rise + 0.1 : 0);
+    const hole = opening(w, h, rise).getPoints(9);
+    frame.holes.push(new THREE.Path(hole.map((v) => v.add(new THREE.Vector2(0, 0.2)))));
+    add(p, new THREE.ExtrudeGeometry(frame, { depth: 0.27, bevelEnabled: false, curveSegments: 9 }), trimMat, x, y - 0.2, sill - 0.02);
+    const pane = new THREE.ShapeGeometry(opening(w + 0.12, h + 0.12, rise ? rise + 0.06 : 0), 9);
+    add(p, pane, glassMat, x, y - 0.06, sill + 0.11);
+    box(p, trimMat, 0.12, h - 0.1, 0.08, x, y, sill + 0.15);
+    box(p, trimMat, w, 0.12, 0.08, x, y + (h - rise) * (rise > w / 3 ? 1 : 0.55), sill + 0.15);
   };
   const pilaster = (p: THREE.Object3D, x: number) => {
     box(p, trimMat, 2.0, 1.6, 0.5, x, 8.8, 0.2);

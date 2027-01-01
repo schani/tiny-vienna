@@ -9,6 +9,7 @@ import { acanthus, acanthusFlat, shell, skin, type Strand, swag } from './hofbur
 import { mark } from '../../render/shading';
 import { free } from '../../render/free';
 
+import feet from './neueBurgFeet.json';
 import { NEUE_BURG_STEPS, ORIGIN, TURN } from './neueBurgSite';
 
 export { NEUE_BURG_STEPS, ORIGIN, TURN };
@@ -1351,8 +1352,57 @@ function hallWing(): Part {
   return p;
 }
 
+/** Local +z is downhill. The relief at the foot is sampled by build_steps.
+ * Keep the stonework rigid right through model zero. A spare course below
+ * the pavement emerges at the low end of a crossfall. */
+function flight(p: Part, width: number, length: number, foot: number[], flare = false) {
+  const low = Math.min(...foot), high = Math.max(...foot);
+  const datum = (low + high) / 2;
+  const n = Math.round((TERRACE - datum) / 0.154);
+  const h = (TERRACE - datum) / n, run = length / (n - 1);
+  const bottom = low - 0.25;
+  const courses = n - 1 + Math.max(0, Math.ceil((datum - low - 0.04) / h));
+  for (let i = 1; i <= courses; i++) {
+    const z = i * run, back = z - run, y = TERRACE - i * h;
+    const spread = flare ? Math.max(0, z - 3.35) * 0.48 : 0;
+    const w = width / 2 + spread;
+    // A recessed bed joint and two small bevels on the projecting nose.
+    const r = 0.013 + 0.003 * Math.sin(4.3 * i);
+    const bed = i === courses ? bottom : y - h;
+    const section = [[z, bed], [z, y - 0.055], [z + 0.017, y - 0.041], [z + 0.017, y - r],
+      [z + 0.012, y - 0.004], [z + 0.017 - r, y], [back, y]];
+    const count = Math.ceil(w * 2 / 2.2);
+    const joint = (j: number) => -w + (j + (j && j < count ? (i % 2 ? 0.22 : -0.22) : 0)) * w * 2 / count;
+    for (let j = 0; j < count; j++) {
+      const a = joint(j), b = joint(j + 1), tone = 0.94 + 0.045 * Math.sin(13 * i + 19 * j);
+      for (let k = 1; k < section.length; k++) {
+        const [v, t] = section[k - 1], [u, l] = section[k];
+        p.quad('grey', [a, t, v], [b, t, v], [b, l, u], [a, l, u], tone * (k === 2 ? 0.68 : 1));
+        if (j) p.quad('joint', [a, t + 0.001, v + 0.001], [a + 0.009, t + 0.001, v + 0.001], [a + 0.009, l + 0.001, u + 0.001], [a, l + 0.001, u + 0.001], 0.74);
+      }
+    }
+    for (const s of [-1, 1]) {
+      const x = s * w;
+      for (let k = 1; k < section.length; k++) {
+        const [v, t] = section[k - (s > 0 ? 0 : 1)], [u, l] = section[k - (s > 0 ? 1 : 0)];
+        p.tri('grey', [x, bottom, back], [x, t, v], [x, l, u], 0.89);
+      }
+      if (bed > bottom) p.tri('grey', [x, bottom, back], [x, s > 0 ? bed : bottom, z], [x, s > 0 ? bottom : bed, z], 0.89);
+    }
+    if (spread) p.quad('grey', [w, bottom, back], [-w, bottom, back], [-w, y, back], [w, y, back]);
+  }
+  for (const s of [-1, 1]) {
+    const x = s * (width / 2 + 0.32), end = flare ? 3.3 : length - 0.5;
+    const cap = TERRACE + 0.34, toe = cap - end * h / run;
+    p.cheek('rustic', x, 0.68, [[0, bottom], [end, bottom], [end, toe], [0, cap]]);
+    p.cheek('trim', x, 0.8, [[0, cap], [end, toe], [end, toe + 0.14], [0, cap + 0.14]]);
+    p.box('rustic', x - 0.45, x + 0.45, bottom, toe + 0.22, end - 0.72, end + 0.15, true);
+    p.box('trim', x - 0.5, x + 0.5, toe + 0.22, toe + 0.34, end - 0.77, end + 0.2, true);
+  }
+}
+
 /** raised walk before the garden front, with two side stairs and the great stair on the axis */
-function gardenTerrace(p: Part) {
+function gardenTerrace(p: Part, stairs: Part) {
   const y = TERRACE;
   const rail = (x0: number, x1: number, z0: number, z1: number) => {
     const L = Math.hypot(x1 - x0, z1 - z0);
@@ -1361,10 +1411,6 @@ function gardenTerrace(p: Part) {
     q.balusters(-L / 2, L / 2, y, y + 1.05, 0, 0.45);
     for (let i = 0; i <= n; i++) q.box('trim', -L / 2 + (i * L) / n - 0.3, -L / 2 + (i * L) / n + 0.3, y, y + 1.15, -0.3, 0.3, true);
     p.add(q, (x0 + x1) / 2, 0, (z0 + z1) / 2, Math.atan2(-(z1 - z0), x1 - x0));
-  };
-  const steps = (x0: number, x1: number, z0: number, z1: number) => {
-    const n = 12;
-    for (let i = 0; i < n; i++) p.box('trim', x0, x1, STREET, y - ((i + 1) * (y - STREET)) / (n + 1), z0 - 0.5, z0 + ((i + 1) * (z1 - z0)) / n, true, i % 2 ? 0.96 : 1);
   };
   volume(p, rect(-70, 70, 36.9, 43.6), STREET, y, 'shade', 'trim');
   volume(p, rect(-18.4, 18.4, 43.5, 52.2), STREET, y, 'shade', 'trim');
@@ -1375,17 +1421,17 @@ function gardenTerrace(p: Part) {
     rail(...pair(43.6, 69.8), 43.4, 43.4);
     rail(s * 18.2, s * 18.2, 43.6, 55);
     rail(...pair(9.8, 18.2), 55, 55);
-    steps(...pair(37.6, 43), 43.6, 50);
-    for (const x of [37.3, 43.3]) {
-      p.box('trim', s * x - 0.4, s * x + 0.4, STREET, y + 0.3, 43.5, 47.6, true);
-      p.box('trim', s * x - 0.5, s * x + 0.5, STREET, 1.7, 47.5, 48.6, true);
-    }
+    const side = new Part();
+    flight(side, 5.4, 6.4, s < 0 ? feet.west : feet.east);
+    stairs.add(side, s * 40.3, 0, 43.6);
     rail(s * 69.8, s * 69.8, 38.4, 43.2);
     // low openings of the basement behind the walk
     for (let x = 21; x < 69; x += 3.9) if (x < 35.5 || x > 45) p.pair('dark', x - 0.45, x + 0.45, 0.8, 1.5, 43.5, 43.65);
     p.box('trim', s * 9.6 - 0.8, s * 9.6 + 0.8, STREET, y + 0.4, 53.4, 55.4, true);
   }
-  steps(-8.8, 8.8, 52.2, 58.8);
+  const central = new Part();
+  flight(central, 17.6, 6.6, feet.garden, true);
+  stairs.add(central, 0, 0, 52.2);
 }
 
 // ---------------------------------------------------------------- assembly
@@ -1539,7 +1585,8 @@ export function buildNeueBurg(data: CityData): HeroModuleResult {
   garden.limb('verdigris', [77.2, 33.9, 31], [77.2, 37.4, 31], 0.12, 0.03, 5);
   front(garden, [84.1, 38.3], [84.1, 18], 3, { order: 'pilaster', arches: 'gabled', quoins: 1.4 });
   front(garden, [-84.6, 19.4], [-84.6, 38.3], 2, { order: 'pilaster', arches: 'gabled', quoins: 1.8 });
-  gardenTerrace(garden);
+  const stairs = new Part();
+  gardenTerrace(garden, stairs);
 
   // Corps de Logis
   volume(corps, rect(-137.5, -70.6, -41.6, 19.2), STREET, ROOF, 'slate');
@@ -1632,7 +1679,10 @@ export function buildNeueBurg(data: CityData): HeroModuleResult {
   volume(centre, rect(-7.6, 7.6, -13, -0.5), STREET, 14.4, 'dark', 'dark');
   centre.add(gate(10, 5.4, 1.6, sill), 0, 0, -17.2, Math.PI);
   for (const s of [-1, 1]) centre.add(porchSide(15.6, 2.4, sill), s * 10, 0, -7.8, (s * Math.PI) / 2);
-  for (let i = 0; i < 12; i++) centre.box('trim', -9.4, 9.4, STREET, sill - (i * (sill - STREET)) / 12, -18.4 - (i + 1) * 0.42, -14, true, 0.94);
+  const frontSteps = new Part();
+  flight(frontSteps, 18.8, 5.04, feet.square);
+  stairs.add(frontSteps, 0, 0, -18.4, Math.PI);
+  centre.box('grey', -9.4, 9.4, STREET, sill, -18.4, -14, true);
   for (const s of [-1, 1]) {
     // curved drive climbing to the side arch
     const path = new THREE.CatmullRomCurve3([[10, -8.6], [16, -9.4], [23, -14], [28.5, -21], [31, -28]].map(([x, z]) => new THREE.Vector3(s * x, 0, z))).getSpacedPoints(16);
@@ -1665,5 +1715,9 @@ export function buildNeueBurg(data: CityData): HeroModuleResult {
   const indexOf = (id: string) => data.buildings.findIndex((b) => b.id === id);
   for (const [part, id] of [[crescent, IDS.crescent], [centre, IDS.centre], [garden, IDS.garden], [corps, IDS.corps], [hall, IDS.hall]] as const) group.add(...partMeshes(part, mats, indexOf(id)));
 
+  for (const mesh of partMeshes(stairs, mats, indexOf(IDS.garden))) {
+    mesh.userData.rigid = true;
+    group.add(mesh);
+  }
   return { group, emissiveMaterials: [mats.glass], skipIds: Object.values(IDS) };
 }

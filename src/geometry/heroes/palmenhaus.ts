@@ -170,10 +170,10 @@ function pavilion(p: Part, g: Glass, butterflies: boolean) {
   // door of iron and glass
   const z = zf - 0.62;
   h.flat(-1.8, 1.8, 0.75, 5.5, z, 6, 4);
-  for (const i of range(6)) {
-    const [a, b] = [-1.8 + i * 0.6, -1.2 + i * 0.6];
+  for (const i of range(12)) {
+    const [a, b] = [-1.8 * Math.cos(i * Math.PI / 12), -1.8 * Math.cos((i + 1) * Math.PI / 12)];
     const top = (x: number) => 5.5 + Math.sqrt(Math.max(0, 1.8 ** 2 - x * x));
-    h.quad([a, 5.5, z], [b, 5.5, z], [b, top(b), z], [a, top(a), z], i, 0, i + 1, 2);
+    h.quad([a, 5.5, z], [b, 5.5, z], [b, top(b), z], [a, top(a), z], i / 2, 0, (i + 1) / 2, 2);
   }
   q.box(IRON, -1.8, 1.8, 0, 0.75, z - 0.05, z + 0.06);
   for (const s of [-1, 1]) q.arc(IRON_DARK, s * 0.45, 0.4, 0.2, 0.26, z + 0.06, z + 0.09, 0, 2 * Math.PI, 24);
@@ -195,6 +195,13 @@ function pavilion(p: Part, g: Glass, butterflies: boolean) {
     letter(q, '#26346f', 'HAUS', 0, 4.45, 0.28, z + 0.27);
   }
 
+  // Inside faces of the entrance vestibule, visible through the glazed doors.
+  q.box('#686453', -PAV, PAV, 0, 0.14, -PAV, zf, true);
+  q.flat('#514e43', -PAV, PAV, 0.14, 8.6, -PAV + 0.12);
+  for (const s of [-1, 1]) {
+    q.box('#847f71', s * 2.6 - 0.12, s * 2.6 + 0.12, 0.14, 8.6, -PAV, z, true);
+    palm(q, s * 1.6, 0.14, -1, 4.1 + s * 0.4, s * 3);
+  }
   // columns, entablature, keystone
   const ring = block(-PAV, PAV, -PAV, PAV);
   const mould: Pt2[] = [[0.05, 8.4], [0.12, 8.6], [0.12, 8.85], [0.5, 9.05], [0.62, 9.2], [0.66, 9.4]];
@@ -269,14 +276,36 @@ function wing(p: Part, g: Glass, lamp: Part, dir: 1 | -1) {
   g.sheet(...span(-66.6, -66.05), WING, 1, 0.62);
   for (const u of [-66.6, ...ribs]) strap(p, IRON, X(u) - 0.13, X(u) + 0.13, wingLine(36), 0.26);
 
-  // straight glazing between the double rib and the pavilion
-  const [e0, e1] = span(NORTH + PAV, -66.6);
-  g.flat(e0, e1, 1, 6.7, 1, 5, 7);
-  g.sheet(e0, e1, [[1, 7.1], ...WING.slice(6)], 5, 0.62);
-  p.box(IRON, e0, e1, 6.7, 7.1, 0.9, 1.15);
-  p.box(IRON, e0, e1, 2.9, 3.05, 1, 1.12);
-  p.box(STONE, e0, e1, 0, 1, -0.5, 1.15);
-  p.on([X(-66.6), dir > 0 ? 1 : 2.6], [X(-66.6), dir > 0 ? 2.6 : 1], (q, l) => q.flat(IRON, 0, l, 1, 4.8, 0));
+  // Recessed bay beside each pavilion (Burggarten photographs 014 and 035).
+  // Cut the last sheet at the transom and carry its exact polyline back to the jamb.
+  const pavilionEdge = dir > 0 ? NORTH + PAV : 2 * HALL - (SOUTH - PAV);
+  const [e0, e1] = span(pavilionEdge, -66.6);
+  const jamb = X(-66.6);
+  const head = 7.1;
+  const k = WING.findIndex(([, y]) => y > head);
+  const [za, ya] = WING[k - 1], [zb, yb] = WING[k];
+  const face = za + (zb - za) * (head - ya) / (yb - ya);
+  const joint: Pt2 = [face, head];
+  g.flat(e0, e1, 0.96, head, face, 5, 7);
+  g.sheet(e0, e1, [joint, ...WING.slice(k)], 5, 0.62);
+  p.box(IRON, e0, e1, 6.7, head + 0.03, face - 0.09, face + 0.15, true);
+  for (const y of [1, 2.3, 3.2, 5.05]) p.box(IRON, e0, e1, y - 0.05, y + 0.05, face - 0.05, face + 0.09, true);
+  for (const i of range(6)) {
+    const x = e0 + (e1 - e0) * i / 5;
+    p.box(IRON, x - 0.034, x + 0.034, 0.95, 6.73, face - 0.05, face + 0.06, true);
+  }
+  p.box(STONE, e0, e1, 0, 1, -0.5, face + 0.15, true);
+  p.box(IRON_DARK, jamb - 0.09, jamb + 0.09, 0.94, head, face - 0.06, face + 0.08, true);
+  const edge = [...WING.slice(0, k), joint];
+  for (let j = 1; j < edge.length; j++) {
+    const [z, y] = edge[j - 1], [zz, yy] = edge[j];
+    const side = (v: number, h: number): V3 => [jamb, h, v];
+    const row = (h: number, v: number): [V3, V3] => dir > 0 ? [side(face, h), side(v, h)] : [side(v, h), side(face, h)];
+    const [a, b] = row(y, z), [c, d] = row(yy, zz);
+    g.quad(a, b, d, c, 0, y, 3, yy);
+    if (j <= 3) p.box(IRON, jamb - 0.06, jamb + 0.06, y - 0.05, y + 0.05, face, z, true);
+  }
+  p.box(STONE, jamb - 0.14, jamb + 0.14, 0, 0.98, face, 2.65, true);
 
   // the porch in the middle bay
   const [d0, d1] = span(-52.6, -49.2);
@@ -302,7 +331,7 @@ function wing(p: Part, g: Glass, lamp: Part, dir: 1 | -1) {
   }
 
   // stone plinth, a scrolled pier before every rib, the big vase at the pavilion
-  const [w0, w1] = span(-66.9, HALL - HALL_END);
+  const [w0, w1] = span(pavilionEdge, HALL - HALL_END);
   for (const [a, b] of [span(-66.9, -52.6), span(-49.2, HALL - HALL_END)]) {
     p.box(STONE, a, b, 0, 0.85, 2.4, 3.35);
     p.box(STONE, a, b, 0.85, 0.97, 2.4, 3.45);
@@ -322,11 +351,23 @@ function wing(p: Part, g: Glass, lamp: Part, dir: 1 | -1) {
   p.box(STONE, vx - 0.6, vx + 0.6, 0.4, 1.75, 2.9, 4.1);
   p.box(STONE, vx - 0.72, vx + 0.72, 1.75, 1.95, 2.78, 4.22);
   lionHead(p, vx, 1.12, 4.15, 0.34);
-  vase(p, vx, 1.95, 3.5, 2.2, false);
-  p.lathe(ROUGH, [[0.5, 3.6], [0.4, 3.9], [0.15, 4.05], [0, 4.1]], vx, 3.5, 20);
+  // The tall, spirally fluted urn has a narrower foot than the roof vases.
+  const bowl: Pt2[] = [[0.14, 2.23], [0.23, 2.29], [0.32, 2.41], [0.42, 2.65], [0.5, 2.94], [0.54, 3.22], [0.54, 3.4], [0.52, 3.49]];
+  p.lathe(ROUGH, [[0.31, 1.95], [0.31, 2.03], [0.24, 2.06], [0.22, 2.13], [0.13, 2.18], [0.14, 2.23]], vx, 3.5, 40);
+  const flute = (i: number, j: number): V3 => {
+    const [r, y] = bowl[j], a = i * Math.PI / 48 + (y - 2.23) * 0.47;
+    const radius = r - (j && j < bowl.length - 1 ? [0, 0.012, 0.029, 0.012][i % 4] : 0);
+    return [vx + radius * Math.sin(a), y, 3.5 + radius * Math.cos(a)];
+  };
+  p.curve(() => {
+    for (let i = 0; i < 96; i++) for (let j = 1; j < bowl.length; j++)
+      p.quad(STONE, flute(i, j - 1), flute(i + 1, j - 1), flute(i + 1, j), flute(i, j));
+  });
+  p.lathe(STONE, [[0.52, 3.49], [0.49, 3.54], [0.39, 3.59], [0.34, 3.66], [0.4, 3.69], [0.41, 3.73], [0.39, 3.76], [0.29, 3.78], [0.26, 3.87], [0.2, 3.94], [0.1, 3.99], [0, 4.01]], vx, 3.5, 48);
+  for (const s of [-1, 1]) p.arc(ROUGH, vx + s * 0.49, 3.59, 0.07, 0.14, 3.4, 3.6, 0, Math.PI * 2, 24);
 
   // ridge: ventilators, walkway and railing; metal roof behind
-  const [r0, r1] = span(NORTH + PAV, HALL - HALL_END - 0.1);
+  const [r0, r1] = span(pavilionEdge, HALL - HALL_END - 0.1);
   const [zr, yr] = RIDGE;
   p.box(IRON_DARK, r0, r1, yr - 0.1, yr + 0.45, zr - 1.5, zr, true);
   p.box(IRON, r0, r1, yr + 0.45, yr + 0.55, zr - 1.6, zr + 0.12, true);
@@ -335,8 +376,12 @@ function wing(p: Part, g: Glass, lamp: Part, dir: 1 | -1) {
   for (const z of [zr - 1.5, zr + 0.05]) p.railing(IRON, r0, r1, yr + 0.55, 0.95, z, 1.08, 0.05);
   for (const u of ribs) for (const s of [-1, 1]) p.arc(IRON, X(u) + s * 0.22, yr + 0.85, 0.12, 0.24, zr + 0.05, zr + 0.13, 0, 2 * Math.PI, 24);
   const slope: Pt2[] = [[zr - 1.5, yr], [BACK + 0.35, 8.35]];
-  const [b0, b1] = span(dir > 0 ? -61 : NORTH + PAV + 0.4, HALL - HALL_END);
+  const [b0, b1] = span(pavilionEdge, HALL - HALL_END);
   strap(p, SHEET, b0, b1, slope, 0.01);
+  // The sheet metal has an inner face. Close the eaves against the rear masonry.
+  p.quad(IRON_DARK, [b1, yr - 0.03, zr - 1.5], [b0, yr - 0.03, zr - 1.5], [b0, 8.32, BACK + 0.35], [b1, 8.32, BACK + 0.35]);
+  p.box(IRON_DARK, b0, b1, 8.21, 8.39, BACK + 0.1, BACK + 0.5, true);
+  p.box(IRON_DARK, b0, b1, yr - 0.13, yr, zr - 1.5, zr, true);
   for (const u of ribs.slice(1)) if (X(u) > b0 && X(u) < b1) strap(p, IRON, X(u) - 0.1, X(u) + 0.1, slope, 0.14);
   for (const u of [-55, -46.6, -42.3, -38]) p.box(BLACK, X(u) - 0.35, X(u) + 0.35, 8.8, 9.75, -8.9, -8.3, true);
 
@@ -389,10 +434,10 @@ const LANTERN_SECTION: Pt2[] = [[ARCH_Z + LANTERN, CROWN], ...range(7).map((i): 
 /** glazed end wall, x across, middle at 0 */
 function gable(p: Part, g: Glass) {
   const inner = 5.35;
-  const n = 14;
+  const n = 20;
   g.flat(-inner, inner, 0.95, SPRING, 0, 12, 7);
   for (const i of range(n)) {
-    const [a, b] = [-inner + (2 * inner * i) / n, -inner + (2 * inner * (i + 1)) / n];
+    const [a, b] = [-inner * Math.cos(Math.PI * i / n), -inner * Math.cos(Math.PI * (i + 1) / n)];
     const top = (x: number) => Math.sqrt(Math.max(0, inner * inner - x * x));
     g.quad([a, SPRING, 0], [b, SPRING, 0], [b, SPRING + top(b), 0], [a, SPRING + top(a), 0], (i * 12) / n, 0, ((i + 1) * 12) / n, 4);
   }
@@ -426,13 +471,14 @@ function gable(p: Part, g: Glass) {
 
 function hall(p: Part, g: Glass, lamp: Part) {
   const X = (u: number) => HALL + u;
+  p.box(IRON_DARK, X(-HALL_END), X(HALL_END), SPRING - 0.1, 9.19, BACK + 0.25, ARCH_Z - R + 0.09, true);
   const roof = 8.95;
   // vault over the hall, bay by bay
   RIBS.slice(0, -1).forEach((a, i) => {
     const b = RIBS[i + 1];
     const cols = Math.max(2, Math.round((b - a) / 0.55));
     const end = i === 0 || i === RIBS.length - 2;
-    g.sheet(X(a), X(b), vault(end ? 5 : roof), cols, 0.62);
+    g.sheet(X(a), X(b), vault(end ? 0.95 : roof), cols, 0.62);
     g.sheet(X(a), X(b), flip(vault(SPRING)), cols, 0.62);
     g.sheet(X(a), X(b), LANTERN_SECTION, cols, 0.75);
   });
@@ -502,6 +548,8 @@ function hall(p: Part, g: Glass, lamp: Part) {
   }
   p.box(STONE, X(-10), X(10), 0, 0.95, z0 - 0.5, zf + 0.15);
   p.volume(block(X(-10), X(10), z0 - 0.4, zf + 0.35), 7.35, roof, COPPER_DARK, STONE);
+  // The entablature projects over the café. Its soffit is visible between the columns.
+  p.quad(STONE, [X(-10), 7.35, z0 - 0.4], [X(10), 7.35, z0 - 0.4], [X(10), 7.35, zf + 0.35], [X(-10), 7.35, zf + 0.35], 0.84);
   p.run([[X(-10), zf + 0.05], [X(10), zf + 0.05]], [[0.02, 7.35], [0.02, 7.75], [0.1, 7.8], [0.1, 8.3], [0.32, 8.45], [0.62, 8.62], [0.68, 8.95], [0.2, 8.96]], STONE);
   p.dentils(STONE, X(-10), X(10), 8.32, 8.52, zf + 0.12, zf + 0.5, 0.55);
   const zw = z0 + 0.1;
@@ -531,6 +579,9 @@ function hall(p: Part, g: Glass, lamp: Part) {
     const [z1, y1] = [z0 + 1.05, 4.5];
     p.box(STONE, a - 0.1, b + 0.1, 0, 0.95, z0 - 0.5, z1 + 0.1, true);
     g.flat(a, b, 0.95, y1, z1, 6, 4);
+    const side = s < 0 ? a : b;
+    const [near, far] = s < 0 ? [z0, z1] : [z1, z0];
+    g.quad([side, 0.95, near], [side, 0.95, far], [side, y1, far], [side, y1, near], 0, 0, 2, 4);
     for (const k of range(4)) p.box(IRON, a + ((b - a) * k) / 3 - 0.07, a + ((b - a) * k) / 3 + 0.07, 0.95, y1, z1 - 0.05, z1 + 0.08);
     p.on(s < 0 ? [a, z0] : [b, z1], s < 0 ? [a, z1] : [b, z0], (q, l) => q.railing(IRON, 0, l, 0.95, y1 - 0.95, 0, 0.34, 0.08));
     p.volume(block(a - 0.3, b + 0.3, z0, z1 + 0.35), y1, y1 + 0.12, IRON_DARK, IRON_DARK);
@@ -566,6 +617,10 @@ function backWall(p: Part, x0: number, x1: number, top: number, z = BACK) {
 
 function southWing(p: Part, g: Glass, lamp: Part) {
   const [x0, x1] = [SOUTH + PAV, 70.6];
+  // The last pair of columns stops short of the Goethegasse corner.
+  p.box(PLASTER, 69.08, x1, 0, 8.3, -0.48, 0.3, true);
+  p.courses(ROUGH, 69.1, x1, 0.75, 7.45, 0.3, 0.09, 0.82, [], 0, 0.07);
+  p.box(STONE, 69.08, x1, 0, 0.75, 0.3, 0.44, true);
   const [zr, yr] = [-3.2, 11.0];
   const eave = 7.85;
   // glass towards the terrace, walkway, metal roof with raised ventilators behind
@@ -584,6 +639,8 @@ function southWing(p: Part, g: Glass, lamp: Part) {
   // iron front with the arched door in its middle
   const [i0, i1, zi] = [49.3, 63.5, 0.3];
   const m = (i0 + i1) / 2;
+  for (const x of [i0, i1]) p.box(STONE, x - 0.08, x + 0.08, 0, eave, 0.1, 1, true);
+  p.box(IRON_DARK, x0, x1 - 0.5, eave - 0.11, eave, 0.18, 1, true);
   p.box(STONE, i0, m - 1.6, 0, 0.75, -0.3, 0.6);
   p.box(STONE, m + 1.6, i1, 0, 0.75, -0.3, 0.6);
   p.box(STONE, m - 2, m + 2, 0, 0.18, 0.2, 1.9);
@@ -795,10 +852,11 @@ function backside(p: Part) {
 }
 
 function cafe(p: Part) {
-  const table = (x: number, z: number, k: number) => {
+  const table = (x: number, z: number, k: number, floor = 0) => {
+    const furniture = new Part();
     const chair = ['#d9d4c2', '#b9bfc0', '#4f7395'][k % 3];
-    p.lathe('#e6e3da', [[0.46, 0.7], [0.46, 0.76], [0, 0.76]], x, z, 20);
-    p.lathe('#5f625f', [[0.09, 0.1], [0.05, 0.72]], x, z, 3);
+    furniture.lathe('#e6e3da', [[0.46, 0.7], [0.46, 0.76], [0, 0.76]], x, z, 20);
+    furniture.lathe('#5f625f', [[0.09, 0.1], [0.05, 0.72]], x, z, 3);
     for (const i of range(3 + (k % 2))) {
       const a = (i / (3 + (k % 2))) * 2 * Math.PI + k;
       const q = new Part();
@@ -806,8 +864,9 @@ function cafe(p: Part) {
       q.flat(chair, -0.23, 0.23, 0.5, 0.9, 0.2);
       q.quad(chair, [0.23, 0.5, 0.2], [-0.23, 0.5, 0.2], [-0.23, 0.9, 0.2], [0.23, 0.9, 0.2]);
       q.lathe('#6f726e', [[0.24, 0.1], [0.2, 0.42]], 0, 0, 4, Math.PI / 4, Math.PI * 2.25);
-      p.add(q, x + Math.sin(a) * 0.72, 0, z + Math.cos(a) * 0.72, a);
+      furniture.add(q, x + Math.sin(a) * 0.72, 0, z + Math.cos(a) * 0.72, a);
     }
+    p.add(furniture, 0, floor, 0);
   };
   let k = 0;
   for (let x = -45.5; x < 17; x += 2.55)
@@ -816,6 +875,7 @@ function cafe(p: Part) {
       if (Math.abs(u - HALL) < 2.6 || (z < 8 && Math.abs(u - HALL) < 3.6)) continue;
       table(u, z, k++);
     }
+  for (const u of [-7.5, -4, 3.9, 7.5]) table(HALL + u, 3.55, k++, 0.85);
   // square umbrellas beside the portico
   for (const x of [-44.8, -41.3, 5, 8.5, 12, 15.5]) for (const z of [7.7, 11.2]) p.parasol(x, z, 0.1, 3.3, 3.3, 0, '#eeeae0');
   // folded awnings on slanting masts before the columns
@@ -1114,20 +1174,10 @@ export function buildPalmenhaus(data: CityData, emissiveMaterials: THREE.MeshSta
   terrace(p);
   cafe(p);
 
-  // the camera never looks up: leave out the small undersides
-  const seen = (o: Part) => {
-    const q = new Part();
-    o.tint.forEach((m, k) => {
-      const [ax, ay, az, bx, by, bz, cx, cy, cz] = o.pos.slice(k * 9, k * 9 + 9);
-      const up = (bz - az) * (cx - ax) - (bx - ax) * (cz - az);
-      const level = Math.abs(by - ay) + Math.abs(cy - ay) < 1e-6;
-      if (!level || up > 0 || up < -0.8) q.tri(m, [ax, ay, az], [bx, by, bz], [cx, cy, cz], o.light[k]);
-    });
-    return q;
-  };
+  // Preserve the shaded curves and undersides when viewed from the terrace.
   const place = (o: Part) => {
     const q = new Part();
-    q.add(seen(o), ORIGIN[0], 0.2 + RAISE, ORIGIN[1], TURN);
+    q.add(o, ORIGIN[0], 0.2 + RAISE, ORIGIN[1], TURN);
     return meshes(q, data, PALMENHAUS_ID);
   };
   const group = new THREE.Group();
