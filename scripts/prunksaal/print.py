@@ -46,7 +46,14 @@ for i, (author, title, passage) in enumerate(works):
         for j, text in enumerate(wrap(passage, 27) if side else []):
             line(x, y+162+j*19, text, 16 if not side else 15, face="Italic" if side else "Regular")
         line(x, y+338, "VINDOBONAE", 13, red)
-    line(1792, 780+48*i, author + "   ·   " + title, 22, red, width=470)
+    # The label measures 13 by 5.5 cm, but has a wide strip on the sheet.
+    # Set it at physical aspect first so type is undistorted in the case.
+    label = Image.new("RGB", (512, 216), "#e9dbb9")
+    d = ImageDraw.Draw(label)
+    line(256, 42, author, 44, red, width=460)
+    line(256, 117, title, 46, face="Italic", width=460)
+    paper.paste(label.resize((512, 48), Image.Resampling.LANCZOS), (1536, 768+48*i))
+    d = ImageDraw.Draw(paper)
 for i, title in enumerate(["Erdglobus", "Himmelsglobus"]):
     x = 1664 + 256*i
     line(x, 1200, title, 29, red)
