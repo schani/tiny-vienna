@@ -130,7 +130,7 @@ export function buildFountains(statues: StatueRecord[]): Fountains {
       const force = Math.abs(j.v[1] + a[1] * t) * Math.sqrt(radius / 0.01);
       const at = place(p);
       at[1] += 0.012;
-      add(at, [0, 0, 0], 1, [0, 0, 0], [KIND.FOAM, THREE.MathUtils.clamp(0.24 + force * 0.09, 0.34, 1.15), 0, Math.min(1, 0.2 + force * 0.09) * Math.min(1, (radius / 0.01) ** 2)], slot);
+      add(at, [0, 0, 0], 1, [0, 0, 0], [KIND.FOAM, Math.min(j.rings ?? 1.15, Math.max(0.34, 0.24 + force * 0.09)), 0, Math.min(1, 0.2 + force * 0.09) * Math.min(1, (radius / 0.01) ** 2)], slot);
       const n = Math.round(THREE.MathUtils.clamp(force * 2.6, 5, 22));
       for (let k = 0; k < n; k++) {
         const b = rnd() * 6.283, out = (0.15 + 0.6 * rnd()) * (0.4 + force * 0.09), up = (0.5 + rnd()) * (0.55 + force * 0.13);

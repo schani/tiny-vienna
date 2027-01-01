@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 
 const require = createRequire(import.meta.url);
 const bundle = buildSync({ stdin: { resolveDir: process.cwd(), contents: `
+  export { buildFountains } from './src/geometry/scenes/fountains';
   export { buildPond } from './src/geometry/scenes/pond';
   export { pools } from './src/geometry/scenes/pools';
   export { WaterView } from './src/render/waterView';
@@ -38,6 +39,23 @@ for (const { id, x, z, r, ring, y } of pools) {
   }
   const target = Math.abs(THREE.ShapeUtils.area(ring.map(([x, z]) => new THREE.Vector2(x, z))));
   assert.ok(Math.abs(area - target) < 0.01, 'missing or inverted water ' + id);
+}
+// Feed the renderer unrotated works so the actual impact rings can be
+// checked against their stone lips in sculptor's coordinates.
+for (const [id, n, y] of [['elisabeth-brunnen', 2, 0.55], ['elisabeth-schale', 1, 1.76]]) {
+  const f = mod.exports.buildFountains([{ id, x: 0, y: 0, z: 0, facing: 180 }]);
+  const { aLook, aSlot, position } = f.group.getObjectByName('streams').geometry.attributes;
+  let rings = 0;
+  for (let i = 0; i < position.count; i++) {
+    if (aSlot.getX(i) || aLook.getX(i) !== 1) continue;
+    const r = aLook.getY(i), x = position.getX(i), z = position.getZ(i);
+    assert.ok(Math.abs(position.getY(i) - y - 0.012) < 0.001);
+    assert.ok(n === 2 ? Math.abs(x) + r < 1.95 && z - r > 0.02 && z + r < 1.38 : Math.hypot(x, z) + r < 0.81);
+    rings++;
+  }
+  assert.equal(rings, 4 * n, id);
+  f.setRunning(false);
+  assert.equal(f.group.visible, false);
 }
 const tile = waves().image.data;
 let energy = 0, moment = 0;
