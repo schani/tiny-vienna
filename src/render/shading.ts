@@ -1,3 +1,4 @@
+import { streamBed } from './stream';
 import { waves, WATER_LIGHT, WATER_PARS, WATER_SURFACE } from './waves';
 import { air, drift } from './breeze';
 import { cumulus, FOLD } from './cumulus';
@@ -64,6 +65,7 @@ export const G = {
   gPool: { value: null as THREE.Texture | null },
   gPoolAt: { value: new THREE.Vector4(0, 0, 0, 0) },
   gPoolClip: { value: new THREE.Matrix4() },
+  gStreamBed: { value: null as THREE.Texture | null },
   gWaves: { value: null as THREE.Texture | null },
   gMirror: { value: null as THREE.Texture | null },
   gMirrorAt: { value: new THREE.Vector4(0, 0, 0, 0) },
@@ -1334,6 +1336,7 @@ Object.defineProperty(THREE.Material.prototype, 'onBeforeCompile', {
     const own = hooks.get(this);
     return (shader, renderer) => {
       own?.call(this, shader, renderer);
+      if (this.defines?.G_STREAM !== undefined) G.gStreamBed.value ??= streamBed();
       if (this.defines?.G_WATER !== undefined) G.gWaves.value ??= waves();
       Object.assign(shader.uniforms, G, SCANS);
     };

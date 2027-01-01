@@ -1,3 +1,4 @@
+import { margins } from './wienfluss/channel';
 import * as THREE from 'three';
 import type { CityData } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
@@ -29,7 +30,9 @@ export default (data: CityData): HeroModuleResult => {
   const [solid, iron] = [new Part(), new Part()];
   const green: Shrub[] = [], vines: Vine[] = [];
   const [stones, wet] = [new Part(), PLAN.water.map((w) => w.map(flat2))];
-  const coat = new Coat(lift, PLAN.axis, (x, z) => wet.some(([r, ...holes]) => within(x, z, r) && !holes.some((h) => within(x, z, h))));
+  const narrow = wet.find(([r]) => r.some(([, z]) => z > 300))!;
+  const sides = margins(narrow[0]);
+  const coat = new Coat(lift, PLAN.axis, (x, z) => wet.some(([r, ...holes]) => within(x, z, r) && !holes.some((h) => within(x, z, h))), sides);
   banks(solid, coat, PLAN, {
     // the terraces beside the water are slabs of concrete
     floor: (kind, y) => (kind === 2 ? 'grass' : kind ? (y < -4 ? 'lining' : 'granite') : 'guss'),
@@ -60,7 +63,11 @@ export default (data: CityData): HeroModuleResult => {
   group.add(...settled(solid, data, lift), ...settled(iron, data, lift, true));
   group.add(...coat.finish(stones, furnished(data)), ...settled(stones, data, () => 0));
   group.add(...shrubs(green, lift), ...creepers(vines, lift));
-  for (const w of PLAN.water) group.add(settle(sheet({ rings: w.map(flat2), y: waterAt(PLAN), axis: PLAN.axis, piers: PLAN.decks.flatMap((d) => d.piers.map(flat2)), cell: 14 }), lift));
+  const piers = PLAN.decks.flatMap((d) => d.piers.map(flat2));
+  for (const rings of wet) group.add(settle(sheet({
+    rings, y: waterAt(PLAN), axis: PLAN.axis, piers,
+    margins: rings === narrow ? sides : undefined, cell: 14,
+  }), lift));
   return { group, emissiveMaterials: litSkins(), skipIds: info.replaces };
 };
 
