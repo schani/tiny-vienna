@@ -9,6 +9,16 @@ const load = (entry) => {
 };
 
 async function check() {
+  const { crate, uncrate, cratesReady } = await load('src/render/crate.ts');
+  await cratesReady;
+  const vertices = Float32Array.from({ length: 120000 }, (_, i) => Math.sin(i));
+  const image = Uint8Array.from({ length: 65536 }, (_, i) => i % 239);
+  const packed = await crate({ vertices, image, same: vertices }, new Map([[vertices, 12]]));
+  const copy = await uncrate(packed.buffer);
+  assert.equal(packed.byteLength, 0, 'decoded parcel should no longer retain the encoded copy');
+  assert.deepEqual(copy.vertices, vertices);
+  assert.deepEqual(copy.image, image);
+  assert.equal(copy.vertices, copy.same);
   const { depthOnlyTarget } = await load('src/render/depthTarget.ts');
   const textures = new Set(), frames = new Set(), props = new Map();
   const alloc = (set) => { const handle = {}; set.add(handle); return handle; };

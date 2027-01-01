@@ -1,4 +1,5 @@
 import { dropCachedFile, getCachedFile, putCachedFile } from '../fileCache';
+import { free } from '../render/free';
 import type { Work } from './works';
 
 /**
@@ -247,5 +248,6 @@ export async function unload(blob: Blob, shared: Blob | null): Promise<Map<strin
     own(size);
     crates.set(name, crate.buffer);
   }
+  free(new Uint8Array(bytes));
   return crates;
 }

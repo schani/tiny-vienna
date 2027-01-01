@@ -86,6 +86,7 @@ async function join(parts: Array<Uint8Array | Promise<Uint8Array>>, notes: Note[
   return out;
 }
 
+/** Consumes a private crate. All decoded arrays have independent storage. */
 export async function uncrate<T>(buffer: ArrayBuffer): Promise<T> {
   await cratesReady;
   const length = new DataView(buffer).getUint32(0, true), start = (8 + length + 7) & ~7;
@@ -107,6 +108,7 @@ export async function uncrate<T>(buffer: ArrayBuffer): Promise<T> {
       return out;
     })
   );
+  free(new Uint8Array(buffer));
   return JSON.parse(text, (_k, v) => (v && typeof v === 'object' ? ('$at' in v ? arrays[v.$at] : '$n' in v ? Number(v.$n) : v) : v)) as T;
 }
 
@@ -167,6 +169,7 @@ function unrounded(raw: Uint8Array, length: number, step: number, size: number):
     const back = raw[4 + i] | (raw[4 + count + i] << 8) | (raw[4 + 2 * count + i] << 16), at = (back ? next - back : next++) * size;
     for (let k = 0; k < size; k++) out[i * size + k] = places[at + k];
   }
+  free(places);
   return out;
 }
 
