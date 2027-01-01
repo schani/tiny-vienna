@@ -1,4 +1,6 @@
 // node scripts/check_sharpness.mjs [--priority] [dom|prunksaal|street|houses|vehicles|shops|statues|--heroes|hero name ...]
+// --masonry runs every landmark and checks the actual materials emitted by
+// block builders for a repeated joint pattern on individual modelled stones.
 // No selector runs all groups. --priority lists the worst instance per design.
 // SHARP_CROPS=views.json also records the exact house batches and sight lines.
 // Screen px / texture pixel at the centre of the view, 1080 CSS px, DPR 2.
@@ -50,6 +52,16 @@ function ranked(rows) {
   }
   return [...distinct.values()].sort((a, b) => Number(a[0]) - Number(b[0]));
 }
+
+const masonry = process.argv.includes('--masonry'), doubles = new Map();
+let landmark = '', mapped = 0;
+if (masonry) globalThis.inspectJoints = (material, stack) => {
+  mapped++;
+  const recipe = stack.match(/at (?:[A-Za-z]+\.)?(blocks|rustic|rustication|boss|bossed|bosses|quoin|quoins|voussoirs|ashlars|rusticated|fan)\d* \(/i);
+  if (!recipe) return;
+  const key = [landmark,recipe[1],material].join('\t');
+  doubles.set(key,(doubles.get(key)??0)+1);
+};
 
 const root = process.cwd(),
   dir = mkdtempSync(join(tmpdir(), 'sharp-'));
@@ -498,7 +510,12 @@ async function run() {
             contents: read(path).replace(/const LANDMARKS = .*;/, 'const LANDMARKS = {' + modules.join(',') + '};'),
           }));
           b.onLoad({ filter: /\.ts$/ }, ({ path }) => {
-            const contents = read(path);
+            let contents = read(path);
+            if (masonry && path.endsWith('/heroes/iconicKit.ts')) {
+              contents = contents.replace('this.tint.push(m);', `
+                if (/^(ashlar|clinker|slab|brick|rub)#/.test(m)) globalThis.inspectJoints(m,new Error().stack);
+                this.tint.push(m);`);
+            }
             if (!contents.includes('CanvasTexture(') && !contents.includes('DataTexture(')) return;
             return {
               loader: 'ts',
@@ -590,11 +607,12 @@ async function run() {
     }
   }
   for (const [name, ids] of tasks) {
-    if (!want(name) && !process.argv.includes('--heroes')) continue;
+    if (!masonry && !want(name) && !process.argv.includes('--heroes')) continue;
+    landmark = name;
     const {
       hero: { group },
     } = await M.buildHero(name, city, all, ids);
-    audit(group, name);
+    if (!masonry) audit(group, name);
     console.error(name, sampled, seen.size);
     sites.clear();
   }
@@ -618,6 +636,12 @@ async function run() {
 }
 try {
   await run();
+  if (masonry) {
+    if (!mapped) throw Error('Masonry probe saw no mapped faces');
+    console.error(mapped,'mapped triangles,',doubles.size,'suspect block recipes');
+    for (const [key,count] of doubles) console.error(key,count);
+    if (doubles.size) process.exitCode=1;
+  }
 } finally {
   console.error({ sampled, constant, fields: seen.size });
   if (process.env.SHARP_CROPS) writeFileSync(process.env.SHARP_CROPS, JSON.stringify(Object.fromEntries(crops)));
