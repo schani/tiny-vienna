@@ -58,8 +58,9 @@ const locks = (s: Sculpt, h: V3) => {
     s.ball(add(h, [x * 0.075, 0.035, 0.145]), 0.026, { k: 0.004 });
   }
 };
-const BAND = 4.04;
-const slot = (s: number, i: number, scale = 0.25) => jamb(s, i, 0.14, BAND, scale);
+// The roll projects to 0.245 m at 3.98 m. Set the feet into its top edge.
+const BAND = 3.975;
+const slot = (s: number, i: number, scale = 0.235) => jamb(s, i, 0.22, BAND, scale);
 
 /** head on a short console */
 const head = (id: string, name: string, at: Spot[], o: HumanOpt): Work => ({
@@ -98,7 +99,7 @@ export default works(
       lion(s, { pose: 'stand', turn: -40, tone: OLD });
       paws(s, 0.52, 0.72);
     }, 0.032))),
-  carving('dom-fries-mann', 'Kauernder Mann im Fries', 'Crouching man in the carved band over the capitals of the Riesentor.', [slot(-1, 4, 0.28), slot(-1, 1, 0.28), slot(1, 2, 0.28), slot(1, 5, 0.28)], (s) =>
+  carving('dom-fries-mann', 'Kauernder Mann im Fries', 'Crouching man in the carved band over the capitals of the Riesentor.', [slot(-1, 4, 0.258), slot(-1, 1, 0.258), slot(1, 2, 0.258), slot(1, 5, 0.258)], (s) =>
     s.at({ ry: 38 }, () => s.piece(() => {
       human(s, { pelvis: [0, 0.3, -0.14], lean: 26, dress: 'tunic', hair: 'bob', headScale: 1.5, footL: [0.14, 0.08, 0.14], footR: [-0.14, 0.08, 0.04], kneeL: [0.5, 0.6, 1], kneeR: [-0.5, 0.6, 1], handL: [0.2, 0.92, 0.5], elbowL: [1, 0, 0], handR: [-0.24, 0.42, 0.42], elbowR: [-1, 0, 0] });
     }, 0.034))),
@@ -118,7 +119,7 @@ export default works(
         for (let q = -1; q <= 1; q++) s.limb([0, 0.3, -0.16], [q * 0.08, 0.16, -0.42], 0.05, 0.025, { k: 0.01 });
       }, 0.026));
   }),
-  carving('dom-fries-sirene', 'Flügelwesen im Fries', 'Winged beast with a human head in the carved band over the capitals of the Riesentor.', [slot(1, 0, 0.27), slot(-1, 0, 0.27)], (s) => {
+  carving('dom-fries-sirene', 'Flügelwesen im Fries', 'Winged beast with a human head in the carved band over the capitals of the Riesentor.', [slot(1, 0, 0.222), slot(-1, 0, 0.222)], (s) => {
     s.piece(() => {
       s.tube([[-0.62, 0.34, -0.02], [-0.3, 0.46, 0], [0.12, 0.42, 0.04], [0.34, 0.5, 0.1]], [0.11, 0.18, 0.19, 0.12], { k: 0.04 });
       s.tube([[-0.6, 0.36, 0], [-0.82, 0.56, 0], [-0.66, 0.8, 0.02], [-0.52, 0.68, 0.04]], [0.07, 0.055, 0.05, 0.06], { k: 0.02 });

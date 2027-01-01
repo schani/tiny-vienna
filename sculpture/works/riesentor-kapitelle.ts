@@ -5,7 +5,7 @@ import { works } from '../lib/work.ts';
 const T = (-35 * Math.PI) / 180;
 const at = (s: number, i: number) => {
   const [u, v] = [-32 - (0.85 - 0.42 * i), 0.8 + s * (2.42 - 0.235 * i)];
-  return { x: 219.82 + u * Math.cos(T) + v * Math.sin(T), z: -275.37 - u * Math.sin(T) + v * Math.cos(T), y: 3.36, facing: (305 + s * 60.8 + 720) % 360, scale: 0.56 };
+  return { x: 219.82 + u * Math.cos(T) + v * Math.sin(T), z: -275.37 - u * Math.sin(T) + v * Math.cos(T), y: 3.34, facing: (305 + s * 60.8 + 720) % 360, scale: 0.56 };
 };
 const [first, ...also] = [-1, 1].flatMap((s) => [0, 1, 2, 3, 4, 5].map((i) => at(s, i)));
 
