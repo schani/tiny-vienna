@@ -100,14 +100,18 @@ export function engraved(m: THREE.MeshStandardMaterial) {
           '#include <color_fragment>',
           `#include <color_fragment>
         vec3 glyph = cutLetter(vType.xy,dFdx(vType.xy),dFdy(vType.xy),vRadius);
-        diffuseColor.a *= glyph.x;
-        diffuseColor.rgb *= 1. - .32 * max(0.,-vType.z) * glyph.x;
+        vec3 worldType = cameraPosition - vViewPosition * mat3(viewMatrix);
+        vec2 chipAt = vec2(dot(worldType.xz,vec2(.87,.58)),worldType.y);
+        vec4 gritType = texture2D(gGrain,chipAt*3.17);
+        float weatherType = smoothstep(.73,.98,gritType.g) * max(0., -vType.z);
+        diffuseColor.a *= glyph.x * (1.-.26*weatherType);
+        diffuseColor.rgb *= 1. + .17*(gritType.g-.5) - (.22+.23*gritType.r) * max(0.,-vType.z) * glyph.x;
         if (diffuseColor.a < .001) discard;`,
         )
         .replace(
           '#include <normal_fragment_maps>',
           `#include <normal_fragment_maps>
-        vec3 slopeType = vec3(glyph.yz,0.);
+        vec3 slopeType = vec3(glyph.yz+.08*(gritType.ba-.5),0.);
         normal = normalize(normal - vType.z * .78 * (slopeType - normal * dot(normal,slopeType)));`,
         )
         .replace(
