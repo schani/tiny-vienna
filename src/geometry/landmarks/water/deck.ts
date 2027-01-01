@@ -43,14 +43,14 @@ export function frame(p: Part, d: Deck): Frame {
   };
 }
 /** beam along the crossing: at each station its lower edge below the deck; between z0 and z1 */
-export function beam(q: Part, f: Frame, m: Mat, stations: Array<[number, number]>, z0: number, z1: number, top = 0.1) {
-  const zm = (z0 + z1) / 2;
+export function beam(q: Part, f: Frame, m: Mat, stations: Array<[number, number]>, z0: number, z1: number, top = 0.1, skew = 0) {
+  const zm = (z0 + z1) / 2, shift = skew * (z1 - z0) / 2;
   for (let i = 0; i + 1 < stations.length; i++) {
     const [[a, da], [b, db]] = [stations[i], stations[i + 1]];
     const [ya, yb] = [f.y(a, zm), f.y(b, zm)];
     const [ta, tb, la, lb] = [ya - top, yb - top, ya - da, yb - db];
-    q.quad(m, [a, la, z1], [b, lb, z1], [b, tb, z1], [a, ta, z1]);
-    q.quad(m, [b, lb, z0], [a, la, z0], [a, ta, z0], [b, tb, z0]);
-    q.quad(m, [a, la, z0], [b, lb, z0], [b, lb, z1], [a, la, z1], 0.8);
+    q.quad(m, [a + shift, la, z1], [b + shift, lb, z1], [b + shift, tb, z1], [a + shift, ta, z1]);
+    q.quad(m, [b - shift, lb, z0], [a - shift, la, z0], [a - shift, ta, z0], [b - shift, tb, z0]);
+    q.quad(m, [a - shift, la, z0], [b - shift, lb, z0], [b + shift, lb, z1], [a + shift, la, z1], 0.8);
   }
 }

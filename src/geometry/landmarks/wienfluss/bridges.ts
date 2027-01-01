@@ -335,7 +335,7 @@ function stadtparksteg(solid: Part, iron: Part, d: Deck) {
 }
 
 const arched: Span = { supports: [], mid: 0.85, over: 2.2, end: 2.2, pier: null, low: -9, beams: 6, m: GREEN, pierM: STONE, rail: GREEN, slab: 0.35 };
-const ROADS: Record<string, [Span, boolean]> = {
+export const ROADS: Record<string, [Span, boolean]> = {
   // whether the app draws the carriageway: it runs level with the street
   '5567526': [{ ...arched, mid: 1.8, end: 1.8, fascia: 'panels', supports: [-13.6, 13.6], beams: 9 }, true],
   '5566781': [{ ...arched, arch: 'segment', mid: 0.65, end: 2.5, supports: [-13.4, 13.4], beams: 4 }, false],

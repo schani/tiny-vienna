@@ -89,10 +89,12 @@ export function beamed(solid: Part, iron: Part, d: Deck, s: Span, keep?: (x: num
   const flat = s.mid === s.end && s.supports.length === 2;
   const n = flat ? 6 : 26;
   const lean = s.skew ?? 0;
+  // For a skew span each strip ends on the bearing line, rather
+  // than a staircase of square ends with gaps at the abutment.
   const strips = lean ? 8 : 1;
   for (let k = 0; k < strips; k++) {
     const [u, v] = [z0 + ((z1 - z0) * k) / strips, z0 + ((z1 - z0) * (k + 1)) / strips];
-    beam(q, f, s.m, Array.from({ length: n + 1 }, (_, i): [number, number] => [a + (lean * (u + v)) / 2 + ((b - a) * i) / n, slab]), u, v, -0.1);
+    beam(q, f, s.m, Array.from({ length: n + 1 }, (_, i): [number, number] => [a + (lean * (u + v)) / 2 + ((b - a) * i) / n, slab]), u, v, -0.1, lean);
   }
   // closed below the carriageway
   for (let i = 0; i < 6; i++) {
@@ -128,6 +130,9 @@ export function beamed(solid: Part, iron: Part, d: Deck, s: Span, keep?: (x: num
       const [y, v] = [f.y(x, z) - h, f.y(e, z) - g];
       const r = t > 0 ? [[x, y], [e, v]] : [[e, v], [x, y]];
       q.quad(s.m, [r[0][0], r[0][1] - 0.05, face + t * 0.16], [r[1][0], r[1][1] - 0.05, face + t * 0.16], [r[1][0], r[1][1] + 0.05, face + t * 0.16], [r[0][0], r[0][1] + 0.05, face + t * 0.16]);
+      // Return the lower flange to the web as well as its upper face.
+      q.quad(s.m, [r[0][0], r[0][1] - 0.05, face], [r[1][0], r[1][1] - 0.05, face],
+        [r[1][0], r[1][1] - 0.05, face + t * 0.16], [r[0][0], r[0][1] - 0.05, face + t * 0.16], 0.8);
       q.up(s.m, [x, y + 0.05, face], [e, v + 0.05, face], [e, v + 0.05, face + t * 0.16]);
       q.up(s.m, [x, y + 0.05, face], [e, v + 0.05, face + t * 0.16], [x, y + 0.05, face + t * 0.16]);
     }

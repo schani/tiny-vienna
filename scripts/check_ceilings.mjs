@@ -137,6 +137,52 @@ async function porches() {
 
 // The two ramps, the restaurant and the quay are different storeys. Test
 // below the steel skin, so an upward-facing walking surface cannot pass.
+// Work from the surveyed deck and pier outlines, independent of the visual
+// mesh. Never mistake an exposed staircase for a gap in the bridge.
+async function rivers() {
+  const m = await load('river-spans', `
+    export {Part,meshes} from './heroes/iconicKit';
+    export {Group} from 'three';
+    export {flat2,deckAt} from './landmarks/water/plan';
+    export {bridges as donaukanal,ROADS as canal} from './landmarks/donaukanal/bridges';
+    export {frame} from './landmarks/water/deck';
+    export {edges} from './landmarks/water/bridge';
+    export {bridges as wienfluss,ROADS as river} from './landmarks/wienfluss/bridges';`);
+  for (const key of ['wienfluss','donaukanal']) {
+    const plan = JSON.parse(await readFile('src/geometry/landmarks/'+key+'/plan.json','utf8'));
+    const concrete = new m.Part(), iron = new m.Part(), group = new m.Group();
+    m[key](concrete,iron,plan);
+    for (const p of [concrete,iron]) group.add(...m.meshes(p,{buildings:[]}));
+    for (const d of plan.decks) {
+      if (d.id === '5567693') continue; // Schiffstation, tested separately
+      const frame = m.frame(concrete,d), [c,s] = d.u, points = [];
+      const piers = d.piers.map(m.flat2);
+      const road = m.canal[d.id] ?? m.river[d.id]?.[0];
+      const [lo,hi] = m.edges(frame,0);
+      const at = (u,v,h=frame.y(u,v)) => {
+        // Rounded cutwaters extend beyond the mapped rectangular pier.
+        if (road?.arch && road.pier && [lo+.95,hi-.95].some(z =>
+          Math.hypot(u,v-z) < road.pier.foot/2)) return;
+        const x=d.o[0]+u*c-v*s, z=d.o[1]+u*s+v*c;
+        if (piers.some(p=>inside(p,x,z))) return;
+        points.push({x,z,eye:d.id==='5574434' ? -7.5 : h-5.6,top:h+.4});
+      };
+      if (d.id === '5566767') {
+        // The timber deck has deliberate open drainage joints.
+        for (let i=0;i<135;i++) for (let v=-1.2;v<1.3;v+=.24) at(-20.3+(i+.5)*40.6/135,v);
+      } else if (d.id === '5717448') {
+        for (let u=-4.9;u<4;u+=.4) for (let v=-17-1.675*u;v<44.9-1.73*u;v+=.4) at(u,v,-5.5);
+      } else {
+        const spans=road?.supports ?? (d.id==='5574434' ? [-15.2,15.2] : []);
+        for (let v=lo+.24;v<hi-.2;v+=.42) for (let u=spans[0]+.25;u<spans.at(-1)-.2;u+=.42)
+          at(u+v*(road?.skew??0),v,m.river[d.id]?.[1] ? .1 : undefined);
+      }
+      if (!points.length) throw Error('Missing bridge span '+d.id);
+      survey(key+'/'+d.id,group,points);
+    }
+  }
+}
+
 async function landing() {
   const m = await load('schiffstation', `
     export {station,ROOF,WEST,EAST,lining} from './landmarks/donaukanal/station';
@@ -285,6 +331,7 @@ try {
   await porches();
   await landing();
   await below();
+  await rivers();
   if (process.argv.includes('--routes')) await routes();
   if (process.argv.includes('--district') || process.argv.slice(2).some(a=>!a.startsWith('--'))) await district();
 } finally {
