@@ -107,13 +107,13 @@ export function steps(): Part {
     p.lathe(PALE, [[0.42, coping + 0.16], [0.44, coping + 0.3], [0.3, coping + 0.48], [0, coping + 0.54]], s * 18.75, 12.5, 14);
     // pedestal of a lion: rough base, moulded shaft with sunk panels
     const [x, z0, z1] = [s * 7.72, 8.55, 11.3];
-    p.box(ROUGH, x - 1.06, x + 1.06, LOW, 1.85, z0, z1, true);
-    p.box(PALE, x - 1.12, x + 1.12, 1.85, 2.05, z0 - 0.06, z1 + 0.06, true);
-    p.box(PALE, x - 0.92, x + 0.92, 2.05, 2.4, z0 + 0.14, z1 - 0.14, true);
-    p.box(PALE, x - 0.76, x + 0.76, 2.4, 3.3, z0 + 0.3, z1 - 0.3, true);
-    p.box(PALE, x - 0.88, x + 0.88, 3.3, 3.42, z0 + 0.18, z1 - 0.18, true);
-    p.box(PALE, x - 0.96, x + 0.96, 3.42, 3.6, z0 + 0.1, z1 - 0.1, true);
-    p.surround(PALE, { x, w: 0.86, lo: 2.62, hi: 3.1 }, z1 - 0.3, 0.09, 0.05, 0);
+    p.box(ROUGH, x - 1.06, x + 1.06, LOW, 1.15, z0, z1, true);
+    p.box(PALE, x - 1.12, x + 1.12, 1.15, 1.35, z0 - 0.06, z1 + 0.06, true);
+    p.box(PALE, x - 0.92, x + 0.92, 1.35, 1.7, z0 + 0.14, z1 - 0.14, true);
+    p.box(PALE, x - 0.76, x + 0.76, 1.7, 2.6, z0 + 0.3, z1 - 0.3, true);
+    p.box(PALE, x - 0.88, x + 0.88, 2.6, 2.72, z0 + 0.18, z1 - 0.18, true);
+    p.box(PALE, x - 0.96, x + 0.96, 2.72, 2.9, z0 + 0.1, z1 - 0.1, true);
+    p.surround(PALE, { x, w: 0.86, lo: 1.92, hi: 2.4 }, z1 - 0.3, 0.09, 0.05, 0);
     // handrail along the outer steps
     const rail = (dx: number) => {
       const at = (z: number, h: number): V3 => [x - s * dx, PLATFORM - ((z - 8.82) / run) * rise + h, z];

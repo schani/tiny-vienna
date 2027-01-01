@@ -177,7 +177,7 @@ function paw(s: Sculpt, p: V3, ry: number, k: number) {
 }
 
 const base = {
-  name: 'Lion of the Palace of Justice', place: 'Justizpalast, steps', artist: 'Emanuel Pendl', year: '1881', photo: 'jus-loewe', wall: 'context-1025', fixed: true, y: 3.6, facing: 48.4,
+  name: 'Lion of the Palace of Justice', place: 'Justizpalast, steps', artist: 'Emanuel Pendl', year: '1881', photo: 'jus-loewe', wall: 'context-1025', fixed: true, y: 2.9, facing: 48.4,
   about: 'One of two seated lions beside the front steps, by Emanuel Pendl.',
 };
 export default [

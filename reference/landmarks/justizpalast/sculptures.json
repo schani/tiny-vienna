@@ -222,15 +222,16 @@
   "sculptor": "Emanuel Pendl",
   "x": -903.63,
   "z": -66.6,
-  "y": 3.6,
+  "y": 2.9,
   "yaw": 131.6,
   "height": 2.2,
   "material": "stone",
   "photos": [
+   "256a6237.jpg",
    "2ff8f411.jpg",
    "b7bc1851.jpg"
   ],
-  "note": "beside the front steps; pedestal modelled from z 8.55 to 11.3 of the building, top at y 3.6; height estimated"
+  "note": "beside the front steps; pedestal modelled from z 8.55 to 11.3 of the building, cap at y 2.9. From the +0.8 landing to the cap, 52 px in 256a6237 (Sandor Somkuti, Vienna Palace of Justice) and 57 px in b7bc1851 (Johannes Maximilian, 2024), about 2.1 m against the eleven risers. The Vienna DOM 2015 samples the narrow crowns lower."
  },
  {
   "id": "lion-2",
@@ -238,15 +239,16 @@
   "sculptor": "Emanuel Pendl",
   "x": -913.87,
   "z": -78.15,
-  "y": 3.6,
+  "y": 2.9,
   "yaw": 131.6,
   "height": 2.2,
   "material": "stone",
   "photos": [
+   "256a6237.jpg",
    "2ff8f411.jpg",
    "b7bc1851.jpg"
   ],
-  "note": "beside the front steps; pedestal modelled from z 8.55 to 11.3 of the building, top at y 3.6; height estimated"
+  "note": "beside the front steps; pedestal modelled from z 8.55 to 11.3 of the building, cap at y 2.9. From the +0.8 landing to the cap, 52 px in 256a6237 (Sandor Somkuti, Vienna Palace of Justice) and 57 px in b7bc1851 (Johannes Maximilian, 2024), about 2.1 m against the eleven risers. The Vienna DOM 2015 samples the narrow crowns lower."
  },
  {
   "id": "rear-giant-1",
