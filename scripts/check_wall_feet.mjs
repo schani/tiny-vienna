@@ -1,0 +1,197 @@
+// node scripts/check_wall_feet.mjs [report.tsv]
+// Set WIEN_PLAN to a previous plan.json to replay with that survey.
+// The TSV is a candidate list, including deliberate drops at unguarded
+// banks, stair heads, ramp entrances, outside map edges and under buildings.
+// Only the surveyed sidewalk controls below assert continuity.
+// Compare the ground under the walker with the first surface the eye can see
+// at the foot of the wall. Local datum before draping: the same ground lift
+// applies to both street and river rim. No vertical wall counts as a floor.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { build } from 'esbuild';
+import earcut from 'earcut';
+const json = path => JSON.parse(readFileSync(path, 'utf8'));
+const rd = json('public/data/roads-detail.json'), city = json('public/data/innere-stadt.json');
+const ss = json('public/data/streetscape.json');
+const src = await build({ stdin: { resolveDir: process.cwd(), contents: `
+  export { flat2,flat3,waterAt,moved,turned } from './src/geometry/landmarks/water/plan';
+  export { triangles } from './src/geometry/landmarks/water/floor';
+  export { mend,unwanted } from './src/geometry/landmarks/wienfluss/ground';
+  export { stairwell } from './src/geometry/stairwell';` }, bundle:true, write:false, format:'esm' });
+const { flat2,flat3,waterAt,moved,turned,triangles,mend,unwanted,stairwell } =
+  await import('data:text/javascript;base64,' + Buffer.from(src.outputFiles[0].contents).toString('base64'));
+
+const cells = new Map(), cell = x => Math.floor(x/4);
+function triangle([x,h,z],[u,b,v],[s,c,t],layer) {
+  u-=x; v-=z; s-=x; t-=z;
+  const d = u*t-v*s;
+  if (Math.abs(d)<1e-8) return;
+  const face = { x,z,h,layer, a:t/d, b:-s/d, c:-v/d, d:u/d,
+    sx: ((b-h)*t-(c-h)*v)/d, sz: ((c-h)*u-(b-h)*s)/d };
+  // Include a metre round the triangle so each ray needs just one lookup.
+  for(let i=cell(x+Math.min(0,u,s)-1);i<=cell(x+Math.max(0,u,s)+1);i++)
+    for(let j=cell(z+Math.min(0,v,t)-1);j<=cell(z+Math.max(0,v,t)+1);j++){
+      const key=i*100003+j;
+      if(!cells.has(key)) cells.set(key,[]);
+      cells.get(key).push(face);
+    }
+}
+const pairs = r => Array.from({length:r.length/2},(_,i)=>[r[2*i],r[2*i+1]]);
+function flat(rings,h,layer) {
+  const xy=rings.flat(), verts=pairs(xy).map(([x,z])=>[x,h,z]);
+  let n=0;
+  const ids=earcut(xy,rings.map(r=>n+=r.length/2).slice(0,-1));
+  for(let i=0;i<ids.length;i+=3) triangle(verts[ids[i]],verts[ids[i+1]],verts[ids[i+2]],layer);
+}
+const lines=[];
+function ring(kind,r,closed=true) {
+  for(let i=0;i<r.length-(closed?0:1);i++) lines.push([kind,r[i],r[(i+1)%r.length]]);
+}
+for(const rs of rd.features.plate.sheet) flat(rs,-.02,'base');
+for(const [,material,h,,...rs] of rd.surfaces) {
+  flat(rs,h,'street');
+  if(material==='WI') for(const r of rs) ring('lawn',pairs(r));
+}
+for(let i=0;i<rd.walls.length;i+=7){
+  const [x,z,u,v]=rd.walls.slice(i,i+4);
+  lines.push(['kerb',[x,z],[u,v]]);
+}
+for(const b of city.buildings) if(b.minH<1) for(const r of [b.outer,...(b.holes??[])]) ring('house',r);
+for(const r of rd.features.ramps) ring('ramp',pairs(r.ring));
+ring('excavation',pairs(rd.features.michaelerExcavation));
+for(const st of ss.stairwells){
+  const {at,len,w}=stairwell(st,ss.pavilions);
+  ring('stairs',[at(0,-w/2),at(len+.78,-w/2),at(len+.78,w/2),at(0,w/2)]);
+}
+const marks='src/geometry/landmarks/';
+for(const key of ['khm','nhm']) for(const r of json(marks+key+'.json').cuts) ring(key,r);
+for(const key of ['wienfluss','donaukanal','stadtpark-teich']){
+  const wien=key==='wienfluss';
+  const p=json(wien && process.env.WIEN_PLAN ? process.env.WIEN_PLAN : marks+key+'/plan.json');
+  const level=waterAt(p);
+  const xz=([x,,z])=>[x,z];
+  const add=(rs,layer)=>{
+    const t=triangles(rs);
+    for(let i=0;i<t.length;i+=3) triangle(t[i],t[i+1],t[i+2],layer);
+  };
+  if(p.ring) {
+    const shore=moved(p.ring,(turned(p.ring)>0?-1:1)*1.12);
+    const wet=p.ring.map(([x,z])=>[x,level(x,z)+.07,z]), dry=shore.map(([x,z])=>[x,.2,z]);
+    ring('pond',p.ring);
+    ring('pond',shore);
+    for(let i=0;i<wet.length;i++){
+      const j=(i+1)%wet.length;
+      triangle(wet[i],wet[j],dry[j],'shore');
+      triangle(wet[i],dry[j],dry[i],'shore');
+    }
+    flat([p.ring.flat(),p.island.flat()],p.level[0],'water');
+    for(const r of p.decks) flat([r.flat()],.26,'deck');
+    continue;
+  }
+  for(const [i,[kind,...rs]] of p.floors.entries()){
+    const rings=rs.map(r=>flat3(r).map(([x,y,z])=>[x,wien?mend(x,z,y):y,z]));
+    const r=rings[0], avg=k=>r.reduce((a,q)=>a+q[k]/r.length,0);
+    if(wien && unwanted(avg(0),avg(2),'f',Math.min(...r.map(q=>q[1])))) continue;
+    add(rings,key+'-'+i);
+    for(const q of rings) ring('quay',q.map(xz));
+  }
+  for(const rs of p.cap??[]) add(rs.map(flat3),'cap');
+  for(const [h,...q] of p.steps??[]) flat([flat2(q).flat()],h/100,'tread');
+  for(const [kind,,q] of p.walls??[]){
+    const r=flat3(q);
+    if(wien && unwanted(r[0][0],r[0][2],kind)) continue;
+    ring(key,r.map(xz));
+    add([r],'wall');
+  }
+  for(const q of p.face??[]) ring('retaining',flat3(q).map(xz),false);
+  for(const [,,q] of p.rails??[]) ring('rail',flat3(q).map(xz),false);
+  for(const rs of p.water){
+    const rings=rs.map(r=>flat2(r).map(([x,z])=>[x,level(x,z),z]));
+    for(const r of rings) ring('water',r.map(xz));
+    add(rings,'water');
+  }
+}
+// Intersect the ray with each plane and check barycentric coordinates.
+// Parameter 1 reaches the intended level, beyond that the ray falls into a gap.
+let layer;
+function cast(x,z,y,dx,dz,dy){
+  let first=Infinity;
+  layer='void';
+  // A steep drop can carry the ray past the initial grid cell. Visit the
+  // rest in metre steps until the nearest hit or below the deepest bed.
+  const step=1/Math.hypot(dx,dz);
+  for(let start=0; start<first && y+dy*start>=-20; start+=step) {
+    const key=cell(x+start*dx)*100003+cell(z+start*dz);
+    for(const f of cells.get(key)??[]){
+      const X=x-f.x,Z=z-f.z;
+      const t=(y-f.h-X*f.sx-Z*f.sz)/(dx*f.sx+dz*f.sz-dy);
+      if(!(t>=0 && t<first)) continue;
+      const u=X+dx*t,v=Z+dz*t,a=u*f.a+v*f.b,b=u*f.c+v*f.d;
+      if(a< -1e-7 || b< -1e-7 || a+b>1.0000001) continue;
+      first=t; layer=f.layer;
+    }
+  }
+  return y+dy*first;
+}
+const stats={}, rows=['edge\tx\tz\tfrom\tto\tdrop\toffset'];
+for(const [kind,[x,z],[u,v]] of lines){
+  const L=Math.hypot(u-x,v-z), n=Math.ceil(L/.35);
+  const s=stats[kind]??={edges:0,rays:0,low:0,void:0};
+  s.edges++;
+  for(let i=0;i<n;i++) for(const side of [-1,1]){
+    const ax=x+(u-x)*(i+.5)/n, az=z+(v-z)*(i+.5)/n, nx=(v-z)*side/L,nz=(x-u)*side/L;
+    for(const d of [.2,.5,.8]){
+      const px=ax+nx*d,pz=az+nz*d;
+      const h=cast(px,pz,4,0,0,-1), from=layer;
+      if(!Number.isFinite(h) || ['wall','tread','water'].includes(from)) continue;
+      s.rays++;
+      const y=cast(px,pz,h+1.64,nx*(.055-d),nz*(.055-d),-1.64);
+      if(y>=h-.150001) continue;
+      if(Number.isFinite(y)) s.low++; else s.void++;
+      rows.push([kind,ax.toFixed(3),az.toFixed(3),from,layer,(h-y).toFixed(3),side*d].join('\t'));
+    }
+  }
+}
+console.table(stats);
+if(process.argv[2]) writeFileSync(process.argv[2],rows.join('\n')+'\n');
+// The reported viewpoint is farther back than the standard probes. Its
+// whole sidewalk used to be below the eye probes, including their origins.
+const atStreet=cast(1076.2,-358,4,0,0,-1);
+const atWall=cast(1076.2,-358,atStreet+1.64,-1.05,0,-1.64);
+console.log('Wien at (1076.2, -358): street',atStreet,'foot',atWall,layer);
+if (!Number.isFinite(atStreet) || atWall<atStreet-.15) process.exitCode=1;
+
+// Fixed control points, independent of floor numbering. Centres of the
+// largest discs in the surveyed strips between sidewalk and parapet, from
+// mend_wien.py (Wien multi-purpose map and LiDAR). For each choose the
+// nearest approach from a street, never the bed on the other side.
+const controls = [
+  [944.487, -142.337], [936.905, -60.181], [978.097, -144.098], [1082.365, -409.241],
+  [879.157, 59.933], [1048.27, -402.432], [1047.26, -394.367], [1045.272, -378.918],
+  [1029.265, -319.29], [1018.256, -295.286], [1012.298, -282.371], [966.351, -187.293],
+  [951.361, -156.29], [1104.252, -585.343], [1100.394, -553.077], [1067.066, -552.992],
+  [1066.342, -549.367], [1099.114, -535.649], [1066.264, -541.806], [1065.349, -535.402],
+  [1098.135, -528.614], [1063.274, -518.396], [1061.288, -502.909], [1060.3, -495.371],
+  [1059.28, -487.362], [1058.28, -479.91], [1057.253, -471.902], [1056.259, -464.431],
+  [1052.226, -432.433], [1050.547, -416.626], [1049.211, -409.567], [1103.645, -584.122],
+  [957.061, -167.802], [945.894, -144.823], [861.209, 32.236], [854.698, 46.341],
+];
+let failed=0;
+for(const [x,z] of controls) {
+  let approach;
+  for(const d of [.2,.5,.8]) {
+    for(let k=0;k<32;k++){
+      const u=d*Math.cos(k*Math.PI/16),v=d*Math.sin(k*Math.PI/16);
+      const h=cast(x+u,z+v,4,0,0,-1);
+      if(layer==='street'){ approach=[u,v,h]; break; }
+    }
+    if(approach) break;
+  }
+  const [u,v,h]=approach??[0,0,.2];
+  const y=cast(x+u,z+v,h+1.64,-u,-v,-1.64);
+  if(y<h-.15) {
+    console.log('sunken pavement',x,z,'street',h.toFixed(2),'hit',y.toFixed(2),layer);
+    failed++;
+  }
+}
+console.log(controls.length,'Wien pavement controls,',failed,'sunken');
+if(failed) process.exitCode=1;

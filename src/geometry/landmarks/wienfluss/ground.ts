@@ -23,7 +23,7 @@ export const unwanted = (x: number, z: number, kind: string, low = 0): boolean =
   return kind !== 'face' && kind !== 'l' && within(x, z, HEAD);
 };
 /** height of a floor's corner where the scan is wrong */
-export const mend = (_: number, z: number, y: number): number => (pavement(z, y) ? 0.2 : y);
+export const mend = (_: number, z: number, y: number): number => (pavement(z, y) && y < 0.2 ? 0.2 : y);
 
 /** the stairs and landings at the point of the ring nearest to (x, z) */
 export function levels(plan: Plan) {
