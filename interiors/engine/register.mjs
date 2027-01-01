@@ -47,8 +47,8 @@ for (const dir of readdirSync(base).sort()) {
     nz = (Math.sign(area) * (x0 - x1)) / length;
   // Use the window centres of the hand-built fronts instead of the POI
   // at the corner. Palais Equitable spans vertices 11 to 14.
-  const at = bay ? 1 - (bay[0] + bay[1]) / (2 * length) : slug === 'vomfass' ? 1 - 6.1 / length : slug === 'bucherer' ? 1 - 2.75 / length : p.t;
-  const recess = bay ? 0.16 : slug === 'bucherer' ? 0.42 : 0;
+  const at = slug === 'pirker' ? 3.5 / 6 : bay ? 1 - (bay[0] + bay[1]) / (2 * length) : slug === 'vomfass' ? 1 - 6.1 / length : slug === 'bucherer' ? 1 - 2.75 / length : p.t;
+  const recess = slug === 'pirker' ? 0.35 : bay ? 0.16 : slug === 'bucherer' ? 0.42 : 0;
   const w = a.x1 - a.x0,
     h = a.y1 - a.y0;
   // The masonry covers the edges of a uniformly enlarged image. Diglas

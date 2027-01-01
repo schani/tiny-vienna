@@ -136,7 +136,7 @@ function portal(p: Part, x: number) {
 }
 
 /** range of two storeys beside the cathedral */
-function low(p: Part, len: number, n: number) {
+function low(p: Part, len: number, n: number, pirker = false) {
   const xs = Array.from({ length: n }, (_, i) => ((i + 0.5) * len) / n);
   const down = arches(xs, () => false).map((w) => ({ ...w, w: 1.9, hi: 3.9 }));
   const up = xs.map((x): Win => ({ x, w: 1.35, lo: 7.9, hi: 10.9 }));
@@ -144,7 +144,28 @@ function low(p: Part, len: number, n: number) {
   p.wall(WALL, 0, len, 6, 12.1, up, 0, 0.22);
   bands(p, BASE, 0, len, 0.75, 5.6, 0, 0.09, 0.6, down.map((w) => ({ ...w, w: w.w + 0.5 })));
   p.box(CREAM, 0, len, 5.65, 5.95, 0, 0.22);
-  shops(p, down, CREAM);
+  shops(p, pirker ? down.filter((_, i) => i !== 3) : down, CREAM);
+  if (pirker) {
+    const w = down[3], x = w.x, brown = 'sash#915b2d', gold = 'metal#dfb052';
+    const model = 1 + interiors.findIndex((r) => r.slug === 'pirker');
+    p.surround(CREAM, { ...w, lo: 0.04 }, 0, 0.26, 0.15, 0);
+    p.shop('sweets', x - 0.95, x + 0.95, 0.04, w.hi, -0.35, { frame: brown, arch: 0.95, model, door: true });
+    p.box(STONE, x - 0.95, x + 0.95, -0.14, 0.04, -0.4, 0.05);
+    p.box(brown, x - 0.95, x + 0.95, 2.66, 2.92, -0.35, -0.21);
+    p.text(gold, 'PIRKER', x, 3.23, 0.14, -0.34, 0.005, 6.4, true);
+    p.text(gold, 'Österreichische Spezialitäten', x, 3.02, 0.074, -0.34, 0.005);
+    for (const side of [-1, 1]) {
+      const a = x + side * 0.90;
+      p.box(brown, a - 0.05, a + 0.05, 0.04, 2.66, -0.35, -0.24);
+      // The two iron leaves fold back along the stone reveals.
+      for (let row = 0; row < 6; row++) {
+        const y = 0.27 + row * 0.42;
+        for (const k of [-1, 1]) {
+          for (const d of [-1, 1]) p.limb('metal#392b23', [a, y, -0.04 + k * 0.16], [a, y + d * 0.21, -0.04], 0.012, 0.012, 5);
+        }
+      }
+    }
+  }
   up.forEach((w) => {
     p.pane(w, -0.2, WHITE, 2, 4, 0.08, GLASS);
     p.surround(TRIM, w, 0, 0.18, 0.09, 0.2);
@@ -186,7 +207,7 @@ export function buildErzbischof(b: BuildingRecord): Part {
 
   // Stephansplatz with the choir of St. Andrew's chapel
   p.on(knee, o[14], (q, len) => low(q, len, 6));
-  p.on(o[17], o[18], (q, len) => low(q, len, 6));
+  p.on(o[17], o[18], (q, len) => low(q, len, 6, true));
   for (let i = 14; i < 17; i++) p.on(o[i], o[i + 1], (q, len) => {
     const w: Win = { x: len / 2, w: 1.15, lo: 2.7, hi: 6.1, arch: true };
     q.wall(ASHLAR, 0, len, 0.2, 12.3, [w], 0, 0.3);
