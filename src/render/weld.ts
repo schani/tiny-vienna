@@ -256,7 +256,7 @@ function weld(pos: Float32Array, others: Array<{ array: THREE.TypedArray; stride
 function anchors(p: Float32Array, cell: number, slot: Int32Array, colour?: Uint16Array): Uint32Array {
   const n = p.length / 3, mask = slot.length - 1;
   const vertex = new Uint32Array(n), area = new Float32Array(n);
-  const owner = colour ? new Uint32Array(n) : null;
+  const owner = new Uint32Array(n);
   const bits = new Uint32Array(p.buffer, p.byteOffset, p.length);
   const width = cell * 0.22, min = cell ** 4 * 0.16;
   for (let t = 0; t < n; t += 3) {
@@ -270,7 +270,7 @@ function anchors(p: Float32Array, cell: number, slot: Int32Array, colour?: Uint1
       vertex[j] = k;
       if (a > area[k]) {
         area[k] = a;
-        if (owner) owner[k] = t;
+        owner[k] = t;
       }
     }
   }
@@ -282,12 +282,23 @@ function anchors(p: Float32Array, cell: number, slot: Int32Array, colour?: Uint1
     if (area[a] > area[b]) [a, b] = [b, a];
     if (area[b] < min || area[b] <= Math.max(area[a] * 9, area[best[a]])) continue;
     const i = a * 3, k = b * 3;
-    if ((p[i] - p[k]) ** 2 + (p[i + 1] - p[k + 1]) ** 2 + (p[i + 2] - p[k + 2]) ** 2 < width * width) best[a] = b;
+    const dx = p[i] - p[k], dy = p[i + 1] - p[k + 1], dz = p[i + 2] - p[k + 2];
+    const length2 = dx * dx + dy * dy + dz * dz;
+    if (length2 >= width * width) continue;
+    // A bevel slopes away from the broad face. A perpendicular reveal
+    // separates two layers and a coplanar edge can delimit the opening.
+    // Contracting either can pull an entire shop window behind its wall.
+    const f = owner[b] * 3;
+    const x = p[f + 3] - p[f], y = p[f + 4] - p[f + 1], z = p[f + 5] - p[f + 2];
+    const r = p[f + 6] - p[f], h = p[f + 7] - p[f + 1], u = p[f + 8] - p[f + 2];
+    const dot = dx * (y * u - z * h) + dy * (z * r - x * u) + dz * (x * h - y * r);
+    const cos2 = dot * dot / (area[b] * length2);
+    if (cos2 > 0.04 && cos2 < 0.96) best[a] = b;
   }
   for (let i = 0; i < n; i++) vertex[i] = best[vertex[i]];
   slot.fill(-1);
   free(area);
-  if (owner && colour) cover(p, vertex, owner, colour);
+  if (colour) cover(p, vertex, owner, colour);
   free(owner);
   return vertex;
 }
