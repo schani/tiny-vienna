@@ -115,9 +115,13 @@ vec3 iTrace(int slot,vec2 uv,vec2 slope,float night,float lod,out float hit){
   float lo=0.,hi=0.;
   for(int n=0;n<88;n++){
     float gap=iGuide(vec3(uv+r*hi,hi/D),slot,max(D,max(size.x,size.y)));
-    if((gap<.05&&iGap(hi,D,slot,uv,a,base,f)<=0.)||hi>=limit)break;
+    float ahead=gap<.05?iGap(hi,D,slot,uv,a,base,f):D;
+    if(ahead<=0.||hi>=limit)break;
     lo=hi;
-    hi=min(limit,hi+max(max(.022,gap*.98)*axial,limit/88.));
+    // A thin sign may leave the projected pixel before the next step.
+    // Land on the sampled depth first, retaining a submillimetre floor.
+    float stride=max(max(.022,gap*.98)*axial,limit/88.);
+    hi=min(limit,hi+min(max(.0005,ahead),stride));
   }
   for(int n=0;n<6;n++){
     float mid=.5*(lo+hi);
