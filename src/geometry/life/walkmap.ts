@@ -8,6 +8,8 @@ import { BALCONY, CAFE, GATE_FLOOR, meetsWall, TERRACE_WALLS, terraceWay } from 
 import { BLOCK, GARDEN, GRASS, MARKET, PARKED, ROAD, TRACK, WATER, WalkGrid } from './grid';
 import type { TrafficData } from './types';
 import { HUTS, TABLES, UMBRELLAS } from '../christmas/sites';
+import { gardenTables, kioskExtras, roundTable, underUmbrella } from '../cafeLayout';
+import type { StreetscapeData } from '../streetscape';
 import solids from './solids.json';
 
 export interface StatueLite {
@@ -27,7 +29,9 @@ export interface StreetscapeLite {
   kiosks?: Array<[number, number, number, number, string]>;
   columns?: Array<[number, number, number, string]>;
   shelters?: Array<[number, number, number, number, number]>;
-  schanigarten?: Array<{ x: number; z: number; r: number; w: number; d: number }>;
+  schanigarten?: StreetscapeData['schanigarten'];
+  umbrellas?: StreetscapeData['umbrellas'];
+  tables?: StreetscapeData['tables'];
   stairwells?: Array<{ x: number; z: number; r: number; len: number; w: number }>;
   planters?: Array<Array<[number, number]>>;
   bikeRacks?: Array<[number, number, number, number]>;
@@ -176,7 +180,10 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
     grid.parts.posts = ss.bollards?.map(([x, z, , kind]) => [x, z, kind === 'stone' ? 0.24 : kind === 'rising' ? 0.17 : kind === 'fixed' ? 0.115 : 0.09]);
     const rect = (x: number, z: number, yaw: number, w: number, d: number) => solid(rectPts(x, z, yaw, w, d));
     for (const [x, z, yaw] of ss.benches ?? []) if (clear(x, z)) rect(x, z, yaw, 2.2, 0.8);
-    for (const [x, z, yaw, w] of ss.kiosks ?? []) rect(x, z, yaw, w + 0.4, 2.8);
+    // Only stands present in the building data have a body. The survey also lists counters without one.
+    kioskExtras(ss.kiosks ?? [], clear,
+      (x, z, yaw) => rect(x + 0.1 * Math.sin(yaw), z + 0.1 * Math.cos(yaw), yaw, 2.2, 0.5),
+      (x, z) => grid.stampCircle(x, z, 0.57, BLOCK));
     for (const [x, z] of ss.columns ?? []) if (clear(x, z)) grid.stampCircle(x, z, 0.75, BLOCK);
     // buildTransit runs along local z. The canopy itself is overhead.
     for (const [x, z, yaw, len, d] of ss.shelters ?? []) if (clear(x, z)) {
@@ -186,7 +193,26 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
       rect(x + c * seat, z - s * seat, yaw, 0.4, l * 0.6);
       rect(x + s * (l / 2 + 0.05), z + c * (l / 2 + 0.05), yaw, d - 0.2, 0.2);
     }
-    for (const g of ss.schanigarten ?? []) if (clear(g.x, g.z)) solid(rectPts(g.x, g.z, g.r, g.w, g.d), [], GARDEN);
+    const chair = (x: number, z: number) => grid.stampCircle(x, z, 0.43, GARDEN);
+    const table = (x: number, z: number) => grid.stampCircle(x, z, 0.54, GARDEN);
+    for (const umbrella of ss.umbrellas ?? []) if (!umbrella.on) {
+      grid.stampCircle(umbrella.x, umbrella.z, 0.38, GARDEN);
+      underUmbrella(umbrella, clear, table, chair);
+    }
+    for (const { x, z, r } of ss.tables ?? []) {
+      grid.stampCircle(x, z, 0.64, GARDEN);
+      roundTable(x, z, r, chair);
+    }
+    for (const g of ss.schanigarten ?? []) if (!g.seen && clear(g.x, g.z)) {
+      gardenTables(g, clear, table, chair, (x, z) => grid.stampCircle(x, z, 0.38, GARDEN));
+      // Windscreens or planter troughs on three sides. The fourth opens to the pavement.
+      if (g.k === 'glass' || g.k === 'walk' || g.k === 'park') {
+        const glass = g.k === 'glass', inset = glass ? 0 : 0.2, half = g.w / 2 - inset, end = g.d * (glass ? 0.5 : 0.4);
+        const [a, b, c, d] = rectPts(g.x, g.z, g.r, 2 * half, 2 * end);
+        const [, , e, f] = rectPts(g.x, g.z, g.r, 2 * half, g.d - 2 * inset);
+        for (const line of [[a, d], [b, c], [e, f]]) grid.stampLine(line, glass ? 0.7 : 0.94, GARDEN);
+      }
+    }
     for (const s of ss.stairwells ?? []) rect(s.x, s.z, s.r, s.w + 0.4, s.len + 0.4);
     for (const p of ss.planters ?? []) solid(p);
     // Ordinary racks are survey locations only. The furniture worker emits

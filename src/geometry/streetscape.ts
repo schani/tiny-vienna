@@ -1,3 +1,4 @@
+import { gardenTables, hash, kioskExtras, roundTable, underUmbrella } from './cafeLayout';
 import * as THREE from 'three';
 import { breath, due } from '../render/breath';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -41,7 +42,7 @@ export interface StreetscapeData {
   planters: Array<[number, number][]>;
   pots: Array<[number, number, Yaw]>;
   kiosks: Array<[number, number, Yaw, number, string]>;
-  schanigarten: Array<{ x: number; z: number; r: Yaw; w: number; d: number; k: string; s: number; n: string }>;
+  schanigarten: Array<{ x: number; z: number; r: Yaw; w: number; d: number; k: string; s: number; n: string; uc: number; ur: number; col: string; seen?: number; furl?: number }>;
   /** as they stand on the orthophoto, scripts/build_umbrellas.py; `on`: key of the roof they stand on */
   umbrellas?: Array<{ x: number; z: number; w: number; d: number; r: Yaw; col: string; k?: string; on?: string }>;
   /** laid with a white cloth, on the orthophoto */
@@ -154,10 +155,6 @@ function drape(half: number, drop: number, n: number): THREE.BufferGeometry {
 const hoodMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0.12, side: THREE.DoubleSide });
 const flatMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0.0 });
 
-function hash(x: number, z: number): number {
-  const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;
-  return s - Math.floor(s);
-}
 
 // -----------------------------------------------------------------------------
 // Palette (colours sampled from reference photos, see reference/streets/meta-furniture.json)
@@ -954,19 +951,9 @@ function buildUtilities(group: THREE.Group, data: StreetscapeData, isClear: (x: 
   // Würstelstand: stand-up tables in front of the counter, glowing counter strip
   const tables: Xf[] = [];
   const counters: Xf[] = [];
-  // drawn in stands.ts
-  const OWN_COUNTER = new Set(['Original Wiener Leverkas', 'Aras', 'Wiener Würstelstand']);
-  for (const [x, z, yaw, r, name] of data.kiosks) {
-    if (name === 'Bitzinger') continue; // heroes/iconicBuildings.ts
-    const fx0 = x + Math.sin(yaw) * (r + 0.2),
-      fz0 = z + Math.cos(yaw) * (r + 0.2);
-    if (!OWN_COUNTER.has(name)) counters.push([fx0, gy(fx0, fz0), fz0, yaw]);
-    for (const side of [-1, 1]) {
-      const tx = fx0 + Math.sin(yaw) * 1.6 + Math.cos(yaw) * side * 1.4;
-      const tz = fz0 + Math.cos(yaw) * 1.6 - Math.sin(yaw) * side * 1.4;
-      if (isClear(tx, tz)) tables.push([tx, gy(tx, tz), tz, yaw]);
-    }
-  }
+  kioskExtras(data.kiosks, isClear,
+    (x, z, yaw) => counters.push([x, gy(x, z), z, yaw]),
+    (x, z, yaw) => tables.push([x, gy(x, z), z, yaw]));
   instanced(group, new Kit().turn([[0.24, 0], [0.24, 0.015], [0.06, 0.05], [0.04, 0.1], [0.035, 1.05]], C.steelDark).turn([[0.34, 1.05], [0.37, 1.06], [0.375, 1.075], [0.37, 1.09], [0.001, 1.09]], '#b9bec1'), bodyMat, tables, true, 'stehtisch');
   instanced(group, new Kit().pad(2.2, 0.05, 0.5, 0.02, C.steel, 0, 1.05, 0.1).pad(2.4, 0.04, 1.1, 0.015, '#b8352d', 0, 2.6, 0.45, 0, 0.25), bodyMat, counters, true);
   instanced(group, new Kit().box(2.0, 0.12, 0.04, '#ffffff', 0, 2.3, 0.02), glow, counters, false);
@@ -1515,9 +1502,6 @@ function furledCloth(k: Kit): Kit {
   return k.add(g, '#ddd6c5').ring(0.13, 0.03, '#b9b09c', 0, 1.74, 0, 0, 0);
 }
 
-/** cafés whose house front has an awning over the tables (geometry/fronts): their umbrellas would stick through the cloth */
-const UNDER_AWNING = new Set(['Chamäleon', 'All Reis', 'Trattoria Salieri', 'Da Gennaro', 'Eissalon Tuchlauben']);
-
 function buildSchanigarten(group: THREE.Group, data: StreetscapeData, isClear: (x: number, z: number) => boolean): Xf[] {
   const tables: Xf[] = [];
   const chairs: Xf[][] = [[], []];
@@ -1537,10 +1521,11 @@ function buildSchanigarten(group: THREE.Group, data: StreetscapeData, isClear: (
   const q = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
 
-  for (const { x, z, w, d, r, col, k, on } of data.umbrellas ?? []) {
+  for (const umbrella of data.umbrellas ?? []) {
+    const { x, z, w, d, r, col, k, on } = umbrella;
     if (on) continue;
     q.setFromAxisAngle(up, r);
-    const [c, s, y] = [Math.cos(r), Math.sin(r), gy(x, z)];
+    const y = gy(x, z);
     poles.push([x, y, z, r]);
     // each stands a little higher or lower than the next, and none quite level
     const own = hash(x, z), tip = new THREE.Quaternion().setFromEuler(new THREE.Euler((own - 0.5) * 0.03, 0, (hash(z, x) - 0.5) * 0.03));
@@ -1548,31 +1533,16 @@ function buildSchanigarten(group: THREE.Group, data: StreetscapeData, isClear: (
     (k === 'round' ? domes : canopies).push(at);
     (k === 'round' ? domeCols : canopyCols).push(new THREE.Color(col).multiplyScalar(0.96 + 0.06 * hash(z, w)));
     if (k === 'diamonds') diamonds.push(at);
-    const [nx, nz] = [Math.max(1, Math.floor(w / 1.9)), Math.max(1, Math.floor(d / 1.9))];
-    for (let a = 0; a < nx; a++)
-      for (let b = 0; b < nz; b++) {
-        const [lx, lz] = [((a + 0.5) / nx - 0.5) * w + (nx === 1 && nz === 1 ? 0.5 : nx % 2 ? 0.45 : 0), ((b + 0.5) / nz - 0.5) * d + (nz % 2 && nx % 2 && nx * nz > 1 ? 0.45 : 0)];
-        const [tx, tz] = [x + lx * c + lz * s, z - lx * s + lz * c];
-        if (!isClear(tx, tz)) continue;
-        const turn = r + (hash(tx, tz) - 0.5) * 0.3;
-        tables.push([tx, gy(tx, tz), tz, turn]);
-        for (const side of [-1, 1]) {
-          const [hx, hz] = [tx + side * 0.62 * Math.cos(turn), tz - side * 0.62 * Math.sin(turn)];
-          chairs[k || hash(x, 3) > 0.5 ? 0 : 1].push([hx, gy(hx, hz), hz, turn + (side > 0 ? -Math.PI / 2 : Math.PI / 2) + (hash(hx, hz) - 0.5) * 0.4]);
-        }
-      }
+    underUmbrella(umbrella, isClear,
+      (tx, tz, turn) => tables.push([tx, gy(tx, tz), tz, turn]),
+      (hx, hz, turn) => chairs[k || hash(x, 3) > 0.5 ? 0 : 1].push([hx, gy(hx, hz), hz, turn]));
   }
   for (const { x, z, r } of data.tables ?? []) {
     cloths.push([x, gy(x, z), z, r]);
-    for (let i = 0; i < 4; i++) {
-      if (hash(x + i, z) < 0.2) continue;
-      const a = r + (i * Math.PI) / 2 + (hash(z, x + i) - 0.5) * 0.3;
-      const [hx, hz] = [x + Math.cos(a) * 0.72, z - Math.sin(a) * 0.72];
-      chairs[1].push([hx, gy(hx, hz), hz, a - Math.PI / 2]);
-    }
+    roundTable(x, z, r, (hx, hz, turn) => chairs[1].push([hx, gy(hx, hz), hz, turn]));
   }
 
-  for (const g of data.schanigarten as Array<StreetscapeData['schanigarten'][number] & { uc: number; ur: number; col: string; seen?: number }>) {
+  for (const g of data.schanigarten) {
     if (g.seen) continue;
     const c = Math.cos(g.r),
       s = Math.sin(g.r);
@@ -1621,43 +1591,18 @@ function buildSchanigarten(group: THREE.Group, data: StreetscapeData, isClear: (
         borders.push(new THREE.Matrix4().compose(new THREE.Vector3(ex, base(ex, ez), ez), q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(up, Math.PI / 2)), new THREE.Vector3(g.d * 0.8, 1, 0.4)));
       }
     }
-    const uc = Math.max(1, g.uc),
-      ur = Math.max(1, g.ur);
-    const cw = g.w / uc,
-      cd = g.d / ur;
-    const furl = g.k === 'glass' && !!(g as { furl?: number }).furl;
-    const umb = !!g.col && !furl && !UNDER_AWNING.has(g.n);
-    for (let i = 0; i < uc; i++) {
-      for (let j = 0; j < ur; j++) {
-        const lx = -g.w / 2 + cw * (i + 0.5);
-        const lz = -g.d / 2 + cd * (j + 0.5);
-        const [cx, cz] = W(lx, lz);
-        if (!isClear(cx, cz)) continue;
+    gardenTables(g, isClear,
+      (tx, tz, turn) => tables.push([tx, base(tx, tz), tz, turn]),
+      (hx, hz, turn) => chairs[g.k === 'glass' || g.k === 'park' ? 0 : 1].push([hx, base(hx, hz), hz, turn]),
+      (cx, cz, cw, cd, furl) => {
         if (furl) furled.push([cx, base(cx, cz), cz, g.r]);
-        if (umb) {
+        else {
           poles.push([cx, base(cx, cz), cz, g.r]);
           // separate square canopies with a gap between neighbours
           canopies.push(new THREE.Matrix4().compose(new THREE.Vector3(cx, base(cx, cz) + 2.35, cz), q, new THREE.Vector3(Math.min(5.5, cw - 0.35), 1, Math.min(5.5, cd - 0.35))));
           canopyCols.push(new THREE.Color(g.col));
         }
-        // tables in the cell: one per ~2.2 m along, one per ~2.4 m across
-        const nx = Math.max(1, Math.floor(cw / 2.1));
-        const nz = Math.max(1, Math.floor(cd / 2.3));
-        for (let a = 0; a < nx; a++) {
-          for (let b = 0; b < nz; b++) {
-            const tlx = lx - cw / 2 + (cw / nx) * (a + 0.5) + (umb && nx === 1 && nz === 1 ? 0.55 : 0);
-            const tlz = lz - cd / 2 + (cd / nz) * (b + 0.5);
-            const [tx, tz] = W(tlx, tlz);
-            if (!isClear(tx, tz)) continue;
-            tables.push([tx, base(tx, tz), tz, g.r]);
-            for (const side of [-1, 1]) {
-              const [hx, hz] = W(tlx + side * 0.62, tlz);
-              chairs[g.k === 'glass' || g.k === 'park' ? 0 : 1].push([hx, base(hx, hz), hz, g.r + (side > 0 ? -Math.PI / 2 : Math.PI / 2) + (hash(hx, hz) - 0.5) * 0.4]);
-            }
-          }
-        }
-      }
-    }
+      });
   }
 
   instanced(group, new Kit().turn([[0.21, 0], [0.21, 0.012], [0.08, 0.035], [0.028, 0.06], [0.026, 0.7], [0.07, 0.72]], C.chair).pad(0.68, 0.028, 0.68, 0.012, C.tableTop, 0, 0.735, 0)
