@@ -460,7 +460,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     look.mask = ag.mask;
     look.who = ag.who;
     ag.w.mesh.dress(ag.w.slot, look);
-    const g = hands(ag.mask);
+    const g = ag.mask & (1 << WEAR.CASE) ? 'carry' : hands(ag.mask);
     const x = r();
     ag.w.gesture = ag.guest ? (x < 0.45 ? 'eat' : x < 0.85 ? 'talk' : 'lap') : ag.w.seat ? (x < 0.3 ? 'phone' : 'lap') : photo ? 'photo' : g === 'free' ? ag.rest : g;
   };
@@ -518,6 +518,8 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     if (!ag) continue;
     ag.pace = paceOf(kind, role);
     ag.night = R() < 0.16;
+    // Evening dress belongs to the night crowd. Nobody changes clothes in view.
+    if (ag.night && ag.seed % 4 === 0) ag.role = 'elegant';
     drop(ag);
     if (R() >= 0.025 || !dogMeshes.length) continue;
     const { mesh, legs, breed } = pick(R, dogMeshes), slot = mesh.alloc();
@@ -732,44 +734,63 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     a.w.speed = a.pace;
   }
 
-  // Match within each square or neighbourhood. The first walker retains
-  // their route and chooses the stops. Each partner keeps their own stride.
-  const pairUp = () => {
-    const waiting = new Map<number, number>(), chance = rng(908);
+  // The six street photographs counted in square_counts.mjs include
+  // families as well as couples. A second row keeps a party of five from
+  // occupying the full width of a pavement. Group members share an outing
+  // and its schedule but keep their own stride and avoidance.
+  function besidePartner(l: Walker, side: number, rank: number, ahead: number): Pt2 {
+    const fx = Math.sin(l.yaw), fz = Math.cos(l.yaw);
+    const offset = side * (rank < 2 ? .87 : .49);
+    const step = ahead - (rank < 2 ? 0 : .96);
+    return [l.x + fx * step + fz * offset, l.z + fz * step - fx * offset];
+  }
+  const makeGroups = () => {
+    const waiting = new Map<number, { id: number; joined: number; size: number }>(), chance = rng(908);
+    // Some children come with their families instead of a school party.
+    const kids = agents.flatMap((a, i) => a.w.kind === 'child' && i % 2 === 0 ? [i] : []);
     agents.forEach((a, i) => {
       if (a.low || a.dog >= 0 || a.role === 'guide' || (a.mode !== 'route' && a.mode !== 'stroll')) return;
-      if (chance() >= (a.mode === 'stroll' ? .54 : .34)) return;
+      if (chance() >= (a.night ? .09 : a.mode === 'stroll' ? .81 : .60)) return;
       const w = a.w;
       const key = a.zone >= 0 ? a.zone : -1 - ((Math.floor(w.x / 55) + 100) * 256 + Math.floor(w.z / 55) + 100);
-      const earlier = waiting.get(key);
-      if (earlier === undefined) {
-        waiting.set(key, i);
+      const group = waiting.get(key);
+      if (!group) {
+        const r = chance();
+        waiting.set(key, { id: i, joined: 0, size: a.mode === 'route' || r < .68 ? 2 : r < .87 ? 3 : r < .96 ? 4 : 5 });
         return;
       }
-      const lead = agents[earlier], l = lead.w;
+      const lead = agents[group.id], l = lead.w;
       if (lead.mode === 'stroll' && lead.tx === l.x && lead.tz === l.z) seekFirst(lead);
-      for (const sign of [a.side, -a.side]) {
-        const x = l.x + Math.cos(l.yaw) * sign * .88, z = l.z - Math.sin(l.yaw) * sign * .88;
-        if (!grid.clearDisc(x, z, .32) || between(l.x, l.z, x, z)) continue;
-        waiting.delete(key);
-        lead.companion = i;
-        a.companion = a.leader = earlier;
-        lead.pace = a.pace = Math.min(a.pace, lead.pace);
-        counts[a.mode]--;
+      const join = (id: number, side: number) => {
+        const sub = agents[id], partner = sub.w;
+        const [x,z] = besidePartner(l, side, group.joined, 0);
+        if (!grid.clearDisc(x, z, .32) || between(l.x, l.z, x, z)) return false;
+        if (group.joined === 0) lead.companion = id;
+        sub.companion = sub.leader = group.id;
+        sub.rank = group.joined++;
+        lead.pace = sub.pace = Math.min(sub.pace, lead.pace);
+        counts[sub.mode]--;
         counts.follow++;
-        a.mode = 'follow';
-        a.side = sign;
-        w.x = x;
-        w.z = z;
-        w.yaw = l.yaw;
-        w.speed = l.speed;
-        break;
+        sub.mode = 'follow';
+        sub.side = side;
+        partner.x = x;
+        partner.z = z;
+        partner.yaw = l.yaw;
+        partner.speed = l.speed;
+        return true;
+      };
+      const sign = group.joined ? agents[lead.companion].side * (group.joined % 2 ? -1 : 1) : a.side;
+      if (!join(i, sign) && (group.joined || !join(i, -sign))) {
+        waiting.delete(key);
+        return;
       }
+      if (group.joined === 1 && lead.mode === 'stroll' && kids.length && chance() < .09 && join(kids[kids.length - 1], -a.side)) kids.pop();
+      if (group.joined + 1 >= group.size) waiting.delete(key);
     });
   };
-  pairUp();
+  makeGroups();
 
-  let time = attendance(16), busy = 1;
+  let time = attendance(17), busy = 1;
   const cafesClosed = () => rain || season === 'winter';
   const atHome = (ag: Agent): boolean => {
     if (ag.leader >= 0) return atHome(agents[ag.leader]);
@@ -779,9 +800,11 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     if (ag.night) return false;
     const park = ag.zone >= firstOuting && /garten|park/.test(zones[ag.zone].name);
     const leisure = park || ag.w.seat;
-    const share = leisure ? time.walking : ag.zone >= firstOuting || ag.role === 'guide' ? time.visiting : time.shopping;
+    const share = leisure ? time.walking : ag.zone >= 0 || ag.role === 'guide' ? time.visiting : time.shopping;
     const cold = season === 'winter' ? (leisure ? .43 : .89) : season === 'autumn' ? .93 : 1;
-    return ag.share >= Math.min(busy, share) * cold * (rain ? leisure ? .32 : .72 : snow ? .8 : 1);
+    // Fewer social outings before the shops open and late at night.
+    const social = ag.companion >= 0 ? Math.min(1, .22 + share * 1.18) : 1;
+    return ag.share >= social * Math.min(busy, share) * cold * (rain ? leisure ? .32 : .72 : snow ? .8 : 1);
   };
   const visible = (ag: Agent) => ag.w.here > 0;
 
@@ -1122,12 +1145,11 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
       // Aim a fraction of a stride ahead to avoid chasing a moving point.
       // Fall into single file where there is no room at the shoulder.
       const fx = Math.sin(lw.yaw), fz = Math.cos(lw.yaw), ahead = .58 * lw.speed;
-      x = lw.x + fx * ahead + fz * ag.side * .88;
-      z = lw.z + fz * ahead - fx * ag.side * .88;
+      [x,z] = besidePartner(lw, ag.side, ag.rank, ahead);
       const g = on(L.low);
       if (g.free(x, z) && g.free(x + fx * .45, z + fz * .45)) return [x, z];
-      x = lw.x - .91 * fx;
-      z = lw.z - .91 * fz;
+      x = lw.x - .91 * (ag.rank + 1) * fx;
+      z = lw.z - .91 * (ag.rank + 1) * fz;
       return g.free(x, z, SOLID) ? [x, z] : [lw.x, lw.z];
     }
     if (L.talk) {
@@ -1376,7 +1398,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
       const distance = Math.hypot(friend.x - w.x, friend.z - w.z);
       if (ag.leader < 0 && distance > 1.6 && distance < 6 && grid.free(w.x, w.z)) ag.want *= .64;
       // Alternate short remarks. Keep eyes on the road at a crossing.
-      const turn = (now + (ag.leader < 0 ? i : ag.leader) * .73) % 8;
+      const turn = (now + (ag.leader < 0 ? i : ag.leader) * .73 - ag.rank * 1.52) % 8;
       const speaking = distance < 1.65 && !ag.cross && (ag.leader < 0 ? turn < 1.55 : turn > 2 && turn < 3.35);
       if (speaking) w.heed(friend.x, friend.z, .32);
       if (w.gesture === 'free' || w.gesture === 'tell') w.gesture = speaking ? 'tell' : 'free';

@@ -1,15 +1,24 @@
 // WKW, Passant:innenfrequenz 2024, Kärntner Straße 16/19, pp. 3–4.
 // https://www.wko.at/wien/verkehr-betriebsstandort/passantenfrequenz-kaerntnerstrasse-2024.pdf
-// Weekday profile, normalised at the late afternoon peak. Before 08:30,
-// after 19:00 and away from the shopping streets these are estimates.
-const shops = [0.08,.04,.02,.01,.01,.02,.06,.13,.2,.29,.46,.64,.78,.8,.87,.96,1,.92,.88,.74,.57,.46,.32,.17];
+// Both directions, Thursday 10 October 2024. Half-hour totals beginning
+// at 08:30, through the 18:30–19:00 count. The peak is 2,697 at 17:00.
+const gates = [
+  537, 658, 927, 1233, 1636, 1880, 2173, 2349, 2291, 2365, 2626,
+  2685, 2502, 2115, 2016, 2084, 2292, 2697, 2598, 2631, 2428,
+];
+// Outside counting hours and away from shopping streets these are estimates.
+const early = [.08,.04,.02,.01,.01,.02,.06,.13,.18];
+const late = [.84,.57,.46,.32,.17,.08];
 const sights = [.03,.01,0,0,0,0,.03,.09,.26,.54,.86,.96,.94,.9,.97,1,1,.92,.78,.6,.43,.32,.21,.1];
 const paths = [0,0,0,0,0,0,.1,.26,.39,.61,.77,.86,.96,.93,.94,1,1,.96,.8,.63,.41,.18,.05,0];
 
 export function attendance(hour: number) {
   const h = ((hour % 24) + 24) % 24, i = Math.floor(h);
   const at = (p: number[]) => p[i] + (p[(i + 1) % 24] - p[i]) * (h - i);
-  return { shopping: at(shops), visiting: at(sights), walking: at(paths) };
+  const sample = h * 2 - 17, k = Math.floor(sample);
+  const here = (j: number) => j < 0 ? early[8] : j >= gates.length ? late[0] : gates[j] / 2697;
+  const shopping = h >= 8 && h < 19 ? here(k) + (here(k + 1) - here(k)) * (sample - k) : h < 8 ? at(early) : late[i-19] + (late[i-18] - late[i-19]) * (h-i);
+  return { shopping, visiting: at(sights), walking: at(paths) };
 }
 
 // Catchments around the actual monument positions in statues.json,

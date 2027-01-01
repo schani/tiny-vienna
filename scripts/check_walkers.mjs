@@ -15,7 +15,7 @@ const out = join(tmpdir(), `walkers-${process.pid}.mjs`);
 await build({
   stdin: {
     resolveDir: join(root, 'src'),
-    contents: `export { loadCitizens } from './geometry/life/citizens'; export * from './geometry/life/people'; export { buildWalkMap } from './geometry/life/walkmap'; export { buildTraffic } from './geometry/life/traffic'; export { poseNow, soleInWorld, stepLength } from './geometry/life/gait';
+    contents: `export { loadDogs } from './geometry/life/dogs'; export { loadCitizens } from './geometry/life/citizens'; export * from './geometry/life/people'; export { buildWalkMap } from './geometry/life/walkmap'; export { buildTraffic } from './geometry/life/traffic'; export { poseNow, soleInWorld, stepLength } from './geometry/life/gait';
       export { setLifeView, rng } from './geometry/life/kit'; export { bodyClock, G, GLIDES, POSE, P } from './geometry/life/bodyMesh'; export { SCENE_SPOTS } from './geometry/scenes/folk'; export { belowAt } from './geometry/below';${GROUND}`,
   },
   bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error', plugins: [await groundFiles(root)],
@@ -32,6 +32,10 @@ const grid = M.buildWalkMap(data, T, statues, ss, rd, Object.values(walks));
 const traffic = await M.buildTraffic(T, grid);
 traffic.fence(grid);
 for (const { x, z, r } of Object.values(M.SCENE_SPOTS).flat()) grid.stampCircle(x, z, r, 1);
+if (where === 'squares') {
+  globalThis.createImageBitmap ??= async () => ({ close() {} });
+  await M.loadDogs('data/');
+}
 if (where === 'gait' || where === 'squares') await M.loadCitizens('data/');
 const t0 = performance.now();
 const crowd = await M.buildCrowd(T, grid, +people, (o) => traffic.movers(o));

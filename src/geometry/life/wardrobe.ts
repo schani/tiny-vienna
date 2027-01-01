@@ -113,13 +113,13 @@ export function outfit(R: () => number, kind: BodyKind, role: Role, season: Seas
     wear.push(W.SCARF);
     if (!wear.includes(W.BEANIE)) look.accent = hex(pick(R, SCARVES));
   }
-  const pack = child ? .24 : role === 'tourist' ? .29 : .095;
+  const pack = child ? .21 : role === 'tourist' ? .21 : .065;
   if (role === 'street' || role === 'tourist') {
     if (bag < pack) {
       wear.push(W.BACKPACK);
       if (head > 0.42) look.accent = hex(pick(R, PACKS));
-    } else if (!child && bag < pack + (woman ? .26 : .055)) wear.push(W.CROSSBODY);
-    else if (!child && bag > .9) {
+    } else if (!child && bag < pack + (woman ? .175 : .035)) wear.push(W.CROSSBODY);
+    else if (!child && bag > .922) {
       wear.push(W.CARRIER);
       if (head > 0.42) look.accent = hex(pick(R, PAPER));
     }
