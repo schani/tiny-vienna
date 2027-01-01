@@ -34,7 +34,7 @@ export const HOFDURCHGANG: Passage = { a: [-290.9, -80.9], b: [-276.67, -66.14],
 export const BIBLIOTHEK: Passage = { a: [-270.9, -59.2], b: [-261.98, -47.44], hw: 1.4, spring: 2.6 };
 
 /** round hall under the main dome */
-export const ROTUNDA = { c: wing(224, -124.2), r: 8.4, arch: { hw: 3.2, spring: 8.6 }, niche: { hw: 1.5, spring: 5.6 } };
+export const ROTUNDA = { c: wing(224, -124.2), r: 8.4, arch: { hw: 3.2, spring: 8.6 }, niche: { hw: 2.06, spring: 8.6 } };
 
 const along = ({ a, b }: Passage) => {
   const l = Math.hypot(b[0] - a[0], b[1] - a[1]);

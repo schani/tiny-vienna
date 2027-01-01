@@ -1,3 +1,5 @@
+import { apse, chain, pier, sidePortal, trophy } from './michaelerHall';
+import { cupola } from './michaelerkuppel';
 import * as THREE from 'three';
 import type { GridLamp } from '../../render/lightGrid';
 import type { CityData, Pt2 } from '../../types';
@@ -27,17 +29,19 @@ interface Look {
   bay: number;
   /** how many of the bays have a lantern: every nth */
   lamps?: number;
+  links?: boolean;
 }
 
 const globes = new WeakMap<Part, P3[]>();
 
 /** lantern on a rod from the crown of a vault at height `top` */
-function lantern(p: Part, x: number, z: number, top: number, y: number, s = 1) {
+function lantern(p: Part, x: number, z: number, top: number, y: number, s = 1, links = false) {
   if (!globes.has(p)) globes.set(p, []);
   globes.get(p)!.push([x, y + 0.28 * s, z]);
-  p.limb('iron', [x, top, z], [x, y + 0.75 * s, z], 0.02, 0.02, 6);
+  if (links) chain(p, x, z, y + 0.75 * s, top);
+  else p.limb('iron', [x, top, z], [x, y + 0.75 * s, z], 0.02, 0.02, 6);
   p.lathe('iron', [[0.03, y + 0.78 * s], [0.22 * s, y + 0.6 * s], [0.24 * s, y + 0.56 * s]], x, z, 8);
-  p.lathe('glass', [[0.13 * s, y], [0.2 * s, y + 0.56 * s]], x, z, 8);
+  p.lathe(links ? 'red' : 'glass', [[0.13 * s, y], [0.2 * s, y + 0.56 * s]], x, z, 8);
   p.lathe('iron', [[0, y - 0.1 * s], [0.14 * s, y - 0.02], [0.14 * s, y + 0.02]], x, z, 8);
   for (let k = 0; k < 4; k++) {
     const [c, n] = [Math.cos(k * Math.PI / 2 + 0.785), Math.sin(k * Math.PI / 2 + 0.785)];
@@ -73,7 +77,7 @@ function vault(p: Part, hw: number, spring: number, z0: number, z1: number, look
       face(p, look.rib, [[...a, f], [...b, f], [...c, f], [...d, f]], [0, spring, f + 9], 0.96);
       face(p, look.rib, [[...a, t], [...b, t], [...c, t], [...d, t]], [0, spring, t - 9], 0.96);
     }
-    if (look.lamps && k < bays && k % look.lamps === Math.floor(look.lamps / 2)) lantern(p, 0, (f + t) / 2 - l / bays / 2 - (k ? 0 : -0.25), spring + hw, spring + hw * 0.3, hw > 2 ? 1.5 : 1);
+    if (look.lamps && k < bays && k % look.lamps === Math.floor(look.lamps / 2)) lantern(p, 0, (f + t) / 2 - l / bays / 2 - (k ? 0 : -0.25), spring + hw, spring + hw * 0.3, hw > 2 ? 1.5 : 1, look.links);
   }
 }
 
@@ -190,10 +194,8 @@ function schauflertor(): Part {
 }
 
 /** Round hall, its middle at 0, the Michaelerplatz toward +z; `back` is where the way to In der Burg leaves. */
-function rotunda(front: number, back: number): Part {
-  const p = new Part(), { r: R, arch, niche } = ROTUNDA, TOP = 12.5, EYE: P3 = [0, 5, 0];
-  /** direction by its turn from +z toward +x */
-  const dir = (t: number): Pt2 => [Math.sin(t), Math.cos(t)];
+function rotunda(front: number, back: number, lamps: GridLamp[]): Part {
+  const p = new Part(), { r: R, arch, niche } = ROTUNDA, TOP = 12.5;
   const q = Math.PI / 4, HALF = Math.PI / 2;
   const open = [
     ...[front, back].map((t) => ({ t, ...arch, deep: 0, end: true })),
@@ -253,77 +255,91 @@ function rotunda(front: number, back: number): Part {
       const g = new Part(), toHall = t === front;
       if (toHall) f.arched('lining', -hw - 0.4, hw + 0.4, STREET, 13, 0, hw, spring, R + 0.1, z1, 24);
       else {
-        g.arched('lining', -hw - 0.2, hw + 0.2, STREET, spring + hw + 0.3, 0, REICHSKANZLEI.hw - 0.12, spring, -0.3, 0, 24);
+        g.arched('lining', -hw - 0.2, hw + 0.2, STREET, spring + hw + 0.3, 0, REICHSKANZLEI.hw - 0.12, REICHSKANZLEI.spring, -0.3, 0, 24);
+        g.arc('trim',0,REICHSKANZLEI.spring,REICHSKANZLEI.hw-.12,REICHSKANZLEI.hw+.09,0,.12);
+        g.strands('chalk',shell(0,10.06,.1,.62));
         f.add(g, 0, 0, z1 - 0.3, Math.PI);
       }
     } else {
-      // blind arch: a door, over it a window or a shell
-      const g = new Part(), big = hw > 2, w = big ? 1.35 : 0.9, h = big ? 6 : 4.4;
-      g.pane('lining', 0, hw, STREET, spring, 0);
-      g.quad('oak', [-w, STREET, 0.05], [w, STREET, 0.05], [w, h, 0.05], [-w, h, 0.05]);
-      for (const s of [-1, 1]) {
-        g.box('white', s * (w + 0.16) - 0.16, s * (w + 0.16) + 0.16, STREET, h, 0, 0.16);
-        for (const [y0, y1] of [[2.4, 3.2], [3.4, h - 0.2]]) g.box('oak', (s * w) / 2 - w * 0.34, (s * w) / 2 + w * 0.34, y0, y1, 0, 0.1, false, 0.86);
-      }
-      g.box('sash', -0.03, 0.03, STREET, h, 0, 0.12);
-      g.box('white', -w - 0.42, w + 0.42, h, h + 0.3, 0, 0.3);
-      if (big) {
-        g.box('white', -hw, hw, spring - 0.25, spring, 0, 0.25);
-        g.pane('glass', 0, hw - 0.5, spring, spring, 0.05, 20);
-        g.arc('white', 0, spring, hw - 0.5, hw - 0.25, 0, 0.14, 0, Math.PI, 20);
-        for (let k = 1; k < 8; k++) g.limb('sash', [0, spring, 0.09], [Math.cos((Math.PI * k) / 8) * (hw - 0.5), spring + Math.sin((Math.PI * k) / 8) * (hw - 0.5), 0.09], 0.035, 0.03, 4);
-        for (const r of [0.8, 1.75]) g.arc('sash', 0, spring, r - 0.04, r + 0.04, 0.05, 0.12, 0, Math.PI, 20);
-      } else g.strands('white', [...shell(0, spring + 0.3, 0.12, 0.7, 9), ...garland(0, spring + 0.1, 1.05, 0.06, 0.08, 0.25, Math.PI - 0.25, 11)]);
+      const g = new Part();
+      if (hw === arch.hw) sidePortal(g, hw, spring);
+      else apse(g, hw, spring);
       f.add(g, 0, 0, z1, Math.PI);
     }
     p.add(f, 0, 0, 0, t);
   }
 
-  // between the great arches: columns of red marble, an entablature on them
+  // Each concave bay is flanked by a pale pier. The lettering on
+  // the two museum panels is visible in Falk2, I09 518 (2017).
   for (const k of [1, 3, 5, 7]) {
-    const mid = front + q * k, w = q - Math.asin(arch.hw / R) - 0.062;
-    ring('white', mid - w, mid + w, [[0, 8.45], [0.16, 8.5], [0.2, 8.75], [0.2, 9], [0.36, 9.1], [0.42, 9.24], [0, 9.3]]);
+    const mid = front + q * k;
     for (const s of [-1, 1]) {
-      const t = mid + s * (w - 0.075), [x, , z] = at(t, 0, R - 0.32), g = new Part();
-      g.box('white', -0.44, 0.44, STREET, 3, -0.4, 0.5);
-      g.box('white', -0.5, 0.5, 3, 3.16, -0.4, 0.56);
-      g.lathe('white', [[0.41, 3.16], [0.42, 3.26], [0.34, 3.36], [0.33, 3.42]], 0, 0.02, 20);
-      g.lathe('marble', [[0.315, 3.42], [0.315, 5.2], [0.27, 7.68]], 0, 0.02, 20);
-      g.capital(0, 0.02, 7.66, 8.45, 0.3);
+      const t = mid + s * (q - Math.asin(arch.hw/R) + Math.asin(niche.hw/R))/2;
+      const [x, , z] = at(t, 0, R - .08), g = new Part();
+      const museum = (k === 1 && s === 1) || (k === 3 && s === -1);
+      const lines = museum ? (k === 1 ? ['IMPERIAL APARTMENTS','SISI MUSEUM','SILVER COLLECTION'] :
+        ['KAISERAPPARTEMENTS','SISI MUSEUM','SILBERKAMMER']) : [];
+      pier(g, lines);
+      const [lx, ly, lz] = at(t, 4.37, R - .58);
+      lamps.push({ x: ROTUNDA.c[0] + lx, y: ly, z: ROTUNDA.c[1] + lz, color: '#ffd09a', power: 1.3, reach: 5 });
+      g.box('chalk',-.63,.63,8.39,8.55,-.12,.2);
+      g.box('white',-.67,.67,8.55,8.67,-.12,.27);
+      trophyAt(g,s);
       p.add(g, x, 0, z, t + Math.PI);
     }
   }
-  // trophies in the spandrels, as far as a garland says so
-  for (const k of [1, 3, 5, 7]) {
-    const g = new Part(), t = front + q * k;
-    g.strands('chalk', [...shell(0, 11.2, 0.12, 0.75, 9), ...garland(0, 11.4, 1.35, 0.06, 0.13, Math.PI + 0.35, 2 * Math.PI - 0.35, 13)]);
-    const [x, , z] = at(t, 0, R - 0.02);
-    p.add(g, x, 0, z, t + Math.PI);
+  function trophyAt(g:Part,s:number){
+    const relief=new Part();
+    trophy(relief,s);
+    // Bend the cast to the curved wall. Its highest folds stand
+    // 15 cm proud. Keep the side edges bedded in the spandrel.
+    const { pos, nor, light, count } = relief.raw;
+    for(let i=0;i<count;i++) {
+      // The projecting folds are light, with soot left between the folds.
+      const d=(pos[9*i+2]+pos[9*i+5]+pos[9*i+8])/3;
+      light[i]*=.58+.44*Math.min(1,Math.max(0,d/.37));
+    }
+    for(let i=0;i<count*9;i+=3){
+      const x=pos[i]*1.43;
+      pos[i]=x;
+      pos[i+1]*=1.12;
+      pos[i+2]=R-.08-Math.sqrt(R*R-x*x)+.038+.288*pos[i+2];
+      // Transform the soft normals by the inverse transpose.
+      const z=nor[i+2]/.288, nx=nor[i]/1.43-z*x/Math.sqrt(R*R-x*x), ny=nor[i+1]/1.12;
+      const scale=127/(Math.hypot(nx,ny,z)||1);
+      nor[i]=Math.round(nx*scale);nor[i+1]=Math.round(ny*scale);nor[i+2]=Math.round(z*scale);
+    }
+    g.add(relief,0,10.57,0);
   }
   ring('white', -Math.PI, Math.PI, [[0, TOP - 0.5], [0.12, TOP - 0.45], [0.12, TOP - 0.15], [0.3, TOP], [0.62, TOP + 0.2], [0.66, TOP + 0.42], [0, TOP + 0.5]], 72);
 
-  // coffered dome with a lit eye
-  const D0 = TOP + 0.45, DH = 8.6, r0 = R, eyeR = 1.5, end = Math.acos(eyeR / r0), up = (a: number): Pt2 => [Math.cos(a) * r0, D0 + Math.sin(a) * DH];
-  const N = 72, rows = 24;
-  for (let j = 0; j < rows; j++) {
-    const [[ra, ya], [rb, yb]] = [up((end * j) / rows), up((end * (j + 1)) / rows)];
-    for (let i = 0; i < N; i++) {
-      const [u, v] = [(i * 2 * Math.PI) / N, ((i + 1) * 2 * Math.PI) / N], field = i % 3 && j % 4 && j < 20;
-      const n = (t: number, a: number): P3 => { const [c, h] = [Math.cos(a) / r0, Math.sin(a) / DH], l = Math.hypot(c, h); return [(-Math.sin(t) * c) / l, -h / l, (-Math.cos(t) * c) / l]; };
-      const [a, b] = [(end * j) / rows, (end * (j + 1)) / rows], m: Tint = field ? 'creamShade' : j >= 20 && j < 22 ? 'white' : 'lining';
-      p.soft(m, at(u, ya, ra), at(v, yb, rb), at(v, ya, ra), n(u, a), n(v, b), n(v, a));
-      p.soft(m, at(u, ya, ra), at(u, yb, rb), at(v, yb, rb), n(u, a), n(u, b), n(v, b));
+  // The gilt gallery is at the foot of the vault. The grille above
+  // the centre supports no lantern (see I09 518 Michaelertrakt, Kuppel).
+  ring('lining', -Math.PI, Math.PI, [[0,12.95],[0,13.16],[.18,13.23],[.18,13.39],[.065,13.44],[0,13.55],[0,14.23],[.07,14.28],[.17,14.33],[.17,14.46],[.045,14.52],[0,14.54],[0,14.85],[.24,15],[.28,15.12],[.54,15.24],[.6,15.49],[.4,15.56],[0,15.57],[0,16.5]], 80);
+  for(let i=0;i<160;i++){
+    const a=i*Math.PI/80,b=a+.024;
+    p.quad('trim',at(a,14.51,R-.16),at(b,14.51,R-.16),at(b,14.86,R-.16),at(a,14.86,R-.16));
+    p.quad('putty',at(a,14.51,R-.16),at(b,14.51,R-.16),at(b,14.51),at(a,14.51),.7);
+    for(const t of [a,b])p.quad('chalk',at(t,14.51),at(t,14.51,R-.16),at(t,14.86,R-.16),at(t,14.86));
+  }
+  for(let i=0;i<96;i++){
+    const t=2*Math.PI*i/96,b=2*Math.PI*(i+1)/96;
+    for(const h of [15.63,16.35])p.limb('gold',at(t,h,R-.42),at(b,h,R-.42),.035,.035,4);
+    p.limb('bronze',at(t,15.54,R-.42),at(t,16.38,R-.42),.036,.036,4);
+    // Gilt swags between balusters and the dark lamps behind them.
+    for(let j=0;j<6;j++){
+      const pt=(k:number)=>at(t+(b-t)*k/6,16.24-.2*Math.sin(k*Math.PI/6),R-.44);
+      p.limb('gold',pt(j),pt(j+1),j%2?.048:.025,j%2?.025:.048,4);
     }
+    if(i%6===0) {
+      const lamp=new Part(),[x,,z]=at(t,0,R-.26);
+      lamp.box('iron',-.48,.48,15.75,16.29,-.09,.063,true);
+      lamp.box('leadLight',-.422,.422,15.805,16.24,.062,.074);
+      p.add(lamp,x,0,z,t+Math.PI);
+    }
+    for(const h of [15.72,16.32])p.limb('gold',at(t,h-.073,R-.42),at(t,h+.073,R-.42),.077,.052,5);
   }
-  const top = up(end)[1];
-  for (let i = 0; i < 24; i++) {
-    const [u, v] = [(i * Math.PI) / 12, ((i + 1) * Math.PI) / 12];
-    face(p, 'white', [at(u, top, eyeR), at(v, top, eyeR), at(v, top + 1, eyeR), at(u, top + 1, eyeR)], [0, top, 0]);
-    face(p, 'white', [at(u, top + 1, eyeR), at(v, top + 1, eyeR), at(v, top + 1, 0), at(u, top + 1, 0)], EYE);
-  }
-  // the great lantern in the middle
-  p.limb('iron', [0, top + 1, 0], [0, 9.4, 0], 0.035, 0.035, 6);
-  lantern(p, 0, 0, 9.6, 7.4, 2.4);
+  cupola(p,front);
   return p;
 }
 
@@ -371,20 +387,23 @@ const setts = () => drawn(512, 512, (c) => {
 export function buildHofburgPassages(data: CityData, emissive: THREE.MeshStandardMaterial[], lamps: GridLamp[] = []): THREE.Group {
   const g = new THREE.Group(), mats = partMaterials(), floor = paving();
   g.name = 'hofburg-passages';
+  const plaster = mats.stone.clone();
+  plaster.side = THREE.DoubleSide;
+  plaster.defines = { ...plaster.defines, G_CLEAN: '', G_CUPOLA: '' };
   emissive.push(mats.glass);
   /** puts a part with its +z out of the arch at `a` */
-  const put = (part: Part, { a, b }: Passage, id: string) => {
+  const put = (part: Part, way: Passage, id: string) => {
+    const { a, b } = way;
     const world = new Part();
     const angle = Math.atan2(a[0] - b[0], a[1] - b[1]);
     world.add(part, a[0], 0, a[1], angle);
-    if (a !== MICHAELERTOR.a && a !== REICHSKANZLEI.a) {
-      for (const [x, y, z] of globes.get(part) ?? []) lamps.push({
-        x: a[0] + x * Math.cos(angle) + z * Math.sin(angle), y,
-        z: a[1] - x * Math.sin(angle) + z * Math.cos(angle),
-        color: '#ffd29b', power: 2.4, reach: 9,
-      });
-    }
-    g.add(...partMeshes(world, mats, data.buildings.findIndex((e) => e.id === id)));
+    for (const [x, y, z] of globes.get(part) ?? []) lamps.push({
+      x: a[0] + x * Math.cos(angle) + z * Math.sin(angle), y,
+      z: a[1] - x * Math.sin(angle) + z * Math.cos(angle),
+      color: '#ffd29b', power: 2.4, reach: 9,
+    });
+    const interior = way === MICHAELERTOR || way === REICHSKANZLEI;
+    g.add(...partMeshes(world, interior ? { ...mats, stone: plaster } : mats, data.buildings.findIndex((e) => e.id === id)));
   };
   const pave = (p: Passage, before: number, after: number) => {
     const l = lengthOf(p), d = [(p.b[0] - p.a[0]) / l, (p.b[1] - p.a[1]) / l], at = (t: number, s: number): Pt2 => [p.a[0] + d[0] * t - d[1] * s, p.a[1] + d[1] * t + d[0] * s];
@@ -395,20 +414,20 @@ export function buildHofburgPassages(data: CityData, emissive: THREE.MeshStandar
   {
     const p = new Part(), l = lengthOf(MICHAELERTOR);
     vault(p, MICHAELERTOR.hw, MICHAELERTOR.spring, -2.2, -l, { wall: 'lining', vault: 'creamShade', rib: 'chalk', bay: 5 });
-    lantern(p, 0, -6.6, MICHAELERTOR.spring + MICHAELERTOR.hw, 8.4, 1.9);
+    lantern(p, 0, -6.6, MICHAELERTOR.spring + MICHAELERTOR.hw, 8.4, 1.9, true);
     put(p, MICHAELERTOR, 'w1108356918');
     const { c } = ROTUNDA, turn = ({ a }: Passage) => Math.atan2(a[0] - c[0], a[1] - c[1]), world = new Part();
-    world.add(rotunda(turn(MICHAELERTOR), turn(REICHSKANZLEI)), c[0], 0, c[1]);
-    g.add(...partMeshes(world, mats, data.buildings.findIndex((e) => e.id === 'w1108356918')));
+    world.add(rotunda(turn(MICHAELERTOR), turn(REICHSKANZLEI), lamps), c[0], 0, c[1]);
+    g.add(...partMeshes(world, { ...mats, stone: plaster }, data.buildings.findIndex((e) => e.id === 'w1108356918')));
     const k = new Part();
-    vault(k, REICHSKANZLEI.hw, REICHSKANZLEI.spring, -0.1, -lengthOf(REICHSKANZLEI), { wall: 'lining', vault: 'chalk', rib: 'white', bay: 4.6, lamps: 2 });
+    vault(k, REICHSKANZLEI.hw, REICHSKANZLEI.spring, -0.1, -lengthOf(REICHSKANZLEI), { wall: 'lining', vault: 'chalk', rib: 'white', bay: 4.6, lamps: 2, links: true });
     put(k, REICHSKANZLEI, 'w1108356919');
     pave(MICHAELERTOR, 0.3, 1.1);
     pave(REICHSKANZLEI, 0.5, 1.1);
     put(schauflertor(), SCHAUFLERTOR, 'w1108356919');
     const { a, b } = SCHAUFLERTOR, len = lengthOf(SCHAUFLERTOR), d = [(b[0] - a[0]) / len, (b[1] - a[1]) / len], on = (t: number, s: number): Pt2 => [a[0] + d[0] * t - d[1] * s, a[1] + d[1] * t + d[0] * s], { room, exit } = SCHAUFLER;
     for (const [t0, t1, s0, s1] of [[-0.5, room.from, -SCHAUFLERTOR.hw, SCHAUFLERTOR.hw], [room.from, room.to, room.x0, room.x1], [room.to, len + 0.6, exit.x0, exit.x1]]) floor.add([on(t0, s0), on(t0, s1), on(t1, s1), on(t1, s0)], Math.atan2(d[1], d[0]) + Math.PI / 2);
-    floor.add(Array.from({ length: 48 }, (_, i): Pt2 => [c[0] + Math.sin((i * Math.PI) / 24) * (ROTUNDA.r + 0.05), c[1] + Math.cos((i * Math.PI) / 24) * (ROTUNDA.r + 0.05)]), turn(MICHAELERTOR));
+    floor.add(Array.from({ length: 48 }, (_, i): Pt2 => [c[0] + Math.sin((i * Math.PI) / 24) * (ROTUNDA.r + 1.02), c[1] + Math.cos((i * Math.PI) / 24) * (ROTUNDA.r + 1.02)]), turn(MICHAELERTOR));
   }
   // Leopoldinischer Trakt: the fronts have arches of their own
   for (const way of LEOPOLD) {

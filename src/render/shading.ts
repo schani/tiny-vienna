@@ -1,3 +1,4 @@
+import { ROTUNDA } from '../geometry/heroes/hofburgWays';
 import { TWILIGHT } from './twilight';
 import { opticalDepth } from './extinction';
 import { timeShader } from '../geometry/clockHands';
@@ -1175,6 +1176,53 @@ vec3 gEven = normal;
   float oil = hands * smoothstep( .32, .72, gNoise( plane * vec2( 15., 28. ) ) );
   diffuseColor.rgb *= 1. + .18 * clouds + .066 * marks - foot * (.22 + .2 * clouds) + hands * .1 - .12 * oil;
   roughnessFactor += .08 * foot + .11 * oil - .06 * hands + .08 * marks - .045 * abs( gN.y );
+#endif
+#ifdef G_CUPOLA
+  // Light transmitted by the eight frosted attic windows. The stone
+  // below picks up diffuse skylight and a warm bounce from the sconces.
+  vec3 attic = (gZenith + gHorizon) * .5 * gSkyPower;
+  // Lime plaster scatters the cool daylight and warms it on each bounce.
+  vec3 bounce = mix(attic,vec3(dot(attic,vec3(.27,.62,.11))),.79) * vec3(1.42,1.14,.724);
+  vec3 sconces = vec3(1.,.48,.18) * (.26 + gLampOn);
+  vec2 localHall = gW.xz - vec2(${ROTUNDA.c[0].toFixed(5)}, ${ROTUNDA.c[1].toFixed(5)});
+  // The bird net is a horizontal plane. Project onto it in metres, filter
+  // the strands across each pixel and fade before the Nyquist limit.
+  vec3 sight = gW - cameraPosition;
+  vec2 net = (localHall - sight.xz * (gAbove - 14.25) / max(.5,sight.y)) / .14;
+  vec2 span = max(fwidth(net),vec2(.001));
+  vec2 strands = (.008 / span) * (1. - smoothstep(vec2(.13),vec2(.32),span))
+    * (1. - smoothstep(.12*span,.83*span,abs(fract(net)-.5)));
+  float meshLight = 1. - clamp(strands.x+strands.y,0.,.55) * step(14.25,gAbove) * step(gAbove-14.25,sight.y);
+  if (diffuseColor.b > 2. * diffuseColor.r) {
+    totalEmissiveRadiance = bounce * 4.;
+    diffuseColor.rgb = vec3(.12);
+  } else if (diffuseColor.r > 6. * diffuseColor.g && diffuseColor.r > .45) {
+    totalEmissiveRadiance = 2.5 * sconces;
+    diffuseColor.rgb = vec3(.82,.77,.68);
+  } else {
+    // Ground-in soot below the projecting lip, warm daylight returned
+    // from the shaft reveals, and wear at hand height on the piers.
+    float cornice = 1. - smoothstep(.0,.73,abs(gAbove-14.75));
+    float hands = (1. - smoothstep(1.1,1.88,gAbove)) * smoothstep(7.42,8.,length(localHall));
+    diffuseColor.rgb *= vec3(1.,.933,.78) * (1. - .28*cornice - .15*hands);
+    float transfer = smoothstep(10.,29.,gAbove);
+    float around = atan(localHall.y,localHall.x);
+    float underWell = pow(max(.0,.5+.5*cos(8.*around+.14)),4.);
+    float dy = gAbove - 26.65;
+    float glow = underWell / (1. + .31*dy*dy);
+    // Distance beyond the inner ellipsoid. Only the shafts go through
+    // this wall. Their linings get brighter towards the attic glass.
+    vec3 shellCoord = vec3(localHall / ${ROTUNDA.r.toFixed(2)}, (gAbove-16.5)/18.5);
+    float shaft = smoothstep(1.,1.094,dot(shellCoord,shellCoord)) * smoothstep(19.,22.,gAbove);
+    float lip = underWell * (1.-smoothstep(.0,1.95,abs(gAbove-26.21)));
+    diffuseColor.rgb *= 1. - .18 * lip * (1. - shaft);
+    // Angular distance from the two piers flanking each main portal.
+    float flank = 2.15 * (cos(4.*around+.029)+.283);
+    float lamp = smoothstep(7.35,8.,length(localHall)) / (1. + 2.*pow(abs(gAbove-4.37),2.) + 4.*flank*flank);
+    totalEmissiveRadiance += diffuseColor.rgb * (bounce * (.166+.61*transfer+.49*glow+2.28*shaft) * (.83+.34*gN.x+.24*gN.z) + sconces * (.11-.046*transfer+.61*lamp));
+  }
+  totalEmissiveRadiance *= meshLight;
+  diffuseColor.rgb *= meshLight;
 #endif
 ${WATER_SURFACE}
 {
