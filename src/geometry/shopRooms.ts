@@ -167,8 +167,8 @@ void hull( float d, float id, vec4 at ) { if ( sRay ) sSafe = min( sSafe, d ); e
 int qThing, qShelf;
 vec3 qThingAt, qClothesAt, qShelfAt;
 vec4 qThingHas, qClothesHas, qShelfHas;
-vec2 qBar;
-float qSize, qShelfOff;
+vec3 qBar;
+float qSize, qShelfOff, qBarOff;
 bool qClothes;
 void thing( int kind, vec3 p, vec4 h, float size ) {
   float d = length( p ) * size, old = length( qThingAt ) * qSize;
@@ -177,7 +177,18 @@ void thing( int kind, vec3 p, vec4 h, float size ) {
   qThing = kind; qThingAt = p; qThingHas = h; qSize = size;
 }
 float box3( vec3 p, vec3 b, float r ) { vec3 q = abs( p ) - b + r; return length( max( q, 0.0 ) ) + min( max( q.x, max( q.y, q.z ) ), 0.0 ) - r; }
-void clothes( vec3 p, float half_, float bar, vec4 h ) { qClothes = true; qBarAlong = sAlong; qClothesAt = p; qBar = vec2( half_, bar ); qClothesHas = h; }
+// The hall search extends into the wall bays. Keep the nearer rack and
+// stop at the other envelope before deciding again, including for shadow rays.
+void clothes( vec3 p, float half_, float bar, float bottom, vec4 h ) {
+  float off = box3( p - vec3( 0., ( bar + .02 + bottom ) * .5, 0. ),
+                    vec3( half_, ( bar + .02 - bottom ) * .5, .23 ), 0. );
+  if ( qClothes ) {
+    sSafe = min( sSafe, max( off, qBarOff ) );
+    if ( off >= qBarOff ) return;
+  }
+  qBarOff = off;
+  qClothes = true; qBarAlong = sAlong; qClothesAt = p; qBar = vec3( half_, bar, bottom ); qClothesHas = h;
+}
 void shelves( vec3 p, float half_, float top, float deep, int what, float seed ) {
   float off = box3( p - vec3( 0.0, top * 0.5, deep * 0.5 ), vec3( half_, top * 0.5, deep * 0.5 ), 0.0 );
   if ( qShelf >= 0 ) {
@@ -458,7 +469,7 @@ void sTable( vec3 p, vec4 h ) {
 }
 /** clothes on a bar along x, from -half_ to half_ */
 void sClothes( vec3 p, float half_, float bar, vec4 h ) {
-  float all_ = box3( p - vec3( 0.0, bar - 0.5, 0.0 ), vec3( half_, 0.52, 0.22 ), 0.0 );
+  float all_ = qBarOff;
   if ( all_ > 0.12 ) { hull( all_, 6.0, vec4( h.w ) ); return; }
   put( stick( p, vec3( - half_, bar, 0.0 ), vec3( half_, bar, 0.0 ), 0.012 ), 6.0, vec4( h.w ) );
   float step_ = 0.055, i = clamp( floor( p.x / step_ ), floor( - half_ / step_ ) + 1.0, floor( half_ / step_ ) - 2.0 );
@@ -466,6 +477,9 @@ void sClothes( vec3 p, float half_, float bar, vec4 h ) {
   // now and then there is a gap on the bar
   if ( sHash( vec2( floor( i / 7.0 ), h.x * 119.0 ) ).x > 0.84 ) { sSafe = min( sSafe, leaves( p.x - ( i + 0.5 ) * step_, step_ * 0.5, qBarAlong ) ); return; }
   float len = 0.36 + 0.2 * h.y + 0.05 * k.x + 0.25 * step( 0.72, sHash( vec2( floor( i / 9.0 ), h.x * 31.0 ) ).y );
+  // Reserve space above the next rail and the plinth. The shirt must
+  // end inside its own search cell, even on the shorter double rails.
+  len = min( len, ( bar - qBar.z - .1 ) * .5 );
   vec3 q = p - vec3( ( i + 0.5 ) * step_, bar - 0.07, 0.0 );
   float shoulder = 0.2 - 0.09 * smoothstep( - 0.1, 0.0, q.y ) + 0.03 * smoothstep( - 0.2, - 2.0 * len, q.y );
   put( box3( vec3( q.x + 0.008 * sin( q.y * 9.0 + k.y * 9.0 ), q.y + len, q.z ), vec3( 0.013 + 0.009 * k.z, len, shoulder ), 0.012 ) * 0.8, 2.0, vec4( sHash( vec2( floor( i / 4.0 ), h.x * 77.0 ) ).x, q.y, 9.0, k.w ) );
@@ -536,9 +550,9 @@ void sWall( vec3 p, int kind, float len, float seed ) {
     vec4 h = sHash( vec2( i, seed * 77.0 ) );
     sSafe = min( sSafe, max( leaves( q.x, w * 0.5, sAlong ), p.z - 0.55 ) );
     if ( h.z <= 0.4 ) sSafe = min( sSafe, leaves( p.y - ( p.y > 1.2 ? 2.2 : 0.2 ), 1.0, sWay.y ) );
-    if ( h.z > 0.4 ) { clothes( q, w * 0.5 - 0.05, 2.02, h ); }
-    else if ( p.y > 1.2 ) clothes( q, w * 0.5 - 0.05, 2.1, h.wzyx );
-    else clothes( q, w * 0.5 - 0.05, 1.08, h.yxzw );
+    if ( h.z > 0.4 ) { clothes( q, w * 0.5 - 0.05, 2.02, 0.11, h ); }
+    else if ( p.y > 1.2 ) clothes( q, w * 0.5 - 0.05, 2.1, 1.2, h.wzyx );
+    else clothes( q, w * 0.5 - 0.05, 1.08, 0.11, h.yxzw );
     return;
   }
   if ( kind == 8 ) {
@@ -621,7 +635,7 @@ void sStand( vec3 p, vec4 h ) {
     p.xz = spin( p.xz, turn + ( h.y - 0.5 ) * 0.15 );
     sAlong = spin( sWay.xz, turn + ( h.y - 0.5 ) * 0.15 ).x;
     put( min( stick( vec3( abs( p.x ), p.yz ), vec3( 0.68, 1.45, 0.0 ), vec3( 0.68, 0.02, 0.0 ), 0.013 ), box3( vec3( abs( p.x ) - 0.68, p.y - 0.02, p.z ), vec3( 0.02, 0.015, 0.24 ), 0.0 ) ), 6.0, vec4( sB.w ) );
-    { clothes( p, 0.68, 1.45, h ); return; }
+    { clothes( p, 0.68, 1.45, 0.11, h ); return; }
   }
   if ( sHall == 5 ) {
     p.xz = spin( p.xz, ( h.y - 0.5 ) * 0.1 );
