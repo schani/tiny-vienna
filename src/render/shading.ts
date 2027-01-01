@@ -159,6 +159,9 @@ vec4 gTurf( vec2 p ) {
 export const PARS = /* glsl */ `
 uniform highp sampler3D gSky, gSkyBounce, gSunBounceA, gSunBounceB, gLamps, gLampDir;
 uniform sampler2D gGround;
+#if defined(G_FLEX) && defined(G_CLOTH)
+varying vec2 vFabric;
+#endif
 #ifndef G_PAVED
 uniform sampler2D gGrain;
 #endif
@@ -809,6 +812,17 @@ void gPhotographed( inout vec3 c, vec2 at, vec2 ax, vec2 ay, float gLod, vec3 n,
   }
   // what was drawn by hand is never quite level
   slope += ( textureLod( gGrain, at * vec2( 0.043, 0.037 ) + 0.2, gLod - 4.54 ).ba - 0.5 ) * ( 0.03 + 0.06 * gWorn );
+  // At arm's length resolve the grains in the lime coat. The existing
+  // St Margarethen sample covers 50 cm, the plaster photograph 2 m.
+  // Take the mineral slopes and pores only. Keep the plaster's colour.
+  float pores = gScanOn[S_STONE]*(1.-smoothstep(.00065,.0025,gPixel));
+  if (pores>0.) {
+    Scan mineral = gScanRaw(S_STONE, at+roam.rg*.025, ax, ay);
+    vec2 grit = clamp(mineral.slope,vec2(-1.),vec2(1.));
+    slope += pores*.15*grit;
+    float hollow = max(0.,.92-mineral.open);
+    c *= 1. + pores*(.14*(mineral.up-.5)-.4*hollow);
+  }
   // The bake maps the 99.5th percentile of absolute slope to 0.9 of
   // gScanLean. Estimate sigma with a Gaussian (2.807 sigma), allowing
   // for the half-strength plaster normal. Mip averaging removes variance.
@@ -1323,6 +1337,28 @@ ${WATER_SURFACE}
     roughnessFactor = min( 1.0, sqrt( sqrt( alpha * alpha + rough * rough * gSlopeVariance ) ) );
   }
 #endif
+#if defined(G_FLEX) && defined(G_CLOTH)
+  // Awnings use dyed canvas. Crossed yarns catch the light in turn.
+  // Fade each direction before its period spans fewer than two pixels.
+  vec2 yarn = vFabric*vec2(680.,820.);
+  vec2 screen = fwidth(yarn);
+  vec2 weave = 1.-smoothstep(vec2(.18),vec2(.47),screen);
+  if(max(weave.x,weave.y)>0.) {
+    vec4 lint=textureLod(gGrain,vFabric*3.4,log2(max(.001,gPixel*870.)));
+    vec2 phase = 6.283185*(yarn+.19*(lint.ba-.5));
+    // Alternate over/under at every crossing. The fine twists within
+    // each thread disappear a little before the strands themselves.
+    float crossing = cos(.5*phase.x)*cos(.5*phase.y)*weave.x*weave.y;
+    vec2 thread = (.5+.5*cos(phase))*weave;
+    vec2 twist = (1.-smoothstep(vec2(.18),vec2(.46),screen*4.)) * cos(phase*4.+.3*sin(phase.yx));
+    vec2 over = vec2(.5)+vec2(.5,-.5)*crossing;
+    vec2 slope = sin(phase)*weave*(.05+.23*over)+twist*.045;
+    vec3 across = abs(gN.y)>.98 ? vec3(1.,0.,0.) : normalize(vec3(gN.z,0.,-gN.x));
+    gLean += across*slope.x + cross(gN,across)*slope.y;
+    diffuseColor.rgb *= 1.+.24*dot(thread-.5*weave,over)+.055*dot(twist,thread)
+                      +(.48*(lint.g-.5)+.12*(lint.r-.5))*max(weave.x,weave.y);
+  }
+#endif
   normal = normalize( normal + mat3( viewMatrix ) * gLean );
 #if defined( G_TIMBER ) && defined( USE_MAP )
   if ( gPolish > 0.0 ) {
@@ -1754,6 +1790,9 @@ uniform vec3 gAir;
 uniform float gCloth;
 #ifdef G_FLEX
   attribute vec2 aFlex;
+  #ifdef G_CLOTH
+    varying vec2 vFabric;
+  #endif
 #endif
 ` + source.replace('#include <begin_vertex>', `#include <begin_vertex>
   mat3 basisAir = mat3(modelMatrix);
@@ -1773,6 +1812,11 @@ uniform float gCloth;
   #else
     #ifdef G_FLEX
       vec2 slack = aFlex;
+      #ifdef G_CLOTH
+        // Coordinates on the unbent roll. They follow the hem in wind.
+        vec3 roll = abs(normal.y)>.98 ? vec3(1.,0.,0.) : normalize(vec3(normal.z,0.,-normal.x));
+        vFabric = vec2(dot(position,roll),dot(position,cross(normal,roll)));
+      #endif
     #else
       vec2 slack = uv;
     #endif
