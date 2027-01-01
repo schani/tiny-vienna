@@ -534,7 +534,8 @@ async function covers() {
   const m = await load('street-covers',`
     export { Group, Mesh, MeshBasicMaterial, BufferGeometry, BufferAttribute, DoubleSide } from 'three';
     export { gableHut,eaveHut,archHut } from './christmas/markets';
-    export { umbrella } from './streetscape';
+    export { umbrella,shelterRoof } from './streetscape';
+    export { Kit } from './kit';
     export { awning } from './fronts/cloth';
     export { Part } from './heroes/iconicKit';
     export { buildStands,isStand } from './stands';`);
@@ -565,6 +566,18 @@ async function covers() {
     survey('Awning '+shape,new m.Mesh(g,mat),points);
     p.free();
   }
+  const {shelters}=JSON.parse(await readFile('public/data/streetscape.json','utf8'));
+  // The old flat glass plate hid a missing intrados from coverage rays.
+  // Check the solid canopy alone, including the projected eaves.
+  const kit=new m.Kit(), roof=[];
+  for (const [x,z,yaw,len,dep,type] of shelters) {
+    const l=Math.min(len,12), c=Math.cos(yaw), s=Math.sin(yaw);
+    m.shelterRoof(kit,type==='granite',l,dep,x,0,z,yaw);
+    for (const p of sample(-dep/2-.1,dep/2+.1,-l/2-.1,l/2+.1,1.68,4,.11))
+      roof.push({...p,x:x+c*p.x+s*p.z,z:z-s*p.x+c*p.z});
+  }
+  if (!roof.length) throw Error('No tram shelters');
+  survey(shelters.length+' tram shelters',new m.Mesh(kit.shape(),mat),roof);
   const {buildings}=JSON.parse(await readFile('public/data/innere-stadt.json','utf8'));
   const sites=buildings.filter(m.isStand);
   if (!sites.length) throw Error('No mapped stand roofs');

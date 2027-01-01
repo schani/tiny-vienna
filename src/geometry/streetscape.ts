@@ -1113,6 +1113,46 @@ export function buildStairwells(group: THREE.Group, data: StreetscapeData, glow:
 // 7. Tram shelters on the Ring
 // -----------------------------------------------------------------------------
 
+/** Tram shelter canopy in its own frame, length along Z. */
+export function shelterRoof(solid: Kit, granite: boolean, L: number, dep: number, x: number, y: number, z: number, yaw: number) {
+  // Bristol, reference/streets/items/tram-shelter/furn-1 and 2:
+  // shallow stepped soffit, a dark drip and the thin folded roof edge.
+  if (granite) {
+    solid.pad(dep + 0.28, 0.16, L + 0.28, 0.019, '#b6b2a8', x, y + 2.53, z, yaw);
+    solid.pad(dep + 0.34, 0.1, L + 0.34, 0.013, '#938e84', x, y + 2.65, z, yaw);
+    solid.pad(dep + 0.4, 0.067, L + 0.4, 0.012, '#65635e', x, y + 2.722, z, yaw);
+    return;
+  }
+  // Opernring/furn-7: thin barrel with a dark return at the ends.
+  // A half CylinderGeometry has no intrados. Extrude a closed section
+  // instead, so the panel has a lower face and both eaves have depth.
+  const r = (dep + 0.3) / 2;
+  const profile = new THREE.Shape();
+  for (let i = 0; i <= 18; i++) {
+    const a = i * Math.PI / 18;
+    if (!i) profile.moveTo(r, 0);
+    else profile.lineTo(r * Math.cos(a), r * 0.32 * Math.sin(a));
+  }
+  for (let i = 18; i >= 0; i--) {
+    const a = i * Math.PI / 18;
+    profile.lineTo((r - 0.045) * Math.cos(a), (r * 0.32 - 0.045) * Math.sin(a));
+  }
+  profile.closePath();
+  const depth = L + 0.3;
+  const panel = new THREE.ExtrudeGeometry(profile, { depth, bevelEnabled: false }).translate(0, 0, -depth / 2);
+  solid.add(panel, '#a3a9ac', x, y + 2.5, z, 0, yaw);
+  // Tie the front and back rails over each upright.
+  const count = Math.max(2, Math.round(L / 1.8)), c = Math.cos(yaw), s = Math.sin(yaw);
+  for (const side of [-1, 1]) {
+    const u = side * (r - 0.03);
+    solid.box(0.071, 0.064, depth, '#545a5f', x + c * u, y + 2.49, z - s * u, yaw);
+  }
+  for (let i = 0; i <= count; i++) {
+    const v = L * (i / count - 0.5);
+    solid.box(2 * r - 0.09, 0.06, 0.057, '#73797a', x + s * v, y + 2.48, z + c * v, yaw);
+  }
+}
+
 function buildTransit(group: THREE.Group, data: StreetscapeData, isClear: (x: number, z: number) => boolean, glow: THREE.MeshStandardMaterial) {
   if (!data.shelters.length) return;
   const solid = new Kit();
@@ -1128,6 +1168,7 @@ function buildTransit(group: THREE.Group, data: StreetscapeData, isClear: (x: nu
       pz = -Math.sin(yaw);
     const L = Math.min(len, 12);
     const W = (a: number, o: number): [number, number] => [x + ux * a + px * o, z + uz * a + pz * o];
+    shelterRoof(solid, type === 'granite', L, dep, x, G, z, yaw);
     if (type === 'granite') {
       // Kärntner Ring at the Bristol (items/tram-shelter/furn-1..2.jpg): flat concrete roof on black granite pillars
       const posts = Math.max(1, Math.round(L / 3.6));
@@ -1140,8 +1181,6 @@ function buildTransit(group: THREE.Group, data: StreetscapeData, isClear: (x: nu
           solid.print((['museum', 'holbein', 'concert', 'jubilee'] as const)[(i + f) % 4], 0.42, 0.58, bx + Math.sin(q) * 0.268, G + 1.72, bz + Math.cos(q) * 0.268, q);
         }
       }
-      const [rx, rz] = W(0, 0);
-      solid.box(dep + 0.4, 0.3, L + 0.4, '#a9a59c', rx, G + 2.6, rz, yaw);
       const [gx, gz] = W(0, -dep / 2 + 0.1);
       glass.box(0.03, 2.2, L, '#ffffff', gx, G + 1.25, gz, yaw);
       const [bx, bz] = W(0, -dep / 2 + 0.45);
@@ -1156,10 +1195,6 @@ function buildTransit(group: THREE.Group, data: StreetscapeData, isClear: (x: nu
         const [bx, bz] = W(a, -dep / 2 + 0.1);
         solid.pad(0.07, 2.5, 0.07, 0.02, '#9aa0a4', bx, G + 1.25, bz, yaw);
       }
-      const [rx, rz] = W(0, 0);
-      const R = (dep + 0.3) / 2;
-      solid.add(new THREE.CylinderGeometry(R, R, L + 0.3, 40, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).scale(1, 0.32, 1).rotateY(yaw), '#b4babd', rx, G + 2.5, rz);
-      glass.box(dep, 0.03, L, '#ffffff', rx, G + 2.49, rz, yaw);
       const [gx, gz] = W(0, -dep / 2 + 0.1);
       glass.box(0.03, 2.2, L, '#ffffff', gx, G + 1.25, gz, yaw);
       const [bx, bz] = W(0, -dep / 2 + 0.45);
