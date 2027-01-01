@@ -12,6 +12,7 @@ export interface Glyph {
   u: number;
   v: number;
   size: number;
+  mip: number;
 }
 
 const cells: Record<string, number[]> = atlas.cells;
@@ -39,7 +40,7 @@ export function compose(text: string, face: Hand, width: number, height: number,
   for (const c of chars) {
     if (c) {
       const [u, v, w, h, left, low] = c;
-      draw({ x: (cursor + left + w / 2) * size, y: (low + h / 2 - (top + bottom) / 2) * size, w, h, u, v, size });
+      draw({ x: (cursor + left + w / 2) * size, y: (low + h / 2 - (top + bottom) / 2) * size, w, h, u, v, size, mip: c[7] });
     }
     cursor += advance(c);
   }
@@ -54,7 +55,9 @@ export function typeSheet() {
     const t = new THREE.Texture(bitmap);
     t.flipY = false;
     t.minFilter = THREE.LinearMipmapLinearFilter;
-    t.anisotropy = 4;
+    // Anisotropy can resample the distances across neighbouring glyphs
+    // even with explicit gradients. Use only bounded glyph-local filters.
+    t.anisotropy = 1;
     t.needsUpdate = true;
     return t;
   }));
@@ -68,24 +71,35 @@ uniform sampler2D uType;
 // corners. The derivative of the median would jump at colour changes.
 // A centred stencil rounds off the bottom of the cut and its terminals.
 float depthType(vec2 p) { return textureLod(uType,p,0.).b; }
-// The poster shader selects glyphs in nonuniform control flow. Use the
-// explicit UV footprint there, independently of neighbouring fragments.
-float printCoverage(vec2 coord,vec2 dx,vec2 dy,float weight){
+// cell.xy is the origin in the main sheet, cell.z the packed base of
+// its own 4x, 8x, 16x and 32x area averages, surrounded by empty guards.
+float typeLevel(vec2 coord,vec3 cell,int level) {
   vec2 dim=vec2(${atlas.width}.,${atlas.height}.);
-  vec2 uv=coord/dim;
-  float pixel=max(length(dx),length(dy));
-  vec3 d=textureLod(uType,uv,0.).rgb;
-  float sd=(max(min(d.r,d.g),min(max(d.r,d.g),d.b))-.5)*6.;
-  float area=textureGrad(uType,uv,dx/dim,dy/dim).a;
-  return mix(clamp(.5+(sd+weight)/max(pixel,.001),0.,1.),area,smoothstep(.45,1.25,pixel));
+  if(level<2)return textureLod(uType,coord/dim,float(level)).a;
+  int base=int(cell.z+.5);
+  vec2 origin=vec2(base%${atlas.width},base/${atlas.width});
+  vec2 p=origin+(coord-cell.xy)*exp2(-float(level));
+  return textureLod(uType,p/dim,0.)[level-2];
 }
-vec3 cutLetter(vec2 coord, vec2 dx, vec2 dy, float radius) {
+float typeArea(vec2 coord,vec3 cell,float pixel){
+  float lod=clamp(log2(max(pixel,1.)),0.,5.);
+  int level=min(int(lod),4);
+  return mix(typeLevel(coord,cell,level),typeLevel(coord,cell,level+1),lod-float(level))
+          *(1.-smoothstep(32.,70.,pixel));
+}
+float typeDistance(vec3 d) {return (max(min(d.r,d.g),min(max(d.r,d.g),d.b))-.5)*6.;}
+float printCoverage(vec2 coord,vec3 cell,float pixel){
+  vec2 dim=vec2(${atlas.width}.,${atlas.height}.);
+  float sd=typeDistance(textureLod(uType,coord/dim,0.).rgb);
+  return mix(clamp(.5+sd/max(pixel,.001),0.,1.),typeArea(coord,cell,pixel),smoothstep(.45,1.25,pixel));
+}
+vec3 cutLetter(vec2 coord, vec3 cell, vec2 dx, vec2 dy, float radius) {
   vec2 dim = vec2(${atlas.width}., ${atlas.height}.);
   vec2 uv = coord / dim;
   float pixel = max(length(dx),length(dy));
   vec3 d = textureLod(uType,uv,0.).rgb;
-  float sd = (max(min(d.r,d.g), min(max(d.r,d.g),d.b)) - .5) * 6.;
-  float area = textureGrad(uType,uv,dx/dim,dy/dim).a;
+  float sd = typeDistance(d);
+  float area = typeArea(coord,cell,pixel);
   float close = 1. - smoothstep(.45,1.25,pixel);
   float outline = clamp(.5 + sd / max(.001, length(vec2(dFdx(sd),dFdy(sd)))),0.,1.);
   vec2 normal = vec2(0.);
@@ -107,16 +121,16 @@ export function engraved(m: THREE.MeshStandardMaterial) {
       .then((t) => (uniform.value = t))
       .catch(console.warn);
     shader.vertexShader =
-      'attribute vec3 aChisel; varying vec4 vType; varying float vRadius;\n' +
-      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvType = vec4(uv,aChisel.xy); vRadius=aChisel.z;');
+      'attribute vec3 aChisel; attribute vec3 aCell; varying vec4 vType; varying float vRadius; flat varying vec3 vCell;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvType = vec4(uv,aChisel.xy); vRadius=aChisel.z; vCell=aCell;');
     shader.fragmentShader =
       TYPE_GLSL +
-      '\nvarying vec4 vType; varying float vRadius;\n' +
+      '\nvarying vec4 vType; varying float vRadius; flat varying vec3 vCell;\n' +
       shader.fragmentShader
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
-        vec3 glyph = cutLetter(vType.xy,dFdx(vType.xy),dFdy(vType.xy),vRadius);
+        vec3 glyph = cutLetter(vType.xy,vCell,dFdx(vType.xy),dFdy(vType.xy),vRadius);
         vec3 worldType = cameraPosition - vViewPosition * mat3(viewMatrix);
         vec2 chipAt = vec2(dot(worldType.xz,vec2(.87,.58)),worldType.y);
         vec4 gritType = texture2D(gGrain,chipAt*3.17);

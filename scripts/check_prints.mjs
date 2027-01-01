@@ -1,3 +1,4 @@
+import './check_type.mjs';
 /** node scripts/check_prints.mjs. Check every design in the street atlas.
  * Metres across and down at the largest placement. The face of each drum
  * is measured along the arc. Eye height 1.68 m, camera near plane 12 cm.

@@ -50,7 +50,7 @@ export function posterLayout() {
             y0 = y - low * sy;
           if (x0 + (gw - 5) * sx < 0 || x0 + 5 * sx > w || y0 < 0 || y0 - gh * sy > h) throw Error('Type outside ' + name + ': ' + text);
           const index = glyphs.length / 12 + 1;
-          glyphs.push(x0, y0, 1 / sx, -1 / sy, u, v, gw, gh, ...rgb, /^[67]00/.test(font) ? 0.55 : 0);
+          glyphs.push(x0, y0, 1 / sx, -1 / sy, u, v, gw, gh, ...rgb, c[7]);
           insert(line, ((x0 + 3 * sx) * width) / w, ((x0 + (gw - 3) * sx) * width) / w, index);
           top = Math.min(top, y0 - (gh - 3) * sy);
           bottom = Math.max(bottom, y0 - 3 * sy);
@@ -91,7 +91,8 @@ vec3 setPoster(int id, vec3 paper,vec2 uv,vec2 dx,vec2 dy){
       if(any(lessThan(at,vec2(0.)))||any(greaterThan(at,glyph.zw)))continue;
       vec4 ink=posterEntry(k+2);
       vec2 scale=vec2(300.,-420.)*loc.zw;
-      float coverage=printCoverage(glyph.xy+at,dx*scale,dy*scale,ink.a);
+      float pixel=max(length(dx*scale),length(dy*scale));
+      float coverage=printCoverage(glyph.xy+at,vec3(glyph.xy,ink.a),pixel);
       paper=mix(paper,ink.rgb,coverage);
     }
   }

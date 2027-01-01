@@ -183,6 +183,7 @@ export function lettering(list: Written[]) {
     uv: number[] = [],
     col: number[] = [],
     chisel: number[] = [],
+    cell: number[] = [],
     index: number[] = [];
   const v = new THREE.Vector3(),
     n = new THREE.Vector3();
@@ -227,6 +228,7 @@ export function lettering(list: Written[]) {
           nor.push(n.x, n.y, n.z);
           uv.push(g.u + i * g.w, g.v + j * g.h);
           col.push(ink.r, ink.g, ink.b);
+          cell.push(g.u,g.v,g.mip);
           chisel.push(e.relief === 'paint' ? 0 : e.relief === 'raised' ? 1 : -1, +gilded, 0.0003 / g.size);
         }
         index.push(start, start + 1, start + 2, start, start + 2, start + 3);
@@ -274,6 +276,7 @@ export function lettering(list: Written[]) {
     ['uv', uv, 2],
     ['color', col, 3],
     ['aChisel', chisel, 3],
+    ['aCell', cell, 3],
   ] as const)
     g.setAttribute(name, new THREE.Float32BufferAttribute(data, size));
   const mat = engraved(

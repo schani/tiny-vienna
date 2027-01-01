@@ -129,7 +129,23 @@ for key,cell,m in sorted(cells,key=lambda c:-len(c[1])):
     metrics[key]=[x,y,w,h,*m]
     x += w
     row=max(row,h)
-height = y+row
+# One black texel all round each reduced glyph. Pack its 4x, 8x, 16x
+# and 32x area averages into the four channels of the same small rectangle.
+# The sampler never uses the GPU's whole-sheet mip chain for those scales.
+x,y,row=0,y+row+2,0
+for key,cell,_ in sorted(cells,key=lambda c:-len(c[1])):
+    h,w=cell.shape[:2]
+    rw,rh=(w+3)//4+2,(h+3)//4+2
+    if x+rw > WIDTH:
+        x,y,row=0,y+row,0
+    metrics[key].append((y+1)*WIDTH+x+1)
+    for k,f in enumerate((4,8,16,32)):
+        a=np.pad(cell[:,:,3],((0,(-h)%f),(0,(-w)%f)))
+        avg=np.rint(a.reshape(a.shape[0]//f,f,-1,f).mean((1,3)))
+        sheet[y+1:y+1+len(avg),x+1:x+1+avg.shape[1],k]=avg
+    x+=rw
+    row=max(row,rh)
+height = (y+row+1)//2*2
 # Lossless PNG, since transparent pixels also carry distances.
 Image.fromarray(sheet[:height]).save('public/data/inscription.png', optimize=True)
 with open('src/geometry/inscription.json','w') as f:
