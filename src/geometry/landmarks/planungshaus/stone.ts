@@ -8,8 +8,8 @@ export const DARK = '#5d564b';
 export const SMOOTH = '#776e60';
 export const PALE = '#c4bba8';
 export const TRIM = '#8a8070';
-const SPLIT = ['#867c6b', '#786f60', '#918775'];
-const WORN = ['#b3a891', '#a89d87', '#bdb29b'];
+const SPLIT = ['sandstone#867c6b', 'sandstone#786f60', 'sandstone#918775'];
+const WORN = ['sandstone#b3a891', 'sandstone#a89d87', 'sandstone#bdb29b'];
 const tone = (list: string[], a: number, b: number): Mat => list[Math.floor(hash(a * 7.3, b * 3.1) * 3)];
 
 /** split face of a block on the corners a, b, c, d (counter-clockwise): the middle bulges unevenly, the edges are drawn in */

@@ -1,3 +1,4 @@
+import { rock } from '../../wallStone';
 import * as THREE from 'three';
 import { blank, churchFinishes, outline, type Tint, type V2, type V3 } from '../../heroes/churchKit';
 import { DARK, DEEP, DomKit, type Glazed, GLOOM, TRIM, WALL } from '../../heroes/domKit';
@@ -10,6 +11,8 @@ let shared: ReturnType<typeof churchFinishes> | undefined;
 export function surfaces(): ReturnType<typeof churchFinishes> {
   if (shared) return shared;
   shared = churchFinishes();
+  // CREAM below uses sandstone ashlar. The plain render keeps its finish.
+  shared.block.defines = { ...shared.block.defines, G_MINERAL: rock.sandstone };
   for (const [name, m] of Object.entries(shared)) if (m.map) m.map.name = `kit-small-church-${name}`;
   return shared;
 }

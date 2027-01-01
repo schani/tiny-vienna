@@ -24,7 +24,7 @@ const IRON = '#30302f';
 const DOOR = '#3a2322';
 const PIPE = '#4c5a49';
 const TILES = 'tile#6d635a';
-const TAN = '#d8c49e';
+const TAN = 'sandstone#d8c49e';
 const COPPER = 'seam#a3c09c';
 const SHEET = 'seam#b7c2c6';
 
