@@ -561,10 +561,16 @@ void sWall( vec3 p, int kind, float len, float seed ) {
   if ( kind == 4 ) { shelves( p, half_, min( H, 2.45 ), 0.34, 2, seed ); return; }
   if ( kind == 6 ) { shelves( p, half_, min( H, 2.4 ), 0.34, 3, seed ); return; }
   if ( kind == 5 ) {
-    float w = 1.9, i = floor( p.x / w );
-    vec3 q = vec3( p.x - ( i + 0.5 ) * w, p.y, p.z - 0.28 );
+    // A full bay can run through the glass. Fit the two end panels
+    // to the room, sharing a narrow remainder with the adjacent bay.
+    float count = max( 1., ceil( ( half_ - .3 ) / 1.9 ) );
+    float i = clamp( floor( p.x / 1.9 ), -count, count - 1. );
+    float lo = i == -count ? -half_ : i * 1.9;
+    float hi = i == count - 1. ? half_ : ( i + 1. ) * 1.9;
+    float w = hi - lo;
+    vec3 q = vec3( p.x - ( lo + hi ) * .5, p.y, p.z - .28 );
     put( box3( vec3( abs( q.x ) - w * 0.5, p.y - 1.15, p.z - 0.22 ), vec3( 0.02, 1.15, 0.22 ), 0.004 ), 21.0, vec4( p, seed ) );
-    put( box3( vec3( q.x, p.y - 2.28, p.z - 0.22 ), vec3( w, 0.018, 0.22 ), 0.004 ), 21.0, vec4( p, seed ) );
+    put( box3( vec3( q.x, p.y - 2.28, p.z - 0.22 ), vec3( w * .5 + .02, 0.018, 0.22 ), 0.004 ), 21.0, vec4( p, seed ) );
     vec4 h = sHash( vec2( i, seed * 77.0 ) );
     sSafe = min( sSafe, max( leaves( q.x, w * 0.5, sAlong ), p.z - 0.55 ) );
     if ( h.z <= 0.4 ) sSafe = min( sSafe, leaves( p.y - ( p.y > 1.2 ? 2.2 : 0.2 ), 1.0, sWay.y ) );
