@@ -23,7 +23,7 @@ import { breath } from './breath';
 import { StreetTiles } from './streetTiles';
 import { Courier } from './courier';
 import { depthOnlyTarget } from './depthTarget';
-import { request, requestBothSides } from './programs';
+import { compiled, request, requestBothSides } from './programs';
 import { G } from './shading';
 import type { Grid } from '../postprocess/pipeline';
 import { isRoom, RoomView } from './rooms';
@@ -930,14 +930,23 @@ export class Stage {
   }
 
   /** Asks for the programs that nothing but a walk needs: without them the first step would take half a second. */
-  prepareStreet(target: THREE.WebGLRenderTarget): void {
+  async prepareStreet(target: THREE.WebGLRenderTarget): Promise<void> {
     const { renderer } = this;
     this.clouds ??= new Cumulus(renderer, './data/');
     this.quad.material = this.heaven;
     request(renderer, this.cover, this.coverCamera, target);
-    for (const [scene, quad, camera, materials, to] of [this.rooms.pass, this.clouds.pass]) for (const m of materials) {
+    const room = this.rooms.pass, clouds = this.clouds.pass;
+    const volume = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, format: THREE.RGFormat });
+    const picture = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
+    this.quad.material = this.mirror.pack;
+    request(renderer, this.cover, this.coverCamera, room[4]);
+    request(renderer, room[0], room[2], room[4]);
+    const [scene, quad, camera, materials] = clouds;
+    // Sun and blur write two channels, the sky picture writes four.
+    const targets = [volume, volume, picture];
+    for (const [i, m] of materials.entries()) {
       quad.material = m;
-      request(renderer, scene, camera, to);
+      request(renderer, scene, camera, targets[i]);
     }
     // people close by look like real ones, and nobody has met any yet
     const { material, depth } = realLooks(), body = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(3, 3)), material);
@@ -945,6 +954,38 @@ export class Stage {
     body.customDepthMaterial = depth;
     request(renderer, this.scene, this.outlook, target, true, body);
     requestBothSides(renderer);
+    await compiled(renderer);
+
+    // Metal also needs the vertex layout, blending and attachment formats
+    // to build a pipeline. Draw the real quads without touching the city.
+    const sky = target.clone();
+    sky.depthTexture = new THREE.DepthTexture(1, 1, THREE.UnsignedInt248Type);
+    sky.depthTexture.format = THREE.DepthStencilFormat;
+    sky.setSize(1, 1);
+    const draw = (scene: THREE.Scene, camera: THREE.Camera, to: THREE.WebGLRenderTarget) => {
+      const old = renderer.getRenderTarget();
+      try {
+        renderer.setRenderTarget(to);
+        renderer.render(scene, camera);
+      } finally {
+        renderer.setRenderTarget(old);
+      }
+    };
+    try {
+      this.quad.material = this.heaven;
+      draw(this.cover, this.coverCamera, sky);
+      draw(room[0], room[2], room[4]);
+      await new Promise<number>(resolve => requestAnimationFrame(resolve));
+      this.quad.material = this.mirror.pack;
+      draw(this.cover, this.coverCamera, room[4]);
+      for (const [i, m] of materials.entries()) {
+        if (i === 1) await new Promise<number>(resolve => requestAnimationFrame(resolve));
+        quad.material = m;
+        draw(scene, camera, targets[i]);
+      }
+    } finally {
+      for (const t of [sky, volume, picture, room[4]]) t.dispose();
+    }
   }
 
   /** The pictures of the map are not needed on foot, and large. */
