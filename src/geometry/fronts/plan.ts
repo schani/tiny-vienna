@@ -117,6 +117,10 @@ export interface FrontPlan {
   top: number;
   /** A surveyed roof whose street faces the front rebuilds, leaving the courtyard and deck in place. */
   roof?: (model: import('../roofModel').RoofModel) => import('../roofModel').RoofModel;
+  /** Setback of the survey wall behind custom attic glazing, by line in metres. */
+  atticDepth?: Record<number, number>;
+  /** Lines with their own mansard drip, parapet or glazed roof frame in place of another survey cornice. */
+  atticTrim?: number[];
   /** Details shared by several planes, e.g. a single folded cap around a corner. */
   finish?: (part: Part, lines: import('./build').Line[]) => void;
   /** on a slope: metres that the pavement lies below the foot of the house, and the height up to which the front is drawn out for it; heights in the plan count from the pavement */
