@@ -3,8 +3,63 @@
 // rectangle even when the storey builder receives no window heights.
 import assert from 'node:assert/strict';
 import { stop } from 'esbuild';
-import { readFileSync, rmSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { resolve, join } from 'node:path';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { sections } from './body_sections.mjs';
 import { openModels } from './walk_models.mjs';
+
+// Run after check_open_shapes.mjs (same triangle files and street-connected
+// grid). Rebuild the grid and the changed model groups before each run.
+// node scripts/check_solid_walls.mjs --bodies <directory>
+// To refresh the footprints, collect grid with OPEN_BAKE=1, run this
+// with --write, collect grid normally, and verify without --write.
+if (process.argv[2] === '--bodies') {
+  const dir = resolve(process.argv[3]),
+    files = ['dom', 'foot', 'heroes', 'landmarks', 'street', 'statues', 'houses'];
+  const models = files.map((file) => JSON.parse(readFileSync(join(dir, file + '.json'), 'utf8')));
+  const owner = (k) => {
+    const [label, id, , mesh, , , side] = models[Math.floor(k / 1000000)][k % 1000000];
+    if (side !== 0) return null;
+    return id || label + '/' + mesh;
+  };
+  const raw = execFileSync(join(dir, 'scan'), ['--inside', ...files], { cwd: dir, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const cells = [],
+    examples = [],
+    counts = {};
+  for (const l of raw.trim().split('\n')) {
+    const [i, x, z, n, ...s] = l.split(' ').map(Number);
+    if (n !== 4) continue;
+    const name = owner(s[0]);
+    // Require the first surface along BOTH pairs of opposite rays to
+    // face outwards and belong to the same object. An open arcade, or
+    // a street between two buildings, must not get a new wall across it.
+    if (!name || [2, 4, 6].some((k) => owner(s[k]) !== name)) continue;
+    cells.push(i);
+    examples.push([name, x, z, ...s]);
+    counts[name] = (counts[name] ?? 0) + 1;
+  }
+  writeFileSync(join(dir, 'closed-eyes.json'), JSON.stringify(examples));
+  // Opposite banks, or an open-ended row of walls, can catch all
+  // four rays. Verify enclosure on the horizontal section itself.
+  const requests = examples.flatMap(([, x, z, ...s], i) => [...new Set([s[0], s[2], s[4], s[6]])].map((id) => [i, id, x, z].join(' ')));
+  const cuts = requests.length
+    ? execFileSync(join(dir, 'scan'), ['--sections', ...files], {
+        cwd: dir,
+        input: requests.join('\n'),
+        encoding: 'utf8',
+        maxBuffer: 64 * 1024 * 1024,
+      })
+    : '';
+  const { shapes, open } = sections(examples, cuts);
+  writeFileSync(join(dir, 'open-sections.json'), JSON.stringify(open));
+  console.log(cells.length, 'four-sided candidates,', open.length, 'open sections,', shapes.length, 'closed sections', counts);
+  if (process.argv.includes('--write')) {
+    if (!existsSync(join(dir, 'without-sections'))) throw Error('Collect grid with OPEN_BAKE=1 before replacing the section bake');
+    writeFileSync('src/geometry/life/meshSolids.json', JSON.stringify(shapes) + '\n');
+  } else assert.equal(shapes.length, 0, 'connected positions inside closed bodies: ' + JSON.stringify(shapes.slice(0, 2)));
+  process.exit(0);
+}
 
 globalThis.Path2D ??= class {};
 const high = new Map(), failed = new Map();

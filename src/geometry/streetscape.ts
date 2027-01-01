@@ -1,3 +1,4 @@
+import { spanMasts } from './lampFeet';
 import { rimSeat } from './michaelerplatzPlan';
 import { hands, handCorner, fitHands } from './clockHands';
 import { guideposts } from './guideposts';
@@ -310,7 +311,7 @@ function buildLamps(
 ) {
   const byKind: Record<string, Xf[]> = {};
   const cables: THREE.Matrix4[] = [];
-  const spanPoles: Array<[number, number]> = [];
+  const spanPoles = spanMasts(data.lamps, isClear);
   const halos: Array<[number, number, number]> = [];
   const push = (k: string, xf: Xf) => (byKind[k] ||= []).push(xf);
 
@@ -327,14 +328,7 @@ function buildLamps(
       cables.push(unitBarMatrix(new THREE.Vector3(bx, kind === 'line' ? top.y : anchorY, bz), top, 0.05));
       push(span ? 'spanLamp' : 'cableLamp', [x, lampY, z, yaw]);
       halos.push([x, z, span ? 5.5 : 4.2]);
-      if (span) {
-        for (const [px, pz] of [
-          [ax, az],
-          [bx, bz],
-        ]) {
-          if (isClear(px, pz) && !spanPoles.some(([qx, qz]) => Math.hypot(qx - px, qz - pz) < 1.5)) spanPoles.push([px, pz]);
-        }
-      } else {
+      if (!span) {
         // wall rosettes holding the cable
         push('rosette', [ax, anchorY, az, Math.atan2(x - ax, z - az)]);
         if (kind === 'cable') push('rosette', [bx, anchorY, bz, Math.atan2(x - bx, z - bz)]);

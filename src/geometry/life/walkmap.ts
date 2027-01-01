@@ -1,3 +1,4 @@
+import { spanMasts, lampFoot } from '../lampFeet';
 import { BOOKSHOP_FOOTPRINT } from '../context';
 import { outlines, raised, rimSeat } from '../michaelerplatzPlan';
 import { markKerbs, type Markings } from './kerbs';
@@ -17,6 +18,7 @@ import { HUTS, TABLES, UMBRELLAS } from '../christmas/sites';
 import { gardenTables, kioskExtras, roundTable, underUmbrella } from '../cafeLayout';
 import type { StreetscapeData } from '../streetscape';
 import solids from './solids.json';
+import { FRONT_SOLIDS, PAVILION_WALLS } from './frontSolids';
 import vestibules from './vestibules.json';
 
 export interface StatueLite {
@@ -31,6 +33,10 @@ export interface StatueLite {
 }
 
 export interface StreetscapeLite {
+  lamps?: StreetscapeData['lamps'];
+  cityLights?: StreetscapeData['cityLights'];
+  elevators?: StreetscapeData['elevators'];
+  taxi?: StreetscapeData['taxi'];
   bollards?: Array<[number, number, number, string]>;
   benches?: Array<[number, number, number, string]>;
   kiosks?: Array<[number, number, number, number, string]>;
@@ -170,6 +176,8 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
   }
   for (const { raised } of walks) if (raised) grid.fillRings(raised, (i) => (grid.cells[i] |= BLOCK));
   for (const ring of NEUE_BURG_STEPS) solid(ring);
+  for (const ring of FRONT_SOLIDS) solid(ring);
+  for (const ring of PAVILION_WALLS) solid(ring);
   for (const well of [...khm.cuts, ...nhm.cuts]) solid(well as Pt2[]);
   for (const t of data.tramLines) grid.stampLine(t, 2.8, TRACK);
   for (const t of data.trees) grid.stampCircle(t.x, t.z, 0.45, BLOCK);
@@ -195,6 +203,15 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
     // Foot radii of buildBollardsAndBikes in streetscape.ts.
     grid.parts.posts = ss.bollards?.map(([x, z, , kind]) => [x, z, kind === 'stone' ? 0.24 : kind === 'rising' ? 0.17 : kind === 'fixed' ? 0.115 : 0.09]);
     const rect = (x: number, z: number, yaw: number, w: number, d: number) => solid(rectPts(x, z, yaw, w, d));
+    const posts = grid.parts.posts ??= [];
+    for (const [x, z] of spanMasts(ss.lamps ?? [], clear)) posts.push([x, z, lampFoot.mast]);
+    for (const [kind, x, z] of ss.lamps ?? []) {
+      if (lampFoot[kind] && clear(x, z)) posts.push([x, z, lampFoot[kind]]);
+    }
+    for (const [x, z] of ss.taxi ?? []) if (clear(x, z)) posts.push([x, z, 0.09]);
+    for (const [x, z, yaw] of ss.elevators ?? []) if (clear(x, z)) rect(x, z, yaw, 1.9, 1.9);
+    // Dimensions of the backlit poster cases in buildAdvertising.
+    for (const [x, z, yaw] of ss.cityLights ?? []) if (clear(x, z)) rect(x, z, yaw, 1.36, 0.206);
     for (const [x, z, yaw] of ss.benches ?? []) if (!rimSeat(x, z) && clear(x, z)) rect(x, z, yaw, 2.2, 0.8);
     // Only stands present in the building data have a body. The survey also lists counters without one.
     kioskExtras(ss.kiosks ?? [], clear,

@@ -1,3 +1,4 @@
+import { offset } from '../rings';
 import { handCorner, fitHands } from '../clockHands';
 import * as THREE from 'three';
 import { Greens } from '../greens';
@@ -868,21 +869,7 @@ export function area(r: Pt2[]): number {
   return -a / 2;
 }
 
-/** points moved outward by d with mitred corners; outward is to the left of the walk on the map */
-export function offset(pts: Pt2[], d: number, closed: boolean, least = 0.3): Pt2[] {
-  const n = pts.length;
-  const normal = (i: number): Pt2 => {
-    const [a, b] = [pts[(i + n) % n], pts[(i + 1 + n) % n]];
-    const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-    return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
-  };
-  return pts.map(([x, z], i) => {
-    const e = closed || i > 0 ? normal(i - 1) : normal(i);
-    const f = closed || i < n - 1 ? normal(i) : normal(i - 1);
-    const k = Math.max(least, (1 + e[0] * f[0] + e[1] * f[1]) / 2) * 2;
-    return [x + ((e[0] + f[0]) * d) / k, z + ((e[1] + f[1]) * d) / k];
-  });
-}
+export { offset };
 
 interface Glyph {
   width: number;

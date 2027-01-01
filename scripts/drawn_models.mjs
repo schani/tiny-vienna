@@ -133,9 +133,11 @@ export async function drawnModels({ audit, want, start, full = false, batchSize 
         full
           ? `export {ORIGIN,TURN} from './stephansdom';
       export {buildWalkMap} from './life/walkmap';
+      export {indexBodies} from './life/meshSolids';
+      export {belowAt,belowFree,loadBelow} from './below';
       export {BOOKSHOP_FOOTPRINT} from './context';
       export {setStreetscapeData} from './streetscape';
-      export {buildFurniture} from './ground';
+      export {buildFurniture,furnitureSpace} from './ground';
       export {indexFootprints} from './footprints';
       export {MeshoptDecoder} from 'meshoptimizer/decoder';
       export {statueBytes,statueMesh} from './statueMesh';`
