@@ -478,6 +478,16 @@ vec4 gGritLod( vec2 p, float lod ) {
 }
 /** how far the normal leans out of the smooth surface, in the world */
 vec3 gLean = vec3( 0.0 );
+float gSlopeVariance = 0.0;
+// Project screen derivatives onto each material axis before integrating
+// the normal distribution. GGX alpha is the square of roughness.
+vec2 gFootprint( vec2 dx, vec2 dy ) { return sqrt( dx * dx + dy * dy ); }
+vec2 gFilteredSlope( vec2 slope, vec2 span, float low, float high ) {
+  vec2 keep = 1.0 - smoothstep( vec2( low ), vec2( high ), span );
+  vec2 mean = slope * keep;
+  gSlopeVariance += max( 0.0, dot( slope, slope ) - dot( mean, mean ) );
+  return mean;
+}
 /** how far a tile lies out of the plane of its roof, along x and z */
 vec2 gLaid = vec2( 0.0 );
 /** relief of a covering along its courses and up the slope, and the light left in its gaps */
@@ -615,7 +625,8 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
     * max( foot, wall * ( 1.0 - smoothstep( 0.62, 1.42, height ) ) );
   // Cut stones below the figure. Keep joints in the local frame across
   // risers and treads. Widen chipped mortar only at the grain's pits.
-  vec2 rate = fwidth( vStone.xy ) / max( gPixel, 0.0001 );
+  vec2 slabSpan = gFootprint( dFdx( vStone.xy ), dFdy( vStone.xy ) );
+  vec2 rate = slabSpan / max( gPixel, 0.0001 );
   // Near courses have physical joints. The pale slab approximation
   // remains on the coarse mesh and on uncut paving.
   bool cut = abs( vMetal - 0.16 ) < 0.025;
@@ -630,7 +641,7 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
     float mineral = mix( range.x, range.y, clamp( ( grit.g - 0.26 ) / 0.49, -0.25, 1.25 ) );
     stone *= mineral * mineral * ( 1.0 - 0.14 * tread - 0.08 * foot );
   }
-  if ( !cut && height < 1.7 && light > 0.21 && chalk > 0.0 && gPixel < 0.06 ) {
+  if ( !cut && height < 1.7 && light > 0.21 && chalk > 0.0 && min( slabSpan.x, slabSpan.y ) < 0.06 ) {
     vec2 slab = vStone.xy + vec2( 0.68, 0.46 );
     vec2 piece = floor( slab / vec2( 1.36, 0.92 ) );
     vec2 edgeDist = abs( slab - ( piece + 0.5 ) * vec2( 1.36, 0.92 ) );
@@ -639,7 +650,10 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
     float seam = min( gaps.x, gaps.y );
     float pit = smoothstep( 0.59, 0.78, grit.g );
     float width = 0.0035 + 0.009 * pit;
-    float joint = 1.0 - smoothstep( width, width + gPixel, seam );
+    vec2 size = max( 0.7 * slabSpan, vec2( 0.001 ) );
+    vec2 coverage = smoothstep( -size, size, gaps + width ) - smoothstep( -size, size, gaps - width );
+    coverage *= 1.0 - smoothstep( vec2( 0.022 ), vec2( 0.06 ), slabSpan );
+    float joint = 1.0 - ( 1.0 - coverage.x ) * ( 1.0 - coverage.y );
     float block = smoothstep( 0.94, 0.998, max( abs( n.y ), 1.0 - abs( n.y ) ) );
     float paving = chalk * block * ( 1.0 - smoothstep( 0.75, 1.7, height ) );
     float close = 1.0 - smoothstep( 0.022, 0.06, gPixel );
@@ -653,8 +667,8 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
     float edge = 1.0 - smoothstep( 0.14, 0.19, height );
     float slabTone = 0.23 * ( gHash( piece ) - 0.5 );
     stone *= 1.0 - paving * ( 0.30 * tread + 0.32 * edge * wall );
-    stone *= 1.0 - paving * close * ( slabTone + 0.46 * joint * width / ( width + 0.45 * gPixel )
-      + vec3( 0.31, 0.24, 0.38 ) * moss * age );
+    stone *= 1.0 - paving * ( 0.46 * joint + close * ( slabTone
+      + vec3( 0.31, 0.24, 0.38 ) * moss * age ) );
   }
   // Splash darkens the water-absorbing surface of grey stone. Keep it
   // close to the pavement, off the high steps and the scoured treads.
@@ -679,7 +693,10 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   // chisel, casting skin and a hundred years of rain
   vec2 slope = ( grit.ba - 0.5 ) * 0.42 + ( blot.ba - 0.5 ) * 0.2;
   vec2 t = mix( vec2( 0.8, 0.6 ), vec2( 0.6, - 0.8 ), side );
-  gLean = - mix( vec3( t.x * slope.x, slope.y, t.y * slope.x ), vec3( dot( slope, vec2( 0.8, 0.6 ) ), 0.0, dot( slope, vec2( 0.6, -0.8 ) ) ), top ) * ( 1.0 - 0.8 * marble * ( 1.0 - metal ) ) * ( 1.0 - smoothstep( 0.012, 0.05, gPixel ) );
+  vec2 dx = dFdx( p ), dy = dFdy( p );
+  vec2 span = mix( gFootprint( vec2( mix( dx.x, dx.y, side ), dFdx( w.y ) ), vec2( mix( dy.x, dy.y, side ), dFdy( w.y ) ) ), gFootprint( dx, dy ), top );
+  slope = gFilteredSlope( slope * ( 1.0 - 0.8 * marble * ( 1.0 - metal ) ), span, 0.012, 0.05 );
+  gLean = - mix( vec3( t.x * slope.x, slope.y, t.y * slope.x ), vec3( dot( slope, vec2( 0.8, 0.6 ) ), 0.0, dot( slope, vec2( 0.6, -0.8 ) ) ), top );
 }
 #else
 #ifdef G_PLASTER
@@ -752,6 +769,13 @@ void gPhotographed( inout vec3 c, vec2 at, vec2 ax, vec2 ay, float gLod, vec3 n,
   }
   // what was drawn by hand is never quite level
   slope += ( textureLod( gGrain, at * vec2( 0.043, 0.037 ) + 0.2, gLod - 4.54 ).ba - 0.5 ) * ( 0.03 + 0.06 * gWorn );
+  // The bake maps the 99.5th percentile of absolute slope to 0.9 of
+  // gScanLean. Estimate sigma with a Gaussian (2.807 sigma), allowing
+  // for the half-strength plaster normal. Mip averaging removes variance.
+  vec2 texels = gFootprint( ax, ay ) * ( 1024.0 / gScanSize[ S_PLASTER ] );
+  vec2 lost = 1.0 - 1.0 / max( vec2( 1.0 ), texels * texels );
+  float sigma = 0.45 * gScanLean[ S_PLASTER ] / 2.807;
+  gSlopeVariance += dot( lost, vec2( sigma * sigma ) );
   c *= mix( 0.6, 1.0, open );
   gLean = - ( abs( n.x ) > abs( n.z ) ? vec3( 0.0, slope.y, slope.x ) : vec3( slope.x, slope.y, 0.0 ) );
 }
@@ -820,8 +844,8 @@ void gRender( inout vec3 c, vec2 at, vec2 ax, vec2 ay, vec3 n, float above, floa
   // the float left long waves and strokes, the mortar is sandy
   float close = 1.0 - smoothstep( 0.05, 0.14, gPixel );
   vec4 stroke = textureLod( gGrain, vec2( at.x * 0.29 + at.y * 0.07, at.y * 0.41 ), gLod - 1.29 );
-  vec4 sand = textureLod( gGrain, at * 2.3, gLod + 1.2 );
-  vec2 slope = ( textureLod( gGrain, at * vec2( 0.043, 0.037 ) + 0.2, gLod - 4.54 ).ba - 0.5 ) * ( 0.16 + 0.2 * gWorn ) + ( textureLod( gGrain, at * vec2( 0.017, 0.014 ) + 0.6, gLod - 5.88 ).ba - 0.5 ) * 0.22 + ( ( stroke.ba - 0.5 ) * 0.055 + ( grit.ba - 0.5 ) * 0.075 ) * close + ( sand.ba - 0.5 ) * 0.13 * ( 1.0 - smoothstep( 0.012, 0.04, gPixel ) );
+  vec4 sand = textureGrad( gGrain, at * 2.3, ax * 2.3, ay * 2.3 );
+  vec2 slope = ( textureLod( gGrain, at * vec2( 0.043, 0.037 ) + 0.2, gLod - 4.54 ).ba - 0.5 ) * ( 0.16 + 0.2 * gWorn ) + ( textureLod( gGrain, at * vec2( 0.017, 0.014 ) + 0.6, gLod - 5.88 ).ba - 0.5 ) * 0.22 + ( ( stroke.ba - 0.5 ) * 0.055 + ( grit.ba - 0.5 ) * 0.075 ) * close + gFilteredSlope( ( sand.ba - 0.5 ) * 0.13, gFootprint( ax, ay ), 0.012, 0.04 );
   slope += ( grit.ba - 0.5 ) * 1.6 * rim * close;
   gLean = - ( abs( n.x ) > abs( n.z ) ? vec3( 0.0, slope.y, slope.x ) : vec3( slope.x, slope.y, 0.0 ) );
 }
@@ -875,6 +899,7 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
     // the whitest lime is off-white after a year in the street
     c *= 1.0 - 0.18 * smoothstep( 0.45, 0.8, dot( c, vec3( 0.3, 0.6, 0.1 ) ) );
     gLean *= gWall;
+    gSlopeVariance *= gWall * gWall;
     return;
   }
 #endif
@@ -1162,6 +1187,10 @@ ${WATER_SURFACE}
   gLean *= rough;
 #endif
   normal = normalize( normal + mat3( viewMatrix ) * gLean );
+  if ( gSlopeVariance > 0.0 ) {
+    float alpha = roughnessFactor * roughnessFactor;
+    roughnessFactor = min( 1.0, sqrt( sqrt( alpha * alpha + gSlopeVariance ) ) );
+  }
 #if defined( G_TIMBER ) && defined( USE_MAP )
   if ( gPolish > 0.0 ) {
     roughnessFactor = mix( 0.32, 0.09, gPolish );
