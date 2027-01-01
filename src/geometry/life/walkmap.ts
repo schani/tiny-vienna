@@ -1,7 +1,7 @@
 import { plinth } from '../landmarks/museums/plinth';
 import { groundHeight } from '../terrain';
 import { driveGates, wayFloors } from '../throughWays';
-import { hanuschLamp, spanMasts, lampFoot } from '../lampFeet';
+import { landmarkLamp, spanMasts, lampFoot } from '../lampFeet';
 import { clippedCrown, lawnShrubs } from '../lawnShrubs';
 import { BOOKSHOP_FOOTPRINT } from '../context';
 import { outlines, raised, rimSeat } from '../michaelerplatzPlan';
@@ -283,7 +283,7 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
     }
     for (const [x, z] of spanMasts(ss.lamps ?? [], clear)) posts.push([x, z, lampFoot.mast]);
     for (const [kind, x, z] of ss.lamps ?? []) {
-      if (lampFoot[kind] && !hanuschLamp(x, z) && clear(x, z)) posts.push([x, z, lampFoot[kind]]);
+      if (lampFoot[kind] && !landmarkLamp(x, z) && clear(x, z)) posts.push([x, z, lampFoot[kind]]);
     }
     for (const [x, z] of ss.taxi ?? []) if (clear(x, z)) posts.push([x, z, 0.09]);
     const pavement = (x: number, z: number) => groundHeight(x, z) + grid.height(x, z);

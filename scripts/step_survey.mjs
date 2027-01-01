@@ -64,8 +64,8 @@ export function stepSurvey(ways, ss, M, trace, list, ground) {
       ['garden', 0, 58.8],
       ['west', -40.3, 50],
       ['east', 41.3, 50],
-      ['square', 0, -23.44],
     ].map(([name, x, z]) => ['Neue Burg ' + name, 1.8, [burg(x, z + Math.sign(z) * 1.5), burg(x, z - Math.sign(z) * 5.5)]]),
+    ['Neue Burg square', 1.8, [burg(0, -27.8), burg(0, -18)]],
     ...[-1, 1].map((side) => [
       'Palmenhaus ' + side,
       2.9,

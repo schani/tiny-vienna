@@ -33,7 +33,14 @@ export const lampFoot: Record<string, number> = {
 
 // Survey points in this strip belong to two levels. The Albertina model
 // carries their lanterns, including those on the parapet above the stairs.
-export function hanuschLamp(x: number, z: number): boolean {
+export function landmarkLamp(x: number, z: number): boolean {
+  // The two Heldenplatz candelabra each have two survey points, one
+  // on the landing and one by the cheek. The stair carries the fittings.
+  if (x > -404 && x < -387 && z > 48 && z < 63) {
+    const dx = x + 379.86, dz = z - 72.92;
+    const side = Math.abs(0.7457 * dx - 0.6663 * dz), depth = 0.6663 * dx + 0.7457 * dz;
+    if (side > 7 && side < 11 && depth > -24 && depth < -21) return true;
+  }
   if (x < -230 || x > -156 || z < 98 || z > 182) return false;
   const dx = x + 216.07, dz = z - 98.4;
   const along = 0.62647 * dx + 0.77944 * dz, across = 0.62647 * dz - 0.77944 * dx;

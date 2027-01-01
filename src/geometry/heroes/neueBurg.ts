@@ -13,7 +13,7 @@ import { mark } from '../../render/shading';
 import { free } from '../../render/free';
 
 import feet from './neueBurgFeet.json';
-import { NEUE_BURG_STEPS, ORIGIN, RAMPS, TURN } from './neueBurgSite';
+import { NEUE_BURG_STEPS, ORIGIN, RAMPS, SQUARE_FOOT, TURN } from './neueBurgSite';
 
 export { NEUE_BURG_STEPS, ORIGIN, TURN };
 
@@ -1416,15 +1416,15 @@ function hallWing(): Part {
 /** Local +z is downhill. The relief at the foot is sampled by build_steps.
  * Keep the stonework rigid right through model zero. A spare course below
  * the pavement emerges at the low end of a crossfall. */
-function flight(p: Part, width: number, length: number, foot: number[], flare = false) {
+function flight(p: Part, width: number, length: number, foot: number[], flare = false, landing = TERRACE) {
   const low = Math.min(...foot), high = Math.max(...foot);
   const datum = (low + high) / 2;
-  const n = Math.round((TERRACE - datum) / 0.154);
-  const h = (TERRACE - datum) / n, run = length / (n - 1);
+  const n = Math.round((landing - datum) / 0.154);
+  const h = (landing - datum) / n, run = length / (n - 1);
   const bottom = low - 0.25;
   const courses = n - 1 + Math.max(0, Math.ceil((datum - low - 0.04) / h));
   for (let i = 1; i <= courses; i++) {
-    const z = i * run, back = z - run, y = TERRACE - i * h;
+    const z = i * run, back = z - run, y = landing - i * h;
     const spread = flare ? Math.max(0, z - 3.35) * 0.48 : 0;
     const w = width / 2 + spread;
     // A recessed bed joint and two small bevels on the projecting nose.
@@ -1454,7 +1454,7 @@ function flight(p: Part, width: number, length: number, foot: number[], flare = 
   }
   for (const s of [-1, 1]) {
     const x = s * (width / 2 + 0.32), end = flare ? 3.3 : length - 0.5;
-    const cap = TERRACE + 0.34, toe = cap - end * h / run;
+    const cap = landing + 0.34, toe = cap - end * h / run;
     p.cheek('rustic', x, 0.68, [[0, bottom], [end, bottom], [end, toe], [0, cap]]);
     p.cheek('trim', x, 0.8, [[0, cap], [end, toe], [end, toe + 0.14], [0, cap + 0.14]]);
     p.box('rustic', x - 0.45, x + 0.45, bottom, toe + 0.22, end - 0.72, end + 0.15, true);
@@ -1750,8 +1750,40 @@ export function buildNeueBurg(data: CityData): HeroModuleResult {
   centre.add(gate(10, 5.4, 1.6, sill), 0, 0, -17.2, Math.PI);
   for (const s of [-1, 1]) centre.add(porchSide(15.6, 2.4, sill), s * 10, 0, -7.8, (s * Math.PI) / 2);
   const frontSteps = new Part();
-  flight(frontSteps, 18.8, 5.04, feet.square);
-  stairs.add(frontSteps, 0, 0, -18.4, Math.PI);
+  // The laser profile levels out at 1.6 m for nearly three metres.
+  // The 2026 ground model also has the landing, but smooths the bottom risers.
+  const landing = 1.6, lip = -22.5, length = lip - SQUARE_FOOT;
+  flight(frontSteps, 18.8, length, feet.square, false, landing);
+  stairs.add(frontSteps, 0, 0, lip, Math.PI);
+  stairs.box('grey', -9.4, 9.4, STREET, landing, lip, -19.45, true);
+  for (let i = 0; i < 3; i++) {
+    const z = -19.45 + i * 0.35;
+    stairs.box('grey', -9.4, 9.4, STREET, landing + (i + 1) * (sill - landing) / 4, z, z + 0.35, true);
+  }
+  for (const s of [-1, 1]) {
+    const x = s * 9.72;
+    stairs.box('rustic', x - 0.34, x + 0.34, STREET, 1.94, lip, -18.4, true);
+    stairs.box('trim', x - 0.4, x + 0.4, 1.94, 2.08, lip, -18.4, true);
+    stairs.box('rustic', x - 0.55, x + 0.55, STREET, 2.85, lip - 0.56, lip + 0.56, true);
+    stairs.box('trim', x - 0.63, x + 0.63, 2.85, 3.04, lip - 0.64, lip + 0.64, true);
+    stairs.lathe('trim', [[0.36, 3.04], [0.36, 3.19], [0.25, 3.25], [0.21, 4.25], [0.3, 4.34], [0.3, 4.5]], x, lip, 12);
+    stairs.lathe('iron', [[0.31, 4.5], [0.3, 4.58], [0.12, 4.64], [0.09, 5.42]], x, lip, 12);
+    for (let j = 0; j < 5; j++) {
+      const u = x + (j < 4 ? 0.55 * Math.cos(j * Math.PI / 2) : 0);
+      const z = lip + (j < 4 ? 0.55 * Math.sin(j * Math.PI / 2) : 0);
+      const y = j < 4 ? 5.08 : 5.76;
+      stairs.limb('iron', [x, 4.48, lip], [u, y - 0.21, z], 0.055, 0.08, 8);
+      stairs.lathe('iron', [[0.08, y - 0.23], [0.18, y - 0.18]], u, z, 6);
+      stairs.lathe('pane', [[0.18, y - 0.18], [0.24, y + 0.25]], u, z, 6);
+      stairs.lathe('iron', [[0.26, y + 0.25], [0.26, y + 0.3], [0.04, y + 0.45], [0, y + 0.54]], u, z, 6);
+    }
+    const u = s * 8.68;
+    stairs.limb('iron', [u, 1.07, SQUARE_FOOT], [u, 2.56, lip], 0.026, 0.026, 8);
+    for (let j = 0; j <= 3; j++) {
+      const y = 1.07 + 1.49 * j / 3, z = SQUARE_FOOT + 0.03 + (length - 0.03) * j / 3;
+      stairs.limb('iron', [u, y - 1.06, z], [u, y, z], 0.02, 0.02, 6);
+    }
+  }
   centre.box('grey', -9.4, 9.4, STREET, sill, -18.4, -14, true);
   // The drives and the front flight stand on the same rigid base. Their feet
   // follow the crossfall of the square, measured by scripts/build_steps.mjs.

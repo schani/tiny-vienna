@@ -1,5 +1,5 @@
 import { prepareStairInk, stairMap, stairCells } from './stairInk';
-import { hanuschLamp, spanMasts } from './lampFeet';
+import { landmarkLamp, spanMasts } from './lampFeet';
 import { rimSeat } from './michaelerplatzPlan';
 import { hands, handCorner, fitHands } from './clockHands';
 import { guideposts } from './guideposts';
@@ -345,7 +345,7 @@ function buildLamps(
 
   for (const l of data.lamps) {
     const [kind, x, z, yaw] = l;
-    if (hanuschLamp(x, z)) continue;
+    if (landmarkLamp(x, z)) continue;
     if (kind === 'cable' || kind === 'span' || kind === 'line') {
       const [, , , , ax, az, bx, bz, wallY = CABLE_ANCHOR_Y] = l as [string, number, number, number, number, number, number, number, number?];
       const span = kind === 'span';

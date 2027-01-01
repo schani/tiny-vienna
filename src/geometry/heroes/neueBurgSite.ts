@@ -45,9 +45,11 @@ export const RAMPS = [-1, 1].map((side) => {
   return { side, sections };
 });
 
-/** steps, porches and carriage ramps in world x, z: closed to pedestrians, who walk at street level */
+// Heldenplatz centre line, independently of the two carriage drives.
+export const SQUARE_FOOT = -26.3;
+/** Steps, porches and carriage ramps in world x, z, closed to pedestrians at street level. */
 export const NEUE_BURG_STEPS = [
-  [[-10, 0], [10, 0], [10, -23.6], [-10, -23.6]],
+  [[-10, 0], [10, 0], [10, SQUARE_FOOT - 0.15], [-10, SQUARE_FOOT - 0.15]],
   [[-70, 37], [70, 37], [70, 43.8], [44, 43.8], [44, 50.2], [37, 50.2], [37, 43.8], [18.5, 43.8], [18.5, 55.4], [10, 55.4], [10, 59], [-10, 59], [-10, 55.4], [-18.5, 55.4], [-18.5, 43.8], [-37, 43.8], [-37, 50.2], [-44, 50.2], [-44, 43.8], [-70, 43.8]],
   ...RAMPS.map(({ sections }) => [...sections.map(([a]) => a), ...sections.map(([, b]) => b).reverse()]),
 ].map((ring) => ring.map(([x, z]): [number, number] => [ORIGIN[0] + x * Math.cos(TURN) + z * Math.sin(TURN), ORIGIN[1] - x * Math.sin(TURN) + z * Math.cos(TURN)]));

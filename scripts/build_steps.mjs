@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { deflateRawSync } from 'node:zlib';
 import { relief } from './relief.mjs';
-import { ORIGIN, RAMPS, TURN } from '../src/geometry/heroes/neueBurgSite.ts';
+import { ORIGIN, RAMPS, SQUARE_FOOT, TURN } from '../src/geometry/heroes/neueBurgSite.ts';
 import { openModels } from './walk_models.mjs';
 
 /** Landmarks; `record`: whose base they stand on, if not that of the first they replace; `shut`: circles [x, z, r] nobody gets into, as doors of a hollow model; `top`: highest floor; `west`: only what lies west of this x. */
@@ -47,7 +47,7 @@ for (const key of keys) {
   // Sample the entire width before importing the model, including the flared ends.
   if (key === 'neueBurg') {
     const feet = {}, c = Math.cos(TURN), s = Math.sin(TURN);
-    for (const [name, x, z, w] of [['garden', 0, 58.8, 10.4], ['west', -40.3, 50, 2.7], ['east', 40.3, 50, 2.7], ['square', 0, -23.44, 9.4]]) {
+    for (const [name, x, z, w] of [['garden', 0, 58.8, 10.4], ['west', -40.3, 50, 2.7], ['east', 40.3, 50, 2.7], ['square', 0, SQUARE_FOOT, 9.4]]) {
       const levels = Array.from({ length: 41 }, (_, i) => {
         const u = x + (i / 20 - 1) * w;
         return ground(ORIGIN[0] + u * c + z * s, ORIGIN[1] - u * s + z * c) - base(record) + 0.2;
