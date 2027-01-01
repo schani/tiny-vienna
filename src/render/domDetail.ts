@@ -45,8 +45,9 @@ export class DomDetail {
     }
     if ((Math.abs(x + 21) < 10 && Math.abs(z) < 12) || (Math.abs(x - 28) < 10 && Math.abs(z) < 10) ||
         Math.hypot(x - 2.6, z + 1.95) < 9 || Math.hypot(x - 50.6, z - 14.2) < 9) this.image(0, 'dom-print');
-    if (x < -4 && Math.abs(z) > 4) this.image(3, 'dom-chapel');
-    if ((Math.abs(x + 16) < 13 && Math.abs(z - 11) < 13) || (Math.abs(x - 9) < 13 && z > -5) || (x > 44 && z < 7)) this.image(4, 'dom-icons');
+    // without these two a painting is a bare brown board, and the altars are seen from one end of the church to the other
+    this.image(4, 'dom-icons');
+    this.image(3, 'dom-chapel');
     if (this.worker) return;
     const i = x > 45 && Math.abs(z) < 13 && !this.started.has(1) ? 1 :
       ((x > -24 && x < 44) || x > 48) && !this.started.has(2) ? 2 : 0;
