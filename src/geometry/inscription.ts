@@ -1,0 +1,109 @@
+import * as THREE from 'three';
+import atlas from './inscription.json';
+import { note } from '../render/recipes';
+import { need } from '../need';
+
+export type Hand = 'roman' | 'old' | 'italic' | 'textura' | 'fraktur' | 'sans';
+export interface Glyph {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  u: number;
+  v: number;
+  size: number;
+  angle: number;
+}
+
+const cells: Record<string, number[]> = atlas.cells;
+/** Optical centre of a line. Dimensions in the same units as the surface. */
+export function compose(text: string, face: Hand, width: number, height: number, draw: (g: Glyph) => void) {
+  const chars = Array.from(text, (c) => (/\s/.test(c) ? null : (cells[face + c] ?? cells['old' + c] ?? cells['old?'])));
+  const advance = (c: number[] | null) => (c ? c[6] + 1 : atlas.em * 0.28);
+  const span = chars.reduce((n, c) => n + advance(c), 0);
+  let top = 0,
+    bottom = 0;
+  for (const c of chars)
+    if (c) {
+      top = Math.max(top, c[5] + c[3] - 5);
+      bottom = Math.min(bottom, c[5] + 5);
+    }
+  const size = Math.min(height / atlas.em, width / span);
+  let cursor = -span / 2;
+  for (const c of chars) {
+    if (c) {
+      const [u, v, w, h, left, low] = c;
+      draw({ x: (cursor + left + w / 2) * size, y: (low + h / 2 - (top + bottom) / 2) * size, w, h, u, v, size, angle: 0 });
+    }
+    cursor += advance(c);
+  }
+}
+
+let loading: Promise<THREE.Texture> | undefined;
+/** Shared by three.js and the hall renderer. Do not premultiply: even texels
+ * with zero coverage carry distances to stems and their continuations. */
+export function typeSheet() {
+  return (loading ??= need(new URL('data/inscription.png', document.baseURI).href, async (r) => {
+    const bitmap = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+    const t = new THREE.Texture(bitmap);
+    t.flipY = false;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.anisotropy = 4;
+    t.needsUpdate = true;
+    return t;
+  }));
+}
+
+// The alpha channel integrates area, including the hairlines. Blend into
+// its pyramid before a pixel spans a stem. Never mip signed distances.
+export const TYPE_GLSL = /* glsl */ `
+uniform sampler2D uType;
+vec3 cutLetter(vec2 coord, vec2 dx, vec2 dy) {
+  vec2 dim = vec2(${atlas.width}., ${atlas.height}.);
+  vec2 uv = coord / dim;
+  float pixel = max(length(dx),length(dy));
+  vec3 d = textureLod(uType,uv,0.).rgb;
+  float sd = (max(min(d.r,d.g), min(max(d.r,d.g),d.b)) - .5) * 6.;
+  vec2 slope = vec2(dFdx(sd), dFdy(sd));
+  float fill = clamp(.5 + sd/max(.001,length(slope)),0.,1.);
+  float area = textureGrad(uType,uv,dx/dim,dy/dim).a;
+  float near = 1. - smoothstep(.5,1.25,pixel);
+  return vec3(mix(area, fill, near), slope * near * (1. - smoothstep(.45,1.7,abs(sd))) / max(.001,length(slope)));
+}`;
+
+export function engraved(m: THREE.MeshStandardMaterial) {
+  m.onBeforeCompile = (shader) => {
+    const uniform = (shader.uniforms.uType = { value: null as THREE.Texture | null });
+    typeSheet()
+      .then((t) => (uniform.value = t))
+      .catch(console.warn);
+    shader.vertexShader =
+      'attribute vec2 aChisel; varying vec4 vType;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvType = vec4(uv,aChisel);');
+    shader.fragmentShader =
+      TYPE_GLSL +
+      '\nvarying vec4 vType;\n' +
+      shader.fragmentShader
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+        vec3 glyph = cutLetter(vType.xy,dFdx(vType.xy),dFdy(vType.xy));
+        diffuseColor.a *= glyph.x;
+        diffuseColor.rgb *= 1. - .32 * max(0.,-vType.z) * glyph.x;
+        if (diffuseColor.a < .001) discard;`,
+        )
+        .replace(
+          '#include <normal_fragment_maps>',
+          `#include <normal_fragment_maps>
+        vec3 slopeType = vec3(glyph.yz,0.);
+        normal = normalize(normal - vType.z * .78 * (slopeType - normal * dot(normal,slopeType)));`,
+        )
+        .replace(
+          '#include <metalnessmap_fragment>',
+          '#include <metalnessmap_fragment>\nmetalnessFactor = .66 * vType.w; roughnessFactor = mix(.78,.36,vType.w);',
+        );
+  };
+  m.customProgramCacheKey = () => 'engraved';
+  note(m, 'engraved');
+  return m;
+}

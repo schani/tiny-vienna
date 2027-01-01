@@ -427,7 +427,7 @@ function put(m: THREE.Mesh, piece: string, fine: Pieces, cell: number, rights: R
   if (lod) m.userData.steps = `${piece}/${lod.block ?? ''}`;
   // what has no twin stays with the page, unless a coarser level of the same block stands in for it
   // letters stay as well: they lie where they do in the picture that comes with them
-  if (!result.near || (!result.coarse?.chunks.length && !lod?.upTo) || recipesOf(mat).some(([name]) => name === 'letters')) return;
+  if (!result.near || (!result.coarse?.chunks.length && !lod?.upTo) || recipesOf(mat).some(([name]) => name === 'letters' || name === 'engraved')) return;
   const upTo = lod?.upTo ?? Infinity, key = lod?.upTo ? `${m.userData.steps} ${upTo}` : piece;
   const own = fine.get(key) ?? { list: [], error: 0, upTo, around: new THREE.Box3() };
   for (const { box } of result.near.chunks) own.around.union(new THREE.Box3().setFromArray(box).applyMatrix4(m.matrixWorld));

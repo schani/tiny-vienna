@@ -2,3 +2,9 @@ Open typefaces for signs and inscriptions, each under the name of the one it sta
 signs look alike on every machine, and so do those in the parts that `scripts/bake_parts.mjs` has built.
 From https://github.com/google/fonts, all under the SIL Open Font License 1.1 (https://openfontlicense.org), cut down to European letters:
 Inter Tight, Arimo, Jost, Mulish, Archivo Narrow, GFS Didot, Tinos, Libre Baskerville, Marcellus, Pinyon Script, Rokkitt, Varela Round, Cinzel, Gelasio, Cabin, EB Garamond, UnifrakturCook.
+
+The distance and coverage atlas in `public/data/inscription.png` is rendered from
+the Cinzel, EB Garamond, Libre Baskerville Italic, UnifrakturCook and Arimo files
+here and [Textura Modern](https://www.1001fonts.com/textura-font.html)
+by George Williams, also [SIL OFL 1.1](https://openfontlicense.org).
+Regenerate with `python -I scripts/inscription_atlas.py /path/to/TexturaModern.ttf`.

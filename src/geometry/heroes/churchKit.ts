@@ -673,7 +673,7 @@ export class Kit {
   }
   private surfaces(mats: Record<Finish, THREE.Material>): THREE.Mesh[] {
     const slabs = this.written.splice(0);
-    return [...(slabs.length ? [writing(slabs)] : []), ...FINISHES.filter((f) => this.buf[f]?.pos.length).map((f) => {
+    return [...(slabs.length ? writing(slabs) : []), ...FINISHES.filter((f) => this.buf[f]?.pos.length).map((f) => {
       const { pos, col, uv, nor, soft } = this.buf[f]!;
       const g = new THREE.BufferGeometry();
       const at = pos.take();

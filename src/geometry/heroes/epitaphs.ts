@@ -1,8 +1,14 @@
 import * as THREE from 'three';
+import { compose, engraved, type Hand } from '../inscription';
 
 /** Slabs with writing cut into them: tombstones, memorial tablets, building inscriptions. */
 export interface Epitaph {
   lines: string[];
+  face?: Hand;
+  edge?: [string, string, string, string];
+  ring?: string;
+  relief?: 'cut' | 'raised' | 'paint';
+  gilded?: boolean;
   /** middle of the slab in the frame it is drawn in, facing +z */
   x: number;
   y: number;
@@ -25,7 +31,7 @@ export interface Written extends Epitaph {
 }
 
 /** dots across one metre */
-const SHARP = 300;
+const STONE = 112;
 type Ctx = CanvasRenderingContext2D;
 
 /** draws twice, so that it looks cut into the stone: a lit lower edge, then the dark of the groove */
@@ -151,26 +157,75 @@ function draw(c: Ctx, e: Epitaph, w: number, h: number, seed: number) {
     });
     y += r * 2.5;
   }
-  const room = h * (1 - pad) - y, pitch = room / e.lines.length;
-  c.textBaseline = 'middle';
-  e.lines.forEach((line, i) => {
-    const at = y + (i + 0.5) * pitch;
-    // the lines of an oval follow its edge
-    const wide = (e.shape === 'oval' ? 0.94 * Math.sqrt(Math.max(0.12, 1 - ((at / h - 0.5) / 0.5) ** 2)) : e.shape === 'arch' && at < w / 2 ? 0.9 * Math.sqrt(Math.max(0.1, 1 - (1 - at / (w / 2)) ** 2)) : 0.87) * w;
-    let size = pitch * (e.italic ? 0.92 : 0.8);
-    const face = e.italic ? 'italic 500' : '600';
-    c.font = `${face} ${size}px "Times New Roman", "Nimbus Roman", Georgia, serif`;
-    const broad = c.measureText(line).width;
-    if (broad > wide) size *= wide / broad;
-    c.font = `${face} ${size}px "Times New Roman", "Nimbus Roman", Georgia, serif`;
-    c.textAlign = 'center';
-    cut(c, ink, () => c.fillText(line, w / 2, at));
-  });
+}
+
+/** All the letters in one draw, using the same sheet across landmarks. */
+export function lettering(list: Written[]) {
+  const pos: number[] = [], nor: number[] = [], uv: number[] = [], col: number[] = [], chisel: number[] = [], index: number[] = [];
+  const v = new THREE.Vector3(), n = new THREE.Vector3();
+  for (const e of list) {
+    const {w,h} = e;
+    n.set(0,0,1).transformDirection(e.at);
+    const flip = e.at.determinant() < 0 ? -1 : 1;
+    const ink = new THREE.Color(e.ink?.replace(/rgba\(([^)]+),[^,]+\)/,'rgb($1)') ?? '#392c21');
+    const gilded = e.gilded ?? (ink.r > .45 && ink.b < ink.r * .48);
+    const face = e.face ?? (e.italic ? 'italic' : /[a-z]/.test(e.lines.join('')) ? 'old' : 'roman');
+    const line = (text: string, width: number, height: number, x: number, y: number, angle = 0, ring = false) => {
+      compose(text, face, width, height, g => {
+        // Invert arc length on the ellipse with small midpoint steps.
+        let cx = x, cy = y, a = angle, along = g.x;
+        if (ring) {
+          const rx = w/2 - band, ry = h/2 - band;
+          const speed = (t: number) => Math.hypot(rx*Math.cos(t), ry*Math.sin(t));
+          let t = 0;
+          for (let i=0; i<48; ++i) t += along/48 / speed(t + along/96 / speed(t));
+          cx = rx*Math.sin(t);
+          cy = ry*Math.cos(t);
+          a = Math.atan2(-ry*Math.sin(t),rx*Math.cos(t));
+          along = 0;
+        }
+        const c = Math.cos(a), s = Math.sin(a), start = pos.length/3;
+        for (const [i,j] of [[0,0],[1,0],[1,1],[0,1]]) {
+          const u = along+(i-.5)*g.w*g.size, b = g.y+(j-.5)*g.h*g.size;
+          v.set(e.x+flip*(cx+c*u-s*b), e.y+cy+s*u+c*b, e.z+.022).applyMatrix4(e.at);
+          pos.push(v.x,v.y,v.z);
+          nor.push(n.x,n.y,n.z);
+          uv.push(g.u+i*g.w,g.v+j*g.h);
+          col.push(ink.r,ink.g,ink.b);
+          chisel.push(e.relief === 'paint' ? 0 : e.relief === 'raised' ? 1 : -1, +gilded);
+        }
+        index.push(start,start+1,start+2,start,start+2,start+3);
+      });
+    };
+    const band = Math.min(w,h)*.09;
+    e.edge?.forEach((text,i) => line(text,(i%2?h:w)-3*band,band,[0,w/2-band,0,band-w/2][i],[h/2-band,0,band-h/2,0][i],-i*Math.PI/2));
+    if (e.ring) {
+      const rx = w/2-band, ry = h/2-band;
+      line(e.ring,.96*Math.PI*(3*(rx+ry)-Math.sqrt((3*rx+ry)*(rx+3*ry))),band,0,0,0,true);
+    }
+    const inset = e.ring || e.edge ? band*1.75 : 0;
+    const pad = e.shape === 'oval' ? .17 : .07;
+    const top = h*pad+inset+(e.over ? Math.min(w*.17,h*.1)*2.5 : 0);
+    const pitch = (h*(1-pad)-inset-top)/Math.max(1,e.lines.length);
+    e.lines.forEach((text,i) => {
+      const at = top+(i+.5)*pitch;
+      const width = e.shape === 'oval' ? .92*Math.sqrt(1-(2*at/h-1)**2) : e.shape === 'arch' && at < w/2 ? .88*Math.sqrt(1-(1-2*at/w)**2) : .87;
+      line(text,width*(w-2*inset), pitch*.84,0,h/2-at);
+    });
+  }
+  const g = new THREE.BufferGeometry().setIndex(index);
+  for (const [name, data, size] of [['position',pos,3],['normal',nor,3],['uv',uv,2],['color',col,3],['aChisel',chisel,2]] as const)
+    g.setAttribute(name,new THREE.Float32BufferAttribute(data,size));
+  const mat = engraved(new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));
+  const mesh = new THREE.Mesh(g,mat);
+  mesh.name = 'cut letters';
+  mesh.receiveShadow = true;
+  return mesh;
 }
 
 /** All slabs of a landmark share one drawing and make one mesh. */
-export function writing(list: Written[]): THREE.Mesh {
-  const size = list.map((e) => [Math.ceil(e.w * SHARP), Math.ceil(e.h * SHARP)]);
+export function writing(list: Written[]): THREE.Mesh[] {
+  const size = list.map((e) => [Math.ceil(e.w * STONE), Math.ceil(e.h * STONE)]);
   // shelves of slabs, tallest first
   const W = 2048, spots: Array<[number, number]> = [];
   let [x, y, row] = [0, 0, 0];
@@ -227,5 +282,6 @@ export function writing(list: Written[]): THREE.Mesh {
   const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, roughness: 0.75 }));
   mesh.name = 'inscriptions';
   mesh.receiveShadow = true;
-  return mesh;
+  const letters = lettering(list);
+  return letters.geometry.index?.count ? [mesh,letters] : [mesh];
 }
