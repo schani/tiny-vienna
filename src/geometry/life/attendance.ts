@@ -18,7 +18,8 @@ export function attendance(hour: number) {
   const sample = h * 2 - 17, k = Math.floor(sample);
   const here = (j: number) => j < 0 ? early[8] : j >= gates.length ? late[0] : gates[j] / 2697;
   const shopping = h >= 8 && h < 19 ? here(k) + (here(k + 1) - here(k)) * (sample - k) : h < 8 ? at(early) : late[i-19] + (late[i-18] - late[i-19]) * (h-i);
-  return { shopping, visiting: at(sights), walking: at(paths) };
+  const tours = Math.max(0, Math.min(1, (h - 8.5) / 1.5, (21 - h) / 3));
+  return { shopping, tours, visiting: at(sights), walking: at(paths) };
 }
 
 // Catchments around the actual monument positions in statues.json,

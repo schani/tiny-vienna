@@ -803,7 +803,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     if (ag.night) return false;
     const park = ag.zone >= firstOuting && /garten|park/.test(zones[ag.zone].name);
     const leisure = park || ag.w.seat;
-    const share = leisure ? time.walking : ag.zone >= 0 || ag.role === 'guide' ? time.visiting : time.shopping;
+    const share = leisure ? time.walking : ag.role === 'guide' ? time.tours : ag.zone >= 0 ? time.visiting : time.shopping;
     const cold = season === 'winter' ? (leisure ? .43 : .89) : season === 'autumn' ? .93 : 1;
     // Fewer social outings before the shops open and late at night.
     const social = ag.companion >= 0 ? Math.min(1, .22 + share * 1.18) : 1;
@@ -1207,13 +1207,31 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     ag.pause = 2 + R() * 9;
     ag.faceYaw = ag.w.yaw + (R() - 0.5) * 2.4;
   };
+  // Short stops at the actual monuments in public/data/statues.json.
+  // Only people already holding a phone raise it for the picture.
+  const landmarks: Pt2[] = [
+    [-15.5, -290.4], [-319.8, -616.5], [-502.3, -64.4], [-422.7, 25],
+    [-388.7, 223.9], [678.7, 255], [-604.6, -368.7], [232, -266],
+  ];
   const stroll = (i: number, dt: number): boolean => {
     const ag = agents[i], { w } = ag;
     if (ag.pause > 0) {
       ag.pause -= dt;
+      if (w.gesture === 'phone' && ag.pause > 1.5) {
+        for (const [x,z] of landmarks) {
+          const d = Math.hypot(w.x-x, w.z-z);
+          if (d < 5 || d > 35) continue;
+          // The last metres are the monument's own occupied footprint.
+          if (between(w.x,w.z,x+(w.x-x)*3/d,z+(w.z-z)*3/d)) continue;
+          ag.faceYaw = Math.atan2(x-w.x,z-w.z);
+          w.gesture = 'photo';
+          break;
+        }
+      }
       stand(ag, ag.faceYaw);
       return false;
     }
+    if (w.gesture === 'photo') w.gesture = 'phone';
     const d = Math.hypot(ag.tx - w.x, ag.tz - w.z);
     ag.stuck += dt;
     if (d < ag.best - 0.25) {
