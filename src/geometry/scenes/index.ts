@@ -8,6 +8,7 @@ import { buildFlags } from './flags';
 import { buildFolk, SCENE_SPOTS } from './folk';
 import { buildFountains } from './fountains';
 import { buildPond } from './pond';
+import { poolRims } from './pools';
 import { steamSources } from './steam';
 
 export { SCENE_SPOTS };
@@ -48,7 +49,7 @@ export function buildScenes(data: CityData, streetscape: StreetscapeData | null,
   const steam = buildPlumes(steamSources(streetscape?.kiosks ?? []));
   const folk = buildFolk(data, streetscape?.kiosks);
   group.add(flags.mesh, fountains.group, steam.mesh, folk.group);
-  if (pond.mesh) group.add(pond.mesh);
+  if (pond.mesh) group.add(pond.mesh, ...poolRims(data));
 
   let ducks: THREE.InstancedMesh | null = null;
   return {
@@ -76,7 +77,8 @@ export function buildScenes(data: CityData, streetscape: StreetscapeData | null,
       if (steam.mesh.visible) steam.update();
       folk.group.visible = view.zoom >= NEAR && folk.count() > 0 && (PEOPLE.some(inView) || folk.stalls.some(inView));
       if (folk.group.visible) folk.update(dt);
-      if (!pond.mesh || view.zoom < NEAR || !inView(POND)) return;
+      if (!pond.mesh || view.zoom < NEAR) return;
+      if (!inView(POND)) return pond.update(dt, null);
       ducks ??= (group.parent?.getObjectByName('ducks') as THREE.InstancedMesh | undefined) ?? null;
       pond.update(dt, ducks);
     },

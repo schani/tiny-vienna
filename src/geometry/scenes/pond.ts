@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { CityData, Pt2 } from '../../types';
 import { levelOf } from '../terrain';
 import { buildSheets, RINGS } from './water';
+import { poolSheets } from './pools';
 
 /** Pond of the Burggarten, with rings behind the ducks and ice in winter. */
 
@@ -23,7 +24,7 @@ export interface Pond {
 export function buildPond(data: CityData): Pond {
   const ring = data.water.map((w) => w.outer).find(isPond);
   if (!ring) return { mesh: null, setIce: () => {}, setWind: () => {}, update: () => {} };
-  const { mesh, uniforms: u } = buildSheets([{ ring, y: WATER_Y + levelOf(ring), shallow: '#5a5a38', deep: '#1f2618', lively: 0.3, islands: [ROCKS] }], 128, { uAround: { value: new THREE.Color('#8c9270') } });
+  const { mesh, uniforms: u } = buildSheets([{ ring, y: WATER_Y + levelOf(ring), shallow: '#5a5a38', deep: '#1f2618', lively: 0.3, islands: [ROCKS] }, ...poolSheets()], 128, { uAround: { value: new THREE.Color('#8c9270') } });
   mesh.name = 'pond';
 
   const rings = u.uRings.value;

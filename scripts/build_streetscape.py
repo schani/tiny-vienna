@@ -31,7 +31,6 @@ CENTER_LAT = (BBOX[1] + BBOX[3]) * 0.5
 CENTER_LON = (BBOX[0] + BBOX[2]) * 0.5
 M_LAT = 111195.0
 M_LON = 111195.0 * math.cos(math.radians(CENTER_LAT))
-LAMP_X, LAMP_Z = 444.0, 510.0  # extent of the downloaded lamp positions
 # lamps on the Freyung and at the Burgtor, from the feet of their shadows in the 2025 orthophoto (Stadt Wien, CC BY 4.0)
 SHADOW_LAMPS = [
     (-393.5, -638), (-372, -622.5), (-333.5, -636.5), (-346.5, -610), (-301.5, -637.3), (-324, -594.5), (-302.5, -601),
@@ -443,17 +442,6 @@ def build_lamps(ctx, osm_nodes):
         if n["tags"].get("highway") == "street_lamp":
             raw.append((n["x"], n["z"]))
     raw = dedupe(raw + SHADOW_LAMPS, 1.2)
-    # beyond the downloaded positions: one lamp per 25 m of named street (assumed)
-    for x0, z0, x1, z1, name, kind, width in ctx.R.segs:
-        L = math.hypot(x1 - x0, z1 - z0)
-        if not name or width < 6 or name == "Heldenplatz":
-            continue
-        n = max(1, int(L // 5))
-        for k in range(n):
-            x, z = x0 + (x1 - x0) * (k + 0.5) / n, z0 + (z1 - z0) * (k + 0.5) / n
-            if (abs(x) > LAMP_X or abs(z) > LAMP_Z) and ctx.in_bounds(x, z) and not near_any(x, z, raw, 25):
-                raw.append((x, z))
-
     oper = [b["outer"] for b in ctx.city["buildings"] if b.get("name") == "Wiener Staatsoper"]
     with open(os.path.join(os.path.dirname(OUT_PATH), "statues.json")) as f:
         sj = json.load(f)

@@ -50,6 +50,7 @@ import { fetchKept, keep, keptParts, tidy } from './geometry/store';
 import type { Built, FileName, Files, Work } from './geometry/works';
 import replaced from './geometry/replaced.json';
 import { buildScenes } from './geometry/scenes';
+import { pools } from './geometry/scenes/pools';
 import { buildChristmas, type Christmas } from './geometry/christmas';
 import { belowFloor, belowFree, belowKnown, belowStand, loadBelow } from './geometry/below';
 import { groundedModels } from './geometry/onGround';
@@ -202,6 +203,7 @@ async function init() {
   if (due()) await breath();
   const onGround = statueRecords.filter((r) => !r.fixed && !r.wall && (r.y ?? 0) < 2);
   levelUnder(onGround.map((r) => ({ x: r.x, z: r.z, r: statueExtent(r).width / 2 })));
+  levelUnder(pools);
   if (due()) await breath();
   await layFoundations(allBuildings, footprints, groupOf);
 
