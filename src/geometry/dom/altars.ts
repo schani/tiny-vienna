@@ -48,39 +48,84 @@ export function flowers(k: InKit, x: number, y: number, z: number, h: number, bl
         const l = Math.hypot(...to), Y = to.map((c) => c / l) as V3, a = Math.hypot(Y[0], Y[2]) || 1, X: V3 = a > 0.01 ? [Y[2] / a, 0, -Y[0] / a] : [1, 0, 0], Z: V3 = [X[1] * Y[2] - X[2] * Y[1], X[2] * Y[0] - X[0] * Y[2], X[0] * Y[1] - X[1] * Y[0]];
         draw(([p, q, r]) => [X[0] * p + Y[0] * q + Z[0] * r, X[1] * p + Y[1] * q + Z[1] * r, X[2] * p + Y[2] * q + Z[2] * r]);
       };
-      const sheet = (t: Tint, a: number, b: number, p: (i: number, j: number) => V3) => { k.net(t, a, b, p); k.net(t, a, b, (i, j) => { const q = p(i, j); return [q[0] * 0.999, q[1] - 0.0006, q[2] * 0.999]; }, true); };
-      const rose = (c: V3, to: V3, r: number, open: number) => turned(to, (at) => {
-        for (const [count, size, wide, spread] of [[3, 0.42, 1.25, 0.05], [4, 0.66, 0.95, 0.25], [5, 0.88, 0.8, 0.62], [6, 1, 0.7, 1]] as Array<[number, number, number, number]>) {
-          if (spread > open + 0.1) continue;
+      // The hall draws and lights both faces. A second, offset skin used to cut through
+      // the first on every fold. Spend those triangles on the margins and midribs.
+      const phase = k.rnd() * TAU;
+      const flower = (c: V3, to: V3, r: number, open: number, kind: number) => turned(to, (at) => {
+        const point = (a: number, d: number, y: number, w = 0): V3 => {
+          const [X, Y, Z] = at([r * (d * Math.cos(a) - w * Math.sin(a)), r * y, r * (d * Math.sin(a) + w * Math.cos(a))]);
+          return [c[0] + X, c[1] + Y, c[2] + Z];
+        };
+        const lily = kind === 1, mum = kind === 2;
+        // Two alternating whorls of tepals, narrow rays around a disc, or an
+        // imbricated rose. The outer petals open first and roll back at their lip.
+        const rows = lily ? [3, 3] : mum ? [7, 10, 13] : open < .5 ? [3, 4, 5] : [3, 5, 7];
+        rows.forEach((count, row) => {
+          const layer = row / (rows.length - 1);
           for (let q = 0; q < count; q++) {
-            const a = (q * TAU) / count + size * 5 + (k.rnd() - 0.5) * 0.3, lean = spread * open, curl = 0.7 + 0.5 * k.rnd();
-            sheet(bloom, 4, 5, (i, j) => {
-              const u = i / 2 - 1, v = j / 5, w = a + u * wide * Math.sin(Math.PI * (0.22 + 0.62 * v)), d = r * size * (0.16 + (0.5 + 0.55 * lean) * Math.sin(v * 1.5) + lean * 0.5 * curl * v ** 4), e = r * (0.05 + (1.15 - 0.62 * lean) * v - lean * 0.62 * curl * v ** 4 - 0.16 * u * u * v);
-              const [X, Y, Z] = at([Math.cos(w) * d, e, Math.sin(w) * d]);
-              return [c[0] + X, c[1] + Y, c[2] + Z];
-            });
+            const a = phase + q * TAU / count + row * (lily ? Math.PI / 3 : 2.4) + .16 * (k.rnd() - .5);
+            const lean = open * (lily ? .78 + .25 * layer : .18 + .82 * layer);
+            const curl = .82 + .32 * k.rnd(), twist = (k.rnd() - .5) * .38;
+            const n = mum ? 4 : 6, m = mum ? 4 : lily ? 9 : 7;
+            k.net(bloom, n, m, (i, j) => {
+              const u = 2 * i / n - 1, t = Math.sin(j / m * Math.PI / 2);
+              const v = t * (1 - (lily ? .065 : mum ? .08 : .095) * u * u + .04 * twist * u);
+              const arc = Math.sin(Math.PI * v);
+              const width = lily ? .42 * (.035 + arc ** .66) : mum ? .151 * (.15 + arc ** .45) : (.34 + layer * .23) * (.23 + arc ** .47) * (.53 + v);
+              const vein = (i === n / 2 ? -.032 : .013 * Math.cos(3 * Math.PI * u)) * arc;
+              const fold = width * u * u * (.39 - .26 * v) + vein + twist * u * v;
+              const radius = (lily ? .04 : .06 + .07 * layer) + (lily ? 1.26 : 1) * lean * v ** 1.4 + .19 * arc - .15 * fold;
+              const height = mum ? (.96 - .53 * lean) * v + .12 * arc + fold :
+                (.94 - .29 * lean) * v + .23 * arc - .31 * lean * curl * v ** 4 + fold;
+              // Cup the sides around the centre, keeping the narrow tip round.
+              const wrap = lily || mum ? 0 : u * width / (radius + .1);
+              return point(a + wrap + twist * v, radius, height, lily || mum ? u * width : 0);
+            }, false, .84 + .1 * layer + .06 * k.rnd());
           }
+        });
+        if (lily) for (let i = 0; i < 6; i++) {
+          const a = phase + i * TAU / 6, tip = point(a, .24, .81 + .14 * k.rnd());
+          k.tube('plain:#c3b667', [c, point(a, .08, .49), tip], .018 * r, 4);
+          k.tube('plain:#a26328', [tip, point(a, .29, 1, .09)], .037 * r, 5);
         }
-        // the green cup below
-        for (let q = 0; q < 5; q++) { const a = q * 1.257, [A, B, C] = [at([Math.cos(a - 0.4) * r * 0.2, r * 0.1, Math.sin(a - 0.4) * r * 0.2]), at([Math.cos(a + 0.4) * r * 0.2, r * 0.1, Math.sin(a + 0.4) * r * 0.2]), at([Math.cos(a) * r * 0.62, -r * 0.1, Math.sin(a) * r * 0.62])].map((g): V3 => [c[0] + g[0], c[1] + g[1], c[2] + g[2]]); k.tri(STEM, A, B, C); k.tri(STEM, A, C, B); }
-        const g = at([0, r * 0.06, 0]); k.ball(STEM, [c[0] + g[0], c[1] + g[1], c[2] + g[2]], r * 0.2, 7);
+        if (mum) {
+          k.tube(STEM, [c, point(0, 0, .68)], r * .095, 5);
+          k.ball('plain:#d5a14b', point(0, 0, .74), r * .21, 7);
+        }
+        k.ball(STEM, c, r * .18, 6);
+        for (let q = 0; q < 5; q++) {
+          const a = q * TAU / 5;
+          k.tri(STEM, point(a, .11, .09, -.105), point(a, .11, .09, .105), point(a, .48, -.08));
+        }
       });
-      const leaf_ = (c: V3, to: V3, l: number, t: Tint, twist: number) => turned(to, (at) => sheet(t, 4, 7, (i, j) => {
-        const u = i / 2 - 1, v = j / 7, w = l * 0.3 * Math.sin(Math.PI * v ** 0.75) * (1 + 0.1 * Math.sin(v * 40) * Math.abs(u));
-        const [X, Y, Z] = at([Math.cos(twist) * u * w + Math.sin(twist) * (0.22 * l * v * v), l * v * (1 - 0.22 * v), Math.sin(twist) * u * w + Math.cos(twist) * (0.3 * l * v * v) + Math.abs(u) * w * 0.35]);
+      const leaf_ = (c: V3, to: V3, l: number, t: Tint, twist: number, narrow = false) => turned(to, (at) => k.net(t, 4, 7, (i, j) => {
+        const u = i / 2 - 1, v = j / 7, w = l * (narrow ? .105 : .21) * (.025 + Math.sin(Math.PI * v ** .84) ** .79);
+        const bend = l * .31 * v * v + w * (i === 2 ? -.11 : Math.abs(u) * .28);
+        const angle = twist * v;
+        const [X, Y, Z] = at([Math.cos(angle) * u * w - Math.sin(angle) * bend, l * v, Math.sin(angle) * u * w + Math.cos(angle) * bend]);
         return [c[0] + X, c[1] + Y, c[2] + Z];
       }));
       k.either(() => {
-        const r = h * 0.085;
+        const r = h * 0.095;
         for (let i = 0; i < n; i++) {
-          const a = i * 2.4, u = Math.sqrt((i + 0.4) / n), top: V3 = [Math.cos(a) * u * h * 0.33, h * (0.92 - u * u * 0.3 + k.rnd() * 0.06), Math.sin(a) * u * h * 0.33];
+          const a = phase + i * 2.4, u = Math.sqrt((i + 0.4) / n), top: V3 = [Math.cos(a) * u * h * 0.32, h * (0.91 - u * u * 0.23 + k.rnd() * 0.036), Math.sin(a) * u * h * 0.32];
           const mid: V3 = [top[0] * 0.55, h * 0.36 + (top[1] - h * 0.36) * 0.6, top[2] * 0.55], foot_: V3 = [top[0] * 0.14, h * 0.36, top[2] * 0.14];
           k.tube(STEM, [foot_, mid, top], h * 0.0065, 6);
           const to: V3 = [top[0] - mid[0] * 0.8, (top[1] - mid[1]) + h * 0.06, top[2] - mid[2] * 0.8];
-          rose(top, to, r * (0.85 + 0.35 * k.rnd()), i % 4 === 3 ? 0.35 : 0.75 + 0.3 * k.rnd());
-          for (let q = 0; q < 3; q++) { const b = a + 1.5 + q * 2.1, f = 0.45 + 0.22 * q, at: V3 = [foot_[0] + (top[0] - foot_[0]) * f, foot_[1] + (top[1] - foot_[1]) * f, foot_[2] + (top[2] - foot_[2]) * f]; leaf_(at, [Math.cos(b), 0.35 + 0.5 * k.rnd(), Math.sin(b)], h * (0.15 + 0.05 * k.rnd()), LEAVES[(i + q) % 3], k.rnd() * 1.2 - 0.6); }
+          const kind = i % 5 === 1 ? 1 : i % 5 === 2 ? 2 : 0;
+          flower(top, to, r * (.86 + .25 * k.rnd()), kind === 0 && i % 4 === 3 ? .32 : .78 + .2 * k.rnd(), kind);
+          // Attach each leaf to a segment of the actual stem. The lowest
+          // ones arch over the lip of the vase, at different heights.
+          for (let q = 0; q < (i < 9 ? 4 : 3); q++) {
+            const basal = q === 3, b = a + (basal ? .21 : 1.5 + q * 2.1);
+            const start = q === 2 ? mid : foot_, end = q === 2 ? top : mid;
+            const f = basal ? h * (.067 + .018 * Math.sin(a * 3)) / (mid[1] - foot_[1]) : [.39, .74, .34][q];
+            const at = start.map((v, j) => v + (end[j] - v) * f) as V3;
+            const lift = basal ? .25 + .14 * Math.cos(a) : .2 + .4 * k.rnd();
+            const length = basal ? .19 + .035 * Math.sin(a) : .15 + .06 * k.rnd();
+            leaf_(at, [Math.cos(b), lift, Math.sin(b)], h * length, LEAVES[(i + q) % 3], basal ? .35 * Math.cos(a) : k.rnd() * 1.2 - .6, kind === 1);
+          }
         }
-        for (let i = 0; i < 9; i++) { const a = i * 0.7 + 0.2; leaf_([Math.cos(a) * h * 0.07, h * 0.4, Math.sin(a) * h * 0.07], [Math.cos(a), 0.3, Math.sin(a)], h * 0.2, LEAVES[i % 3], 0.2); }
       }, () => { k.ball('plain:#48602f', [0, h * 0.6, 0], [h * 0.3, h * 0.22, h * 0.3], 6); k.ball(bloom, [0, h * 0.8, 0], [h * 0.3, h * 0.17, h * 0.3], 6); });
     });
   });
