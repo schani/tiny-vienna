@@ -2,6 +2,7 @@
 // Build every hand-drawn street front. A blank face must cover its entire
 // rectangle even when the storey builder receives no window heights.
 import assert from 'node:assert/strict';
+import { stop } from 'esbuild';
 import { readFileSync, rmSync } from 'node:fs';
 import { openModels } from './walk_models.mjs';
 
@@ -57,5 +58,8 @@ try {
   assert.deepEqual([...failed], []);
 } finally {
   delete globalThis.checkWall;
+  stop();
   rmSync(tmp, { recursive: true, force: true });
 }
+// The bundled paint and font loaders retain timers after the last front.
+process.exit(0);
