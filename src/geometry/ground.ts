@@ -11,10 +11,10 @@ import { buildStreetscape, buildTableFor, getStreetscapeData, type StreetscapeRe
 import { liftOf } from './landmarks/water/height';
 import { groundHeight } from './terrain';
 import { surveyed, unflat, type RoadsDetail } from './streets';
-import { bikeGreenTex, grassTex, gravelTex, shared, smooth, type SurfaceTex } from './streetTextures';
+import { bikeGreenTex, grassTex, gravelTex, soilTex, shared, smooth, type SurfaceTex } from './streetTextures';
 import { gardenWay, walkStroke } from './gardenPaths';
 import { pavingMaterial } from './paving';
-import { clefPlant } from './flowerbeds';
+import { clefPath, clefSoil, clefPlant } from './flowerbeds';
 
 export interface FurnitureResult {
   group: THREE.Group;
@@ -172,13 +172,7 @@ function buildBurggartenHighlights(): THREE.Group {
     mg.rotation.y = THREE.MathUtils.degToRad(-33);
 
     // Drawn as a spline of small flower heads, top of the clef toward the monument
-    const curve = new THREE.CatmullRomCurve3(
-      [
-        [-1.0, 0.9], [-0.5, 0.1], [0.4, 0.15], [0.8, 1.1], [0.55, 2.6], [0.1, 5.0], [-0.3, 7.4], [-0.05, 9.2], [0.6, 10.1],
-        [1.1, 9.2], [0.9, 7.9], [0.0, 6.5], [-1.4, 5.3], [-1.95, 3.9], [-1.25, 2.5], [0.25, 2.0], [1.65, 2.7], [1.9, 3.8],
-        [1.1, 4.8], [-0.05, 4.6], [-0.55, 3.7], [0.0, 3.1],
-      ].map(([x, y]) => new THREE.Vector3(x * 1.55, 0, 25 - y * 1.55))
-    );
+    const curve = clefPath();
     const steps = 230;
     const beds: Xf[][] = [[], [], [], []];
     let fi = 0;
@@ -192,6 +186,13 @@ function buildBurggartenHighlights(): THREE.Group {
       for (const o of [-0.24, 0, 0.24]) plant(pt.x - tan.z * o, pt.z + tan.x * o);
     }
     for (let i = 0; i < 24; i++) plant(-1.35 + Math.sin(i * 2.4) * Math.sqrt(i) * 0.1, 23.3 + Math.cos(i * 2.4) * Math.sqrt(i) * 0.1);
+    const { tex, metres } = shared(soilTex);
+    const earth = new THREE.MeshStandardMaterial({ color: '#b89d83', map: tex, roughness: 0.97, vertexColors: true });
+    mark(earth, 'G_SOIL');
+    const bed = new THREE.Mesh(clefSoil(curve, metres), earth);
+    bed.name = 'Mozart · Beet';
+    bed.receiveShadow = true;
+    mg.add(bed);
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.55 });
     mark(mat, 'G_CLEAN');
     beds.forEach((spots, i) => {

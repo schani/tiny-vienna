@@ -14,6 +14,7 @@ const bundle = buildSync({
   stdin: {
     resolveDir: process.cwd(),
     contents: `
+  export { clefPath, clefSoil } from './src/geometry/flowerbeds';
   export { shapesIn } from './src/render/detail';
   export { rosePlan, volksgarten } from './src/geometry/scenes/roses';
   export { flowerClock } from './src/geometry/scenes/flowerClock';
@@ -118,6 +119,23 @@ const texture = [...maps].reduce((n, m) => n + (m.image.width * m.image.height *
 const budget = Math.ceil(2 * (geometry + texture) + packing);
 console.log(geometry, 'geometry bytes across all levels,', budget, 'estimated bytes with GPU copies, atlas and instance packing');
 assert.ok(budget < 7.4e6);
+// A continuous sloping bed, including where two strokes cross. A
+// repeated fan per plant left both loose edges and triangles on top.
+const path = mod.exports.clefPath(), loam = mod.exports.clefSoil(path, 3.2);
+const ground = loam.attributes.position;
+assert.ok(ground.count < 12000);
+const grid = new Set();
+let high = 0, low = 0;
+for (let i = 0; i < ground.count; i++) {
+  const key = Math.round((ground.getX(i) + 4) / 0.073) + 110 * Math.round((ground.getZ(i) - 8.3) / 0.073);
+  assert.ok(!grid.has(key));
+  grid.add(key);
+  if (ground.getY(i) > 0.145) high++;
+  if (ground.getY(i) < 0.135) low++;
+  assert.ok(loam.attributes.normal.getY(i) > 0);
+}
+assert.ok(high > 4000 && low > 300);
+console.log('Clef soil', ground.count, 'vertices', high, 'above the roots and', low, 'under the turf.');
 const covers = group.children.filter(m => m.name === 'Winterschutz');
 assert.equal(new Set(covers.map(m => m.material.map)).size, 4);
 assert.equal(covers.reduce((n, m) => n + m.count, 0), 931);

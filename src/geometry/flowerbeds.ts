@@ -154,13 +154,65 @@ export class Petals {
   }
 }
 
-// The low pink-red bedding in the Mozart clef, including soil between
-// neighbouring transplants. Stagger the heads rather than clipping the bed.
+export function clefPath() {
+  return new THREE.CatmullRomCurve3(
+    [
+      [-1.0, 0.9], [-0.5, 0.1], [0.4, 0.15], [0.8, 1.1], [0.55, 2.6], [0.1, 5.0], [-0.3, 7.4], [-0.05, 9.2], [0.6, 10.1],
+      [1.1, 9.2], [0.9, 7.9], [0.0, 6.5], [-1.4, 5.3], [-1.95, 3.9], [-1.25, 2.5], [0.25, 2.0], [1.65, 2.7], [1.9, 3.8],
+      [1.1, 4.8], [-0.05, 4.6], [-0.55, 3.7], [0.0, 3.1],
+    ].map(([x, y]) => new THREE.Vector3(x * 1.55, 0, 25 - y * 1.55))
+  );
+}
+
+// The entire clef is cut into the turf. Sample the distance to the
+// closest stroke, so even where the spiral crosses itself there is only
+// one surface. A few centimetres of loam roll down into the old lawn.
+export function clefSoil(path: THREE.Curve<THREE.Vector3>, metres: number) {
+  const step = 0.073, R = rng(62103);
+  const w = 110, h = 246, margin = 9;
+  const field = new Float32Array(w * h).fill(-1);
+  const deposit = (x: number, z: number, width: number) => {
+    const a = Math.round((x + 4) / step), b = Math.round((z - 8.3) / step);
+    for (let j = Math.max(0, b - margin); j <= Math.min(h - 1, b + margin); j++)
+      for (let i = Math.max(0, a - margin); i <= Math.min(w - 1, a + margin); i++) {
+        const d = width - Math.hypot(i * step - 4 - x, j * step + 8.3 - z);
+        field[j * w + i] = Math.max(field[j * w + i], d);
+      }
+  };
+  for (const p of path.getSpacedPoints(460)) deposit(p.x, p.z, 0.409);
+  deposit(-1.35, 23.3, 0.645);
+  const pos: number[] = [], uv: number[] = [], col: number[] = [], index: number[] = [];
+  const ids = new Int32Array(field.length).fill(-1);
+  const corner = (i: number) => {
+    if (ids[i] >= 0) return ids[i];
+    const x = (i % w + R() * 0.54 - 0.27) * step - 4;
+    const z = (Math.floor(i / w) + R() * 0.54 - 0.27) * step + 8.3;
+    const lip = THREE.MathUtils.smoothstep(field[i] + (R() - 0.5) * 0.061, -0.065, 0.105);
+    pos.push(x, 0.116 + lip * (0.035 + 0.023 * R()), z);
+    uv.push(x / metres, z / metres);
+    const light = (0.65 + 0.54 * R()) * (1 - 0.31 * lip);
+    col.push(light, light, light);
+    ids[i] = pos.length / 3 - 1;
+    return ids[i];
+  };
+  for (let j = 0; j < h - 1; j++) for (let i = 0; i < w - 1; i++) {
+    const a = j * w + i, b = a + w;
+    if (Math.max(field[a], field[b], field[a + 1], field[b + 1]) < -0.06) continue;
+    index.push(corner(a), corner(b), corner(b + 1), corner(a), corner(b + 1), corner(a + 1));
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(index);
+  g.computeVertexNormals();
+  return g;
+}
+
+// Low pink-red bedding in the Mozart clef. Each stem meets the shared soil.
 export function clefPlant(seed: number, fine: boolean) {
   const p = new Petals(),
     R = rng(seed + 782);
-  const soil = (j: number): V => [0.163 * Math.sin((j * Math.PI) / 6), -0.007, 0.163 * Math.cos((j * Math.PI) / 6)];
-  for (let j = 0; j < 12; j++) p.tri([0, 0.014, 0], soil(j), soil(j + 1), [0, 1, 0], ['#493120', '#71503a', '#563f2a']);
   for (let j = 0; j < (fine ? 11 : 6); j++) {
     const a = j * 2.4,
       r = 0.04 + 0.068 * R(),
