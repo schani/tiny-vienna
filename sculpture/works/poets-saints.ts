@@ -1,3 +1,5 @@
+import { bronzeBranch } from '../bronzeBranch.ts';
+import { leaf } from '../ornament.ts';
 import { add, cross, dot, len, lerp, mul, norm, sub, type V3 } from '../lib/math.ts';
 import { human, type HumanOpt, type Joints } from '../lib/figure.ts';
 import { drape, type DrapeOpt } from '../lib/drape.ts';
@@ -260,25 +262,6 @@ function rose(s: Sculpt, p: V3, n: V3, r: number, turn = 0) {
     s.frustum(star(r * 0.36, turn + 0.3), star(r * 0.16, turn + 0.6), r * 0.36, r * 0.6, GILT);
   });
 }
-/** pointed leaf from p along u, ridged over its midrib, its face to n */
-function leaf(s: Sculpt, p: V3, u: V3, n: V3, l: number, w: number, m = GILT, oak = false) {
-  const U = norm(u);
-  const N = norm(sub(n, mul(U, dot(n, U))));
-  // turn about N that carries the frame's z axis onto the leaf
-  const f = facing(p, N);
-  const [a, b] = [((f.ry ?? 0) * Math.PI) / 180, ((f.rx ?? 0) * Math.PI) / 180];
-  const x: V3 = [Math.cos(a), 0, -Math.sin(a)];
-  const z: V3 = [Math.sin(a) * Math.cos(b), -Math.sin(b), Math.cos(a) * Math.cos(b)];
-  const [ux, uz] = [dot(U, x), dot(U, z)];
-  const at = (t: number, v: number): [number, number] => [ux * t * l + uz * v * w, uz * t * l - ux * v * w];
-  if (oak) {
-    const half: Array<[number, number]> = [[0.12, 0.25], [0.24, 0.75], [0.36, 0.38], [0.5, 1], [0.63, 0.5], [0.78, 0.85], [0.9, 0.4]];
-    const rim: Array<[number, number]> = [[0, 0.06], ...half, [1, 0], ...half.map(([t, v]): [number, number] => [t, -v]).reverse()];
-    s.at(f, () => s.frustum(rim.map(([t, v]) => at(t, v)), rim.map(([t]) => at(Math.max(0.05, Math.min(0.95, t)), 0)), 0, w * 0.4, m, false));
-    return;
-  }
-  s.at(f, () => s.frustum([at(0, 0), at(0.3, 1), at(0.68, 0.8), at(1, 0), at(0.68, -0.8), at(0.3, -1)], [at(0, 0), at(0.32, 0), at(0.68, 0), at(0.98, 0), at(0.68, 0), at(0.32, 0)], 0, w * 0.55, m, false));
-}
 /** rope of flowers, leaves and buds along pts, radius running from r0 to r1; `out` points away from the wall */
 function flowers(s: Sculpt, pts: V3[], r0: number, r1: number, out: V3, seed = 0) {
   const c = spline(pts, 6);
@@ -307,13 +290,11 @@ function flowers(s: Sculpt, pts: V3[], r0: number, r1: number, out: V3, seed = 0
     const big = k % 2 === 0;
     const a = big ? (k % 4 ? 26 : -26) : (k % 4 === 1 ? 46 : -46);
     rose(s, add(p, mul(dirAt(a), r * (big ? 0.72 : 0.7))), norm(add(dirAt(a), mul(d, 0.25 * Math.sin(k * 2.3)))), r * (big ? 0.92 + 0.12 * Math.sin(k * 1.7) : 0.55), k);
-    s.nearOnly(() => {
-      for (const deg of [-88, -30, 34, 92]) {
-        const q = dirAt(deg + 14 * Math.sin(k * 2.1 + deg));
-        const u = norm(add(mul(q, 0.75), mul(d, k % 3 ? 0.9 : -0.9)));
-        leaf(s, add(p, mul(q, r * 0.5)), u, q, r * 0.95, r * 0.36);
-      }
-    });
+    for (const deg of [-88, -30, 34, 92]) {
+      const q = dirAt(deg + 14 * Math.sin(k * 2.1 + deg));
+      const u = norm(add(mul(q, 0.75), mul(d, k % 3 ? 0.9 : -0.9)));
+      leaf(s, add(p, mul(q, r * 0.5)), u, q, r * 0.95, r * 0.36, { m: GILT, fine: true, front: null });
+    }
   });
 }
 
@@ -394,19 +375,27 @@ export default works(
         s.piece(() => {
           s.drum([0, c0, 1.2], [0, c0, 1.31], 0.33, { m: dark, k: 0.004 });
           s.ring([0, c0, 1.31], 0.315, 0.022, [0, 0, 1], { m: dark, k: 0.004 });
-          for (const sx of [-1, 1]) s.tube(spline([[sx * 0.04, c0 - 0.35, 1.3], [sx * 0.3, c0 - 0.27, 1.3], [sx * 0.42, c0 - 0.02, 1.29], [sx * 0.44, c0 + 0.2, 1.27]], 4), 0.018, { k: 0.004 });
         }, 0.0205);
-        s.nearOnly(() => {
-          for (const sx of [-1, 1]) for (let i = 0; i < 24; i++) {
-            const t = i / 23;
-            const a = (-82 + 112 * t) * (Math.PI / 180);
-            const p: V3 = [sx * Math.cos(a) * (0.36 + 0.07 * t), c0 + Math.sin(a) * 0.35 + 0.02, 1.29];
-            const g = a + 1.57 + (i % 3 - 1) * 0.85;
-            // oak on one side, laurel on the other
-            const oak = sx === (f === 2 ? 1 : -1);
-            if (!oak || i % 3) leaf(s, p, [sx * Math.cos(g), Math.sin(g), 0.35 + 0.25 * (i % 2)], [0, 0.2, 1], oak ? 0.2 : 0.15, oak ? 0.058 : 0.028, 'bronze', oak);
-          }
-        });
+        // Apollo, reference/photos/schiller/4.jpg. Curl the inner
+        // leaves along the outer bead instead of through the medallion.
+        const bend = ([x, y, z]: V3): V3 => {
+          const r = Math.hypot(x, y - c0);
+          if (r >= 0.39) return [x, y, z];
+          const scale = (0.342 + 0.048 * Math.exp((r - 0.39) / 0.048)) / r;
+          return [x * scale, c0 + (y - c0) * scale, z];
+        };
+        for (const side of [-1, 1]) {
+          const oak = side === (f === 2 ? 1 : -1);
+          const point = (x: number, y: number, z: number): V3 => [side * x, c0 + y, z];
+          const fork = point(0.325, -0.237, 1.29);
+          const stem = spline([point(-0.034, -0.35, 1.224), point(0.17, -0.338, 1.28), fork,
+            point(0.427, -0.092, 1.29), point(0.463, 0.046, 1.28), point(0.485, 0.144, 1.27)], 3);
+          const spray = spline([fork, point(0.443, -0.209, 1.29), point(0.494, -0.161, 1.28)], 3);
+          bronzeBranch(s, stem, oak ? 'oak' : 'laurel', (f + side + 3) % 3, 0.14, bend);
+          bronzeBranch(s, spray, oak ? 'oak' : 'laurel', f % 3, 0.106, bend);
+          const inner = spline([stem[9], point(0.399, 0.035, 1.304), point(0.379, 0.143, 1.318)], 3);
+          bronzeBranch(s, inner, oak ? 'oak' : 'laurel', (f + 1) % 3, 0.115, bend);
+        }
       });
       // die with the inscriptions, stepped pedestals for the niche figures
       y = s.stack([{ w: 1.92, d: 1.92, h: 0.1, m: dark }, { w: 1.8, d: 1.8, h: 0.6, m: dark }, { w: 1.92, d: 1.92, h: 0.08, m: dark }, { w: 1.74, d: 1.74, h: 0.05, m: dark }, { w: 1.62, d: 1.62, h: 0.22, m: dark }], y);
@@ -416,7 +405,12 @@ export default works(
       y = s.stack([{ w: 1.2, d: 1.2, h: 2.4, m: dark }, { w: 1.62, d: 1.62, h: 0.05, m: dark }, { w: 1.56, d: 1.56, h: 0.17, m: dark }, { w: 1.62, d: 1.62, w2: 1.92, d2: 1.92, h: 0.1, m: dark }, { w: 1.98, d: 1.98, h: 0.1, m: dark }, { w: 1.86, d: 1.86, w2: 1.4, d2: 1.4, h: 0.06, m: dark }, { w: 1.36, d: 1.36, h: 0.31, m: dark }, { w: 1.25, d: 1.25, h: 0.1 }], y);
       // corner piers with foot and capital, a leaf frieze above
       for (const x of [-1, 1]) for (const z of [-1, 1]) s.stack([{ w: 0.52, d: 0.52, h: 0.1, m: dark }, { w: 0.5, d: 0.5, w2: 0.4, d2: 0.4, h: 0.1, m: dark }, { w: 0.4, d: 0.4, h: 2.02, m: dark }, { w: 0.42, d: 0.42, h: 0.03, m: dark }, { w: 0.4, d: 0.4, h: 0.07, m: dark }, { w: 0.42, d: 0.42, w2: 0.5, d2: 0.5, h: 0.08, m: dark }], p0, x * 0.58, z * 0.58);
-      s.nearOnly(() => { for (let f = 0; f < 4; f++) s.at({ ry: f * 90 }, () => { for (let i = 0; i < 12; i++) { const x = -0.6 + i * 0.109; leaf(s, [x, p0 + 2.535 + 0.02 * (i % 2 ? 1 : -1), 0.782], [1, i % 2 ? 0.45 : -0.45, 0], [0, 0, 1], 0.13, 0.03, dark); } }); });
+      for (let f = 0; f < 4; f++) s.at({ ry: f * 90 }, () => {
+        for (let i = 0; i < 12; i++) {
+          const sign = i % 2 ? 1 : -1;
+          leaf(s, [-0.6 + i * 0.109, p0 + 2.535 + 0.02 * sign, 0.782], norm([1, sign * 0.45, 0]), [0, 0, 1], 0.13, 0.03, { m: dark, fine: true });
+        }
+      });
 
       const loose = (b: Body, side: number) => {
         // parted in the middle, waving loose down the neck and off to one side
