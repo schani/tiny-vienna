@@ -155,7 +155,7 @@ uniform sampler2D tNow, tBefore;
 uniform highp sampler2D tDepth;
 uniform mat4 uBefore;
 uniform vec2 uInner, uOuter, uJitter;
-uniform float uFresh, uExposure, uLoose;
+uniform float uFresh, uExposure, uLoose, uCorrection;
 vec3 squeeze( vec3 c ) { c *= uExposure; return c / ( 1.0 + max( c.r, max( c.g, c.b ) ) ); }
 vec3 release( vec3 c ) { return c / max( 1e-4, 1.0 - max( c.r, max( c.g, c.b ) ) ) / uExposure; }
 vec3 split( vec3 c ) { return vec3( dot( c, vec3( 0.25, 0.5, 0.25 ) ), 0.5 * ( c.r - c.b ), dot( c, vec3( - 0.25, 0.5, - 0.25 ) ) ); }
@@ -173,20 +173,42 @@ void main() {
   vec2 at = vAt * uInner;
   ivec2 mid = ivec2( floor( at + uJitter ) ), top = ivec2( uInner ) - 1;
   vec4 sum = vec4( 0.0 );
-  float total = 0.0, best = 0.0, deep = 1.0;
+  float total = 0.0, best = 0.0, deep = 1.0, live = 0.0;
   vec3 mean = vec3( 0.0 ), square = vec3( 0.0 ), lo = vec3( 1e9 ), hi = vec3( - 1e9 );
   for ( int y = - 1; y <= 1; y ++ ) for ( int x = - 1; x <= 1; x ++ ) {
     ivec2 i = clamp( mid + ivec2( x, y ), ivec2( 0 ), top );
     vec4 c = texelFetch( tNow, i, 0 );
+    // Additive flame quads mark all pixels in reach of a moving flame.
+    live = max( live, c.a );
+    c.a = mod( c.a, 2.0 );
     c.rgb = split( squeeze( c.rgb ) );
     vec2 d = vec2( mid + ivec2( x, y ) ) + 0.5 - uJitter - at;
-    float w = exp( - 2.2 * dot( d, d ) );
+    float w = exp( ( uLoose == 0.0 ? -3.0 : -2.2 ) * dot( d, d ) );
     sum += c * w; total += w; best = max( best, w );
     mean += c.rgb; square += c.rgb * c.rgb;
     lo = min( lo, c.rgb ); hi = max( hi, c.rgb );
     deep = min( deep, texelFetch( tDepth, i, 0 ).r );
   }
   sum /= total;
+  if ( uCorrection != 0.0 ) {
+    vec4 base = vec4( release( join( sum.rgb ) ), sum.a );
+    vec4 prev = texelFetch( tBefore, ivec2( gl_FragCoord.xy ), 0 );
+    if ( uCorrection < 0.0 ) outColor = live > 1.5 ? vec4( 0.0 ) : prev - base;
+    else outColor = vec4( max( base.rgb + prev.rgb, 0.0 ), clamp( base.a + prev.a, 0.0, 1.0 ) );
+    return;
+  }
+  // No reprojection or neighbourhood clipping at a fixed eye. A fine line
+  // missed in one sample must not erase the samples in which it was visible.
+  if ( uLoose == 0.0 ) {
+    vec4 c = sum;
+    if ( uFresh < 1.0 && live < 1.5 ) {
+      vec4 history = texelFetch( tBefore, ivec2( gl_FragCoord.xy ), 0 );
+      history.rgb = split( squeeze( history.rgb ) );
+      c = mix( history, sum, uFresh );
+    }
+    outColor = vec4( max( release( join( c.rgb ) ), 0.0 ), c.a );
+    return;
+  }
   mean /= 9.0;
   vec3 spread = sqrt( max( vec3( 0.0 ), square / 9.0 - mean * mean ) ) * uLoose + 0.002;
   vec4 was = uBefore * vec4( vec3( vAt, deep ) * 2.0 - 1.0, 1.0 );
@@ -337,7 +359,7 @@ void main() {
   // the glow of hot air round it
   float r = length( vec2( x, ( y - 0.42 ) * 0.62 ) );
   c += vec3( 1.0, 0.46, 0.14 ) * 0.055 * pow( max( 0.0, 1.0 - r / 0.42 ), 2.0 );
-  outColor = vec4( c * uBright * ( 1.0 + 0.12 * vLife.x ) * before( vZ, 0.02 ), 0.0 );
+  outColor = vec4( c * uBright * ( 1.0 + 0.12 * vLife.x ) * before( vZ, 0.02 ), 2.0 );
 }`;
 /** Dust that drifts by and lights up where the sun or a lamp catches it. */
 export const moteVertex = ({ box, air }: Hall) => /* glsl */ `${HEAD}precision highp sampler3D;
