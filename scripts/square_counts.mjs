@@ -32,7 +32,7 @@ export function squares(M,crowd,traffic,seconds,ss) {
             if(other.companion !== walkers.indexOf(person)) throw Error('Unmatched companion');
             if(other.w.here >= .5 && Math.hypot(w.x-other.w.x,w.z-other.w.z)<2) row.pairs++,row.groups++;
           } else if(person.grouped||mode==='follow') row.groups++;
-          if(w.mesh.look[8*w.slot+7] & 0x1c000)row.carry++;
+          if(w.mesh.look[8*w.slot+7] & 0x401c000)row.carry++;
           if(w.seat)row.seats++;
         }
         if(a!==undefined){

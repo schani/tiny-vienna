@@ -452,6 +452,10 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     const photo = ag.rest === 'photo' && !(look.mask & (1 << WEAR.UMBRELLA));
     if (photo) look.mask = (look.mask & ~(1 << WEAR.CARRIER)) | (1 << WEAR.PHONE);
     if (ag.w.seat) look.mask &= ~wears(WEAR.SKIRT, WEAR.COAT, WEAR.BACKPACK, WEAR.CROSSBODY, WEAR.CARRIER);
+    if (ag.role === 'tourist' && ag.mode === 'route' && (look.mask & (1 << WEAR.CARRIER)) && ag.seed % 2 === 0) {
+      look.mask = (look.mask & ~(1 << WEAR.CARRIER)) | (1 << WEAR.CASE);
+      look.accent = hex(pick(r, LEATHER));
+    }
     ag.mask = look.mask >>> 0;
     look.mask = ag.mask;
     look.who = ag.who;

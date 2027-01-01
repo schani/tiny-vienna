@@ -274,5 +274,5 @@ export class Walker implements Body {
 /** what the hands do, from what they hold */
 export function hands(mask: number): GestureName {
   const has = (w: number) => ((mask >>> w) & 1) === 1;
-  return has(WEAR.ACCORDION) ? 'accordion' : has(WEAR.FLAG) ? 'flag' : has(WEAR.UMBRELLA) ? 'umbrella' : has(WEAR.VEIL) ? 'bouquet' : has(WEAR.MOZART) ? 'flyers' : has(WEAR.PHONE) ? 'phone' : has(WEAR.CARRIER) ? 'carry' : 'free';
+  return has(WEAR.ACCORDION) ? 'accordion' : has(WEAR.FLAG) ? 'flag' : has(WEAR.UMBRELLA) ? 'umbrella' : has(WEAR.VEIL) ? 'bouquet' : has(WEAR.MOZART) ? 'flyers' : has(WEAR.PHONE) ? 'phone' : has(WEAR.CARRIER) || has(WEAR.CASE) ? 'carry' : 'free';
 }

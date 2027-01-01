@@ -31,6 +31,25 @@ function blanket(l: Loft, b: Build): void {
   l.box(onHand(b, true, WEAR.BOOK, TINT.RED), 0.28, 0.012, 0.2, b.shoulderX - 0.09, y + 0.015, z + 0.03, 10);
 }
 
+/** Small overnight case carried by its folding handle. The lid and body
+ * have independent piping along the joint, and two nickel fasteners. */
+function luggage(l: Loft, b: Build): void {
+  const part = (colour: number) => onHand(b, true, WEAR.CASE, colour);
+  const x = b.shoulderX + .025, y = b.wrist - .09 * b.arm, z = .012;
+  const shell = part(TINT.ACCENT), trim = part(TINT.BLACK);
+  if (l.lod) l.box(shell, .168, .295, .432, x, y - .216, z, 6);
+  else {
+    for (const side of [-1, 1]) {
+      l.box(shell, .082, .296, .431, x + side * .043, y - .216, z, 9);
+      for (const rib of [-.115, .115]) l.box(shell, .009, .266, .018, x + side * .083, y - .216, z + rib, 6, .78);
+      l.box(part(TINT.STEEL), .052, .012, .034, x, y - .065, z + side * .144, 6);
+      l.box(part(TINT.STEEL), .036, .014, .036, x, y - .065, z + side * .078, 6);
+    }
+    l.box(trim, .013, .294, .43, x, y - .216, z, 7);
+  }
+  l.strap(trim, [[x,y-.064,z-.078],[x,y-.01,z-.075],[x,y,z-.058],[x,y,z+.058],[x,y-.01,z+.075],[x,y-.064,z+.078]], .017, .016);
+}
+
 function flag(l: Loft, b: Build): void {
   // a tour guide's folded umbrella held up by its handle
   const [x, y] = [b.shoulderX, b.wrist - 0.08];
@@ -125,7 +144,7 @@ export const SKELETONS: Record<BodyKind, Build> = { man: BUILDS.man, woman: BUIL
 
 let shapes: Record<BodyKind, Shapes> | null = null;
 export const bodyShapes = (): Record<BodyKind, Shapes> =>
-  (shapes ??= { man: person(BUILDS.man), woman: person(BUILDS.woman), child: person(BUILDS.child), costume: person(BUILDS.man, costumes), lady: person(BUILDS.woman, dresses) });
+  (shapes ??= { man: person(BUILDS.man, luggage), woman: person(BUILDS.woman, luggage), child: person(BUILDS.child), costume: person(BUILDS.man, costumes), lady: person(BUILDS.woman, dresses) });
 
 // =============================================================================
 // ANIMALS

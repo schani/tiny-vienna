@@ -24,7 +24,9 @@ const FIXED = ['#ece9e2', '#b8933f', '#1c1b1d', '#8d2327', '#8b8f94', '#7a5a3c',
 export const WEAR = {
   SHORT_HAIR: 1, LONG_HAIR: 2, BUN: 3, BOB: 4, BEARD: 5, CAP: 6, BEANIE: 7, SUNHAT: 8, BOWLER: 9, JACKET: 10, COAT: 11, SKIRT: 12, GOWN: 13,
   BACKPACK: 14, CROSSBODY: 15, CARRIER: 16, UMBRELLA: 17, SCARF: 18, PHONE: 19, FLAG: 20, MOZART: 21, ACCORDION: 22, SHIRTFRONT: 23, VEIL: 24,
-  BLANKET: 25, CHESS: 26, BOOK: 27, BARE_FOREARMS: 28, BARE_SHINS: 29, BARE_ARMS: 30, TIGHTS: 31,
+  // The picnic players use the costume meshes. Ordinary walkers can use
+  // the same bit for luggage without a second mask or a new attribute.
+  BLANKET: 25, CHESS: 26, CASE: 26, BOOK: 27, BARE_FOREARMS: 28, BARE_SHINS: 29, BARE_ARMS: 30, TIGHTS: 31,
 } as const;
 /** A mug of punch in the right hand. No bit of the mask is left for it: see `mug` in Look. */
 export const MUG = 32;

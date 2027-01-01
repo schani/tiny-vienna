@@ -38,7 +38,7 @@ const SKIRTS = ['#23242a', '#5e2f33', '#c8bda8', '#6f7f6c', '#39455c', '#a7a196'
 const COATS = ['#23252b', '#1c1d20', '#2b3446', '#4a4d52', '#6b5a45', '#a48a68', '#3c4438', '#59323a', '#7d7a74', '#8c2f36', '#35373c', '#b8a88e', '#4c5a68'];
 const JACKETS = ['#2a3040', '#1e1f22', '#3a4250', '#5b6048', '#a39a86', '#7a2f35', '#4d6076', '#33353a', '#8a6b4c', '#54585c', '#b0483f', '#c2b59d', '#a8335a', '#2f5c9a'];
 const BAGS = ['#2a2422', '#6b4630', '#8c6a48', '#1b1b1d', '#4a2c2c', '#b59f7c', '#3c4656', '#a03a35'];
-const PACKS = ['#26282c', '#3a4438', '#2e3b52', '#5c5f63', '#6d3034', '#1d1e20', '#7a6a4c'];
+const PACKS = ['#293039', '#53735b', '#395e84', '#868381', '#9c4237', '#1d1e20', '#ba8b4a', '#6b938f', '#b6a48a'];
 const PAPER = ['#e8e2d4', '#c9a878', '#1f1f22', '#b8433d', '#d9b63f', '#e9e6e0', '#5f8a5a'];
 const HATS = ['#22242a', '#c9bea6', '#7a2c31', '#3b485c', '#8a8a86', '#e0dbcf', '#5a5f4c', '#a89a80'];
 export const SCARVES = ['#7a2f35', '#6a6c70', '#b7a17c', '#2f3a4f', '#8f9a8c', '#c9c2b4', '#a5583f'];
@@ -113,13 +113,13 @@ export function outfit(R: () => number, kind: BodyKind, role: Role, season: Seas
     wear.push(W.SCARF);
     if (!wear.includes(W.BEANIE)) look.accent = hex(pick(R, SCARVES));
   }
-  const pack = role === 'tourist' ? 0.5 : child ? 0.25 : 0.14;
+  const pack = child ? .24 : role === 'tourist' ? .29 : .095;
   if (role === 'street' || role === 'tourist') {
     if (bag < pack) {
       wear.push(W.BACKPACK);
       if (head > 0.42) look.accent = hex(pick(R, PACKS));
-    } else if (!child && bag < pack + (woman ? 0.32 : 0.09)) wear.push(W.CROSSBODY);
-    else if (!child && bag > 0.88) {
+    } else if (!child && bag < pack + (woman ? .26 : .055)) wear.push(W.CROSSBODY);
+    else if (!child && bag > .9) {
       wear.push(W.CARRIER);
       if (head > 0.42) look.accent = hex(pick(R, PAPER));
     }
