@@ -125,7 +125,7 @@ function rainShadow(pos: Int16Array, rgb: Uint8Array, l: StatueLod, fresh: boole
 }
 
 /** Wrap one shape (statueBytes) without copying it; `sink`: metres from the water, drawn by scenes/fountains.ts, down to the floor. */
-export function statueMesh(bin: ArrayBuffer, l: StatueLod, sink = 0.08, finish: '' | 'zinc' | 'clean' | 'bookmatched' = '', near = true): THREE.Mesh {
+export function statueMesh(bin: ArrayBuffer, l: StatueLod, sink = 0.08, finish: '' | 'zinc' | 'clean' | 'bookmatched' | 'planter' = '', near = true): THREE.Mesh {
   const g = new THREE.BufferGeometry();
   const inter = (arr: Int16Array | Int8Array | Uint8Array, normalized: boolean) =>
     new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(arr, 4), 3, 0, normalized);
@@ -171,7 +171,8 @@ export function statueMesh(bin: ArrayBuffer, l: StatueLod, sink = 0.08, finish: 
       lin[i + 3] = 7209;
       continue;
     }
-    const amount = bronze(rgb[i], rgb[i + 1], rgb[i + 2]);
+    // The olive leaves in the Elisabeth bowls overlap the verdigris palette.
+    const amount = finish === 'planter' ? 0 : bronze(rgb[i], rgb[i + 1], rgb[i + 2]);
     lin[i + 3] = amount * 52428;
     if (!rgb[i + 3] || amount < 0.6) continue;
     metal += amount;

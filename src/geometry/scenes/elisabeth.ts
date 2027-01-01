@@ -102,11 +102,13 @@ export function elisabethGarden(data: CityData) {
     put(trellis(), side * 14.53, 0, a);
     ivy(side * 14.53, 0, a, 15.6, 4.43);
     for (const edge of [-1, 1]) {
-      for (let i = 0; i < 9; i++) bush(side * 13.98, edge * (2.5 + i * 0.61), 0.49, 0.68 + random() * 0.31, 0.22, true);
+      const soil = new Part();
+      soil.box('#513e2b', -0.45, 0.45, 0.15, 0.35, -2.68, 2.68, true);
+      put(soil, side * 13.98, edge * 5.03);
       const tub = new Part();
       tub.lathe('#c8c2a7', [[0.43, 0.26], [0.47, 0.35], [0.42, 0.4], [0.52, 0.92], [0.56, 0.97], [0.56, 1.04], [0.48, 1.06], [0.46, 0.94], [0, 0.94]], 0, 0, 20);
       put(tub, side * 12.36, edge * 5.42);
-      box(side * 12.36, edge * 5.42, 0.53, 0.93);
+      box(side * 12.36, edge * 5.42, 0.4, 0.93);
     }
     for (let i = 0; i <= 7; i++) {
       const v = 16.13 + 3.5 * i;

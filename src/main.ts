@@ -51,6 +51,7 @@ import type { Built, FileName, Files, Work } from './geometry/works';
 import replaced from './geometry/replaced.json';
 import { buildScenes } from './geometry/scenes';
 import { isYew } from './geometry/elisabethPlan';
+import { plantTerrace } from './geometry/scenes/pelargoniums';
 import { pools } from './geometry/scenes/pools';
 import { buildChristmas, type Christmas } from './geometry/christmas';
 import { belowFloor, belowFree, belowKnown, belowStand, loadBelow } from './geometry/below';
@@ -375,6 +376,8 @@ async function init() {
   scene.add(highlights);
   const seasonal = new THREE.Group();
   scene.add(seasonal);
+  const pelargoniums = plantTerrace(seasonal, statueRecords);
+  pelargoniums(atmosphere.season);
   // the inside of the cathedral, its floor as high as the square before the west door
   const cathedral = new THREE.Matrix4().makeRotationY(THREE.MathUtils.degToRad(-35)).setPosition(219.82, 0, -275.37);
   const threshold = new THREE.Vector3(-34.5, 0, 0.8).applyMatrix4(cathedral);
@@ -823,6 +826,7 @@ async function init() {
   /** leaves, café gardens and other things that come and go with the year */
   const dressFor = (s: Season) => {
     trees.setSeason(s);
+    pelargoniums(s);
     living.setFrozen(s === 'winter');
     living.setSeason(s);
     living.setHeating({ winter: 1, autumn: 0.45, spring: 0.25, summer: 0 }[s]);

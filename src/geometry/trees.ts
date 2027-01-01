@@ -88,7 +88,23 @@ const egg = (at: number, low: number, high: number) => (y: number) => {
 };
 
 /** Crown of leaf clumps on limbs, within the unit ball. */
-function leafyCrown(h: Habit, seed: number): THREE.BufferGeometry {
+function twig(wood: Soup, root: THREE.Vector3, tip: THREE.Vector3, radius: number) {
+  // An opaque spot in the middle of the ovate cell of tufts.webp. Keeping
+  // branches and leaves in the same draw also keeps their instance colours.
+  const normal = new THREE.Vector3().subVectors(tip, root).normalize();
+  const across = new THREE.Vector3().crossVectors(normal, Math.abs(normal.z) < 0.9 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0)).normalize();
+  for (let i = 0; i < 2; i++) {
+    for (const [p, d] of [[root, -radius], [root, radius], [tip, 0]] as const) {
+      wood.pos.push(p.x + across.x * d, p.y + across.y * d, p.z + across.z * d);
+      wood.nrm.push(0, 1, 0);
+      wood.uv.push(1 / 6, 0.75);
+      wood.col.push(0.19, 0.12, 0.056);
+    }
+    across.cross(normal);
+  }
+}
+
+function leafyCrown(h: Habit, seed: number, wood?: Soup): Soup {
   const R = random(seed);
   const s = soup();
   const heads = Array.from({ length: h.clumps }, (_, i) => {
@@ -101,11 +117,14 @@ function leafyCrown(h: Habit, seed: number): THREE.BufferGeometry {
   });
   const list: Array<{ d: number; draw: (o: Soup) => void }> = [];
   const each = Math.round(h.sprigs / heads.length);
-  for (const { c, r, tint } of heads)
+  const root = new THREE.Vector3(0, -1, 0);
+  for (const { c, r, tint } of heads) {
+    if (wood) twig(wood, root, c, 0.035);
     for (let i = 0; i < each; i++) {
       const y = 1 - (1.7 * (i + R())) / each, a = i * 2.39996 + R() * 0.9, q = Math.sqrt(Math.max(0, 1 - y * y));
       const out = new THREE.Vector3(Math.cos(a) * q, y, Math.sin(a) * q);
       const at = c.clone().addScaledVector(out, r * (0.72 + R() * 0.36));
+      if (wood) twig(wood, c, at, 0.011);
       const far = at.length();
       const face = out.clone().add(new THREE.Vector3(R() - 0.5, R() * 0.7, R() - 0.5).multiplyScalar(1.1)).normalize();
       const hang = new THREE.Vector3(R() - 0.5, 0.35 + R(), R() - 0.5).normalize();
@@ -116,9 +135,10 @@ function leafyCrown(h: Habit, seed: number): THREE.BufferGeometry {
       const warm = (R() - 0.35) * 0.14 * deep;
       list.push({ d: far, draw: (o) => sprig(o, at, face, hang, light, size, size, h.leaf, shade, warm) });
     }
+  }
   // outer leaves first: they hide the inner ones, which then cost nothing
   list.sort((a, b) => b.d - a.d).forEach(({ draw }) => draw(s));
-  return toGeometry(s);
+  return s;
 }
 
 let green: THREE.MeshStandardMaterial | undefined;
@@ -134,10 +154,17 @@ export function plantMat(): THREE.MeshStandardMaterial {
 export function bush(leaf: Leaf, color: string, seed: number, sprigs = 90, size = 0.5, bloom = ''): THREE.BufferGeometry {
   // seen from close by it has many small tufts, from afar few large ones
   const fine = sprigs > 30 ? 0.72 : 1;
-  const g = leafyCrown({ leaf, clumps: sprigs > 30 ? 9 : 5, sprigs: Math.round(sprigs / fine ** 2), size: size * fine, profile: egg(-0.1, 3, 2.4), clump: 0.62 }, seed);
+  const wood = sprigs > 30 ? soup() : undefined;
+  // A tuft contains several leaves. Cap the close tuft before it is stretched
+  // across a bank or planter. The compact mid and far crowns retain their area.
+  const width = wood ? Math.min(size * fine, leaf === 'small' ? 0.3 : 0.235) : size * fine;
+  const crown = leafyCrown({ leaf, clumps: sprigs > 30 ? 9 : 5, sprigs: Math.round(sprigs / fine ** 2), size: width, profile: egg(-0.1, 3, 2.4), clump: 0.62 }, seed, wood);
+  const count = crown.pos.length / 3;
+  if (wood) for (const key of ['pos', 'nrm', 'uv', 'col'] as const) crown[key].push(...wood[key]);
+  const g = toGeometry(crown);
   const col = g.getAttribute('color'), uv = g.getAttribute('uv'), c = new THREE.Color();
   const R = random(seed + 3), [u0, v0] = cellOf(leaf), [u1, v1] = cellOf('blossom');
-  for (let i = 0; i < col.count; i += 6) {
+  for (let i = 0; i < count; i += 6) {
     const flower = !!bloom && R() < 0.3;
     c.set(flower ? bloom : color);
     const gain = flower ? 1.1 : 1;
@@ -154,13 +181,16 @@ export function bush(leaf: Leaf, color: string, seed: number, sprigs = 90, size 
 export function boxwood(count: number): THREE.BufferGeometry {
   const R = random(1962), s = soup(), tint = new THREE.Color('#5e7936');
   const width = Math.sqrt(39 / count);
+  const root = new THREE.Vector3(0, -1, 0), wood = soup();
   for (let i = 0; i < count; i++) {
     const h = 1 - 2 * (i + 0.5) / count, d = Math.sqrt(1 - h * h), a = i * 2.399963;
     const normal = new THREE.Vector3(d * Math.cos(a), h, d * Math.sin(a));
     const up = new THREE.Vector3(R() - 0.5, R() - 0.5, R() - 0.5).normalize();
     const face = normal.clone().addScaledVector(up, R() - 0.5).normalize();
     const r = (i % 4 ? 0.95 : 0.78) - width * width * 0.17 + 0.038 * R();
-    sprig(s, normal.clone().multiplyScalar(r), face, up, normal, width, width, 'ovate',
+    const tip = normal.clone().multiplyScalar(r);
+    if (count > 100) twig(wood, root, tip, 0.009);
+    sprig(s, tip, face, up, normal, width, width, 'small',
       (i % 4 ? 0.8 : 0.42) + 0.34 * R(), (R() - 0.5) * 0.16);
   }
   for (let i = 0; i < s.col.length; i += 3) {
@@ -168,6 +198,7 @@ export function boxwood(count: number): THREE.BufferGeometry {
     s.col[i + 1] *= tint.g;
     s.col[i + 2] *= tint.b;
   }
+  for (const key of ['pos', 'nrm', 'uv', 'col'] as const) s[key].push(...wood[key]);
   return toGeometry(s);
 }
 

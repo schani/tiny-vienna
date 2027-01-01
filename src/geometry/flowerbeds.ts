@@ -22,7 +22,7 @@ export interface Bed {
 type Time = 'spring' | 'summer' | 'autumn' | 'winter';
 
 /** triangles with a colour at every corner */
-class Petals {
+export class Petals {
   private readonly pos: number[] = [];
   private readonly nrm: number[] = [];
   private readonly col: number[] = [];
