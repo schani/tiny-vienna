@@ -11,7 +11,7 @@
 // Photos cannot show every bag, or tell friends from strangers with
 // certainty. Check for regressions around the pooled 59% and 29%.
 // WKW 2024, Graben 13/28 and Kärntner Straße 16/19, both directions.
-// https://www.wko.at/wien/unternehmen/20251204-fu-r-wien-masterplan-innere-stadt-web.pdf p.20
+// https://www.wko.at/wien/verkehr-betriebsstandort/passantenfrequenz-kaerntnerstrasse-2024.pdf p.4
 import assert from 'node:assert/strict';
 
 const sites = [
@@ -22,6 +22,8 @@ const sites = [
   ['Graben', -12, -282, [-16.38,-267.29,1.375,-289.115]],
   // Kärntner Straße w170277894 to w170277876.
   ['Kärntner Straße', 108, -20, [99.8,-32.635,119.5,-35.24]], ['Stephansplatz', 218, -220], ['Opernring', -60, 340],
+  // Rotenturmstraße 14 and 19, roads-detail.json context 6 and 5.
+  ['Rotenturmstraße', 356, -504, [363.53,-497.77,349.35,-510.64]],
 ];
 const percent = (value, total) => Math.round(value * 100 / Math.max(1, total));
 
@@ -83,6 +85,11 @@ export function squares(M, crowd, traffic, seconds, ss) {
   if (!crowd.setHour || seconds < 60 || season !== 'summer' || rain) return;
   if (hour === 16) {
     for (const r of rows.slice(0,2)) assert.ok(r.count/(seconds+1) >= 20, r.name+' empty');
+    for (const r of rows) {
+      const rate = r.crossings*60/seconds;
+      if (r.name === 'Graben' || r.name === 'Kärntner Straße') assert.ok(rate >= 60 && rate <= 85, r.name+' through traffic');
+      if (r.name === 'Rotenturmstraße') assert.ok(rate >= 30 && rate <= 55, r.name+' through traffic');
+    }
     assert.ok(groups >= 48 && groups <= 70, 'Small groups and guided walks');
     assert.ok(bags >= 21 && bags <= 40, 'Bags outside reference range');
   }

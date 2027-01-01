@@ -140,7 +140,7 @@ export function rotate<T extends Wearer>(agents: T[], season: Season, dress: (a:
     let best = -1, choice = a.who;
     for (let k = 0; k < 16; k++) {
       const r = a.party && !k ? a.who : ((n + k) * .61803398875) % 1;
-      const g = guise(w.kind, r, uniform || a.role === 'elegant', a.role === 'mozart', !!a.party);
+      const g = guise(w.kind, r, uniform, a.role === 'mozart', !!a.party);
       if (!g) break;
       const dye = uniform ? 0 : cloth(g.who);
       if (a.mode !== 'stand' && !uniform && !(dye & 1)) continue;

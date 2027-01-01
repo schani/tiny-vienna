@@ -433,6 +433,11 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
   let shades: ReturnType<typeof rotate>;
   const dress = (ag: Agent): void => {
     const look = outfit(rng(ag.seed), ag.w.kind, ag.role, season);
+    // An evening palette for night owls, without putting them all in
+    // the same non-dyeable business suit or changing clothes in view.
+    if (ag.night && ag.role === 'street' && ag.seed % 4 === 0) {
+      look.top = look.coat = hex(SCARVES[ag.seed % SCARVES.length]);
+    }
     const r = rng(ag.seed + 5);
     r();
     if (ag.party) {
@@ -522,8 +527,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     if (!ag) continue;
     ag.pace = paceOf(kind, role);
     ag.night = R() < 0.16;
-    // Evening dress belongs to the night crowd. Nobody changes clothes in view.
-    if (ag.night && ag.seed % 4 === 0) ag.role = 'elegant';
+
     drop(ag);
     if (R() >= 0.025 || !dogMeshes.length) continue;
     const { mesh, legs, breed, collar } = pick(R, dogMeshes), slot = mesh.alloc();
@@ -796,7 +800,57 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
   };
   makeGroups();
 
-  let time = attendance(17), busy = 1;
+  // WKW counts people walking past a frontage. Give all three measured
+  // streets through trips on the existing route graph. Distribute them by length along both approaches, in both
+  // directions. Leave the outing catchments, guide parties and dogs alone.
+  const shoppingStreet = (x: number, z: number, angle: number, count: number, minDensity = 20) => {
+    const fx = Math.sin(angle), fz = Math.cos(angle);
+    const sections: {edge: number; start: number; end: number}[] = [];
+    let length = 0;
+    edges.forEach((e, edge) => {
+      if (e.dens < minDensity || e.low || e.road) return;
+      sampleAt(e.line, e.line.len / 2, s);
+      const dx = s.x-x, dz = s.z-z;
+      if (Math.abs(dx*fz - dz*fx) > 10 || Math.abs(dx*fx + dz*fz) > 82) return;
+      if (Math.abs(s.fx*fx + s.fz*fz) < .91) return;
+      sections.push({ edge, start: length, end: length += e.line.len });
+    });
+    if (!length) return;
+    for (let k = 0; k < count && source < nWalk; ) {
+      const a = agents[source++], { w } = a;
+      if (a.mode !== 'route' || a.night || a.low || a.dog >= 0 || Math.hypot(w.x,w.z) < 630) continue;
+      const distance = ((k * .61803398875 + .5) % 1) * length;
+      const section = sections.find(e => e.end > distance)!;
+      const edge = a.edge, dist = a.dist;
+      a.edge = section.edge;
+      a.dist = distance - section.start;
+      if (!place(a)) {
+        a.edge = edge;
+        a.dist = dist;
+        k++;
+        continue;
+      }
+      // Through trips keep a purposeful walking pace, even for visitors.
+      a.pace = Math.max(a.pace, 1.22 + .19 * a.u);
+      w.x = a.tx;
+      w.z = a.tz;
+      w.yaw = Math.atan2(s.fx*a.dir, s.fz*a.dir);
+      if (a.companion >= 0) {
+        const friend = agents[a.companion];
+        [friend.w.x,friend.w.z] = besidePartner(w, friend.side, 0, 0);
+        friend.w.yaw = w.yaw;
+        k++;
+      }
+      k++;
+    }
+  };
+  // Graben, Kärntner Straße and Rotenturmstraße, respectively.
+  shoppingStreet(-8, -278, .84, 126);
+  shoppingStreet(109, -34, -.154, 194);
+  shoppingStreet(356, -504, -.74, 125, 7);
+
+  // Without a clock (geometry and gait checks), show every daytime actor.
+  let time = { shopping: 1, visiting: 1, walking: 1, tours: 1, transit: 1 }, busy = 1;
   const cafesClosed = () => rain || season === 'winter';
   const atHome = (ag: Agent): boolean => {
     if (ag.leader >= 0) return atHome(agents[ag.leader]);
