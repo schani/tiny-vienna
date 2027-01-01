@@ -48,8 +48,9 @@ export class Plan implements Ways {
   /** whether this place is under the vaults or in the walls around them */
   static covers(x: number, z: number): boolean {
     const d = Math.abs(z - AXIS);
-    // round the three apses by their outer walls: the corners between them belong to the square
-    if (x > 60) return within(APSES, x, z);
+    // round the three apses by their outer walls: the corners between them belong to the square. Their outline begins at 60.1 on
+    // one side and 60.2 on the other; taking it from 60 left a strip across the choir that counted as the street.
+    if (x > 60.25) return within(APSES, x, z);
     return x > -30.7 && d < (x < WEST_END ? NAVE + 0.4 : x > 20.8 && x < 30.2 ? 31.2 : WALL + 0.6);
   }
   covers({ x, y, z }: Vector3): boolean {
