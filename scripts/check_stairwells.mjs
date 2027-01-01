@@ -56,6 +56,33 @@ const up = new Vector3(0, 1, 0), down = new Vector3(0, -1, 0);
 for (const [i, s] of ss.stairwells.entries()) {
   const p = M.approach(s, ss.pavilions), group = new M.Group();
   M.buildStairwells(group, { ...ss, stairwells: [s] }, glow);
+  if (s.t==='ubahn' || s.t==='passage') {
+    const stone=group.children.filter(m=>m.material?.defines?.G_STAIR!==undefined);
+    if (!stone.length) throw Error('Missing indoor stone finish at '+s.name);
+    const lit={floor:0,wall:0,ceiling:0,step:0};
+    for (const mesh of stone) {
+      const {position,normal,uv}=mesh.geometry.attributes;
+      if (!uv || mesh.material.defines.USE_UV===undefined) throw Error('Missing stair lighting channel');
+      for (let k=0;k<position.count;k++) {
+        const power=uv.getX(k),y=position.getY(k);
+        if (!Number.isFinite(power) || power<0 || power>1.751) throw Error('Invalid stair lighting at '+s.name);
+        if (power===0) continue;
+        if (y>s.level+.05) throw Error('Light escaped above street at '+s.name);
+        const [b]=p.last.local(position.getX(k),position.getZ(k));
+        const h=y-s.level+p.bottom, up=normal.getY(k);
+        if (b<p.last.length-.15 && up>.8 && h<1.25) lit.step++;
+        if (b<p.last.length+.8 || b>p.end-.3 || power<.08) continue;
+        if (up>.8 && Math.abs(h)<.07) lit.floor++;
+        if (up<-.8 && h>1.9) lit.ceiling++;
+        if (Math.abs(up)<.15 && h>.3 && h<2.5) lit.wall++;
+      }
+    }
+    if (s.t==='ubahn') {
+      if (!Object.values(lit).every(Boolean)) throw Error('Missing landing light '+s.name+' '+JSON.stringify(lit));
+      if (!group.children.some(m=>m.material?.transparent && m.material.opacity<.1 && !m.material.depthWrite))
+        throw Error('Opaque hall doors at '+s.name);
+    }
+  }
   const labels=group.children.flatMap(m=>m.geometry?.userData.designs?.map(d=>d.name) ?? []);
   for (const label of labels) if (!M.stairCells[label]) throw Error('Missing stair ink for '+label);
   if (s.t==='ubahn' && !labels.includes(M.stationAt(s))) throw Error('Missing station at '+s.name);

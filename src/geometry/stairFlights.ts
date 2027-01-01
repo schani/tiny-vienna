@@ -62,7 +62,7 @@ function tread(solid: Kit, polished: Kit, width: number, run: number, rise: numb
 }
 
 /** Open stairwell, lower return and the first bay inside the passage. */
-export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | undefined, G: number, solid: Kit, lit: Kit, letters: Kit, glass: Kit, polished: Kit, steel: Kit, display: {wares: Kit; panes: Kit}) {
+export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | undefined, G: number, solid: Kit, lit: Kit, letters: Kit, polished: Kit, steel: Kit, display: {wares: Kit; panes: Kit}) {
   const plan = approach(s, roofs);
   const { top, last, opening, end, bottom, lanes } = plan;
   const station = stationAt(s);
@@ -79,6 +79,43 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
     station==='museumsquartier' ? '#796a67' : '#b3b1a8';
   const rail = '#afb5b7', stone = station === 'stubentor' ? '#77797a' : dom ? '#4a484d' : oper ? '#353638' : violet ? '#736b68' : station==='herrengasse' ? '#c8bca9' : '#ada99f';
   const floor = G - bottom;
+  const length = end - last.length, a = (last.length + end) / 2;
+  const ceiling = Math.min(2.72, bottom - .25);
+  const cover = last === top ? .8 : 0;
+  // The outdoor lighting grid ends at street level. Bake a local diffuse
+  // term on the receiving surfaces instead. u is irradiance, v height
+  // above the walking line. Neither is shared with the pavement overhead.
+  const outside=():[number,number]=>[0,5];
+  const stripStart=cover+.24, coveRadius=Math.min(last.width/2-.24,2.65);
+  const lighting=(x:number,y:number,z:number):[number,number]=>{
+    const [along,o]=last.local(x,z), d=along-last.length, h=y-floor;
+    const walk=h+Math.min(0,d)*last.drop/last.length;
+    if (h<-.16 || d>length || Math.abs(o)>last.width/2+.01 || along<0) return outside();
+    if (s.t!=='ubahn' || y>=G-.01 || (d>=cover && h>ceiling+.01)) return [0,walk];
+    // Only the cross light at the mouth sees the lower treads. Behind
+    // the lintel the long tubes, cove and display windows light the bay.
+    const dy=ceiling-.1-h;
+    const cross=1.8/(1+.27*dy*dy+.61*(d-stripStart)**2);
+    if (d<0) return [cross*Math.max(0,1+d/last.length),walk];
+    const into=Math.max(0,Math.min(1,(d+.12)/(cover+.2)));
+    const line=(offset:number)=>1/(1+.32*((o-offset)**2+dy*dy));
+    let room=0;
+    if (oper) {
+      const dr=Math.hypot(d-length/2,o)-coveRadius;
+      room=1.85/(1+.33*(dr*dr+dy*dy));
+      if (shops) {
+        const gap=Math.max(0,Math.abs(d-length/2)-2.18);
+        const lateral=last.width/2-.14-Math.abs(o);
+        room+=.93/(1+gap*gap+.64*lateral*lateral+(h-1.26)**2);
+      }
+    } else if (dom) room=1.65*line(0);
+    else {
+      const offset=last.width/2-.22;
+      room=.87*(line(offset)+line(-offset))+(violet?0:.49*line(0));
+    }
+    return [Math.min(1.75,cross+room*into),walk];
+  };
+  solid.coordinates=polished.coordinates=lighting;
   const point = (f: typeof top, a: number, o: number, h: number): P3 => {
     const [x, z] = f.point(a, o);
     return [x, G + h, z];
@@ -304,13 +341,15 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
         lit.box(.057,.192,.448,'#ffedb2',ux,y,uz,f.r);
       }
     }
-    if (dark) {
+    if (s.t!=='loos') {
       const joints=Math.ceil(f.length/1.42), span=f.length/joints;
       const panels=graben ? ['#46464b','#525053','#505258'] : dom ? ['#434245','#484649','#403f42'] : ['#3d3b3b','#393737','#423f3c'];
       for (let j=0;j<joints;j++) {
         const [tx,tz]=f.point((j+.5)*span,side*(f.width/2-.12));
         const h=f.start+f.drop*(j+1)/joints+.1;
-        polished.box(.038,h,span-.012,panels[j%3],tx,G-h/2,tz,f.r);
+        const tint=dark ? panels[j%3] : new THREE.Color(stone).multiplyScalar([.95,1,.98][j%3]).getStyle();
+        (dark?polished:solid).add(new THREE.BoxGeometry(.038,h,span-.012,1,Math.ceil(h/.72),2),
+          tint,tx,G-h/2,tz,0,f.r);
       }
     }
   }
@@ -320,10 +359,9 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
     const h = i === 3 && s.name === 'Minoritenplatz' ? .2 : bottom + .14;
     solid.box(.12, h, Math.hypot(u-x, v-z), stone, (x+u)/2, G - h/2, (z+v)/2, Math.atan2(u-x,v-z));
   }
-  const length = end - last.length, a = (last.length + end) / 2;
-  const ceiling = Math.min(2.72, bottom - .25);
   const [x, z] = last.point(a);
-  (oper ? polished : solid).box(last.width, .2, length + .02, oper ? '#bdab8b' : dom ? '#626164' : '#726f68', x, floor - .1, z, last.r);
+  (oper ? polished : solid).add(new THREE.BoxGeometry(last.width,.2,length+.02,8,1,16),
+    oper ? '#bdab8b' : dom ? '#626164' : '#726f68', x, floor - .1, z, 0,last.r);
   const [ex, ez] = last.point(end + .09);
   if (s.t==='loos') {
     // Graben: white glazed running bond, oxblood frieze, iron doors.
@@ -403,9 +441,9 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
   // cylindrical columns and shops under a continuous light. Reconstruct
   // the first arc of it before the captured continuation beyond the doors.
   if (oper) {
-    const radius=Math.min(last.width/2-.24,2.65);
+    const radius=coveRadius;
     const [mx,mz]=last.point(a);
-    solid.cyl(radius,radius,.17,'#d9c8a5',mx,floor+ceiling-.082,mz);
+    solid.add(new THREE.CylinderGeometry(radius,radius,.17,40), '#d9c8a5',mx,floor+ceiling-.082,mz);
     lit.add(new THREE.RingGeometry(radius-.06,radius+.06,64).rotateX(Math.PI/2),'#ffdfa1',mx,floor+ceiling-.123,mz);
     lit.add(new THREE.RingGeometry(radius-.24,radius-.17,64).rotateX(Math.PI/2),'#ffe4b2',mx,floor+ceiling-.173,mz);
     for (const rr of [radius-.28,radius-.21,radius-.14]) {
@@ -488,7 +526,7 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
       solid.box(.048,high,.073,'#858b8c',px,floor+high/2,pz,last.r);
       if (i===n) break;
       const [gx,gz] = last.point(end-.18,(i+.5)*leaf-span/2);
-      glass.box(leaf-.046,high-.075,.013,'#e1e8e7',gx,floor+high/2,gz,last.r);
+      display.panes.box(leaf-.046,high-.075,.013,'#e1e8e7',gx,floor+high/2,gz,last.r);
       solid.box(leaf,.085,.059,'#737c80',gx,floor+.043,gz,last.r);
       solid.box(leaf,.048,.069,'#aeb3b4',gx,floor+1,gz,last.r);
       const [hx,hz] = last.point(end-.24,(i+(i%2?.14:.86))*leaf-span/2);
@@ -522,7 +560,6 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
       solid.box(.94,bottom-2.35,length/2,'#bca884',bx,floor+2.4+(bottom-2.35)/2,bz,last.r);
     } else solid.box(.12, bottom + .1, length, dom ? '#434347' : '#9a958c', wx, G - bottom / 2 - .05, wz, last.r);
   }
-  const cover = last === top ? .8 : 0;
   if (last !== top) {
     // Where the street resumes, cover the remaining steps as far as the
     // lower passage. Leave at least 2.1 m over the first covered tread.
@@ -534,7 +571,8 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
     if (bottom - ceiling > .25) solid.box(last.width, bottom - ceiling - .25, .15, '#717674', lx, G - (bottom - ceiling + .25) / 2, lz, last.r);
   }
   const [cx, cz] = last.point(a + cover/2);
-  solid.box(last.width, .15, length - cover, oper ? '#e5cfa8' : dom || station==='herrengasse' ? '#35363d' : violet ? '#473f42' : '#797772', cx, floor + ceiling + .075, cz, last.r);
+  solid.add(new THREE.BoxGeometry(last.width,.15,length-cover,8,1,12),
+    oper ? '#e5cfa8' : dom || station==='herrengasse' ? '#35363d' : violet ? '#473f42' : '#797772', cx, floor + ceiling + .075, cz, 0,last.r);
   if (cover) {
     const [lx, lz] = last.point(last.length + cover);
     solid.box(last.width, bottom - ceiling, .18, '#7d817f', lx, G - (bottom - ceiling) / 2, lz, last.r);
@@ -610,7 +648,7 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
       }
     }
     // One louvred light at the head of the inner bay.
-    const [hx,hz] = last.point(pos+.24);
+    const [hx,hz] = last.point(last.length+stripStart);
     if (!oper && !dom) for (const o of [-1, 1]) {
       const [tx,tz] = last.point(a+cover/2,o*(last.width/2-.22));
       solid.box(.145, .06, length-cover-.3, '#575e60', tx, floor+ceiling-.03, tz, last.r);
@@ -619,5 +657,6 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
     solid.box(last.width-.22,.09,.22,'#626467',hx,floor+ceiling-.045,hz,last.r);
     lit.box(last.width-.28,.025,.157,'#fff3d6',hx,floor+ceiling-.097,hz,last.r);
   }
+  solid.coordinates=polished.coordinates=outside;
   return plan;
 }

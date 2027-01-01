@@ -51,6 +51,8 @@ function plain(profile: Array<[number, number]>): Array<[number, number]> {
 
 /** Vertex-coloured shapes, each with a coarse twin for the view from afar. */
 export class Kit {
+  /** Optional surface coordinates in the assembled model's frame. */
+  coordinates?: (x:number,y:number,z:number)=>[number,number];
   private readonly parts: THREE.BufferGeometry[] = [];
   private readonly coarse: THREE.BufferGeometry[] = [];
   private readonly prints: THREE.BufferGeometry[] = [];
@@ -81,6 +83,11 @@ export class Kit {
       geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
     }
     for (const k of Object.keys(geo.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'color') geo.deleteAttribute(k);
+    if (this.coordinates) {
+      const pos=geo.getAttribute('position'), uv=new THREE.BufferAttribute(new Float32Array(pos.count*2),2);
+      for(let i=0;i<pos.count;i++) uv.setXY(i,...this.coordinates(pos.getX(i),pos.getY(i),pos.getZ(i)));
+      geo.setAttribute('uv',uv);
+    }
     return geo;
   }
 

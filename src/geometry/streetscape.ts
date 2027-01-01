@@ -1026,7 +1026,7 @@ export function buildStairwells(group: THREE.Group, data: StreetscapeData, glow:
     const G = gy(...W(-0.12));
     const loos = s.t === 'loos';
     const ladies = s.x > -60;
-    const { opening } = buildFlights(s, data.pavilions, G, solid, lit, letters, glass, polished, steel, display);
+    const { opening } = buildFlights(s, data.pavilions, G, solid, lit, letters, polished, steel, display);
     const openBars = s.name === 'Minoritenplatz';
     const granite = stationAt(s) === 'stephansplatz';
     const railH = granite ? .97 : 1.1;
@@ -1133,8 +1133,11 @@ export function buildStairwells(group: THREE.Group, data: StreetscapeData, glow:
   const stone = bodyMat.clone();
   mark(stone,'G_STAIR');
   still(group, solid, stone);
-  const windowGlass = paneMat.clone();
-  windowGlass.opacity = .115;
+  const windowGlass = new THREE.MeshStandardMaterial({color:0xa7babf,roughness:.14,transparent:true});
+  mark(windowGlass, 'G_CLEAN');
+  // Interior panes see the hall through thin clear leaves, not the
+  // outdoor sky reflected by the balustrade above the flight.
+  windowGlass.opacity = .078;
   windowGlass.depthWrite = false;
   still(group, display.panes, windowGlass, false);
   still(group, display.wares, new THREE.MeshBasicMaterial({vertexColors:true}), false);

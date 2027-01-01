@@ -1393,6 +1393,17 @@ ${WATER_SURFACE}
   float closeStone = 1.-smoothstep(.005,.026,gPixel);
   diffuseColor.rgb *= 1.+closeStone*(.38*(fleck.g-.5)+.21*(fleck.r-.5));
   gLean = .037*closeStone*(fleck.bag-.5);
+  // The splash line follows the descending treads. Short runs start
+  // below the coping, smears follow the handrails, never the ceiling.
+  if (abs(gN.y)<.25 && vUv.y<4.) {
+    float splash = 1.-smoothstep(.025,.23,vUv.y);
+    float hands = 1.-smoothstep(.035,.15,abs(vUv.y-.95));
+    float rain = smoothstep(-.64,-.08,gAbove)*(1.-smoothstep(-.08,.02,gAbove));
+    vec2 wear = texture(gGrain,cut*vec2(1.22,.071)).rg;
+    diffuseColor.rgb *= 1.-.17*splash-.083*hands*wear.g-.16*rain*smoothstep(.52,.72,wear.r);
+  }
+  // Steady electric light, baked only on surfaces inside this opening.
+  totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.85,.66) * vUv.x;
 #ifdef G_PANES
   gPane = .68*(1.-smoothstep(.15,.6,abs(gN.y)))*(1.-smoothstep(.01,.05,gPixel));
   gPaneShine = .085;
@@ -1976,6 +1987,6 @@ THREE.Material.prototype.customProgramCacheKey = function (this: THREE.Material)
 /** Paving cleared of snow, things kept clean, and so on. */
 export function mark(mat: THREE.Material, ...flags: Array<'G_FLEX' | 'G_HUNG' | 'G_UMBRELLA' | 'G_FLAG' | 'G_CLOTH' | 'G_WATER' | 'G_RIVER' | 'G_INOX' | 'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_ROSE' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_GLAZING' | 'G_PANES' | 'G_PANE' | 'G_SHEET' | 'G_TIMBER' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE' | 'G_SPRIG' | 'G_LAWN' | 'G_PATH' | 'G_SOIL' | 'G_CONCRETE' | 'G_SHARP' | 'G_STAIN' | 'G_STAIR'>): void {
   if (flags.includes('G_MIRROR') || flags.includes('G_GLAZING')) flags.push('G_PANES');
-  if (flags.includes('G_FLAG') || flags.includes('G_MIRROR') || flags.includes('G_RIVER')) mat.defines = { ...mat.defines, USE_UV: '' };
+  if (flags.includes('G_FLAG') || flags.includes('G_MIRROR') || flags.includes('G_RIVER') || flags.includes('G_STAIR')) mat.defines = { ...mat.defines, USE_UV: '' };
   mat.defines = { ...mat.defines, ...Object.fromEntries(flags.map((f) => [f, ''])) };
 }
