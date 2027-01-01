@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { CityData, Pt2 } from '../../types';
 import { tagMesh } from '../cutaway';
-import { BANK, BANK_FOOT, CORNER, EAST, LANDING, LEVEL, ORIGIN, PALMENHAUS_ID, PAVING, RAISE, RAMPS, rampLevel, SLOPE, slopeLevel, STAIR, TOP, TURN, WEST } from '../terrace';
+import { BANK, BANK_FOOT, CORNER, EAST, GOETHE, LANDING, LEVEL, ORIGIN, PALMENHAUS_ID, PAVING, RAISE, RAMPS, rampLevel, SLOPE, slopeLevel, STAIR, TOP, TURN, WEST } from '../terrace';
 import { archPane, archSurround, archWall } from './hofburgArches';
 import { carve, fruit, garland, leaf, letter, lion, scroll, swag } from './hofburgOrnament';
 import { meshes, Part, type Mat, type V3, type Win } from './iconicKit';
@@ -115,12 +115,12 @@ function ionic(p: Part, x: number, z: number, y0: number, y1: number, r: number)
 /** gadrooned vase with a heap of fruit */
 function vase(p: Part, x: number, y: number, z: number, h: number, heap = true) {
   p.box(STONE, x - h * 0.2, x + h * 0.2, y, y + h * 0.08, z - h * 0.2, z + h * 0.2, true);
-  p.lathe(STONE, [[0.17, 0.08], [0.17, 0.11], [0.1, 0.15], [0.07, 0.2], [0.08, 0.24], [0.13, 0.27], [0.19, 0.33], [0.24, 0.42], [0.27, 0.52], [0.28, 0.6], [0.26, 0.66], [0.21, 0.71], [0.2, 0.74], [0.26, 0.77], [0.27, 0.8], [0, 0.8]].map(([r, k]): Pt2 => [r * h, y + k * h]), x, z, 24);
-  carve(p, STONE, range(12).map((i) => {
+  p.lathe(STONE, [[0.17, 0.08], [0.17, 0.11], [0.1, 0.15], [0.07, 0.2], [0.08, 0.24], [0.13, 0.27], [0.19, 0.33], [0.24, 0.42], [0.27, 0.52], [0.28, 0.6], [0.26, 0.66], [0.21, 0.71], [0.2, 0.74], [0.26, 0.77], [0.27, 0.8], [0, 0.8]].map(([r, k]): Pt2 => [r * h, y + k * h]), x, z, h > 1.7 ? 48 : 32);
+  p.curve(() => carve(p, STONE, range(12).map((i) => {
     const [c, s] = [Math.cos(i * 0.5236) * h, Math.sin(i * 0.5236) * h];
     return leaf([[x + c * 0.12, y + h * 0.26, z + s * 0.12], [x + c * 0.225, y + h * 0.38, z + s * 0.225], [x + c * 0.265, y + h * 0.5, z + s * 0.265]], h * 0.04);
-  }), 1);
-  if (heap) carve(p, ROUGH, fruit(x, y + h * 0.78, z, h * 0.3), 1);
+  }), 2));
+  if (heap) p.curve(() => carve(p, ROUGH, fruit(x, y + h * 0.78, z, h * 0.3), 1));
 }
 
 const lionHead = (p: Part, x: number, y: number, z: number, r: number) => carve(p, STONE, lion(x, y, z, r), 1);
@@ -735,8 +735,8 @@ function southWing(p: Part, g: Glass, lamp: Part) {
 /** Goethegasse gate: x along the wall, +z to the city */
 function gate(p: Part) {
   const q = new Part();
-  const [w, d, top] = [4.05, 1.9, 9.1];
-  const arch: Win = { x: 0, w: 3.3, lo: 0, hi: 6.75, arch: true };
+  const [w, d, top] = [4.05, GOETHE.depth, 9.1];
+  const arch: Win = { x: 0, w: GOETHE.width, lo: 0, hi: 6.75, arch: true };
   for (const back of [false, true]) {
     const f = new Part();
     archWall(f, STONE, -w, w, 0, 8.2, [arch], 0, d / 2);
@@ -746,7 +746,7 @@ function gate(p: Part) {
     f.prism(ROUGH, [[-0.22, 6.6], [0.22, 6.6], [0.36, 7.5], [-0.36, 7.5]], 0, 0.34);
     for (const s of [-1, 1]) {
       f.box(STONE, s * 2.85 - 0.6, s * 2.85 + 0.6, 0, 0.95, 0, 0.95);
-      f.column(STONE, s * 2.85, 0.42, 0.95, 7.0, 0.42, 24, 0.55);
+      f.column(STONE, s * 2.85, 0.42, 0.95, 7.0, 0.42, 56, 0.55);
       f.box(STONE, s * 2.85 - 0.55, s * 2.85 + 0.55, 7.0, 8.2, 0, 0.85);
       f.box(STONE, s * (w - 0.35) - 0.35, s * (w - 0.35) + 0.35, 0, 8.2, 0, 0.14);
       f.box(STONE, s * 2.85 - 0.75, s * 2.85 + 0.75, 8.2, top - 0.05, 0, 1.15);
@@ -762,9 +762,19 @@ function gate(p: Part) {
   for (const i of range(9)) q.limb(BLACK, [...at(0, 5.1, 0.3, (i / 8) * Math.PI), z], [...at(0, 5.1, 1.6, (i / 8) * Math.PI), z], 0.035, 0.035, 4);
   for (const i of range(4)) for (const s of [-1, 1]) q.arc(BLACK, s * (0.3 + i * 0.36), 5.35 + (3 - i) * 0.24, 0.1, 0.16, z - 0.03, z + 0.03, 0, 2 * Math.PI, 24);
   q.box(BLACK, -1.65, 1.65, 4.75, 5.1, z - 0.08, z + 0.08, true);
-  for (const s of [-1, 1]) q.on([s * 1.56, z], [s * 1.56, z - 1.65], (f) => {
-    f.railing(BLACK, 0, 1.6, 0.1, 4.5, 0, 0.16, 0.05);
-    f.flat(BLACK, 0, 1.6, 0.1, 0.9, 0.02);
+  for (const s of [-1, 1]) q.on([s * GOETHE.hinge, z], [s * GOETHE.hinge, z - GOETHE.width / 2], (f) => {
+    // The leaves are seen almost edge-on. Closed sections give the stiles,
+    // rails and kick plates a back and a reveal from either approach.
+    const iron = 'metal#303430';
+    f.box(iron, 0.08, 1.52, 0.15, 0.86, -0.016, 0.016, true);
+    for (const x of [0.04, 1.56]) f.box(iron, x - 0.04, x + 0.04, 0.14, 4.6, -0.05, 0.05, true);
+    for (const y of [0.18, 0.86, 1.22, 4.19, 4.56]) f.box(iron, 0.08, 1.52, y - 0.04, y + 0.04, -0.038, 0.038, true);
+    for (let i = 1; i < 10; i++) {
+      const x = 0.08 + 0.144 * i;
+      for (const [lo, hi] of [[0.9, 1.18], [1.26, 4.15], [4.23, 4.52]]) f.box(iron, x - 0.019, x + 0.019, lo, hi, -0.019, 0.019, true);
+    }
+    for (const y of [1.04, 4.375]) for (let i = 0; i < 10; i++)
+      f.arc(iron, 0.152 + i * 0.144, y, 0.041, 0.057, -0.013, 0.013, 0, 2 * Math.PI, 12);
   });
   // on top: base of the eagle, two medallions, two vases with fruit
   q.box(STONE, -1.9, 1.9, top, top + 0.35, -d / 2 - 0.55, -d / 2 + 0.55, true);
@@ -779,7 +789,7 @@ function gate(p: Part) {
   vase(q, -w + 0.45, top + 0.45, -d / 2, 2.3);
   // the wall runs north-east to south-west
   q.volume(block(-w - 0.2, w + 0.2, -d - 1, 1), -RAISE - 0.1, 0.1, STONE, 'slab#cfc9ba');
-  p.add(q, 73.78, 0, 2.2, Math.atan2(0.73, -0.684));
+  p.add(q, GOETHE.x, 0, GOETHE.z, GOETHE.yaw);
 
   // colonnade beside it, open to the garden, with coupled columns at its end
   p.volume([[74.0, 6.2], [74.85, 7.6], [76.9, 7.6], [77.5, 7.1], [77.6, 4.7], [76.2, 4.5]], -RAISE - 0.1, top - 0.6, STONE, STONE);
@@ -791,7 +801,7 @@ function gate(p: Part) {
   const m = (x0 + x1) / 2;
   p.box(STONE, m - 0.65, m + 0.65, 0, 0.95, 9.5, 11.9, true);
   for (const v of [10.05, 11.3]) {
-    p.column(STONE, m, v, 0.95, 7.2, 0.42, 24, 0.55);
+    p.column(STONE, m, v, 0.95, 7.2, 0.42, 56, 0.55);
     p.box(STONE, m - 0.4, m + 0.4, top, top + 0.5, v - 0.4, v + 0.4, true);
     vase(p, m, top + 0.5, v, 1.8, false);
     p.lathe(ROUGH, [[0.48, top + 1.94], [0.45, top + 2.02], [0.3, top + 2.16], [0.14, top + 2.26], [0.1, top + 2.34], [0.13, top + 2.42], [0, top + 2.54]], m, v, 20);

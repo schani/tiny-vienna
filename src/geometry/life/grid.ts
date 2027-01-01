@@ -9,10 +9,13 @@ export const GRASS = 8;
 export const WATER = 16;
 /** a parked vehicle and a shoulder's width around it; only people mind it */
 export const PARKED = 32;
+/** Reserved by the crowd all year. Only the visible season stops the camera. */
+export const MARKET = 64;
+export const GARDEN = 128;
 export const KEEP_OUT = BLOCK | ROAD | TRACK | GRASS | WATER | PARKED;
 
 /** what a worker sends of it */
-export interface WalkCells { x0: number; z0: number; x1: number; z1: number; cells: Uint8Array; heights: Uint8Array; surf: Uint8Array; ramps: Ramp[] }
+export interface WalkCells { x0: number; z0: number; x1: number; z1: number; cells: Uint8Array; heights: Uint8Array; surf: Uint8Array; ramps: Ramp[]; posts?: [number, number, number][] }
 
 /** 0.5 m occupancy raster of the street level: buildings, carriageways, tracks, lawns, water, monuments. */
 export class WalkGrid {
@@ -39,6 +42,26 @@ export class WalkGrid {
     this.heights = parts.heights ??= new Uint8Array(n);
     this.surf = parts.surf ??= new Uint8Array(n);
     this.ramps = parts.ramps ??= [];
+  }
+
+  // A raster cell plus the shoulder probes would close the gaps between
+  // bollards. Index their true centres only for the first-person walker.
+  private posts?: Map<number, [number, number, number][]>;
+  clearOfPosts(x: number, z: number): boolean {
+    if (!this.posts) {
+      this.posts = new Map();
+      for (const post of this.parts.posts ?? []) {
+        const [px, pz] = post;
+        for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+          const key = (Math.floor(px / 2) + i) * 4096 + Math.floor(pz / 2) + j;
+          const group = this.posts.get(key);
+          if (group) group.push(post);
+          else this.posts.set(key, [post]);
+        }
+      }
+    }
+    const near = this.posts.get(Math.floor(x / 2) * 4096 + Math.floor(z / 2));
+    return !near || near.every(([u, v, r]) => (u - x) ** 2 + (v - z) ** 2 >= (r + 0.32) ** 2);
   }
 
   surfAt(x: number, z: number): number {
@@ -74,7 +97,14 @@ export class WalkGrid {
 
   get(x: number, z: number): number {
     const i = this.index(x, z);
-    return i < 0 ? BLOCK : this.cells[i];
+    const bits = i < 0 ? BLOCK : this.cells[i];
+    return bits & (MARKET | GARDEN) ? bits | BLOCK : bits;
+  }
+
+  winter = false;
+  canWalk(x: number, z: number): boolean {
+    const i = this.index(x, z);
+    return i >= 0 && !(this.cells[i] & (BLOCK | WATER | PARKED | (this.winter ? MARKET : GARDEN)));
   }
 
   free(x: number, z: number, mask = KEEP_OUT): boolean {

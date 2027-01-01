@@ -888,7 +888,7 @@ async function init() {
     const low = belowFloor(x, z, walk.at.y);
     if (low !== null) return low;
     const y = on.height(x, z, on.free(x, z, ROAD | TRACK) ? 0.32 : 0.2);
-    return y + (y > 1 ? standingLift(x, y, z) : groundHeight(x, z));
+    return y + standingLift(x, y, z);
   }, (x, z, from) => indoors.free(x, z, from) ?? belowFree(x, z, from.y), belowStand);
   const mapCanvas = document.getElementById('minimap') as HTMLCanvasElement;
   const minimap = new Minimap(mapCanvas, data, roadsDetail, allBuildings, data.landmarks);

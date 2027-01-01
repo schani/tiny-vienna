@@ -5,7 +5,7 @@ import { GROWTH } from '../outline';
 import * as THREE from 'three';
 import type { CityData } from '../types';
 import { FLOOR, PEOPLE, TABLES } from './christmas/sites';
-import { BLOCK, type WalkCells, WalkGrid } from './life/grid';
+import { BLOCK, GRASS, type WalkCells, WalkGrid } from './life/grid';
 import { SCENE_SPOTS } from './scenes';
 import { BodyMesh, P, POSE } from './life/bodyMesh';
 import { newFeet, setFeet, stepFeet, writeFeet, type Body, type Feet } from './life/gait';
@@ -100,10 +100,11 @@ export function buildLivingCity(
   const peopled = Promise.all([routes, figures, ground]).then(async ([T, , { seats, chairs, walk }]) => {
     if (!T || !walk) return;
     const grid = (walkGrid = new WalkGrid(walk));
+    grid.winter = season === 'winter';
     await breath();
     traffic = await buildTraffic(T, grid);
     await breath();
-    for (const { x, z, r } of Object.values(SCENE_SPOTS).flat()) grid.stampCircle(x, z, r, BLOCK);
+    for (const { x, z, r } of Object.values(SCENE_SPOTS).flat()) grid.stampCircle(x, z, r, GRASS);
     // nobody walks through the awnings over the sunken way of Griechengasse 3
     grid.stampLine([[473.3, -585.9], [497.1, -572.1]], 2.2, BLOCK);
     traffic.fence(grid);
@@ -241,6 +242,7 @@ export function buildLivingCity(
     },
     setSeason: (to) => {
       season = to;
+      if (walkGrid) walkGrid.winter = to === 'winter';
       crowd?.setSeason(to);
       traffic?.setSeason(to);
     },

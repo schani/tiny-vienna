@@ -83,11 +83,13 @@ export function leaves(q: Part, m0: Mat, x: number, w: number, lo: number, hi: n
   q.detail(0.05, () => { const k = x + (n === 2 ? 0.13 : w * 0.38); q.box('metal#8f7a4c', k - 0.03, k + 0.03, 0.95, 1.25, z + d, z + d + 0.008); q.ball('metal#a8905a', [k, 1.1, z + 0.08], 0.035, 6); });
 }
 
+export const PASSAGE_PAVING = '#8d8779';
+
 /** way through the house: vault, side walls, floor, and at its end the light of the yard behind a glazed door; from z0 back to z1 */
 export function way(q: Part, x: number, w: number, spring: number, z0: number, z1: number, o: { m?: Mat; rise?: number; lamp?: boolean; yard?: boolean } = {}): void {
   const { m = '#b9ad97', rise = w / 2, lamp = true, yard = true } = o, half = w / 2, n = 12;
   const at = (k: number): Pt2 => { const a = (Math.PI * k) / n; return [x - Math.cos(a) * half, spring + Math.sin(a) * rise]; };
-  q.quad('#8d8779', [x - half, 0.04, z0], [x + half, 0.04, z0], [x + half, 0.04, z1], [x - half, 0.04, z1], 0.75);
+  q.quad(PASSAGE_PAVING, [x - half, 0.04, z0], [x + half, 0.04, z0], [x + half, 0.04, z1], [x - half, 0.04, z1], 0.75);
   q.quad(m, [x - half, -1, z0], [x - half, -1, z1], [x - half, spring, z1], [x - half, spring, z0], 0.62);
   q.quad(m, [x + half, -1, z1], [x + half, -1, z0], [x + half, spring, z0], [x + half, spring, z1], 0.62);
   q.curve(() => { for (let k = 0; k < n; k++) { const [a, b] = [at(k), at(k + 1)]; q.quad(m, [a[0], a[1], z0], [a[0], a[1], z1], [b[0], b[1], z1], [b[0], b[1], z0], 0.5); } });
