@@ -1365,26 +1365,60 @@ swap('shadowmap_vertex', 'shadowWorldNormal * directionalLightShadows[ i ].shado
 #endif
 `);
 
-// Use the centre four depths for both the blocker search and bilinear PCF.
-// Blend towards Three's existing three-texel box by penumbra variance. At
-// contact we need just four reads and a fraction of a texel of depth bias.
+// A cardinal cubic B-spline has continuous weights and slopes across texel
+// boundaries. The outer pair goes to zero as it leaves the 4x4 footprint.
+// We have raw D16 depths, so correct the receiver plane at each sample
+// before comparing (Castaño, Shadow Mapping Summary, bias and filtering).
+swap('shadowmap_pars_fragment', 'float getShadow( sampler2D shadowMap', `
+#if defined( SHADOWMAP_TYPE_PCF_SOFT ) && !defined( G_PANES )
+vec4 gCubicWeights( float f ) {
+  float a = 1.0 - f;
+  return vec4( a*a*a, 4.0 - 6.0*f*f + 3.0*f*f*f, 4.0 - 6.0*a*a + 3.0*a*a*a, f*f*f ) / 6.0;
+}
+#endif
+float getShadow( sampler2D shadowMap`);
+swap('shadowmap_pars_fragment', 'shadowCoord.z += shadowBias;', `
+#if defined( SHADOWMAP_TYPE_PCF_SOFT ) && !defined( G_PANES )
+  // Differentiate outside the frustum branch. A one-texel move on the
+  // orthographic projection covers shadowRadius metres in either axis.
+  vec3 plane = cross( dFdx( shadowCoord.xyz ), dFdy( shadowCoord.xyz ) );
+#endif
+  shadowCoord.z += shadowBias;`);
 swap('shadowmap_pars_fragment', 'uv -= f * texelSize;', `uv -= f * texelSize;
-  float closeLight = 1.0, broad = 1.0;
 #ifndef G_PANES
   if ( shadowRadius < 1.0 ) {
-    vec4 z = vec4( texture2D( shadowMap, uv ).r, texture2D( shadowMap, uv + vec2( dx, 0.0 ) ).r,
-                   texture2D( shadowMap, uv + vec2( 0.0, dy ) ).r, texture2D( shadowMap, uv + texelSize ).r );
-    vec4 weight = vec4( 1.0 - f.x, f.x, 1.0 - f.x, f.x ) * vec4( 1.0 - f.yy, f.yy );
-    // 1400 m far minus 50 m near. Solar angular diameter 0.53 degrees.
-    vec4 gap = ( vec4( shadowCoord.z - shadowBias ) - z ) * ( 1350.0 / shadowRadius ) - 0.4;
-    float cover = dot( weight, step( vec4( 0.0 ), gap ) );
-    float width = 0.00925 * dot( weight, max( gap, vec4( 0.0 ) ) ) / max( cover, 0.001 );
-    broad = clamp( ( width * width - 1.0 ) / 8.0, 0.0, 1.0 ) * smoothstep( 0.0, 0.25, cover );
-    closeLight = 1.0 - cover;
-    if ( broad == 0.0 ) return 1.0 - cover * shadowIntensity;
+    // 1400 m far minus 50 m near. Bound the slope where the receiver
+    // turns edge-on. A D16 depth step is 20.6 mm over this range.
+    float scale = 1350.0 / shadowRadius;
+    vec2 slope = -plane.xy * sign( plane.z ) / max( abs( plane.z ), 1e-16 );
+    slope = clamp( slope * texelSize * scale, vec2( -3.0 ), vec2( 3.0 ) );
+    vec4 wx = gCubicWeights( f.x ), wy = gCubicWeights( f.y );
+    vec4 bx = vec4( 1.0 - f.x, 1.0, 1.0, f.x ) / 3.0;
+    vec4 by = vec4( 1.0 - f.y, 1.0, 1.0, f.y ) / 3.0;
+    vec4 offset = vec4( -1.0, 0.0, 1.0, 2.0 );
+    vec4 across = ( offset - f.x ) * slope.x - max( 0.4, 0.011 / shadowRadius );
+    float cover = 0.0, broad = 0.0, distanceSum = 0.0;
+    for ( int row = 0; row < 4; row ++ ) {
+      vec2 here = uv + vec2( 0.0, offset[ row ] * dy );
+      vec4 z = vec4( texture2D( shadowMap, here - vec2( dx, 0.0 ) ).r,
+                     texture2D( shadowMap, here ).r,
+                     texture2D( shadowMap, here + vec2( dx, 0.0 ) ).r,
+                     texture2D( shadowMap, here + vec2( 2.0 * dx, 0.0 ) ).r );
+      vec4 gap = ( vec4( shadowCoord.z - shadowBias ) - z ) * scale + across + ( offset[ row ] - f.y ) * slope.y;
+      vec4 blocked = step( vec4( 0.0 ), gap );
+      cover += dot( wx, blocked ) * wy[ row ];
+      broad += dot( bx, blocked ) * by[ row ];
+      distanceSum += dot( wx, max( gap, vec4( 0.0 ) ) ) * wy[ row ];
+    }
+    // 0.53 degrees of sun. Reconstruct a steep contact edge from the
+    // weighted coverage, then widen it continuously as the blocker recedes.
+    float width = 0.00925 * distanceSum / max( cover, 0.001 );
+    float contact = smoothstep( 0.25, 0.75, cover );
+    float shade = mix( contact, cover, smoothstep( 0.35, 1.6, width ) );
+    shade = mix( shade, broad, smoothstep( 1.6, 3.0, width ) );
+    return 1.0 - shade * shadowIntensity;
   }
 #endif`);
-swap('shadowmap_pars_fragment', ') * ( 1.0 / 9.0 );', ') * ( 1.0 / 9.0 );\n shadow = mix( closeLight, shadow, broad );');
 chunk.dithering_pars_fragment += '\nlayout( location = 1 ) out highp vec4 gNormalOut;\nlayout( location = 2 ) out highp vec4 gSunOut;\n';
 chunk.dithering_fragment += NORMAL_OUT;
 chunk.lights_pars_begin += `${PARS}
