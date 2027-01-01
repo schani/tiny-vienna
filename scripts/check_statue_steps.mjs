@@ -18,6 +18,9 @@ const read = file => readFileSync(new URL('../public/data/' + file, import.meta.
 const works = JSON.parse(read('statues.json'));
 const ids = new Set(process.argv.slice(2)), far = ids.delete('--far') && read('statues.bin');
 const pitch = 0.025;
+// The map packer merges corners in 90 mm cells, which can erase a thin
+// nosing. Sample inside the main riser below it on that mesh.
+const inset = far ? 0.08 : 0.04;
 const issues = [], bases = new Set();
 let scanned = 0, courses = 0, stepped = 0;
 await MeshoptDecoder.ready;
@@ -83,7 +86,7 @@ function audit({ id, lods, scale = 1 }) {
     for (const axis of [0, 2]) {
       const u = axis ? z : x, v = axis ? x : z;
       const start = l.lo[axis] * scale - pitch, n = Math.ceil((l.hi[axis] * scale - start) / pitch) + 2;
-      const [lower, riser, below, foot, mass] = [previous / 100 - 0.04, previous / 100 + 0.01, h - 0.04, h + 0.035, h + 0.13]
+      const [lower, riser, below, foot, mass] = [previous / 100 - inset, previous / 100 + 0.01, h - inset, h + 0.035, h + 0.13]
         .map(level => outline(level, u, v, start, n));
       for (const side of [0, 1]) {
         let run = 0, vertical = 0, peak = 0, at = 0, min = Infinity, max = -Infinity;
