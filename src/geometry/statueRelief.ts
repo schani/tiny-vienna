@@ -3,11 +3,12 @@ import { need } from '../need';
 import { mark } from '../render/shading';
 import { statueMaterial } from './statueMesh';
 
-// The two rectified prints use the same local frames as the workshop mesh.
+// The rectified prints use the same local frames as the workshop mesh.
 // Looking at the back of the monument reverses the horizontal axis.
 const panels = [
-  { file: 'mozart-front', width: 3.115, height: 0.783, top: 1.792, sign: 1 },
-  { file: 'mozart-back', width: 1.56, height: 1.942, top: 4.59, sign: -1 },
+  { file: 'mozart-front', center: 0, width: 3.115, height: 0.783, top: 1.792, sign: 1 },
+  { file: 'mozart-back', center: 0, width: 1.56, height: 1.942, top: 4.59, sign: -1 },
+  { file: 'mozart-masks', center: 0.02205, width: 0.5635, height: 0.4719, top: 3.09664, sign: 1 },
 ];
 
 /** A small print on each inset slab. Each draw has just one map and skips
@@ -19,11 +20,12 @@ export function mozartReliefs(mesh: THREE.Mesh, redraw: () => void): number {
   const unit = (x: number) => Math.round(65535 * THREE.MathUtils.clamp(x, 0, 1));
   for (let i = 0; i < p.count; i++) {
     if (cover.getX(i) >= 0) continue;
-    const side = mesh.position.z + p.getZ(i) * mesh.scale.z > 0 ? 0 : 1;
-    const { width, height, top, sign } = panels[side];
+    const y = mesh.position.y + p.getY(i) * mesh.scale.y;
+    const side = mesh.position.z + p.getZ(i) * mesh.scale.z < 0 ? 1 : y > 2 ? 2 : 0;
+    const { center, width, height, top, sign } = panels[side];
     group[i] = side + 1;
-    uv[2 * i] = unit(0.5 + sign * (mesh.position.x + p.getX(i) * mesh.scale.x) / width);
-    uv[2 * i + 1] = unit((top - mesh.position.y - p.getY(i) * mesh.scale.y) / height);
+    uv[2 * i] = unit(0.5 + sign * (mesh.position.x + p.getX(i) * mesh.scale.x - center) / width);
+    uv[2 * i + 1] = unit((top - y) / height);
   }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2, true));
   // Meshopt keeps connected surfaces together but may change their order.
@@ -63,6 +65,6 @@ export function mozartReliefs(mesh: THREE.Mesh, redraw: () => void): number {
       mat.dispose();
     }
   });
-  // UV buffer plus the two RGBA maps with their mip chains, for LOD eviction.
-  return uv.byteLength + Math.ceil((3116 * 784 + 1560 * 1942) * 4 * 4 / 3);
+  // UV buffer plus the RGBA maps with their mip chains, for LOD eviction.
+  return uv.byteLength + Math.ceil((3116 * 784 + 1560 * 1942 + 230 * 195) * 4 * 4 / 3);
 }

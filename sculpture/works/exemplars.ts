@@ -135,14 +135,7 @@ export default works(
             for (let i = 0; i < 4; i++) s.limb([sx * (0.4 + i * 0.045), -0.76, 0.06], [sx * (0.4 + i * 0.045), -0.88, 0.055], 0.016, 0.021, g);
           }
         }, 0.0165);
-        // laughing mask on a cloth at the foot
-        s.piece(() => {
-          s.ell([0, -0.86, 0.07], [0.11, 0.14, 0.07], { k: 0.01 });
-          for (let i = 0; i < 9; i++) { const a = -0.3 + (i / 8) * 3.74; s.ball([Math.cos(a) * 0.115, -0.83 + Math.sin(a) * 0.13, 0.08], 0.036, { k: 0.006 }); }
-          for (const sx of [-1, 1]) { s.ell([sx * 0.042, -0.84, 0.13], [0.022, 0.014, 0.02], { cut: true, k: 0.004 }); s.tube([[sx * 0.05, -1.0, 0.07], [sx * 0.17, -0.93, 0.07], [sx * 0.24, -1.04, 0.07]], [0.04, 0.05, 0.02], { k: 0.01, folds: { n: 3, amp: 0.008 } }); }
-          s.ell([0, -0.87, 0.14], [0.016, 0.035, 0.018], { k: 0.006 });
-          s.ell([0, -0.94, 0.13], [0.045, 0.022, 0.03], { cut: true, k: 0.004 });
-        }, 0.0165);
+        // The two theatre masks below the inscription are in the measured mesh.
       });
       // laurel festoon with gilt ribbon under the cap
       s.piece(() => {
