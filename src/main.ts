@@ -1251,6 +1251,7 @@ async function init() {
     }
     if (frameCount >= 3 && loading.over && !document.body.dataset.ready) {
       document.body.dataset.ready = '1';
+      sections.opened();
       // for whoever goes for a walk: the clouds and the people lie at hand
       setTimeout(() => void fetch('./data/sky/cumulus.bin', { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {}).then(shapeCitizens), 5000);
     }

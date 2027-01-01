@@ -177,12 +177,30 @@ export class Builders {
     });
   }
 
+  // A section is either missing from the scene, or already present and
+  // only needs to be rebuilt for detail. A camera change can wake either.
+  private first?: { missing: Set<Work>; detail: Map<Work, number> };
+  focus(first?: Builders['first']): void {
+    this.first = first;
+    if (this.waiting.length && this.list.length) this.hand();
+  }
+
   private hand(): void {
     const { waiting, list } = this;
     if (!list.length) return void this.here();
     while (waiting.length) {
       const crew = list.slice(0, this.most), idle = crew.filter((w) => !w.owes.size), load = (w: (typeof list)[number]) => w.at.size + (w.owes.size ? 0.5 : 0);
-      const orders = waiting.map((j) => j.order() - (j.ask.do === 'unwrap' ? 1000 : 0)), next = waiting.map((_, i) => i).sort((a, b) => orders[a] - orders[b]);
+      const view = this.first;
+      const orders = waiting.map(({ ask, order }) => {
+        if (view && ask.do === 'build') {
+          if (!ask.spare) return view.missing.has(ask.work) ? order() : Infinity;
+          const bytes = view.detail.get(ask.work);
+          // Start the heaviest visible rebuilds first so none runs alone at the end.
+          return bytes === undefined ? Infinity : 2000 + 1 / (1 + bytes);
+        }
+        return order() - (ask.do === 'unwrap' ? 1000 : 0);
+      });
+      const next = waiting.map((_, i) => i).filter(i => orders[i] !== Infinity).sort((a, b) => orders[a] - orders[b]);
       let first = -1, free = crew[0];
       for (const i of next) {
         // a worker that builds does nothing else for seconds: what only has to be unwrapped or fetched goes to another
