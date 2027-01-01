@@ -115,7 +115,7 @@ function ionic(p: Part, x: number, z: number, y0: number, y1: number, r: number)
 /** gadrooned vase with a heap of fruit */
 function vase(p: Part, x: number, y: number, z: number, h: number, heap = true) {
   p.box(STONE, x - h * 0.2, x + h * 0.2, y, y + h * 0.08, z - h * 0.2, z + h * 0.2, true);
-  p.lathe(STONE, [[0.17, 0.08], [0.17, 0.11], [0.1, 0.15], [0.07, 0.2], [0.08, 0.24], [0.13, 0.27], [0.19, 0.33], [0.24, 0.42], [0.27, 0.52], [0.28, 0.6], [0.26, 0.66], [0.21, 0.71], [0.2, 0.74], [0.26, 0.77], [0.27, 0.8], [0, 0.8]].map(([r, k]): Pt2 => [r * h, y + k * h]), x, z, h > 1.7 ? 48 : 32);
+  p.lathe(STONE, [[0, 0.08], [0.17, 0.08], [0.17, 0.11], [0.1, 0.15], [0.07, 0.2], [0.08, 0.24], [0.13, 0.27], [0.19, 0.33], [0.24, 0.42], [0.27, 0.52], [0.28, 0.6], [0.26, 0.66], [0.21, 0.71], [0.2, 0.74], [0.26, 0.77], [0.27, 0.8], [0, 0.8]].map(([r, k]): Pt2 => [r * h, y + k * h]), x, z, h > 1.7 ? 48 : 32);
   p.curve(() => carve(p, STONE, range(12).map((i) => {
     const [c, s] = [Math.cos(i * 0.5236) * h, Math.sin(i * 0.5236) * h];
     return leaf([[x + c * 0.12, y + h * 0.26, z + s * 0.12], [x + c * 0.225, y + h * 0.38, z + s * 0.225], [x + c * 0.265, y + h * 0.5, z + s * 0.265]], h * 0.04);
@@ -347,9 +347,9 @@ function wing(p: Part, g: Glass, lamp: Part, dir: 1 | -1) {
     }
   }
   const vx = X(-66.2);
-  p.box(STONE, vx - 0.8, vx + 0.8, 0, 0.4, 2.7, 4.3);
-  p.box(STONE, vx - 0.6, vx + 0.6, 0.4, 1.75, 2.9, 4.1);
-  p.box(STONE, vx - 0.72, vx + 0.72, 1.75, 1.95, 2.78, 4.22);
+  p.box(STONE, vx - 0.8, vx + 0.8, 0, 0.4, 2.7, 4.3, true);
+  p.box(STONE, vx - 0.6, vx + 0.6, 0.4, 1.75, 2.9, 4.1, true);
+  p.box(STONE, vx - 0.72, vx + 0.72, 1.75, 1.95, 2.78, 4.22, true);
   lionHead(p, vx, 1.12, 4.15, 0.34);
   // The tall, spirally fluted urn has a narrower foot than the roof vases.
   const bowl: Pt2[] = [[0.14, 2.23], [0.23, 2.29], [0.32, 2.41], [0.42, 2.65], [0.5, 2.94], [0.54, 3.22], [0.54, 3.4], [0.52, 3.49]];
@@ -794,7 +794,7 @@ function gate(p: Part) {
   // colonnade beside it, open to the garden, with coupled columns at its end
   p.volume([[74.0, 6.2], [74.85, 7.6], [76.9, 7.6], [77.5, 7.1], [77.6, 4.7], [76.2, 4.5]], -RAISE - 0.1, top - 0.6, STONE, STONE);
   const [x0, x1, z0, z1] = [74.85, 76.75, 5.4, 12];
-  p.volume(block(x0, x1, z0, z1), 7.2, 8.2, STONE, STONE);
+  p.volume(block(x0, x1, z0, z1), 7.2, 8.2, STONE, STONE, [], STONE);
   p.run([[x0, z0], [x0, z1], [x1, z1], [x1, z0]], [[0.03, 7.2], [0.1, 7.7], [0.14, 8.2], [0.55, 8.6], [0.62, top - 0.05]], STONE);
   p.volume(block(x0 - 0.6, x1 + 0.6, z0, z1 + 0.6), top - 0.12, top, '#93b7a4', STONE);
   p.volume(block(x0 - 0.7, x1 + 0.7, z0, z1 + 0.7), -RAISE - 0.1, 0.02, STONE, 'slab#cfc9ba');

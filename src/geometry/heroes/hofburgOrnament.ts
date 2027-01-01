@@ -125,7 +125,7 @@ export function visage(x: number, y: number, z: number, r: number): Strand[] {
 export function lion(x: number, y: number, z: number, r: number): Strand[] {
   const P = (a: number, b: number, c: number): P3 => [x + a * r, y + b * r, z + c * r];
   const out: Strand[] = [
-    { pts: [P(0, 0.12, -0.5), P(0, 0.12, 0), P(0, 0.06, 0.45), P(0, -0.1, 0.8), P(0, -0.12, 0.98)], r: [0.7, 0.72, 0.56, 0.34, 0].map((q) => q * r), n: 12 },
+    { pts: [P(0, 0.12, -0.51), P(0, 0.12, -0.5), P(0, 0.12, 0), P(0, 0.06, 0.45), P(0, -0.1, 0.8), P(0, -0.12, 0.98)], r: [0, 0.7, 0.72, 0.56, 0.34, 0].map((q) => q * r), n: 12 },
     { pts: [P(0, 0.42, 0.45), P(0, 0.16, 0.86), P(0, 0.02, 1.04), P(0, -0.08, 0.96)], r: [0.1, 0.13, 0.16, 0.04].map((q) => q * r) },
     { pts: [P(-0.2, -0.48, 0.55), P(0, -0.52, 0.72), P(0.2, -0.48, 0.55)], r: [0.1, 0.17, 0.1].map((q) => q * r) },
   ];

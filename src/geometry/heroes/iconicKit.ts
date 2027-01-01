@@ -190,7 +190,7 @@ export class Part {
     });
   }
   /** Simple outline in x,y. Orient the sides and cap together, even on a mirrored ornament. */
-  prism(m: Mat, o: Pt2[], z0: number, z1: number) {
+  prism(m: Mat, o: Pt2[], z0: number, z1: number, back = false) {
     // area() is positive looking down on x,z, negative facing x,y.
     if (o.length < 3) return;
     if (area(o) > 0) o = [...o].reverse();
@@ -201,11 +201,15 @@ export class Part {
       const a = o[i], b = o[i + 1];
       if ((a[0]-x)*(b[1]-y) - (a[1]-y)*(b[0]-x) < -1e-9) { fan = false; break; }
     }
+    const face = (a: Pt2, b: Pt2, c: Pt2) => {
+      this.tri(m, [...a, z1], [...b, z1], [...c, z1]);
+      if (back) this.tri(m, [...c, z0], [...b, z0], [...a, z0]);
+    };
     if (fan) {
-      for (let i = 1; i + 1 < o.length; i++) this.tri(m, [...o[0], z1], [...o[i], z1], [...o[i + 1], z1]);
+      for (let i = 1; i + 1 < o.length; i++) face(o[0], o[i], o[i + 1]);
     } else {
       const t = earcut(o.flat());
-      for (let i = 0; i < t.length; i += 3) this.tri(m, [...o[t[i]], z1], [...o[t[i+1]], z1], [...o[t[i+2]], z1]);
+      for (let i = 0; i < t.length; i += 3) face(o[t[i]], o[t[i+1]], o[t[i+2]]);
     }
     o.forEach((p, i) => {
       const q = o[(i + 1) % o.length];
@@ -213,7 +217,7 @@ export class Part {
     });
   }
   /** part of a flat ring around (cx, cy), angles from the right, counter-clockwise */
-  arc(m: Mat, cx: number, cy: number, r0: number, r1: number, z0: number, z1: number, a0 = 0, a1 = Math.PI, n = 8) {
+  arc(m: Mat, cx: number, cy: number, r0: number, r1: number, z0: number, z1: number, a0 = 0, a1 = Math.PI, n = 8, back = false) {
     const at = (r: number, a: number): Pt2 => [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
     n = Math.max(n, Math.ceil((Math.abs(a1 - a0) / (2 * Math.PI)) * sides(r1)));
     const w = r0 > 0.01 ? r1 - r0 : r1 * 2;
@@ -224,6 +228,10 @@ export class Part {
         const [p, q, u, v] = [at(r0, s), at(r1, s), at(r1, e), at(r0, e)];
         if (r0 > 0.01) this.quad(m, [...p, z1], [...q, z1], [...u, z1], [...v, z1]);
         else this.tri(m, [...p, z1], [...q, z1], [...u, z1]);
+        if (back) {
+          if (r0 > 0.01) this.quad(m, [...v, z0], [...u, z0], [...q, z0], [...p, z0]);
+          else this.tri(m, [...u, z0], [...q, z0], [...p, z0]);
+        }
         if (z1 - z0 < 0.02) continue;
         this.quad(m, [...q, z1], [...q, z0], [...u, z0], [...u, z1]);
         if (r0 > 0.01) this.quad(m, [...v, z1], [...v, z0], [...p, z0], [...p, z1]);
@@ -692,7 +700,7 @@ export class Part {
   // ------------------------------------------------------------ plan shapes, x and z
 
   /** solid with a flat top */
-  volume(ring: Pt2[], y0: number, y1: number, top: Mat, side: Mat | null, holes: Pt2[][] = []) {
+  volume(ring: Pt2[], y0: number, y1: number, top: Mat, side: Mat | null, holes: Pt2[][] = [], soffit?: Mat) {
     const o = area(ring) > 0 ? ring : [...ring].reverse();
     const hs = holes.map((h) => (area(h) > 0 ? [...h].reverse() : h));
     const pts = [o, ...hs].flat();
@@ -704,6 +712,12 @@ export class Part {
     }
     const t = earcut(pts.flat(), starts);
     for (let i = 0; i < t.length; i += 3) this.up(top, ...([t[i], t[i + 1], t[i + 2]].map((k) => [pts[k][0], y1, pts[k][1]]) as [V3, V3, V3]));
+    // Balcony slabs and projecting canopies expose the underside. Reuse
+    // the top triangulation (including any holes) in the opposite winding.
+    if (soffit) for (let i = 0; i < t.length; i += 3) {
+      const [a, b, c] = [pts[t[i]], pts[t[i + 1]], pts[t[i + 2]]];
+      this.tri(soffit, [a[0], y0, a[1]], [b[0], y0, b[1]], [c[0], y0, c[1]], 0.75);
+    }
     if (side) for (const r of [o, ...hs]) r.forEach((p, i) => {
       const q = r[(i + 1) % r.length];
       this.quad(side, [p[0], y0, p[1]], [q[0], y0, q[1]], [q[0], y1, q[1]], [p[0], y1, p[1]]);

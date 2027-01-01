@@ -91,7 +91,7 @@ pieces.bgPortal = (p) => {
   p.box(T, C - 1.6, C + 1.6, 22.2, 22.72, 0, 0.1); p.detail(0.07, () => { for (let k = 0; k < 9; k++) rosette(p, T, C - 1.32 + k * 0.33, 22.46, 0.1, 0.12); });
   for (const x of [0.62, 1.72, 7.1, 8.12]) { p.box('#c0b9ab', x - 0.36, x + 0.36, 18.5, 25.1, 0, 0.12); p.box(T, x - 0.42, x + 0.42, 24.95, 25.1, 0, 0.2, true); }
   // block over the cornice
-  p.box(PALE, 0.55, L - 0.55, 26.2, 27.5, -0.9, -0.1); p.box(PALE, 0.4, L - 0.4, 27.5, 27.7, -1.0, 0.1, true); p.prism(PALE, [[1.4, 27.7], [L - 1.4, 27.7], [C, 28.75]], -0.7, -0.05); p.box(T, 2.0, L - 2.0, 26.55, 27.2, -0.1, -0.06);
+  p.box(PALE, 0.55, L - 0.55, 26.2, 27.5, -0.9, -0.1, true); p.box(PALE, 0.4, L - 0.4, 27.5, 27.7, -1.0, 0.1, true); p.prism(PALE, [[1.4, 27.7], [L - 1.4, 27.7], [C, 28.75]], -0.7, -0.05); p.box(T, 2.0, L - 2.0, 26.55, 27.2, -0.1, -0.06);
 };
 
 /** half columns beside the windows of the first storey */

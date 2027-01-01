@@ -92,6 +92,13 @@ export function bastion(p: Part) {
     p.quad(c, cop(e0, ha, -0.07), cop(e1, hb, -0.07), cop(e1, hb + 0.1, -0.05), cop(e0, ha + 0.1, -0.05));
     p.quad(c, cop(e0, ha + 0.1, -0.05), cop(e1, hb + 0.1, -0.05), cop(e1, hb + 0.13, thick + 0.05), cop(e0, ha + 0.13, thick + 0.05));
     p.quad(c, cop(e1, hb, thick + 0.07), cop(e0, ha, thick + 0.07), cop(e0, ha + 0.13, thick + 0.05), cop(e1, hb + 0.13, thick + 0.05));
+    // The joints between coping stones expose their cut ends.
+    for (const [t, y] of [[e0, ha], [e1, hb]]) {
+      const a = cop(t, y, -0.07), b = cop(t, y + 0.1, -0.05);
+      const u = cop(t, y + 0.13, thick + 0.05), v = cop(t, y, thick + 0.07);
+      if (t === e1) p.quad(c, a, v, u, b, 0.7);
+      else p.quad(c, a, b, u, v, 0.7);
+    }
     p.quad(c, cop(e1, hb, -0.07), cop(e0, ha, -0.07), cop(e0, ha, thick + 0.07), cop(e1, hb, thick + 0.07), 0.6);
   }
   // end of the wall at the foot of the ramp

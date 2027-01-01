@@ -207,7 +207,7 @@ function winterGarden(p: Part, x0: number, x1: number, z: number) {
     q.box(EBONY, 0, len, 0.2, 0.95, -0.1, 0.04);
     spread(0, len, n).forEach((x) => q.pane({ x, w: len / n - 0.2, lo: 0.95, hi: 3.3 }, -0.04, EBONY, 1, 0, 0.08, '#5a5144'));
     for (let i = 0; i <= n; i++) q.box(EBONY, Math.max(0, (i * len) / n - 0.1), Math.min(len, (i * len) / n + 0.1), 0.2, 3.35, -0.1, 0.08);
-    q.box(EBONY, -0.1, len + 0.1, 3.3, 3.75, -0.15, 0.16);
+    q.box(EBONY, -0.1, len + 0.1, 3.3, 3.75, -0.15, 0.16, true);
     q.box(GILT, 0.1, len - 0.1, 3.5, 3.54, 0.16, 0.18);
   };
   p.on([x0, f], [x1, f], glazed);

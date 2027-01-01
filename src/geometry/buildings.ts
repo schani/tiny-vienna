@@ -357,6 +357,12 @@ function addFacadeFeature(site: FeatureSite, f: FacadeFeature) {
     const r = [at(s0, o0), at(s0, o1), at(s1, o1), at(s1, o0)];
     addWallRing(site.trim, r, y0, y1, col, idx, 8, 8);
     triangulateFlatPolygon(site.trim, r, [], y1, col, idx);
+    // The slab and the rail are seen from below. The posts bear on the slab.
+    if (f.type === 'balcony' && (o0 === 0 || s1 - s0 > 0.08 + 1e-6)) {
+      const bottom = ([x, z]: Pt2): [number, number, number] => [x, y0, z];
+      const uv = ([x, z]: Pt2): Pt2 => [x / 6, z / 6];
+      for (const i of [1, 2]) pushTri(site.trim, bottom(r[0]), bottom(r[i]), bottom(r[i + 1]), uv(r[0]), uv(r[i]), uv(r[i + 1]), col, idx);
+    }
   };
   const s0 = along - f.w / 2;
   const s1 = along + f.w / 2;

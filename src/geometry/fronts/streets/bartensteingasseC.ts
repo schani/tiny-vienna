@@ -156,7 +156,7 @@ const nine = (q: Part, side: Side, main: number[], pav: number[], ends: [number,
   void pav;
 };
 /** closed attic over a pavilion, with a sunk field */
-const attic9 = (q: Part, a: number, b: number, y: number): void => { q.box(N.wall, a, b, 26.15, y - 0.14, O9 - 0.3, O9 + 0.2); field(q, N.trim, a + 0.5, b - 0.5, 26.6, y - 0.42, O9 + 0.2, 0.05, 0.08); q.box(N.trim, a - 0.08, b + 0.08, y - 0.14, y, O9 - 0.38, O9 + 0.28, true); };
+const attic9 = (q: Part, a: number, b: number, y: number): void => { q.box(N.wall, a, b, 26.15, y - 0.14, O9 - 0.3, O9 + 0.2, true); field(q, N.trim, a + 0.5, b - 0.5, 26.6, y - 0.42, O9 + 0.2, 0.05, 0.08); q.box(N.trim, a - 0.08, b + 0.08, y - 0.14, y, O9 - 0.38, O9 + 0.28, true); };
 const X9 = run(7.7, 25.9, 7), P9 = [3.45, 30.16], L9 = 33.61, DOOR9 = X9[3];
 const low9 = (x: number, w = 0.98): Hole => ({ x, w, lo: 0.74, hi: 2.04, as: 'sash', m: N.sash, cols: 2, rows: 1, ring: 0.1, bars: x > 18 });
 const g9 = { top: 2.52, wall: N.wall, trim: N.trim, course: 0, foot: [0.5, 0.06, N.foot] as [number, number, string] };
@@ -198,7 +198,7 @@ const north9: Side = {
     consoles(q, N.trim, [PN - 2.0, PN - 0.95, PN + 0.95, PN + 2.0], { y: [5.7, 6.6], d: 0.84, w: 0.34, z: () => O9 });
     // over the eaves: plain attic on the pavilion, pierced one beside it
     attic9(q, -O9 - 0.2, 7.5, 27.95);
-    { const m = 7, w = (L9N - 7.5) / m; for (let i = 0; i < m; i++) { const x = 7.5 + i * w; q.box(N.wall, x, x + 0.75, 26.15, 27.7, -0.42, 0.04); parapet(q, N.trim, x + 0.75, x + w, 26.55, 27.68, -0.02, 0.3); q.box(N.wall, x + 0.75, x + w, 26.15, 26.56, -0.36, 0); } q.box(N.trim, 7.5, L9N, 27.7, 27.84, -0.48, 0.12, true); }
+    { const m = 7, w = (L9N - 7.5) / m; for (let i = 0; i < m; i++) { const x = 7.5 + i * w; q.box(N.wall, x, x + 0.75, 26.15, 27.7, -0.42, 0.04, true); parapet(q, N.trim, x + 0.75, x + w, 26.55, 27.68, -0.02, 0.3); q.box(N.wall, x + 0.75, x + w, 26.15, 26.56, -0.36, 0); } q.box(N.trim, 7.5, L9N, 27.7, 27.84, -0.48, 0.12, true); }
     bluePlate(q, 0.7, 2.95, O9 + 0.03, 'Stadiongasse', '', 0.86);
   },
 };

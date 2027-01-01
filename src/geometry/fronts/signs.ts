@@ -106,7 +106,8 @@ function face(o: Sign, wall: -1 | 1): Part {
     strip(o.s[2], [w * 0.45, -h * 0.22], [-w * 0.2, -h * 0.42], 1);
     return t;
   }
-  t.box(o.m, -w / 2, w / 2, -h / 2, h / 2, 0, d);
+  // One solid board shared by the two painted faces, with a continuous bottom edge.
+  if (wall === 1) t.box(o.m, -w / 2, w / 2, -h / 2, h / 2, -d, d, true);
   if (o.rim) for (const [a, b, e, f] of [[-1, 1, -1, -0.94], [-1, 1, 0.94, 1], [-1, -1 + (0.06 * h) / w, -1, 1], [1 - (0.06 * h) / w, 1, -1, 1]]) t.flat(o.ink, (a * w * 0.97) / 2, (b * w * 0.97) / 2, (e * h * 0.94) / 2, (f * h * 0.94) / 2, z - 0.008);
   const n = o.s.length, low = o.arrow ? h * 0.26 : 0, step = (h - low) / n;
   o.s.forEach((s, i) => line(s, h / 2 - (i + 0.5) * step, step * (o.fill ?? (n > 1 ? 0.6 : 0.5)), w * 0.86));

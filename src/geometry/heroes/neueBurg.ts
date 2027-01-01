@@ -222,22 +222,26 @@ export class Part {
     }
   }
   /** wall with a round-topped opening that starts at y0, and its reveal back to z0 */
-  arched(m: Tint, x0: number, x1: number, y0: number, y1: number, cx: number, hw: number, spring: number, z0: number, z1: number, n = 24) {
+  arched(m: Tint, x0: number, x1: number, y0: number, y1: number, cx: number, hw: number, spring: number, z0: number, z1: number, n = 24, back = false) {
     if (spring > y0) {
-      this.box(m, x0, cx - hw, y0, spring, z0, z1);
-      this.box(m, cx + hw, x1, y0, spring, z0, z1);
+      this.box(m, x0, cx - hw, y0, spring, z0, z1, back);
+      this.box(m, cx + hw, x1, y0, spring, z0, z1, back);
     }
     const top = (x: number): V3 => [x, y1, z1];
+    const wall = (a: V3, b: V3) => {
+      this.quad(m, a, b, top(b[0]), top(a[0]));
+      if (back) this.quad(m, [b[0], b[1], z0], [a[0], a[1], z0], [a[0], y1, z0], [b[0], y1, z0]);
+    };
     for (let i = 0; i < n; i++) {
       const a = Math.PI * (1 - i / n);
       const b = Math.PI * (1 - (i + 1) / n);
       const p: V3 = [cx + Math.cos(a) * hw, spring + Math.sin(a) * hw, z1];
       const q: V3 = [cx + Math.cos(b) * hw, spring + Math.sin(b) * hw, z1];
-      this.quad(m, p, q, top(q[0]), top(p[0]));
+      wall(p, q);
       this.quad(m, [p[0], p[1], z0], [q[0], q[1], z0], q, p, 0.85);
     }
-    this.quad(m, [x0, spring, z1], [cx - hw, spring, z1], top(cx - hw), top(x0));
-    this.quad(m, [cx + hw, spring, z1], [x1, spring, z1], top(x1), top(cx + hw));
+    wall([x0, spring, z1], [cx - hw, spring, z1]);
+    wall([cx + hw, spring, z1], [x1, spring, z1]);
   }
   /** round-topped flat pane */
   pane(m: Tint, cx: number, hw: number, y0: number, spring: number, z: number, n = 24) {

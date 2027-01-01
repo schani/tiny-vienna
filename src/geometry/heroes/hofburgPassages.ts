@@ -88,7 +88,7 @@ function swissHall(p: Part) {
   const { hw, spring } = SCHWEIZERTOR, { left, right, top, front, rear, wicket } = SWISS_HALL;
   const entry = new Part();
   entry.arched('putty', -right, -wicket - 0.55, STREET, top, 0, hw - 0.12, spring, 0, front);
-  entry.arched('putty', -wicket - 0.55, -left, STREET, top, -wicket, 0.5, 1.93, -0.08, front);
+  entry.arched('putty', -wicket - 0.55, -left, STREET, top, -wicket, 0.5, 1.93, -0.08, front, 24, true);
   for (const sign of [-1, 1]) {
     const x = sign * 1.49;
     entry.box('gateDark', x - 0.15, x + 0.15, 4.10, 4.68, front, front + 0.024, true);

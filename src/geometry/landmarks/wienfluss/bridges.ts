@@ -130,8 +130,7 @@ function mouth(p: Part, a: [number, number], b: [number, number]) {
       q.box(ROCK, x - 0.86, x + 0.86, 1.75, 1.95, -0.82, 0.54, true);
       // round head
       const n = 8;
-      q.prism(ROCK, Array.from({ length: n + 1 }, (_, i): [number, number] => [x + 0.74 * Math.cos((Math.PI * i) / n), 1.95 + 0.6 * Math.sin((Math.PI * i) / n)]), -0.7, 0.42);
-      q.prism(ROCK, Array.from({ length: n + 1 }, (_, i): [number, number] => [x - 0.74 * Math.cos((Math.PI * i) / n), 1.95 + 0.6 * Math.sin((Math.PI * i) / n)]).reverse(), -0.71, 0.4);
+      q.prism(ROCK, Array.from({ length: n + 1 }, (_, i): [number, number] => [x + 0.74 * Math.cos((Math.PI * i) / n), 1.95 + 0.6 * Math.sin((Math.PI * i) / n)]), -0.71, 0.42, true);
     }
   });
 }
@@ -200,7 +199,7 @@ function headless(): Part {
   const one = post(1.55, 0.5);
   const n = 8;
   const o = Array.from({ length: n + 1 }, (_, i): [number, number] => [0.52 * Math.cos((Math.PI * i) / n), 1.55 + 0.4 * Math.sin((Math.PI * i) / n)]);
-  one.prism(STONE, o, -0.5, 0.5);
+  one.prism(STONE, o, -0.5, 0.5, true);
   return one;
 }
 /** Kleine Ungarbrücke: low pedestal with a slim lamp */

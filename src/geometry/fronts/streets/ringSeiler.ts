@@ -115,7 +115,14 @@ export const Hi29 = house({
     { edges: [4], L: 17.17, x: X4h, holes: low29(X4h), draw: (q, L) => {
       orn29(q, X4h); crown29(q, L); eaves(q, L, 25.2, 0.9, 0.5, -0.8, 'metal#767d7b'); const S = ACb;
       // over the porch: front, side towards Hegelgasse, ceiling and roof
-      q.on([L, 0], [L + PX, 0], (p, l) => over29(p, l, [1.65, 4.7])); q.on([L + PX, 0], [L + PX, -PZ], (p, l) => { over29(p, l, [1.55]); p.wall(ACr, 0, l, -1, 4.9, [{ x: 1.75, w: 1.3, lo: 1.55, hi: 4.35, arch: true }], 0, 0.3); p.pane({ x: 1.75, w: 1.3, lo: 1.55, hi: 4.35, arch: true }, -0.2, 'sash#4a4d4e', 2, 2, 0.07); }); q.quad('#dcdad3', [L, 4.9, -PZ], [L + PX, 4.9, -PZ], [L + PX, 4.9, 0], [L, 4.9, 0]); for (const z of [-0.8, -1.9]) q.box('#dcdad3', L, L + PX, 4.6, 4.9, z - 0.18, z + 0.18, true);
+      q.on([L, 0], [L + PX, 0], (p, l) => over29(p, l, [1.65, 4.7])); q.on([L + PX, 0], [L + PX, -PZ], (p, l) => { over29(p, l, [1.55]); p.wall(ACr, 0, l, -1, 4.9, [{ x: 1.75, w: 1.3, lo: 1.55, hi: 4.35, arch: true }], 0, 0.3); p.pane({ x: 1.75, w: 1.3, lo: 1.55, hi: 4.35, arch: true }, -0.2, 'sash#4a4d4e', 2, 2, 0.07);
+        // From the covered porch one sees the inside of this arched side light.
+        p.on([l, -0.3], [0, -0.3], (inside) => {
+          const opening = { x: l - 1.75, w: 1.3, lo: 1.55, hi: 4.35, arch: true };
+          inside.wall(ACr, 0, l, -1, 4.9, [opening], 0, 0);
+          inside.pane(opening, -0.08, 'sash#4a4d4e', 2, 2, 0.07);
+        });
+      }); q.quad('#dcdad3', [L, 4.9, -PZ], [L + PX, 4.9, -PZ], [L + PX, 4.9, 0], [L, 4.9, 0]); for (const z of [-0.8, -1.9]) q.box('#dcdad3', L, L + PX, 4.6, 4.9, z - 0.18, z + 0.18, true);
       q.quad('metal#767d7b', [L - 0.6, 25.2, 0.9], [L + PX + 0.9, 25.2, 0.9], [L + PX - 3.0, 27.4, -PZ - 1.4], [L - 0.6, 27.4, -PZ - 1.4]); q.quad('metal#767d7b', [L + PX + 0.9, 25.2, 0.9], [L + PX + 0.9, 25.2, -PZ - 1.4], [L + PX - 3.0, 27.4, -PZ - 1.4], [L + PX - 3.0, 27.4, -PZ - 1.4]);
       q.box(ACr, L + PX - 1.15, L + PX, -0.6, 4.9, -0.75, 0.0, true); q.detail(0.08, () => { for (let y = 0.75; y < 4.7; y += 0.38) { q.box(ACr, L + PX - 1.13, L + PX - 0.02, y, y + 0.33, 0, 0.06, true); } }); q.box('#2a3c74', L + PX - 0.95, L + PX - 0.2, 2.75, 3.0, 0.06, 0.075, true); letters(q, '#e8e8e6', 'HIMMELPFORTGASSE', L + PX - 0.575, 2.875, 0.08, 0.078, 0.68, 0.003, true); q.box('#2a3c74', L + PX - 0.74, L + PX - 0.42, 2.36, 2.62, 0.06, 0.075, true); letters(q, '#e8e8e6', '29', L + PX - 0.58, 2.49, 0.15, 0.078, 0.26, 0.003, true);
       // porch: beam with the name, glass screens, doors
