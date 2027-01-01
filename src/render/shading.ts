@@ -760,16 +760,14 @@ void gStonework( inout vec3 c, vec2 at, float above ) {
   float marble = smoothstep( 0.25, 0.42, tint ), near = 1.0 - smoothstep( 0.004, 0.013, gPixel );
   vec3 stone = c * ( 0.8 + 0.4 * cloud.r );
   if ( marble < 1.0 && near > 0.0 ) {
-    float sparks = 0.0, grain = 0.0;
-    for ( float k = 0.0; k < 2.0; k ++ ) {
-      vec2 q = mat2( 0.8, 0.6, - 0.6, 0.8 ) * at * ( 62.0 + 71.0 * k ) + 17.0 * k, cell = floor( q );
-      vec2 lot = vec2( gHash( cell ), gHash( cell + 31.7 ) );
-      vec2 d = ( fract( q ) - 0.5 - 0.3 * ( lot - 0.5 ) ) * vec2( 1.0, 1.0 + 1.6 * lot.y );
-      float in1 = smoothstep( 0.46, 0.3, length( d ) );
-      sparks += in1 * smoothstep( 0.86, 1.0, lot.x );
-      grain += in1 * ( lot.y - 0.5 );
-    }
-    stone = mix( stone, stone * ( 1.0 + 0.7 * grain ) + vec3( 0.075, 0.09, 0.088 ) * sparks, near * ( 1.0 - marble ) );
+    // Two interlocking fields of dark minerals and sparse pale crystals.
+    // The 256-wide grit channel has a 1–4 texel grain. Filter it with the
+    // footprint on the slab, including oblique views near the glass.
+    float lod = log2( max( .001, gPixel * 512. ) );
+    float mica = textureLod( gGrain, at * 2., lod ).g;
+    float quartz = textureLod( gGrain, mat2( 2.8, 2.1, -2.1, 2.8 ) * at, lod + .81 ).g;
+    vec3 cut = stone * ( .78 + .44 * mica ) + .009 * smoothstep( .68, .95, quartz ) * ( .4 + mica );
+    stone = mix( stone, cut, near * ( 1. - marble ) );
   }
   if ( marble > 0.0 ) {
     vec2 bend = at + 0.34 * ( texture( gGrain, at * 0.11 ).ba - 0.5 ) + 0.09 * ( cloud.ba - 0.5 );
@@ -1035,7 +1033,23 @@ ${WATER_SURFACE}
 #ifndef G_CLEAN
   gPixel = max( length( dFdx( vViewPosition ) ), length( dFdy( vViewPosition ) ) );
   vec3 clean = diffuseColor.rgb;
+#ifdef G_SHEET
+  // Folded and painted metal used to take both the stone scan and its
+  // pitted normals. Each pit reflected a different piece of bright sky.
+  vec2 sheet = vec2( abs( gN.x ) > abs( gN.z ) ? gW.z : gW.x, gW.y );
+  vec4 mill = texture( gGrain, sheet * vec2( .62, .14 ) );
+  float dust = ( 1. - smoothstep( 0., .52, gAbove ) ) * ( .3 + mill.r );
+  diffuseColor.rgb = mix( clean * ( .94 + .12 * mill.g ), vec3( .15, .132, .11 ), .12 * dust );
+  gLean = .012 * ( vec3( -gN.z, 0., gN.x ) * ( mill.b - .5 ) + vec3( 0., mill.a - .5, 0. ) );
+  // Only nearby dark vertical panels have an appreciable street image.
+  gPane = .52 * ( 1. - smoothstep( .003, .012, gPixel ) ) * ( 1. - smoothstep( .025, .08, max( clean.r, max( clean.g, clean.b ) ) ) )
+        * ( 1. - smoothstep( .1, .45, abs( gN.y ) ) ) * ( 1. - .6 * dust );
+  gPaneShine = .052;
+  gPaneBlur = .065;
+  gPaneTo = normalize( normal + mat3( viewMatrix ) * gLean );
+#else
   gPatina( diffuseColor.rgb, gW, gN, gAbove, clamp( gS.w + 2.0 * dot( gN, gS.xyz ), 0.0, 1.0 ) );
+#endif
 #ifdef STANDARD
   // little sticks to glass
 #ifdef G_STATUE
@@ -1350,7 +1364,7 @@ THREE.Material.prototype.customProgramCacheKey = function (this: THREE.Material)
 };
 
 /** Paving cleared of snow, things kept clean, and so on. */
-export function mark(mat: THREE.Material, ...flags: Array<'G_WATER' | 'G_RIVER' | 'G_INOX' | 'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_GLAZING' | 'G_PANES' | 'G_PANE' | 'G_TIMBER' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE' | 'G_SPRIG' | 'G_LAWN' | 'G_PATH' | 'G_SOIL' | 'G_CONCRETE' | 'G_SHARP' | 'G_STAIN'>): void {
+export function mark(mat: THREE.Material, ...flags: Array<'G_WATER' | 'G_RIVER' | 'G_INOX' | 'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_GLAZING' | 'G_PANES' | 'G_PANE' | 'G_SHEET' | 'G_TIMBER' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE' | 'G_SPRIG' | 'G_LAWN' | 'G_PATH' | 'G_SOIL' | 'G_CONCRETE' | 'G_SHARP' | 'G_STAIN'>): void {
   if (flags.includes('G_MIRROR') || flags.includes('G_GLAZING')) flags.push('G_PANES');
   if (flags.includes('G_MIRROR') || flags.includes('G_RIVER')) mat.defines = { ...mat.defines, USE_UV: '' };
   mat.defines = { ...mat.defines, ...Object.fromEntries(flags.map((f) => [f, ''])) };
