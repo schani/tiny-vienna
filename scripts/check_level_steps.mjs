@@ -38,13 +38,13 @@ async function capture() {
     const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
     await page.route('**/assets/bake-*.js', async r => {
       const res = await r.fetch();
-      await r.fulfill({ response: res, body: (await res.text()).replace('__bake: { build:', '__bake: { list, builders, fetchKept, build:') });
+      await r.fulfill({ response: res, body: (await res.text()).replace('__bake: { build:', '__bake: { list, builders, fetchKept, crate, strides, build:') });
     });
     await page.goto(url + '?bake');
     await page.waitForFunction(() => window.__bake?.list, null, { timeout: 90000 });
     await page.exposeFunction('saved', (i, id, kind) => fs.writeFileSync(join(cache, i + '.json'), JSON.stringify({ id, kind })));
     await page.evaluate(async port => {
-      const { list, builders, fetchKept, mark } = window.__bake;
+      const { list, builders, fetchKept, crate, strides, mark } = window.__bake;
       const queue = list.map(({ work }, i) => ({ work, i }));
       async function send(key, body) {
         if (!body || !(await fetch('http://127.0.0.1:' + port + '/' + key, { method: 'POST', body })).ok) throw Error('missing drawer ' + key);
@@ -53,8 +53,10 @@ async function capture() {
         while (queue.length) {
           const { work, i } = queue.shift(), { id, kind } = work;
           const { built, kept } = builders.build(work, () => 0);
-          const { pieces } = await built, { blobs } = await kept;
-          await send(i, await fetchKept(mark + '/' + id));
+          const part = await built, { pieces } = part, { blobs } = await kept;
+          // Once the cache reaches its 1.6 GB limit the worker returns the
+          // fine blobs and discards the main drawer. Repack the copy we own.
+          await send(i, await fetchKept(mark + '/' + id) ?? await crate(part, strides(part)));
           for (const [j, p] of pieces.entries()) await send(i + '-' + j, blobs[p.key] || await fetchKept(mark + '/' + id + '/' + p.key));
           await window.saved(i, id, kind);
         }
