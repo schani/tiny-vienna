@@ -3,56 +3,10 @@ import earcut from 'earcut';
 import { mark } from '../../../render/shading';
 import type { Pt2 } from '../../../types';
 import { offset, type Mat, type Part, type V3 } from '../../heroes/iconicKit';
-import { noise } from './plan';
+import { along } from './plan';
 
-/** Water of a river or pond as a still picture of moving water: one small repeating picture of ripples and slow swells in the sheet itself. */
-
-const N = 256;
-/** metres one repeat covers */
-const SPAN = 17;
-let ripples: THREE.DataTexture | undefined;
-/** slopes of forty waves that repeat; most run across the flow */
-function rippled(): THREE.DataTexture {
-  if (ripples) return ripples;
-  const [sx, sy] = [new Float32Array(N * N), new Float32Array(N * N)];
-  for (let w = 0; w < 44; w++) {
-    const k = 3 + Math.floor(noise(w, 1) ** 1.6 * 38);
-    const turn = noise(w, 2) * Math.PI * 2;
-    const [fx, fy] = [Math.round(Math.cos(turn) * k), Math.round(Math.sin(turn) * k)];
-    const high = 0.34 / Math.sqrt(4 + k);
-    const [c1, s1] = [Math.cos((2 * Math.PI * fx) / N), Math.sin((2 * Math.PI * fx) / N)];
-    const l = Math.hypot(fx, fy) || 1;
-    for (let y = 0, i = 0; y < N; y++) {
-      const a = (2 * Math.PI * fy * y) / N + noise(w, 3) * 7;
-      let [c, s] = [Math.cos(a), Math.sin(a)];
-      for (let x = 0; x < N; x++, i++) {
-        // crests narrower than troughs
-        const v = high * (c + 0.35 * (2 * c * c - 1));
-        sx[i] += (v * fx) / l;
-        sy[i] += (v * fy) / l;
-        [c, s] = [c * c1 - s * s1, s * c1 + c * s1];
-      }
-    }
-  }
-  const px = new Uint8Array(N * N * 4);
-  for (let i = 0; i < N * N; i++) {
-    const n = 127 / Math.sqrt(1 + sx[i] ** 2 + sy[i] ** 2);
-    px.set([128 - sx[i] * n, 128 - sy[i] * n, 128 + n, 255], i * 4);
-  }
-  ripples = new THREE.DataTexture(px, N, N, THREE.RGBAFormat);
-  Object.assign(ripples, { name: 'river-ripples', wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 8, needsUpdate: true });
-  return ripples;
-}
-
-const skins = new Map<number, THREE.MeshStandardMaterial>();
-function skin(lively: number): THREE.MeshStandardMaterial {
-  let m = skins.get(lively);
-  if (m) return m;
-  m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.16, metalness: 0, normalMap: rippled(), normalScale: new THREE.Vector2(lively, lively) });
-  mark(m, 'G_CLEAN', 'G_NO_SNOW');
-  skins.set(lively, m);
-  return m;
-}
+const skin = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.16 });
+mark(skin, 'G_CLEAN', 'G_NO_SNOW', 'G_WATER', 'G_RIVER');
 
 /** dark strip under the water's edge: closes the hair cracks to the shore */
 export function bed(p: Part, rings: Pt2[][], y: (x: number, z: number) => number, m: Mat) {
@@ -66,12 +20,10 @@ export function bed(p: Part, rings: Pt2[][], y: (x: number, z: number) => number
 export interface Sheet {
   rings: Pt2[][];
   y: (x: number, z: number) => number;
-  /** colours in the middle and at the shore */
-  deep: string;
-  shore: string;
-  /** width of the strip along the shore */
-  reach: number;
-  lively: number;
+  /** Survey axis in downstream order. No axis for a pond. */
+  axis?: Pt2[];
+  piers?: Pt2[][];
+  canal?: boolean;
   /** longest edge of a triangle */
   cell: number;
 }
@@ -116,9 +68,8 @@ export function sheet(s: Sheet): THREE.Mesh {
     tris = next;
   }
   const edges: Array<[Pt2, Pt2]> = s.rings.flatMap((r) => r.map((a, i): [Pt2, Pt2] => [a, r[(i + 1) % r.length]]));
-  const [deep, shore, c] = [new THREE.Color(s.deep), new THREE.Color(s.shore), new THREE.Color()];
+  const piers = (s.piers ?? []).map((r) => r.reduce<Pt2>((m, p) => [m[0] + p[0] / r.length, m[1] + p[1] / r.length], [0, 0]));
   const [pos, col, nor, uv] = [new Float32Array(pts.length * 3), new Float32Array(pts.length * 3), new Float32Array(pts.length * 3), new Float32Array(pts.length * 2)];
-  const swell = (x: number, z: number, f: number, k: number) => Math.sin(x * f + 1.7 * Math.sin(z * f * 0.7 + k)) * Math.sin(z * f * 1.1 + k * 2 + 1.3 * Math.sin(x * f * 0.6));
   pts.forEach(([x, z], i) => {
     let d = Infinity;
     for (const [a, b] of edges) {
@@ -126,13 +77,29 @@ export function sheet(s: Sheet): THREE.Mesh {
       const t = Math.min(1, Math.max(0, ((x - a[0]) * u + (z - a[1]) * v) / (u * u + v * v || 1)));
       d = Math.min(d, (x - a[0] - u * t) ** 2 + (z - a[1] - v * t) ** 2);
     }
-    const k = Math.max(0, 1 - Math.sqrt(d) / s.reach);
-    c.copy(deep).lerp(shore, k * k).multiplyScalar(1 + 0.09 * swell(x, z, 0.071, 1) + 0.07 * swell(z, x, 0.19, 2));
-    c.toArray(col, i * 3);
+    const bank = Math.sqrt(d);
+    // The narrow channel upstream spreads into canal backwater below
+    // Stubenbrücke. Estimate optical depth, not a surveyed sounding.
+    const shallow = s.axis && !s.canal ? THREE.MathUtils.smoothstep(z, -390, -160) : 0;
+    const depth = s.canal ? 3 : s.axis ? (1 - shallow) * 1.6 + 0.07 + Math.min(bank, 2) * 0.075 : 0.22 + Math.min(bank, 5) * 0.24;
+    let u = 0, v = 0, wake = 0;
+    if (s.axis) {
+      const j = Math.min(s.axis.length - 2, Math.floor(along(s.axis, x, z)));
+      u = s.axis[j + 1][0] - s.axis[j][0];
+      v = s.axis[j + 1][1] - s.axis[j][1];
+      const length = Math.hypot(u, v) || 1;
+      u /= length; v /= length;
+      for (const [px, pz] of piers) {
+        const down = (x - px) * u + (z - pz) * v, across = (x - px) * v - (z - pz) * u;
+        if (down > 0) wake = Math.max(wake, Math.exp(-down / 13 - (across / (2 + down * 0.16)) ** 2));
+      }
+      const speed = s.canal ? 0.79 : 0.11 + shallow * 0.54;
+      u *= speed; v *= speed;
+    }
+    col.set([0.5 + 0.5 * u, 0.5 + 0.5 * v, wake], i * 3);
     pos.set([x, s.y(x, z), z], i * 3);
-    const [sx, sz] = [0.02 * swell(x, z, 0.23, 3), 0.02 * swell(z, x, 0.27, 5)];
-    nor.set([sx, 1, sz], i * 3);
-    uv.set([x / SPAN, z / SPAN], i * 2);
+    nor.set([0, 1, 0], i * 3);
+    uv.set([bank, depth], i * 2);
   });
   for (let i = 0; i < tris.length; i += 3) {
     const [a, b, d] = [pts[tris[i]], pts[tris[i + 1]], pts[tris[i + 2]]];
@@ -145,7 +112,7 @@ export function sheet(s: Sheet): THREE.Mesh {
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   g.setIndex(tris);
   // the kit's meshes have no index either; they are joined by surface
-  const mesh = new THREE.Mesh(g.toNonIndexed(), skin(s.lively));
+  const mesh = new THREE.Mesh(g.toNonIndexed(), skin);
   mesh.receiveShadow = true;
   return mesh;
 }

@@ -39,6 +39,6 @@ export default (data: CityData): HeroModuleResult => {
   group.add(...coat.finish(stones, furnished(data)), ...settled(stones, data, () => 0));
   group.add(...settled(solid, data, lift), ...settled(iron, data, lift, true));
   group.add(...shrubs(planting(PLAN), lift));
-  for (const w of PLAN.water) group.add(settle(sheet({ rings: w.map(flat2), y: waterAt(PLAN), deep: '#4b5638', shore: '#5f6748', reach: 6, lively: 0.22, cell: 15 }), lift));
+  for (const w of PLAN.water) group.add(settle(sheet({ rings: w.map(flat2), y: waterAt(PLAN), axis: PLAN.axis, piers: PLAN.decks.flatMap((d) => d.piers.map(flat2)), canal: true, cell: 15 }), lift));
   return { group, emissiveMaterials: litSkins(), skipIds: info.replaces };
 };

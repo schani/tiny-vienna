@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { CityData } from '../../types';
 import type { StatueRecord } from '../statues';
 import type { StreetscapeData } from '../streetscape';
+import { G } from '../../render/shading';
 import { buildPlumes } from '../life/smoke';
 import { buildFlags } from './flags';
 import { buildFolk, SCENE_SPOTS } from './folk';
@@ -58,6 +59,7 @@ export function buildScenes(data: CityData, streetscape: StreetscapeData | null,
       const open = s.hour < 4 || s.hour >= 8;
       flags.setWind(s.wind);
       pond.setIce(winter);
+      G.gFreeze.value = winter ? 1 : 0;
       pond.setWind(s.wind);
       // the city drains its monumental fountains from November to spring
       fountains.setRunning(!winter);

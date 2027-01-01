@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { mark } from '../../render/shading';
 import type { Pt2 } from '../../types';
 import type { StatueRecord } from '../statues';
+import pond from '../landmarks/stadtpark-teich/plan.json';
+import { liftOf } from '../landmarks/water/height';
+import { waterAt } from '../landmarks/water/plan';
 import basins from './basins.json';
 import { FOUNTAINS, type Jet } from './fountainWater';
 import { softNoise } from './noise';
@@ -63,7 +66,7 @@ export function buildFountains(statues: StatueRecord[]): Fountains {
   group.name = 'fountains';
   // from west to east, so that the ones in view lie close together in the index
   const wet = statues.filter((r) => FOUNTAINS[r.id]).sort((a, b) => a.x - b.x);
-  if (wet.length > SLOTS) throw new Error('more fountains than slots');
+  if (wet.length >= SLOTS) throw new Error('more fountains than slots');
 
   const from: number[] = [], speed: number[] = [], pull: number[] = [], look: number[] = [], self: number[] = [], corner: number[] = [], index: number[] = [];
   let parts: Array<Array<() => void>> = [];
@@ -138,6 +141,38 @@ export function buildFountains(statues: StatueRecord[]): Fountains {
     starts.push(index.length);
   });
 
+  // The six jets on the Stadtpark pond share the live ribbons, falling
+  // drops, foam and winter shutoff of the stone fountains. The measured
+  // throw and peak fix the launch velocity and time of flight.
+  const axis = pond.axis as Pt2[], lift = liftOf(axis, pond.edge as Pt2[][], 0.2);
+  const level = waterAt({ axis, level: pond.level });
+  const at = (x: number, z: number) => {
+    const y = level(x, z);
+    return [x, y + lift(x, y, z) + 0.018, z];
+  };
+  parts = [[], [], []];
+  const spray = (x: number, z: number, direction: number, high: number, far: number) => {
+    const slot = wet.length;
+    const start = at(x, z);
+    for (let k = 0; k < 5; k++) {
+      const angle = direction + (rnd() - 0.5) * 0.23;
+      const up = Math.sqrt(2 * G * high * (0.82 + 0.24 * rnd())), time = 2 * up / G;
+      const speed = far * (0.82 + 0.33 * rnd()) / time;
+      const vx = Math.cos(angle) * speed, vz = Math.sin(angle) * speed;
+      add(start, [vx, up, vz], time, [0, -G, 0], [KIND.STREAM, 0.012, 0.42, 0.76], slot);
+      for (let j = 0; j < 17; j++) {
+        const v = up * (0.93 + 0.11 * rnd());
+        add(start, [vx + 0.46 * (rnd() - 0.5), v, vz + 0.46 * (rnd() - 0.5)], 2 * v / G,
+          [0, -G, 0], [KIND.DROP, 0.008 + 0.009 * rnd(), 0.36, 0.84], slot);
+      }
+      if (k % 2 === 0) add(at(x + vx * time, z + vz * time), [0, 0, 0], 1, [0, 0, 0], [KIND.FOAM, 0.84, 0, 0.7], slot);
+    }
+  };
+  for (let k = 0; k < 4; k++) spray(741, 152, 0.7 + k * Math.PI / 2, 1.9, 3.4);
+  spray(757.4, 121, Math.atan2(0.9, -0.45), 2.6, 9.5);
+  spray(757.4, 121, Math.atan2(0.9, -0.45), 2.1, 7.5);
+  parts.flat().forEach((write) => write());
+
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(from, 3));
   g.setAttribute('aSpeed', new THREE.Float32BufferAttribute(speed, 4));
@@ -172,6 +207,10 @@ export function buildFountains(statues: StatueRecord[]): Fountains {
         first = Math.min(first, starts[i]);
         end = starts[i + 1];
       });
+      if (Math.hypot(x - 750, z - 137) < reach + 26) {
+        first = Math.min(first, starts[wet.length]);
+        end = index.length;
+      }
       running.visible = zoom > 1.5 && end > first;
       if (running.visible) g.setDrawRange(first, end - first);
     },
