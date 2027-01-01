@@ -17,12 +17,28 @@ if ( gScanOn[ S_BRICK ] > 0.0 ) {
 }`;
   // sheets of metal: dull places, and the standing seams a finger high
   const sheet = /* glsl */ `${metres}
+float sheetWidth = ${stray === 0.5 ? '0.625' : '0.6'};
+float pxSheet = max( length( onX ), length( onY ) );
+float fineSheet = 1.0 - smoothstep( 0.035, 0.16, pxSheet );
+if ( fineSheet > 0.0 ) {
+  vec2 pan = vec2( on.x / sheetWidth, on.y / 2.4 );
+  pan.y += 0.5 * mod( floor( pan.x ), 2.0 ) + 0.14 * gHash( vec2( floor( pan.x ), 9.0 ) );
+  vec2 joint = ( fract( pan + 0.5 ) - 0.5 ) * vec2( sheetWidth, 2.4 );
+  vec2 d = abs( joint );
+  float soft = 0.008 + pxSheet * 0.6;
+  vec2 fold = ( 1.0 - smoothstep( vec2( 0.0 ), vec2( soft ), d ) ) * min( 1.0, 0.017 / soft );
+  float water = exp( -24.0 * d.x ) * ( 0.5 + 0.5 * exp( -3.5 * max( -joint.y, 0.0 ) ) );
+  float drip = exp( -85.0 * abs( d.x - 0.035 ) - 4.0 * abs( joint.y + 0.08 ) ) * step( joint.y, 0.0 );
+  float aged = texture2D( gGrain, on * vec2( 0.54, 0.046 ) ).r;
+  diffuseColor.rgb *= 1.0 + fineSheet * ( 0.105 * ( gHash( floor( pan ) ) - 0.5 ) + 0.12 * ( aged - 0.5 ) - 0.18 * water - 0.31 * drip );
+  gGap = 1.0 - fineSheet * dot( fold, vec2( 0.42, 0.23 ) );
+  gTile = -sign( joint ) * fold * vec2( 1.25, 0.66 ) * fineSheet;
+}
 if ( gScanOn[ S_AGED ] * gScanOn[ S_GUSS ] > 0.0 ) {
   float roam = texture2D( gGrain, on * 0.023 ).r;
   Scan dull = gScan( S_GUSS, on * 0.7, onX * 0.7, onY * 0.7, roam ), skin = gScan( S_AGED, on * 0.6, onX * 0.6, onY * 0.6, fract( roam + 0.4 ) );
   diffuseColor.rgb *= mix( 1.0, dot( dull.tone, vec3( 0.333 ) ), 0.5 ) * mix( 1.0, dot( skin.tone, vec3( 0.333 ) ), 0.5 );
-  float seam = ( fract( on.x / 0.6 + 0.02 ) - 0.02 ) * 0.6;
-  gTile = skin.slope * 0.5 - vec2( 1.4 * ( smoothstep( 0.012, 0.0, abs( seam - 0.004 ) ) - smoothstep( 0.012, 0.0, abs( seam + 0.004 ) ) ) * ( 1.0 - smoothstep( 0.004, 0.02, length( onX ) + length( onY ) ) ), 0.0 );
+  gTile += skin.slope * 0.5;
 }`;
   const tiles = /* glsl */ `vec2 row = lay * vec2( ${cols.toFixed(1)}, ${rows.toFixed(1)} );
 float fine = 1.0 - smoothstep( 0.25, 0.7, max( length( dFdx( row ) ), length( dFdy( row ) ) ) );
@@ -52,7 +68,7 @@ if ( fine > 0.0 ) {
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <map_fragment>',
       /* glsl */ `
-vec2 lay = vMapUv + ( 1.0 - 0.6 * gScanOn[ S_AGED ] ) * ( ${(0.028 * stray).toFixed(4)} * ( texture2D( gGrain, vMapUv * 0.083 ).ba - 0.5 ) + ${(0.012 * stray).toFixed(4)} * ( texture2D( gGrain, vMapUv * 0.31 + 0.4 ).ba - 0.5 ) );
+vec2 lay = vMapUv + ( 1.0 - 0.6 * gScanOn[ S_AGED ] ) * ( ${(cols * rows ? 0.028 * stray : 0).toFixed(4)} * ( texture2D( gGrain, vMapUv * 0.083 ).ba - 0.5 ) + ${(cols * rows ? 0.012 * stray : 0).toFixed(4)} * ( texture2D( gGrain, vMapUv * 0.31 + 0.4 ).ba - 0.5 ) );
 diffuseColor *= texture2D( map, lay );
 ${rows === 26 ? brick : cols ? tiles : sheet}`
     );
@@ -188,33 +204,12 @@ export const brickTexture = () =>
       }
   });
 
-/** sheets 60 cm wide with standing seams and staggered cross welts */
+/** The analytic folds supply the joints. */
 export const seamTexture = () =>
   drawn(ROOF_SPAN.seam, (c) => {
-    const s = ROOF_SPAN.seam;
-    for (let i = 0; i < 4; i++) {
-      const x = i * 0.6;
-      const g = c.createLinearGradient(x, 0, x + 0.6, 0);
-      const tone = 0.95 + 0.035 * (chance(i + 3) - 0.5);
-      g.addColorStop(0, grey(0.68));
-      g.addColorStop(0.03, grey(tone - 0.06));
-      g.addColorStop(0.2, grey(tone));
-      g.addColorStop(0.8, grey(tone - 0.012));
-      g.addColorStop(0.945, grey(tone - 0.03));
-      g.addColorStop(0.955, grey(1));
-      g.addColorStop(0.985, grey(0.97));
-      g.addColorStop(1, grey(0.68));
-      c.fillStyle = g;
-      c.fillRect(x, 0, 0.602, s);
-      const y = 0.3 + ((i * 7) % 4) * 0.6;
-      const f = c.createLinearGradient(0, y, 0, y + 0.03);
-      f.addColorStop(0, grey(0.72, 0.8));
-      f.addColorStop(0.4, grey(0.99, 0.8));
-      f.addColorStop(1, grey(tone, 0));
-      c.fillStyle = f;
-      c.fillRect(x + 0.02, y, 0.54, 0.03);
-    }
-  });
+    c.fillStyle = grey(0.95);
+    c.fillRect(0, 0, ROOF_SPAN.seam, ROOF_SPAN.seam);
+  }, 4);
 
 export const gravelTexture = () =>
   drawn(ROOF_SPAN.gravel, (c) => {

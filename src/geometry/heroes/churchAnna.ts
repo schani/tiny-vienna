@@ -307,12 +307,18 @@ function helmet(k: Kit) {
   });
   k.ball(GREEN, [0, 47.42, 0], 0.07, 8);
   k.at(0, 48.05, 0, -0.5, () => {
-    const PALE = '#a9b27a';
+    const PALE = 'gilt:#d7c476';
     k.arc(PALE, 0, 0, 0.27, 0.31, -0.03, 0.03, 0, 2 * Math.PI, 28);
-    for (let i = 0; i < 28; i++) {
-      const [c, d, l] = [Math.cos((i * Math.PI) / 14), Math.sin((i * Math.PI) / 14), i % 2 ? 0.44 : 0.52];
-      k.limb(PALE, [c * 0.3, d * 0.3, 0], [c * l, d * l, 0], 0.03, 0.006, 4);
-    }
+    k.crown((close) => {
+      if (close) {
+        for (const r of [0.273, 0.307]) k.arc('gilt:#efdc93', 0, 0, r - 0.004, r + 0.004, -0.035, 0.035, 0, 2 * Math.PI, 64);
+      }
+      for (let i = 0; i < 28; i++) {
+        const [c, d, l] = [Math.cos((i * Math.PI) / 14), Math.sin((i * Math.PI) / 14), i % 2 ? 0.44 : 0.52];
+        k.limb(PALE, [c * 0.3, d * 0.3, 0], [c * l, d * l, 0], 0.025, 0.003, close ? 9 : 4);
+        if (close && i % 2 === 0) k.ball('gilt:#f2dc99', [c * 0.29, d * 0.29, 0], [0.013, 0.013, 0.042], 10);
+      }
+    });
     // IHS
     for (const x of [-0.18, -0.08, 0.06]) k.box(PALE, x - 0.016, x + 0.016, -0.16, 0.16, -0.02, 0.02);
     k.box(PALE, -0.08, 0.06, -0.016, 0.016, -0.02, 0.02);

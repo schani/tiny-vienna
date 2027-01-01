@@ -1,3 +1,4 @@
+import { orb } from './finials';
 import type { Kit, Opening, V2, V3 } from './churchKit';
 import { band, cornice, flags } from './churchKit';
 
@@ -150,7 +151,7 @@ function tower(k: Kit) {
     k.mould(STONE, sq, cornice(0.28, 28.85, 29.3), true);
     k.lathe(LEAD, [[2.72, 29.28], [2.5, 29.5], [2.2, 30.2], [1.7, 30.95], [1, 31.5], [0.35, 31.75], [0.16, 32]], 0, 0, 4, [1, 1], Math.PI / 4);
     k.limb(IRON, [0, 31.9, 0], [0, 33.6, 0], 0.06, 0.04, 5);
-    k.ball(IRON, [0, 32.4, 0], 0.28, 8);
+    k.crown((close) => orb(k, IRON, 32.4, 0.28, close));
     k.at(0, 33.9, 0, 0, () => malteseCross(k, '#e4d8b0', 0, 0, 0, 0.5));
   });
 }

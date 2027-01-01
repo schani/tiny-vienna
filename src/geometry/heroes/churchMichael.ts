@@ -1,3 +1,4 @@
+import { roofCross, orb } from './finials';
 import type { Kit, Opening, V2, V3 } from './churchKit';
 import { archFrieze, band, cornice, dormer, lean, ngon } from './churchKit';
 
@@ -94,7 +95,7 @@ function west(k: Kit) {
     k.clock(0, 22.9, 0.04, 0.98, '#f3f0e6', '#26241f', '#45423a');
     k.arc('#26241f', 0, 22.9, 0.28, 0.42, 0.08, 0.11, 0, 2 * Math.PI, 36);
     k.box(WHITE, -0.4, 0.4, 27.8, 28.3, -0.6, 0.2);
-    k.cross('#b08a3c', 0, 28.2, -0.2, 2.7);
+    k.at(0, 28.2, -0.2, 0, () => roofCross(k, GOLD, GOLD, 2.7, 0.22, 'trefoil'));
   });
 }
 
@@ -217,7 +218,7 @@ function tower(k: Kit) {
       for (let j = 0; j + 1 < P.length; j++) k.limb('#6b645c', [Math.sin(a) * P[j][0], P[j][1], Math.cos(a) * P[j][0]], [Math.sin(a) * P[j + 1][0], P[j + 1][1], Math.cos(a) * P[j + 1][0]], 0.07, 0.06, 4);
     }
     k.lathe('#57514b', [[0.2, 74.8], [0.3, 75], [0.14, 75.2]], 0, 0, 8);
-    k.cross('#4a4138', 0, 75, 0, 2.9, 'latin', GOLD);
+    k.at(0, 75, 0, 0, () => roofCross(k, '#4a4138', GOLD, 2.9, 0.41, 'iron'));
   });
   // block under the tower, its roof running on into the house beside it
   k.box(WHITE, 6.2, 13.7, 0.2, 19.9, 22, 31.4);
@@ -278,7 +279,7 @@ function body(k: Kit) {
   k.sheet(WHITE, [[-E, EAVES], [E, EAVES], [2.45, 26.7], [-2.45, 26.7]], [], 32.3);
   ridge(k, [0, TOP, 25], [0, TOP, -28.8]);
   k.limb('#5f8576', [0, TOP, -28.8], [0, TOP + 2, -28.8], 0.08, 0.05, 5);
-  k.ball(GOLD, [0, TOP + 1.2, -28.8], 0.2, 6);
+  k.at(0, 0, -28.8, 0, () => k.crown((close) => orb(k, GOLD, TOP + 1.2, 0.2, close)));
 
   // transept: gabled to the north, hipped to the south
   const [Z0, Z1, M] = [-8.2, 4.4, -1.9];

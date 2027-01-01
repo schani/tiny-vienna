@@ -894,9 +894,13 @@ function addTwoTierMansardRoof(
     const [mx1, mz1] = midRing[i];
     const [mx2, mz2] = midRing[j];
     const len = Math.hypot(x2 - x1, z2 - z1);
-    const slope1 = Math.hypot(mx1 - x1, mz1 - z1, yMid - yBase);
+
     const dx = (x2 - x1) / (len || 1);
     const dz = (z2 - z1) / (len || 1);
+    const pan = (x: number, z: number): Pt2 => [
+      ((x - x1) * dx + (z - z1) * dz) / uvScale,
+      Math.hypot((x - x1) * dz - (z - z1) * dx, yMid - yBase) / uvScale,
+    ];
     const nx = dz;
     const nz = -dx;
     const shade = 0.89 + 0.11 * (nx * 0.55 - nz * 0.83);
@@ -909,7 +913,7 @@ function addTwoTierMansardRoof(
       [mx2, yMid, mz2],
       [0, 0],
       [len / uvScale, 0],
-      [len / uvScale, slope1 / uvScale],
+      pan(mx2, mz2),
       sCol,
       bIdx
     );
@@ -919,8 +923,8 @@ function addTwoTierMansardRoof(
       [mx2, yMid, mz2],
       [mx1, yMid, mz1],
       [0, 0],
-      [len / uvScale, slope1 / uvScale],
-      [0, slope1 / uvScale],
+      pan(mx2, mz2),
+      pan(mx1, mz1),
       sCol,
       bIdx
     );
@@ -961,9 +965,13 @@ function addTwoTierMansardRoof(
       const [tx1, tz1] = topRing[i];
       const [tx2, tz2] = topRing[j];
       const len = Math.hypot(mx2 - mx1, mz2 - mz1);
-      const slope2 = Math.hypot(tx1 - mx1, tz1 - mz1, yTop - yMid);
+
       const dx = (mx2 - mx1) / (len || 1);
       const dz = (mz2 - mz1) / (len || 1);
+      const pan = (x: number, z: number): Pt2 => [
+        ((x - mx1) * dx + (z - mz1) * dz) / uvScale,
+        Math.hypot((x - mx1) * dz - (z - mz1) * dx, yTop - yMid) / uvScale,
+      ];
       const nx = dz;
       const nz = -dx;
       const shade = 0.93 + 0.08 * (nx * 0.55 - nz * 0.83);
@@ -976,7 +984,7 @@ function addTwoTierMansardRoof(
         [tx2, yTop, tz2],
         [0, 0],
         [len / uvScale, 0],
-        [len / uvScale, slope2 / uvScale],
+        pan(tx2, tz2),
         c2,
         bIdx
       );
@@ -986,8 +994,8 @@ function addTwoTierMansardRoof(
         [tx2, yTop, tz2],
         [tx1, yTop, tz1],
         [0, 0],
-        [len / uvScale, slope2 / uvScale],
-        [0, slope2 / uvScale],
+        pan(tx2, tz2),
+        pan(tx1, tz1),
         c2,
         bIdx
       );
@@ -1777,8 +1785,11 @@ function buildFinials(finials: RoofPropPlacement[]): THREE.Group {
   const g = new THREE.Group();
   const dummy = new THREE.Object3D();
   if (finials.length) {
-    const goldMat = new THREE.MeshStandardMaterial({ color: '#e8c152', roughness: 0.3, metalness: 0.72 });
-    const spire = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.2, 4.4, 12), goldMat, finials.length);
+    const goldMat = new THREE.MeshStandardMaterial({ color: '#e8c152', roughness: 0.24, metalness: 0.84, defines: { G_GILT: 1 } });
+    const spire = new THREE.InstancedMesh(new THREE.LatheGeometry([
+      [0.32, -2.2], [0.32, -1.97], [0.26, -1.91], [0.19, -1.78], [0.115, -1.36],
+      [0.12, -0.49], [0.16, -0.46], [0.155, -0.39], [0.092, -0.35], [0.046, 1.63], [0, 2.2],
+    ].map(([r, y]) => new THREE.Vector2(r, y)), 16), goldMat, finials.length);
     const orb = new THREE.InstancedMesh(new THREE.SphereGeometry(0.42, 20, 14), goldMat, finials.length);
     finials.forEach((p, i) => {
       dummy.position.set(p.x, p.y + 2.0 * p.scale, p.z);

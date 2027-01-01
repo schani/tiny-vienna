@@ -981,7 +981,7 @@ export function domMaterials(): DomMaterials {
     tile: make({ roughness: 0.6 }),
     sheet: laidByHand(make({ map: pattern(512, (c, s) => seams(c, s, 8), 5), roughness: 0.65 }), 0, 0, 0.5),
     glass: windows,
-    gilt: make({ roughness: 0.3, metalness: 0.35 }),
+    gilt: make({ roughness: 0.23, metalness: 0.87, defines: { G_GILT: 1 } }),
   };
   // somebody in the street sees all this from other shapes, see render/facade.ts
   for (const [name, m] of Object.entries(finishes)) {

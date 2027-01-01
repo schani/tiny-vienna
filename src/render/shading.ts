@@ -138,7 +138,7 @@ uniform float gOn, gLampOn, gSunMix, gOpen, gSkyPower, gTime, gClouds, gSnow, gW
 vec3 gSunPart = vec3( 0.0 );
 // how far what is seen lies behind the surface that is drawn, along the sight line in metres
 float gBehind = 0.0;
-#if defined( G_PANES ) || defined( G_STATUE )
+#if defined( G_PANES ) || defined( G_STATUE ) || defined( G_GILT )
 /** how much of what is drawn here is a window pane or as smooth as one, what that throws back of light from straight ahead, and which way it leans */
 float gPane = 0.0, gPaneShine = 0.17, gPaneBlur = 0.0;
 vec3 gPaneTo = vec3( 0.0, 0.0, 1.0 );
@@ -344,7 +344,7 @@ vec3 gCurtain( vec3 w, vec3 r, float above ) {
   return mix( gGlassSky( r ), shade, recess );
 }
 #endif
-#if defined( G_PANES ) || defined( G_STATUE )
+#if defined( G_PANES ) || defined( G_STATUE ) || defined( G_GILT )
 /**
  * What a window at w shows along r: sky and clouds above the roofs, or the house across the street, found in the heights of the city.
  * n: out of the wall it sits in; steps: how carefully to look.
@@ -918,6 +918,16 @@ vec3 gEven = normal;
   roughnessFactor = mix( roughnessFactor, 0.18, gold );
   metalnessFactor = mix( metalnessFactor, 0.91, gold );
 #endif
+#ifdef G_GILT
+  // Hammer marks in the leaf, exposed copper in damp, downward-facing folds.
+  vec4 hammer = texture( gGrain, ( gW.xz + vec2( 0.49, 0.73 ) * gW.y ) * 0.46 );
+  float leaf = 1.0 - smoothstep( 0.007, 0.03, gPixel );
+  float bare = leaf * smoothstep( 0.54, 0.8, hammer.r - 0.19 * gN.y );
+  clean = mix( clean, mix( vec3( 0.19, 0.073, 0.022 ), vec3( 0.08, 0.24, 0.17 ), smoothstep( 0.64, 0.77, hammer.r ) ), bare );
+  roughnessFactor += bare * 0.37;
+  metalnessFactor -= bare * 0.51;
+  normal = normalize( normal + mat3( viewMatrix ) * ( hammer.bag - 0.5 ) * 0.095 * leaf );
+#endif
   float rough = smoothstep( 0.15, 0.4, roughnessFactor );
   diffuseColor.rgb = mix( clean, diffuseColor.rgb, 0.25 + 0.75 * rough );
   gLean *= rough;
@@ -1075,7 +1085,7 @@ chunk.lights_fragment_maps += /* glsl */ `
 #if defined( RE_IndirectSpecular )
   vec3 gR = reflect( - geometryViewDir, geometryNormal ) * mat3( viewMatrix );
   float gDull = 1.0;
-#ifdef G_STATUE
+#if defined( G_STATUE ) || defined( G_GILT )
   if ( metalnessFactor > 0.5 && gPixel < 0.045 ) {
     float shine = 1.0 - smoothstep( 0.018, 0.045, gPixel );
     radiance += shine * gAcross( gW, gR, gN, 9.0 );

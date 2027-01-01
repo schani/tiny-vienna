@@ -1,5 +1,6 @@
 import { panels as streetIndex, type Panel } from './press';
 import * as THREE from 'three';
+import { foldRoofs } from './standingFolds';
 import { countUses } from '../render/compact';
 import { crate, cratesReady } from '../render/crate';
 import { free } from '../render/free';
@@ -248,6 +249,7 @@ export class Workshop {
       const [, gx, gz] = id.split(' ').map(Number);
       tile = [gx * SQUARE, gz * SQUARE, (gx + 1) * SQUARE, (gz + 1) * SQUARE];
     }
+    foldRoofs(group);
     this.raise(group, footprints, new Set(wanted), 'house', (m) =>
       tile
         ? quarter(m, tile, SQUARE / 2, 120000).forEach((q) => put(q, `${id} ${squareOf(q, tile, SQUARE / 2)}`, fine, this.site.cell, 'sole'))
@@ -307,6 +309,7 @@ export class Workshop {
       });
     });
     mergeStatic(group);
+    foldRoofs(group);
     raiseBuildings(group, 'landmark');
     group.updateMatrixWorld(true);
     countUses(group);

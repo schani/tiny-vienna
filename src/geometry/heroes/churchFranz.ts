@@ -1,3 +1,4 @@
+import { roofCross } from './finials';
 import type { Kit, Opening, Tint, V2, V3 } from './churchKit';
 import { band, cornice, dormer, lean, outline, rect } from './churchKit';
 
@@ -349,9 +350,7 @@ function tower(k: Kit) {
       for (let j = 0; j + 1 < P.length; j++) k.limb(RIB, [Math.sin(g) * P[j][0], P[j][1], Math.cos(g) * P[j][0]], [Math.sin(g) * P[j + 1][0], P[j + 1][1], Math.cos(g) * P[j + 1][0]], 0.07, 0.07, 4);
     }
     k.lathe(RIB, [[0.36, 57.3], [0.66, 57.7], [0.6, 58.1], [0.2, 58.25]], 0, 0, 10);
-    k.ball(GOLD, [0, 58.25, 0], [0.45, 0.4, 0.45], 9);
-    k.box('#4e6f64', -0.06, 0.06, 58.5, 61.5, -0.06, 0.06);
-    k.box('#4e6f64', -0.7, 0.7, 60.4, 60.52, -0.06, 0.06);
+    k.at(0, 57.85, 0, 0, () => roofCross(k, '#4e6f64', GOLD, 3.65, 0.43, 'latin'));
   });
   // low sacristy between tower and cloister
   lean(k, WHITE, TILE_RED, [[-3.3, -30.6, 11.9], [-7.6, -25.6, 13.4], [-8.8, -20.6, 12.2], [-14.2, -36.2, 9.5], [-3.3, -36.5, 9.5]].reverse() as V3[], [], (l, _, y) => {
