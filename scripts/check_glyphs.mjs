@@ -45,6 +45,7 @@ for (const [, , , text] of JSON.parse(read('public/data/roads-detail.json')).ort
 for (const p of JSON.parse(read('public/data/shops.json')).pois) test(canvas, p.name + p.brand, 'shops');
 for (const [, , , name] of JSON.parse(read('public/data/streetscape.json')).signs) test(canvas, name, 'street plates');
 for (const f of [stroke, raised, canvas]) test(f, "ST. STEPHEN’S QUIETLY ß Ä É & ’ – ' 0123456789", 'regression');
+test(raised, 'Nº OCAKBAŞI ΕΣΤΙΑ Cà Phê Lalot', 'generated signs');
 let computed = 0;
 function inspect(file) {
   const src = read(file);
