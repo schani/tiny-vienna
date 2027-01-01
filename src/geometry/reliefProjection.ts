@@ -11,6 +11,7 @@ const mozart = [
 ];
 
 const slabs = new Map([
+  ['pestsaeule', { area: 1872 * 1536, width: 1872 / 250, height: 1536 / 250, top: 6.36 }],
   ['prinz-eugen', { area: 1192 * 1430, width: 1.82, height: 2.16, top: 4.3 }],
   ['joseph-ii', { area: 744 * 396, width: 2.92, height: 1.56, top: 3.25 }],
   ['schiller', { area: 4 * 266 * 266, width: 0.601, height: 0.601, top: 2.7205 }],
@@ -58,6 +59,39 @@ export function projectReliefs(id: string, mesh: THREE.Mesh) {
     const { center, width, height, top, sign } = panels[side];
     group[i] = side + 1;
     const x = mesh.position.x + p.getX(i) * mesh.scale.x;
+    if (id === 'pestsaeule') {
+      // Three recessed bays alternate with flat gilded returns. Undo each
+      // 120° rotation before projecting the panels onto their tangent planes.
+      const z = mesh.position.z + p.getZ(i) * mesh.scale.z;
+      const turn = Math.PI * 2 / 3;
+      const bearing = Math.atan2(x, z) / turn;
+      const upper = y > 4.7;
+      const corner = !upper && Math.hypot(x, z) > 2.65;
+      const index = Math.round(bearing - (corner ? 0.5 : 0));
+      const angle = (index + (corner ? 0.5 : 0)) * turn;
+      const along = Math.cos(angle) * x - Math.sin(angle) * z;
+      const out = Math.sin(angle) * x + Math.cos(angle) * z;
+      const bay = (index + 3) % 3;
+      let u, v;
+      if (corner) {
+        u = 200 + 400 * bay + 250 * along;
+        v = 306 + 250 * (3.054 - y);
+      } else if (upper && Math.abs(along) < 0.66) {
+        u = 1423 + 250 * along;
+        v = 169 + 336 * (bay - 1) + 250 * (5.71 - y);
+      } else {
+        const tilt = THREE.MathUtils.degToRad(upper ? 23.04063 : 17.65298);
+        const dx = Math.abs(along) - (upper ? 1.104253 : 1.190676);
+        const dz = out - (upper ? 1.314826 : 1.719458);
+        const across = Math.sign(along) * (dx * Math.cos(tilt) + dz * Math.sin(tilt));
+        const panel = bay * 2 + Number(along > 0);
+        u = (upper ? 124 : 146) + 312 * panel + 250 * across;
+        v = upper ? 1370 + 250 * (5.71 - y) : 938 + 250 * (3.05 - y);
+      }
+      uv[2 * i] = unit(u / 1872);
+      uv[2 * i + 1] = unit(v / 1536);
+      continue;
+    }
     if (drum) {
       // Zenta on the front, Kolin on the back. The drum widens below.
       const z = mesh.position.z + p.getZ(i) * mesh.scale.z;

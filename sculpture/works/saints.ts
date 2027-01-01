@@ -281,27 +281,8 @@ type P2 = [number, number];
 const RAD = Math.PI / 180;
 /** unit vector [x,z] for a bearing in the local frame (0 = +Z front, 90 = +X) */
 const dir2 = (deg: number): P2 => [Math.sin(deg * RAD), Math.cos(deg * RAD)];
-const rng = (seed: number) => {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-};
 
-/** Triangle with truncated corners: faces at 0/120/240 deg (distance rf), corner cuts at 60/180/300 (distance rc). */
-function triPlan(rf: number, rc: number): P2[] {
-  const L = Array.from({ length: 6 }, (_, i) => ({ n: dir2(i * 60), d: i % 2 ? rc : rf }));
-  return L.map((a, i) => {
-    const b = L[(i + 1) % 6];
-    const det = a.n[0] * b.n[1] - a.n[1] * b.n[0];
-    return [(a.d * b.n[1] - b.d * a.n[1]) / det, (a.n[0] * b.d - b.n[0] * a.d) / det] as P2;
-  });
-}
-/** Same, but the three faces bow inward: corner faces of half-width w at distance rc, face middles pulled in to rmid. */
+/** Truncated triangle with three inward-bowing faces: corner faces of half-width w at distance rc, face middles pulled in to rmid. */
 function concavePlan(rc: number, w: number, rmid: number, n = 10): P2[] {
   const out: P2[] = [];
   for (let k = 0; k < 3; k++) {
@@ -375,54 +356,6 @@ function wallAt(rc: number, w: number, rmid: number, u: number): { p: P2; ry: nu
 }
 
 
-/** Crowned gilt cartouche of the Habsburg arms with its three small shields, on a wall facing +Z: centre p, height h. */
-function arms(s: Sculpt, p: V3, h: number, small = false) {
-  const m = 'gold', u = h / 715;
-  const P = (x: number, y: number, z = 0): V3 => add(p, [x * u, -y * u, z * u]);
-  const T = (pts: V3[], r: number[], k = 6) => s.tube(pts, r.map((v) => v * u), { m, k: k * u });
-  s.piece(() => {
-    s.ell(P(0, 40, 0), [165 * u, 185 * u, 26 * u], { m, k: 10 * u });
-    s.ell(P(0, 170, 0), [95 * u, 75 * u, 24 * u], { m, k: 20 * u });
-    for (const f of [-1, 1]) {
-      const q = (x: number, y: number, z = 0) => P(f * x, y, z);
-      // rolled rim, C-scrolls and the acanthus climbing beside the crown
-      T([q(60, -165, 20), q(140, -140, 25), q(172, -60, 30), q(176, 10, 34), q(135, 85, 32), q(98, 135, 30), q(100, 178, 30)], [14, 20, 20, 24, 18, 15, 12]);
-      T([q(120, -75, 34), q(152, -92, 44), q(182, -66, 46), q(176, -34, 44), q(152, -36, 48), q(150, -56, 50)], [16, 19, 18, 15, 12, 8]);
-      T([q(105, 100, 30), q(140, 108, 40), q(150, 138, 40), q(126, 146, 42), q(116, 130, 44)], [13, 15, 14, 11, 7]);
-      T([q(14, 190, 34), q(40, 168, 40), q(76, 180, 42), q(70, 212, 42), q(40, 214, 42), q(34, 194, 44)], [15, 18, 18, 15, 11, 7]);
-      T([q(20, -120, 28), q(56, -146, 36), q(80, -128, 38), q(62, -108, 38)], [9, 12, 11, 6]);
-      for (const [x, y, L, d] of [[120, -165, 90, 25], [150, -215, 78, 40], [178, -232, 60, 95], [95, -190, 70, 5], [160, -130, 60, 60]]) lobedLeaf(s, q(x, y, 22), L * u, f * d, m, 0.35);
-      T([q(100, -130, 20), q(140, -200, 26), q(182, -238, 34), q(202, -222, 40)], [12, 15, 12, 8]);
-      // double eagle
-      for (let i = 0; i < 7; i++) T([q(34, -5 + i * 6, 30), q(76 + 3 * i, -48 + i * 20, 36), q(124 - Math.abs(i - 2) * 5, -92 + i * 30, 30)], [9, 12, 5], 2);
-      T([q(12, -40, 30), q(26, -66, 40), q(24, -86, 44), q(44, -92, 44), q(62, -82, 40)], [12, 10, 10, 10, 4], 3);
-      for (let i = 0; i < 4; i++) T([q(24, 70, 32), q(30 + i * 8, 92, 38), q(20 + i * 12, 118 - i * 4, 34)], [7, 8, 4], 2);
-      if (!small) {
-        // laurel hung round the side shield
-        const g = [q(160, 142, 24), q(178, 180, 26), q(172, 226, 28), q(140, 262, 30), q(98, 262, 30), q(66, 236, 28)];
-        T(g, [8, 9, 9, 10, 9, 8]);
-        g.forEach((c, i) => { if (i) for (let e = 0; e < 3; e++) lobedLeaf(s, add(lerp(g[i - 1], c, e / 3), [0, 0, 6 * u]), 26 * u, f * (170 + i * 28 + (e % 2 ? 35 : -35)), m, 0.4); });
-      }
-    }
-    s.ring(P(0, 10, 32), 42 * u, 9 * u, [0, 0, 1], { m, k: 3 * u });
-    s.ell(P(0, 10, 30), [38 * u, 44 * u, 14 * u], { m, k: 3 * u });
-    s.slab(P(0, 10, 44), [66 * u, 7 * u, 8 * u], 2 * u, { m, k: 2 * u });
-    for (let i = 0; i < 5; i++) T([P(0, 80, 30), P((i - 2) * 9, 108, 38), P((i - 2) * 15, 138 - Math.abs(i - 2) * 8, 32)], [8, 9, 4], 2);
-    if (small) return;
-    // small shields under their own crowns
-    for (const [x, y] of [[-126, 200], [126, 200], [0, 292]]) {
-      s.slab(P(x, y - 6, 22), [58 * u, 56 * u, 24 * u], 8 * u, { m, k: 6 * u });
-      s.ell(P(x, y + 20, 22), [28 * u, 30 * u, 13 * u], { m, k: 8 * u });
-      s.ell(P(x, y + 2, 34), [14 * u, 24 * u, 9 * u], { m, k: 4 * u });
-      s.slab(P(x, y - 42, 26), [64 * u, 12 * u, 26 * u], 4 * u, { m, k: 3 * u });
-      for (let i = -2; i <= 2; i++) s.ball(P(x + i * 13, y - 54, 30), 7 * u, { m, k: 3 * u });
-    }
-    const g = [P(-64, 240, 28), P(-62, 300, 30), P(-34, 345, 32), P(0, 358, 34), P(34, 345, 32), P(62, 300, 30), P(64, 240, 28)];
-    T(g, [8, 9, 10, 11, 10, 9, 8]);
-    g.forEach((c, i) => { if (i) for (let e = 0; e < 3; e++) lobedLeaf(s, add(lerp(g[i - 1], c, e / 3), [0, 0, 6 * u]), 26 * u, 200 - i * 40 + (e % 2 ? 35 : -35), m, 0.4); });
-  }, Math.max(0.026, 11.5 * u));
-  crown(s, P(0, -168, 28), 92 * u);
-}
 /** Imperial crown at p, base radius r: jewelled band, two bulging mitre halves, high arch, orb and cross. */
 function crown(s: Sculpt, p: V3, r: number, m = 'gold') {
   const q = (x: number, y: number, z: number): V3 => add(p, [x * r, y * r, z * r]);
@@ -1636,6 +1569,19 @@ export default works(
         const straight = i % 13 === 0;
         const pier = (x: number, z: number) => s.at({ pos: [x, Y0, z], ry: angle }, () => {
           s.stack([{ w: 0.54, d: 0.48, h: 0.19 }, { w: 0.44, d: 0.42, h: 0.89 }, { w: 0.55, d: 0.54, h: 0.14 }], 0);
+          s.nearOnly(() => {
+            for (const ry of [0, 90, 180, 270]) {
+              s.at({ ry }, () => {
+                const z = ry % 180 ? 0.226 : 0.216;
+                const rim: V3[] = [[0, 0.245, z], [0.161, 0.635, z], [0, 1.025, z], [-0.161, 0.635, z]];
+                for (let k = 0; k < 4; k++) beam(s, rim[k], rim[(k + 1) % 4], 0.026, 0.028, ST2);
+                for (const f of [-1, 1]) {
+                  s.block([0.174 * f, 0.635, z], [0.019, 0.82, 0.016], ST2);
+                  s.block([0, 0.635 + 0.405 * f, z], [0.33, 0.019, 0.016], ST2);
+                }
+              });
+            }
+          });
         });
         for (const [h, w, d] of [[0.09, 0.47, 0.18], [1.03, 0.39, 0.12], [1.14, 0.5, 0.12]]) {
           beam(s, [ax, Y0 + h, az], [bx, Y0 + h, bz], w, d, h < 1 ? ST2 : ST);
@@ -1649,7 +1595,23 @@ export default works(
         for (let k = 0; k < count; k++) {
           const t = straight ? (k + (k < 7 ? 1 : 2)) / 16 : 0.5;
           if (!straight && [1, 6, 7, 12].includes(i % 13)) continue;
-          s.lathe([[0, 0.65], [0.11, 0.65], [0.11, 0.78], [0.07, 0.82], [0.13, 0.98], [0.08, 1.1], [0.055, 1.24], [0.11, 1.32], [0.11, 1.46], [0, 1.46]], ST, 8, ax + t * (bx - ax), az + t * (bz - az));
+          // A square plinth and abacus enclose each vase. The bulb sits
+          // below the midpoint, with a projecting lip above the long neck.
+          s.at({ pos: [ax + t * (bx - ax), 0, az + t * (bz - az)], ry: angle }, () => {
+            for (const y of [0.713, 1.397]) s.block([0, y, 0], [0.228, 0.134, 0.228], ST);
+            s.turned([
+              [0.112, 0.777, -20], [0.115, 0.798, 20], [0.075, 0.818, 55],
+              [0.064, 0.84, 0], [0.075, 0.859, -44], [0.114, 0.898, -39],
+              [0.127, 0.939, 0], [0.121, 0.974, 25], [0.082, 1.041, 23],
+              [0.061, 1.112, 8], [0.056, 1.179, -5], [0.067, 1.214, -36],
+              [0.102, 1.237, -60], [0.108, 1.25, 0], [0.102, 1.263, 60],
+              [0.083, 1.269, 50], [0.082, 1.282, -32], [0.113, 1.307, -38],
+              [0.115, 1.335, 0],
+            ], [
+              [0.09, 0.777, 0], [0.066, 0.84, 0], [0.126, 0.938, 0],
+              [0.065, 1.086, 18], [0.057, 1.19, -8], [0.107, 1.25, -22], [0.11, 1.334, 0],
+            ]);
+          });
         }
       }
       const posts: P2[] = [];
@@ -1660,15 +1622,95 @@ export default works(
         }
       }
       posts.forEach(([x, z], i) => {
-        s.lathe([[0.15, 0], [0.15, 0.62], [0.19, 0.66], [0.19, 0.72], [0.09, 0.75], [0.14, 0.82], [0.15, 0.92], [0.11, 1.02], [0, 1.1]], ST, 8, x, z);
+        s.at({ pos: [x, 0, z], ry: CORNERS[Math.floor(i / 6)] }, () => {
+          const section = (w: number, c: number): P2[] => [
+            [-w, -c], [-c, -w], [c, -w], [w, -c], [w, c], [c, w], [-c, w], [-w, c],
+          ];
+          const foot = section(0.158, 0.132), stem = section(0.146, 0.088);
+          s.frustum(foot, foot, 0, 0.32, ST2);
+          s.frustum(foot, stem, 0.32, 0.378, ST2);
+          s.frustum(stem, stem, 0.378, 0.706, ST);
+          s.turned([
+            [0.11, 0.697, -70], [0.171, 0.706, -70], [0.181, 0.727, 0],
+            [0.173, 0.743, 52], [0.104, 0.758, 60], [0.09, 0.777, 0],
+            [0.107, 0.796, -55], [0.125, 0.835, -37], [0.172, 0.927, -6], [0.166, 1.025, 22], [0.117, 1.103, 46], [0, 1.155, 90],
+          ], [
+            [0.171, 0.697, 0], [0.171, 0.737, 35], [0.097, 0.78, 0], [0.183, 0.9, -11],
+            [0.159, 1.05, 24], [0.09, 1.135, 54], [0, 1.16, 90],
+          ], ST, 20);
+          // Five staggered rows of overlapping scales. Each pointed tip
+          // curves back into the core beneath the following row.
+          s.nearOnly(() => {
+            for (let j = 0; j < 5; j++) {
+              const count = [8, 9, 9, 8, 6][j], phi = -0.79 + 0.48 * j;
+              for (let k = 0; k < count; k++) {
+                const theta = (k + 0.5 * (j % 2)) * Math.PI * 2 / count;
+                const rows = [[-0.34, 0.12, -0.026], [-0.19, 0.81, 0.014], [0, 1, 0.024], [0.22, 0.71, 0.025], [0.39, 0.12, 0.012], [0.405, 0.1, -0.026]].map(([v, width, depth]) => {
+                  return Array.from({ length: 7 }, (_, t): V3 => {
+                    const u = t / 6 * 2 - 1, a = theta + u * width * 1.32 * Math.PI / count;
+                    const lat = phi + v, bulge = Math.abs(u) === 1 ? -0.026 : depth - 0.013 * u ** 4;
+                    const r = (0.177 + bulge) * Math.cos(lat);
+                    return [Math.sin(a) * r, 0.962 + (0.19 + bulge) * Math.sin(lat), Math.cos(a) * r];
+                  });
+                });
+                s.surfaceGrid(rows, ST);
+              }
+            }
+          });
+        });
         const [nx, nz] = posts[(i + 1) % posts.length];
-        let prev: V3 = [x, 0.6, z];
-        for (let k = 1; k <= 6; k++) {
-          const t = k / 6;
-          const cur: V3 = [x + (nx - x) * t, 0.6 - Math.sin(t * Math.PI) * 0.28, z + (nz - z) * t];
-          beam(s, prev, cur, 0.04, 0.04, 'iron');
-          prev = cur;
-        }
+        // The thin second arc in the east view is the chain's shadow
+        // across the paving. One strand, fixed into the stone at each end.
+        const L = Math.hypot(nx - x, nz - z), half = L / 2 - 0.121;
+        const X: V3 = [(nx - x) / L, 0, (nz - z) / L], up: V3 = [0, 1, 0];
+        const centreline: V3 = [(nx + x) / 2, 0.61, (nz + z) / 2];
+        // Solve the sag, then space the links equally along the curve.
+        const sag = 0.39;
+        let a = half * half / (2 * sag);
+        for (let j = 0; j < 5; j++) a *= a * (Math.cosh(half / a) - 1) / sag;
+        const arc = 2 * a * Math.sinh(half / a);
+        const point = (t: number): V3 => {
+          const u = (t - 0.5) * arc / a;
+          return add(centreline, add(mul(X, a * Math.asinh(u)), mul(up, a * (Math.hypot(1, u) - 1) - sag)));
+        };
+        s.farOnly(() => {
+          for (let j = 0; j < 8; j++) beam(s, point(j / 8), point((j + 1) / 8), 0.031, 0.031, 'iron');
+        });
+        s.nearOnly(() => {
+          // Upright round eyes let the terminal links turn in the posts.
+          for (const end of [0, 1]) {
+            const centre = point(end);
+            const rows = Array.from({ length: 5 }, (_, v) => {
+              const angle = v * 2 * Math.PI / 5;
+              const radius = 0.042 + 0.011 * Math.cos(angle);
+              const offset = add(centre, mul(cross(X, up), 0.011 * Math.sin(angle)));
+              return Array.from({ length: 12 }, (_, k) => {
+                const phi = k * Math.PI / 6;
+                return add(offset, add(mul(X, radius * Math.cos(phi)), mul(up, radius * Math.sin(phi))));
+              });
+            });
+            s.surfaceGrid(rows, 'iron', true);
+          }
+          const count = Math.round(arc / 0.099);
+          for (let j = 0; j < count; j++) {
+            const p = point(j / count), q = point((j + 1) / count);
+            const A = norm(sub(q, p)), Z = cross(X, up);
+            const turn = (j % 2 ? 1 : -1) * Math.PI / 4 + 0.14 * Math.sin(0.4 * j + i);
+            const B = add(mul(cross(Z, A), Math.cos(turn)), mul(Z, Math.sin(turn)));
+            const N = cross(A, B), centre = lerp(p, q, 0.5);
+            const wire = 0.009, r = 0.028, run = len(sub(q, p)) / 2 - r + wire;
+            // Two semicircular ends with straight flanks between them.
+            const rows = Array.from({ length: 4 }, (_, v) => {
+              const radius = r + wire * Math.cos(v * Math.PI / 2);
+              const offset = add(centre, mul(N, wire * Math.sin(v * Math.PI / 2)));
+              return Array.from({ length: 10 }, (_, k) => {
+                const phi = (k % 5 - 2) * Math.PI / 4, sign = k < 5 ? 1 : -1;
+                return add(offset, add(mul(A, sign * (run + radius * Math.cos(phi))), mul(B, sign * radius * Math.sin(phi))));
+              });
+            });
+            s.surfaceGrid(rows, 'iron', true);
+          }
+        });
       });
 
       // ------------------------------------------------ lower pedestal
@@ -1681,81 +1723,52 @@ export default works(
         [1, 1, 1.87, 4.23], [1, 1.025, 4.23, 4.33], [1.025, 1.04, 4.33, 4.39],
         [1.04, 1.04, 4.39, 4.52], [1.04, 1.1, 4.52, 4.61], [1.1, 1.1, 4.61, 4.7],
       ]) s.frustum(scalePlan(base, lo), scalePlan(base, hi), bottom, top, ST);
-      // ------------------------------------------------ reliefs: small figures crowding a ledge, a vision above
-      const scene = (x: number, y: number, z: number, w: number, h: number, seed: number, kind: number) => {
-        const R = rng(seed);
-        for (const [a, b, ww, hh] of [[0, h / 2, w + 0.1, 0.07], [0, -h / 2, w + 0.1, 0.07], [-w / 2, 0, 0.07, h], [w / 2, 0, 0.07, h]]) s.block([x + a, y + b, z + 0.03], [ww, hh, 0.07], ST);
-        const o = { m: ST2, k: 0.012 };
-        s.piece(() => {
-          const man = (px: number, py: number, k: number, lean: number) => {
-            const p = (a: number, b: number, c = 0.03): V3 => [px + (a + b * lean) * k, py + b * k, z + c];
-            const g = R() < 0.5 ? -1 : 1;
-            s.limb(p(0, 0.62), p(0, 0.36), 0.068 * k, 0.075 * k, o);
-            if (R() < 0.6) s.limb(p(0, 0.36), p(0.02 * g, 0), 0.08 * k, 0.12 * k, o);
-            else for (const f of [-1, 1]) s.tube([p(f * 0.03, 0.36), p(f * 0.07 + 0.05 * g, 0.2, 0.045), p(f * 0.08, 0)], [0.05 * k, 0.04 * k, 0.03 * k], o);
-            s.ball(p(0.01 * g, 0.78, 0.045), 0.07 * k, o);
-            s.tube([p(0.08 * g, 0.6), p(0.17 * g, 0.5 + 0.2 * R(), 0.05), p(0.28 * g, 0.42 + 0.4 * R(), 0.05)], [0.034 * k, 0.03 * k, 0.024 * k], o);
-            s.tube([p(-0.08 * g, 0.6), p(-0.12 * g, 0.42, 0.055), p(0.06 * g, 0.4 + 0.25 * R(), 0.07)], [0.034 * k, 0.03 * k, 0.024 * k], o);
-          };
-          const base = y - h / 2 + 0.06;
-          s.limb([x - w * 0.42, base + 0.05, z], [x + w * 0.42, base + 0.03, z], 0.06, 0.07, { ...o, k: 0.03 });
-          if (h > 1.6) {
-            const n = 9;
-            for (let i = 0; i < n; i++) man(x + (i / (n - 1) - 0.5) * w * 0.8, base + 0.08 + 0.12 * (i % 2) * R(), 0.62 + 0.2 * R(), (R() - 0.5) * 0.7);
-            for (let i = 0; i < 6; i++) s.ell([x - w * 0.3 + i * w * 0.12, y + h * 0.27 + 0.05 * Math.sin(i * 2), z + 0.01], [0.1, 0.05, 0.03], { ...o, k: 0.02 });
-          }
-          const cy = h > 1.6 ? y + h * 0.33 : y + h * 0.05;
-          if (kind === 0) {
-            // dove in rays
-            for (let i = 0; i < 12; i++) { const a = i * 0.5236; s.limb([x + Math.cos(a) * 0.08, cy + Math.sin(a) * 0.08, z], [x + Math.cos(a) * 0.3, cy + Math.sin(a) * 0.3, z - 0.01], 0.014, 0.01, o); }
-            s.ell([x, cy, z + 0.03], [0.04, 0.09, 0.03], o);
-            for (const f of [-1, 1]) s.ell([x + f * 0.1, cy + 0.03, z + 0.03], [0.1, 0.035, 0.02], { ...o, rz: f * 25 });
-          } else if (kind === 1) {
-            // lamb on the mount
-            s.ell([x, y - h * 0.28, z], [w * 0.36, h * 0.14, 0.05], o); s.ell([x + 0.05, y - h * 0.18, z], [w * 0.24, h * 0.1, 0.05], o);
-            s.ell([x, y + h * 0.04, z + 0.03], [0.15, 0.08, 0.05], o); s.tube([[x + 0.12, y + h * 0.06, z + 0.03], [x + 0.17, y + h * 0.14, z + 0.04], [x + 0.23, y + h * 0.16, z + 0.04]], [0.05, 0.04, 0.03], o);
-            for (const a of [-0.1, -0.05, 0.07, 0.11]) s.limb([x + a, y, z + 0.03], [x + a, y - h * 0.13, z + 0.03], 0.02, 0.014, o);
-            s.limb([x - 0.05, y, z + 0.02], [x - 0.12, y + h * 0.4, z + 0.02], 0.012, 0.01, o); s.ell([x - 0.02, y + h * 0.33, z + 0.02], [0.09, 0.05, 0.015], o);
-          } else if (kind === 2) {
-            // globe with the winds
-            const c: V3 = [x, cy, z];
-            s.ell(c, [0.24, 0.22, 0.05], o); s.ring(add(c, [0, 0, 0.03]), 0.2, 0.012, [0, 0, 1], o);
-            for (let i = 0; i < 5; i++) s.ell(add(c, [-0.12 + 0.07 * i, 0.07 * Math.sin(i * 2), 0.045]), [0.05, 0.035, 0.02], o);
-            for (const [a, b] of [[-0.36, 0.42], [0.36, 0.42], [-0.36, -0.42], [0.36, -0.42]]) if (h < 1.6) { s.ball([x + a * w, y + b * h, z + 0.03], 0.055, o); s.ell([x + a * w * 0.86, y + b * h * 0.9, z + 0.02], [0.06, 0.03, 0.02], o); }
-          } else {
-            // figure enthroned on clouds
-            for (let i = 0; i < 6; i++) s.ell([x - 0.28 + i * 0.11, cy - 0.16 + 0.04 * Math.sin(i * 2.2), z + 0.01], [0.1, 0.07, 0.04], o);
-            man(x, cy - 0.16, 0.6, 0.2); man(x + 0.25, cy - 0.14, 0.4, -0.4); man(x - 0.26, cy - 0.12, 0.4, 0.4);
-          }
-        }, 0.026);
+      // The measured reliefs and gilded cartouches share one print.
+      // Mouldings follow the concave wall behind each panel.
+      s.reliefScan = true;
+      const frame = (y: number, w: number, h: number) => {
+        for (const sign of [-1, 1]) {
+          s.block([0, y + sign * h / 2, 0.065], [w + 0.052, 0.052, 0.095], ST);
+          s.block([sign * w / 2, y, 0.065], [0.052, h - 0.052, 0.095], ST);
+          s.nearOnly(() => {
+            s.block([0, y + sign * (h / 2 - 0.034), 0.076], [w - 0.05, 0.018, 0.028], ST2);
+            s.block([sign * (w / 2 - 0.034), y, 0.076], [0.018, h - 0.085, 0.028], ST2);
+          });
+        }
       };
+      // Three votive inscriptions. Lowercase makes the smaller capitals.
+      // The taller numerals in the last four lines of the petition total 1679.
       const LINES: string[][] = [
         ['Tibi Regi Soeculorum Immortali:', 'Uni In Essentia Et Trino In Personis,', 'DEO:', 'Infinite Bono, Aeterno Et Immenso,', 'Cuius Dexterae Omnia Sunt Possibilia,', 'Cuius Sapientiae Nihil Est Absconditum,', 'Cuius Providentia In Sua Dispositione', 'Non Fallitur,', 'Cuius Maiestate Impletur Universum,', 'Cuius Misericordia Supra Omnia Opera.'],
-        ['Suscipe', 'Clementissime Deus,', 'Servi Tui', 'Demisse Te Adorantis', 'Vota.', 'Et Me.', 'Coniugem Liberos,', 'Domumque Meam:', 'Populos Et Exercitus', 'Meos:', 'Regna Ac Provincias:', 'Continua', 'Misericordiae Tuae', 'Protectione Guberna', 'Custodi, Defende!', 'Ita Vovi:', 'Anno Domini', 'Salvatoris Nostri', 'Iesu Christi'],
-        // line breaks of this face are not shown by any photograph found
-        ['Tibi, inquam,', 'Sanctissimae ac', 'Individuae Trinitati:', 'Ego Leopoldus', 'Humilis Servus Tuus', 'Gratias ago,', 'Quas Possum, Maximas', 'Pro Aversa Anno', 'MDCLXXIX.', 'Per Summam', 'Benignitatem Tuam', 'Ab Hac Vrbe', 'Et Avstriae Provincia', 'Dirae Pestis Lue:', 'Atque in Perpetuam', 'Debitae Gratitudinis', 'tesseram, Praesens', 'Monumentum', 'Demississime Consecro'],
+        ['Suscipe', 'Clementissime Deus,', 'Servi Tui', 'Demisse Te Adorantis', 'Vota:', 'Et Me,', 'Coniugem, Liberos,', 'Domumque Meam:', 'Populos Et Exercitus', 'Meos:', 'Regna Ac Provincias:', 'Continua', 'Misericordiae Tuae', 'Protectione Guberna', 'Custodi, Defende!', 'Ita VoVI:', 'anno DoMInI', 'saLVatorIs nostrI', 'IesU ChrIstI.'],
+        ['Tibi, Inquam,', 'Sanctissimae ac Individuae', 'Trinitati:', 'Ego Leopoldus', 'Humilis Servus Tuus', 'Gratias ago,', 'Quas Possum, Maximas', 'Pro Aversa', 'Anno. MDCLXXIX.', 'Per Summam Benignitatem', 'Tuam', 'Ab Hac Vrbe', 'Et Avstriae Provincia,', 'Dirae Pestis Lue:', 'Atque In Perpetuam', 'Debitae Gratitudinis', 'Tesseram,', 'Praesens Monumentum', 'Demississime Consecro'],
       ];
       FACES.forEach((fa, fi) => {
         s.at({ ry: fa }, () => {
-          const z = lower[2];
-          s.block([0, 3.05, z + 0.04], [1.14, 2.36, 0.1], ST);
-          // black cloth hung from the cornice, its lines in gold
-          const zc = z + (fi ? 0.11 : 0.17), yt = fi ? 4.2 : 4.66;
-          s.piece(() => drape(s, [yt, 3.6, 2.7, 1.9].map((y, i): V3[] => [-0.55, -0.29, 0, 0.29, 0.55].map((x, e): V3 => [x * (1 - 0.02 * i), y + (i === 3 ? 0.05 * Math.sin(e * 2) : 0), zc - (i ? 0 : 0.02)])), { m: DARK, folds: 7, amp: 0.014, thick: 0.045, top: 0.4, hem: 0.05 }), 0.045);
-          if (!fi) s.block([0, 4.62, z + 0.12], [1.15, 0.06, 0.16], DARK);
-          inscribe(s, spread(LINES[fi].map((l) => [l, l === 'DEO:' ? 1.6 : 1, -1.01]), yt - 0.16, fi ? 1.96 : 2.42, 1.01), zc + 0.052, G, { small: 0.78, fat: 0.02 });
+          const z = lower[2], w = fi ? 0.55 : 0.7, top = fi ? 4.13 : 4.68;
+          // Dark tablets, tucked over at the cornice, with just the gilded
+          // underside showing at the two turned corners and along the foot.
+          const face = z + (fi ? 0.12 : 0.19);
+          s.block([0, (top + 1.89) / 2, (face + z) / 2], [2 * w, top - 1.89, face - z], DARK);
+          for (const side of [-1, 1]) {
+            s.piece(() => {
+              s.sheet([0, 0.3, 0.65, 1].map((t) => [0, 0.5, 1].map((a): V3 => [
+                side * (w - 0.35 * t), top - (1 - t) * (0.04 + 0.1 * a), face + Math.sin(a * Math.PI) * (1 - t) * 0.07,
+              ])), 0.012, { m: G, k: 0.003 });
+            }, 0.009);
+          }
+          inscribe(s, spread(LINES[fi].map((l) => [l, l === 'DEO:' ? 1.45 : 1, 0.05 - w * 2]), top - (fi ? 0.15 : 0.19), fi ? 2.04 : 3.23, 1.14), face + 0.004, G, { small: 0.77, fat: 0.014 });
           for (const sx of [-1, 1]) {
             const { p, ry } = wallAt(...lower, 0.5 + sx * 0.305);
-            s.at({ pos: [p[0], 0, p[1]], ry }, () => scene(0, 3.04, 0, 1, 2, fi * 10 + sx + 5, fi === 0 ? (sx < 0 ? 3 : 0) : (fi + (sx < 0 ? 0 : 1)) % 4));
+            s.at({ pos: [p[0], 0, p[1]], ry }, () => frame(3.05, 1.072, 1.92));
           }
         });
       });
-      // corner piers: volutes and the gilded arms of the hereditary lands
+      // Stone volutes on each side of the three cartouches.
       CORNERS.forEach((ca) =>
         s.at({ ry: ca }, () => {
           const z = lower[0];
           for (const sx of [-1, 1]) volute(s, sx * 0.65, 1.89, 4.23, z, 0.19, ST);
-          arms(s, [0, 3.07, z + 0.08], 2.22);
         })
       );
 
@@ -1768,13 +1781,12 @@ export default works(
         s.frustum(scalePlan(up, 1.03), scalePlan(up, 1.06), 6.3, 6.42, ST);
         s.frustum(scalePlan(up, 1.08), scalePlan(up, 1.08), 6.42, 6.6, ST);
         s.frustum(scalePlan(up, 1.05), scalePlan(up, 1.0), 6.6, 6.72, ST);
-        FACES.forEach((fa, fi) =>
+        FACES.forEach((fa) =>
           s.at({ ry: fa }, () => {
             for (const u of [0.2, 0.8]) {
               const { p, ry } = wallAt(...UR, u);
-              s.at({ pos: [p[0], 0, p[1]], ry }, () => scene(0, 5.5, 0, 0.85, 1.25, fi * 7 + u * 10, fi === 0 ? (u < 0.5 ? 2 : 1) : (fi * 2 + (u < 0.5 ? 0 : 1)) % 4));
+              s.at({ pos: [p[0], 0, p[1]], ry }, () => frame(5.5, 0.896, 1.28));
             }
-            if (fi !== 0) arms(s, [0, 5.62, UR[2] + 0.04], 1.54, true);
           })
         );
         // great parchments rolling off the upper corners, with the dedications to the three divine persons
@@ -1879,38 +1891,10 @@ export default works(
       });
 
       // ------------------------------------------------ pyramid of clouds
-      const puff = (c: V3, r: V3, n: number, size: number, seed: number) => {
-        s.ell(c, mul(r, 0.8), { k: 0.03 });
-        for (let i = 0; i < n; i++) {
-          const v = 1 - ((i + 0.5) / n) * 2, a = i * 2.39996 + seed, w = Math.sqrt(1 - v * v), q = size * (0.72 + 0.5 * Math.abs(Math.sin(i * 12.9 + seed * 4.1)));
-          s.ell(add(c, [Math.cos(a) * w * r[0], v * r[1], Math.sin(a) * w * r[2]]), [q * 1.1, q * 0.82, q], { k: 0.012 });
-        }
-      };
-      const C1 = 15.77;
-      s.frustum(triPlan(0.81, 1.04), triPlan(0.3, 0.36), 6.91, C1, ST2);
-      // spilling over the cornice, swelling under the angels
-      for (const a of [...FACES, ...CORNERS]) {
-        const [dx, dz] = dir2(a), corner = CORNERS.includes(a);
-        s.piece(() => {
-          if (corner) {
-            puff([dx * 1.94, 7.15, dz * 1.94], [0.55, 0.24, 0.52], 11, 0.3, a);
-            for (const [r, y, w, h, q] of [[1.38, 7.61, 0.55, 0.45, 0.31], [1.08, 8.37, 0.44, 0.5, 0.31], [1.1, 9.14, 0.46, 0.42, 0.29]]) puff([dx * r, y, dz * r], [w, h, w], 12, q, a + y);
-            for (let i = 0; i < 5; i++) { const b = a + (i - 2) * 11, [ex, ez] = dir2(b); const rr = 2.32 - Math.abs(i - 2) * 0.13; s.ell([ex * rr, 6.96 - (i % 2) * 0.12, ez * rr], [0.2, 0.26, 0.2], { k: 0.04 }); }
-          } else {
-            puff([dx * 1.06, 7.05, dz * 1.06], [0.85, 0.36, 0.5], 12, 0.32, a);
-            puff([dx * 1.02, 7.8, dz * 1.02], [0.66, 0.5, 0.5], 12, 0.36, a + 3);
-            puff([dx * 1.05, 8.45, dz * 1.05], [0.46, 0.28, 0.42], 9, 0.28, a + 5);
-          }
-        }, 0.07);
-      }
-      // the narrow upper part winds upward with gaps between its banks
+      // Three banks on each level turn out above the cornice, then wind
+      // in alternating directions behind the angels. The continuous stone
+      // shell and the heads share the untextured cast.
       const axis = (y: number): P2 => [0.24 * Math.sin(y * 1.5), 0.24 * Math.cos(y * 1.5)];
-      for (let t = 0; t < 4; t++) s.piece(() => {
-        for (let i = 0; i < 4; i++) {
-          const y = 9.7 + (t * 4 + i) * 0.4, u = (y - 9.7) / 6, [ax, az] = axis(y), g = 0.85 - 0.3 * u, b = dir2((t * 4 + i) * 137);
-          puff([ax + b[0] * 0.22, y, az + b[1] * 0.22], [g * 0.72, 0.3, g * 0.72], 9, 0.36 - 0.08 * u, i + t * 9);
-        }
-      }, 0.062);
       for (const [a, r, y, h] of [[20, 2.35, 7.3, 0.27], [98, 2.2, 7.35, 0.27], [140, 2.35, 7.25, 0.27], [218, 2.2, 7.4, 0.27], [262, 2.35, 7.3, 0.27], [338, 2.2, 7.4, 0.27], [8, 1.55, 10.3, 0.24], [250, 1.2, 10.7, 0.24], [130, 1.2, 10.9, 0.24], [305, 0.85, 14.5, 0.25], [75, 0.8, 14.3, 0.25]]) { const [dx, dz] = dir2(a); cherubHead(s, [dx * r * 0.77, y + (y > 13 ? 1 : 0.2), dz * r * 0.77], [dx, 0.1, dz], h, ST, 1, 1.7); }
 
       // ------------------------------------------------ the nine angels
