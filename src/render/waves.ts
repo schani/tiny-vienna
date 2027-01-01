@@ -58,6 +58,10 @@ uniform vec4 gPoolAt;
 uniform mat4 gPoolClip;
 uniform vec3 gAir;
 uniform float gFreeze;
+#ifdef G_RIVER
+uniform int gSwimming;
+uniform vec4 gWakes[16];
+#endif
 
 // Carry the waves down a bending stream without ever stretching a tile
 // indefinitely. Two overlapping time intervals, weight zero at each reset.
@@ -126,6 +130,21 @@ ${STREAM_FLOW}
            * ( 1. - smoothstep( 0.05, 0.23, fwidth( radius ) ) );
   }
 #ifdef G_RIVER
+  // A swimmer displaces two trains of capillary waves. Turn the
+  // reflecting surface itself so the crests catch light from the sky.
+  for (int j = 0; j < gSwimming; j++) {
+    vec4 bird = gWakes[j];
+    vec2 d = p - bird.xy;
+    if (dot(d,d) > 5.) continue;
+    float speed = length(bird.zw);
+    vec2 dir = bird.zw / max(0.001, speed);
+    vec2 side = vec2(-dir.y, dir.x);
+    float aft = -dot(dir,d), lateral = dot(side,d);
+    float edgeOfWake = abs(lateral) - 0.085 - aft * 0.35;
+    float falloff = smoothstep(-0.12,0.15,aft) * (1. - smoothstep(0.25,2.,aft));
+    float ridge = edgeOfWake * 22.;
+    slope += (side * sign(lateral) + dir * 0.35) * sin(ridge) * exp(-0.15 * ridge * ridge) * falloff * speed * 0.38;
+  }
   float vertical = ( normalize( vViewPosition ) * mat3( viewMatrix ) ).y;
   float path = depth / sqrt( 0.4375 + 0.5625 * vertical * vertical );
 #ifdef G_STREAM

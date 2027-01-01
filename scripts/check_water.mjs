@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 const require = createRequire(import.meta.url);
 const bundle = buildSync({ stdin: { resolveDir: process.cwd(), contents: `
   export { FOUNTAINS } from './src/geometry/scenes/fountainWater';
+  export { waterfowl } from './src/geometry/scenes/waterfowl';
+  export { within } from './src/geometry/landmarks/water/plan';
   export { buildFountains } from './src/geometry/scenes/fountains';
   export { buildPond } from './src/geometry/scenes/pond';
   export { pools } from './src/geometry/scenes/pools';
@@ -70,6 +72,27 @@ for (const [slot, mm] of sizes) {
 const drops = [...sizes.values()].flat();
 assert.ok(drops.filter(d => d >= 2 && d <= 6).length > drops.length * 0.6);
 console.log(arcs, 'complete streams and', drops.length, 'drops');
+// Follow the flock for a full circuit of the largest swimming patch.
+const parkPlan = require('../src/geometry/landmarks/stadtpark-teich/plan.json');
+const flock = new THREE.Group(), ducks = mod.exports.waterfowl(flock);
+const here = {x: 752, z: 131, zoom: 14};
+for (const [season, count] of [['spring', 15], ['summer', 11], ['winter', 0]]) {
+  ducks.season(season);
+  for (let step = 0; step < 360; step++) {
+    ducks.update(0.5, here);
+    assert.equal(G.gSwimming.value, count);
+    const w = G.gWakes.value;
+    for (let j = 0; j < count * 4; j += 4) {
+      const x = w[j], z = w[j+1];
+      assert.ok(mod.exports.within(x,z,parkPlan.ring) && !mod.exports.within(x,z,parkPlan.island), 'ashore at ' + [x,z]);
+      assert.ok(Math.hypot(x-741,z-152) > 4 && Math.hypot(x-757.4,z-121) > 2, 'under spray');
+      for (let k = 0; k < j; k += 4) assert.ok(Math.hypot(x-w[k],z-w[k+1]) > (k >= 44 ? 0.22 : j >= 44 ? 0.37 : 0.65), 'collision ' + [j,k]);
+    }
+  }
+}
+ducks.season('spring');
+ducks.update(0.1, {...here, x: 100});
+assert.equal(G.gSwimming.value, 0);
 // Feed the renderer unrotated works so the actual impact rings can be
 // checked against their stone lips in sculptor's coordinates.
 for (const [id, n, y] of [['elisabeth-brunnen', 2, 0.55], ['elisabeth-schale', 1, 1.76], ['uni-kastalia', 1, -1.11], ['tuchmacher', 4, 1.81]]) {

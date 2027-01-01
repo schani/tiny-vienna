@@ -65,6 +65,8 @@ export const G = {
   gFlood: { value: 0 },
   /** Local reflection atlas and probe centre, with the initial ray distance in w */
   gFreeze: { value: 0 },
+  gSwimming: { value: 0 },
+  gWakes: { value: new Float32Array(16 * 4) },
   gPool: { value: null as THREE.Texture | null },
   gPoolAt: { value: new THREE.Vector4(0, 0, 0, 0) },
   gPoolClip: { value: new THREE.Matrix4() },
