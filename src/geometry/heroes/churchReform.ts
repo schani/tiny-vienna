@@ -25,8 +25,21 @@ const turned = (p: V2[]): V2[] => p.slice(1).flatMap((b, i) => {
   });
 });
 /** copper vase with a tapering top, h tall and r wide in its belly */
+// Plankengasse 02, Reformierte Stadtkirche, 2009 (reference/streets/luther-reform).
+// The vase ends in a separate bud above two rolled shoulders.
 const finial = (k: Kit, x: number, y: number, z: number, h: number, r: number) =>
-  k.lathe(COPPER, [[r * 0.72, y], ...turned([[r * 0.72, y], [r * 0.72, y + 0.03 * h], [r * 0.4, y + 0.11 * h], [r, y + 0.33 * h], [r * 0.42, y + 0.48 * h], [r * 0.66, y + 0.58 * h], [r * 0.3, y + 0.7 * h], [r * 0.44, y + 0.79 * h], [0, y + h]])], x, z, 14);
+  k.at(x, y, z, 0, () => k.crown((close) => {
+    const section: V2[] = [[0.73, 0], [0.73, 0.03], [0.44, 0.08], [0.4, 0.14], [0.86, 0.24],
+      [1, 0.34], [0.93, 0.4], [0.47, 0.47], [0.44, 0.51], [0.63, 0.55], [0.53, 0.59],
+      [0.26, 0.62], [0.32, 0.69], [0.47, 0.75], [0.38, 0.83], [0, 1]];
+    const profile = (t: string, p: V2[]) => k.lathe(t, p.map(([a, b]): V2 => [a * r, b * h]), 0, 0, close ? 24 : 10);
+    profile(COPPER, close ? [section[0], ...turned(section)] : section);
+    if (!close) return;
+    for (const [a, b] of [[1, 0.34], [0.63, 0.55], [0.48, 0.75]]) {
+      profile(COPPER_LIGHT, [[a - 0.06, b - 0.017], [a + 0.043, b - 0.008], [a + 0.044, b + 0.003], [a - 0.048, b + 0.017]]);
+    }
+    profile('#507260', [[0.72, 0.005], [0.83, 0.01], [0.82, 0.035], [0.67, 0.04]]);
+  }));
 
 /** Mid axis and front plane of the street face. */
 const [MX, MZ] = [1.25, 11.6];
@@ -156,7 +169,7 @@ function belfry(k: Kit, c: number) {
     const q = Math.SQRT2;
     k.lathe(COPPER, [[1.35 * q, 33.3], [0.9 * q, 33.7], [0.75 * q, 34.3], [0.85 * q, 34.7], [0.55 * q, 35], [0.28 * q, 35.4]], 0, 0, 4, [1, 1], Math.PI / 4);
     k.lathe(COPPER, turned([[0.3, 35.3], [0.42, 35.7], [0.18, 36], [0.34, 36.3], [0.12, 36.6], [0.12, 37.2], [0.42, 37.6], [0.42, 37.9], [0.1, 38.2], [0, 38.4]]), 0, 0, 14);
-    k.limb('#3e463f', [0, 38.2, 0], [0, 39.9, 0], 0.05, 0.02, 4);
+    k.crown((close) => k.lathe('#435f52', [[0.18, 38.13], [0.21, 38.16], [0.2, 38.23], [0.09, 38.27], [0.074, 38.38], [0.04, 39.62], [0, 39.9]], 0, 0, close ? 18 : 8));
   });
 }
 

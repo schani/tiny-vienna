@@ -1,3 +1,4 @@
+import { roofCross } from './finials';
 import type { Kit, Opening, V2, V3 } from './churchKit';
 import { outline } from './churchKit';
 import { cut, hollowOut } from './churchPeter';
@@ -190,19 +191,9 @@ function tower(k: Kit, s: number) {
       k.box(TRIM, u * 3.02 - 0.42, u * 3.02 + 0.42, 32.28, 32.38, v * 3.47 - 0.42, v * 3.47 + 0.42);
       k.lathe(TRIM, [[0.42, 32.38], [0.1, 34], [0, 34.12]], u * 3.02, v * 3.47, 4, [1, 1], Math.PI / 4);
     }
-    k.lathe(DARK, [[0.5, 33.5], [0.42, 33.62], [0.16, 33.8], [0.12, 34.05], [0.2, 34.12], [0.32, 34.3], [0.34, 34.46], [0.26, 34.66], [0.12, 34.8], [0.09, 34.95], [0.16, 35.02], [0.05, 35.1]], 0, 0, 16);
-    cross(k, 35.05, 2.1);
+    k.lathe(DARK, [[0.5, 33.5], [0.42, 33.62], [0.16, 33.8], [0.12, 34.05], [0.2, 34.12], [0.12, 34.24]], 0, 0, 20);
+    k.at(0, 34.14, 0, 0, () => roofCross(k, GOLD, GOLD, 3.01, 0.43, 'double'));
   });
-}
-
-/** gilt cross with two bars ending in balls */
-function cross(k: Kit, y: number, h: number) {
-  k.box(GOLD, -0.04, 0.04, y, y + h, -0.04, 0.04);
-  k.ball(GOLD, [0, y + h, 0], 0.09, 10);
-  for (const [u, w] of [[0.52, 0.56], [0.78, 0.36]]) {
-    k.box(GOLD, -w, w, y + h * u - 0.04, y + h * u + 0.04, -0.04, 0.04);
-    for (const s of [-1, 1]) k.ball(GOLD, [s * w, y + h * u, 0], 0.085, 10);
-  }
 }
 
 function middle(k: Kit) {

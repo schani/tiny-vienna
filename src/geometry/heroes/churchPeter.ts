@@ -1,3 +1,4 @@
+import { roofCross, weathercock, orb } from './finials';
 import type { Kit, Opening, Tint, V2, V3 } from './churchKit';
 import { band, cornice, outline } from './churchKit';
 
@@ -34,7 +35,7 @@ const HALF: V2[] = [
   [12.4, 7], [13.05, 5.2], [13.5, 2.9], [13.5, -3.3], [13.05, -5.3], [12.4, -6.9], [11.3, -7.4], [9.4, -11], [6, -13.9], [5.3, -14.6],
   [5.3, -24.6], [5.2, -25.7], [4.9, -26.6], [3.1, -28.35], [2.2, -28.85], [1.15, -29.1], [0, -29.1],
 ];
-const FULL: V2[] = [...HALF.slice(0, -1), ...HALF.slice(0, -1).reverse().map(([x, z]): V2 => [-x, z])];
+const FULL: V2[] = [...HALF.slice(0, 17), ...HALF.slice(0, 17).reverse().map(([x, z]): V2 => [-x, z])];
 
 /** hollow of a round-headed niche behind a wall front at z, its head a fluted shell */
 export function hollowOut(k: Kit, t: Tint, o: Opening, z: number, deep: number, flutes = 0) {
@@ -107,13 +108,7 @@ function apseNiche(k: Kit, y: number, h: number) {
 /** gilt ball and cross with trefoil ends on a waisted foot, h tall from ball to tip */
 function finial(k: Kit, x: number, y: number, z: number, h: number, r: number) {
   k.lathe(GOLD, [[r * 0.62, y - r * 0.9], [r * 0.6, y - r * 0.75], [r * 0.34, y - r * 0.5], [r * 0.3, y - r * 0.2], [r * 0.45, y]], x, z, 14);
-  k.ball(GOLD, [x, y + r * 0.92, z], r, 20);
-  const [y0, w] = [y + r * 1.85, h * 0.022];
-  const mid = y0 + (h - r * 1.85) * 0.62;
-  const arm = h * 0.17;
-  k.box(GOLD, x - w, x + w, y0, y + h, z - w, z + w);
-  k.box(GOLD, x - arm, x + arm, mid - w, mid + w, z - w, z + w);
-  for (const [a, b, dx, dy] of [[-arm, mid, 0, 1], [arm, mid, 0, 1], [0, y + h, 1, 0], [0, y0 + w * 3, 1, 0]]) for (const s of [-1, 1]) k.ball(GOLD, [x + a + dx * s * w * 1.7, b + dy * s * w * 1.7, z], w * 1.5, 8);
+  k.at(x, y, z, 0, () => roofCross(k, GOLD, GOLD, h, r, r > 0.4 ? 'flared' : 'trefoil', 0.92 * r));
 }
 
 /** window with a white pane frame, moulded head and sill */
@@ -421,7 +416,7 @@ function dome(k: Kit) {
     k.ring(48, 2.96, () => k.box(RAIL, -0.012, 0.012, 48.95, 49.92, -0.012, 0.012));
     k.ring(8, 2.96, () => {
       k.box(RAIL, -0.035, 0.035, 48.95, 50.12, -0.035, 0.035);
-      k.ball(GOLD, [0, 50.22, 0], 0.13, 10);
+      k.crown((close) => orb(k, GOLD, 50.22, 0.13, close));
     });
   }, [L[0], 1, L[1]]);
   for (const y of [49.05, 49.9]) k.lathe(RAIL, [[2.93, y], [2.99, y], [2.99, y + 0.05], [2.93, y + 0.05], [2.93, y]], 0, 0, 48, L);
@@ -456,9 +451,24 @@ function choirAndSacristies(k: Kit) {
   // choir roof, hipped round the apse
   const e = 24.75;
   const eaves: V2[] = [[6.1, -13.6], [6.1, -24.8], [5.95, -26], [5.5, -27.2], [3.55, -29.1], [2.45, -29.7], [1.25, -29.95], [0, -29.95]];
-  const top = 28.4;
-  k.roof(COPPER, [[6.1, e, -11], [6.1, e, -24.8], [0, top, -24], [0, top, -11]]);
-  for (let i = 1; i + 1 < eaves.length; i++) k.roof(COPPER, [[eaves[i][0], e, eaves[i][1]], [eaves[i + 1][0], e, eaves[i + 1][1]], [0, top, -24]]);
+  const peak: V3 = [0, 28.4, -25.6];
+  const toe = (i: number): V3 => [eaves[i][0], e, eaves[i][1]];
+  // Project from the eave. On the opposite side the same measured lengths
+  // give the same stations along the ridge, even when the frame is mirrored.
+  const pitch = (p: V3[]) => {
+    const [a, b, c] = p;
+    const dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz);
+    const u = ([x, , z]: V3) => ((x - a[0]) * dx + (z - a[2]) * dz) / l;
+    const rise = Math.hypot(c[1] - e, ((c[0] - a[0]) * dz - (c[2] - a[2]) * dx) / l);
+    const uv = (v: V3): V2 => [u(v) + 0.31, v[1] === e ? 0 : rise];
+    for (let i = 2; i < p.length; i++) k.tri(COPPER, a, p[i - 1], p[i], 1, [uv(a), uv(p[i - 1]), uv(p[i])]);
+  };
+  pitch([[6.1, e, -11], toe(1), peak, [0, 28.4, -11]]);
+  for (let i = 1; i + 1 < eaves.length; i++) {
+    pitch([toe(i), toe(i + 1), peak]);
+    k.limb(RIB, toe(i), peak, 0.045, 0.036, 10);
+  }
+  for (let i = 1; i + 1 < eaves.length; i++) k.limb(DARK_COPPER, toe(i), toe(i + 1), 0.04, 0.04, 8);
   // sacristy
   const w: V2[] = [[5.3, -11.6], [12, -11.6], [12, -22.5], [5.3, -22.5]].map(([x, z]): V2 => [x, z]);
   k.mould(STONE, w, [[0.35, 0.2], [0.35, 1], [0.2, 1.4], [0, 1.5]], true);
@@ -779,15 +789,12 @@ export function buildPeterskirche(k: Kit) {
   k.at(13.5, 0, -0.2, Math.PI / 2, () => chapelField(k, true));
   k.at(-13.5, 0, -0.2, -Math.PI / 2, () => chapelField(k, false));
   k.deck(SHEET, FULL, 24.96);
+  k.limb(RIB, [0, 28.4, -11], [0, 28.4, -25.6], 0.081, 0.081, 16);
+  k.limb(RIB, [0, 28.4, -25.6], [0, 24.75, -29.95], 0.04, 0.04, 10);
   dome(k);
   portal(k);
   porch(k, -16.7, -12.6);
   k.at(0, 0, 0, 0, () => porch(k, -17.5, -9), [-1, 1, 1]);
   k.at(0, 0, -29.1, Math.PI, () => { apseNiche(k, 4.6, 3.9); apseNiche(k, 16.8, 3.3); });
-  k.at(0, 0, -25.6, Math.PI, () => {
-    k.ball(GOLD, [0, 28.75, 0], 0.26, 14);
-    k.limb(GOLD, [0, 28.2, 0], [0, 29.45, 0], 0.035, 0.03, 8);
-    const cock: V2[] = [[-0.06, 29.36], [0.06, 29.36], [0.16, 29.5], [0.28, 29.62], [0.32, 29.8], [0.33, 29.98], [0.45, 30], [0.36, 30.06], [0.37, 30.14], [0.3, 30.2], [0.25, 30.13], [0.2, 30.19], [0.18, 30.06], [0.14, 29.9], [0.02, 29.84], [-0.12, 29.92], [-0.22, 30.12], [-0.38, 30.24], [-0.56, 30.18], [-0.44, 30.08], [-0.62, 30.02], [-0.45, 29.94], [-0.56, 29.8], [-0.36, 29.8], [-0.28, 29.62], [-0.16, 29.5]];
-    k.slab(GOLD, cock, -0.035, 0.035, true);
-  });
+  k.at(0, 28.4, -25.6, Math.PI, () => weathercock(k));
 }

@@ -1,3 +1,4 @@
+import { roofCross } from './finials';
 import { romanRing } from './hoop';
 import * as THREE from 'three';
 import { writing, type Epitaph, type Written } from './epitaphs';
@@ -77,6 +78,17 @@ export interface Raw { pos: Float32Array; col: Float32Array; uv: Float32Array; n
 /** Collects coloured triangles, written in nested frames, into one mesh per finish. */
 export class Kit {
   protected buf = blank();
+  private readonly crowns = [blank(), blank()];
+
+  /** The same silhouette in both views. Presswork and folded edges only within about 1 cm per pixel. */
+  crown(draw: (close: boolean) => void) {
+    const saved = this.buf;
+    for (const [i, buf] of this.crowns.entries()) {
+      this.buf = buf;
+      draw(i === 1);
+    }
+    this.buf = saved;
+  }
   protected m = new THREE.Matrix4();
   protected flip = false;
   private n = 0;
@@ -307,7 +319,8 @@ export class Kit {
     if (soft) seg = this.round(R, seg);
     const ring = Array.from({ length: seg + 1 }, (_, k): V2 => { const a = turn + (k / seg) * 2 * Math.PI; return [Math.sin(a), Math.cos(a)]; });
     const q = (r: number, y: number, k: number): V3 => [x + ring[k][0] * r * s[0], y, z + ring[k][1] * r * s[1]];
-    const du = Math.max(1, Math.round(2 * Math.PI * R)) / seg;
+    const pitch = t.startsWith('sheet:') ? 0.625 : 1;
+    const du = pitch * Math.max(1, Math.round(2 * Math.PI * R / pitch)) / seg;
     const slope = prof.slice(1).map(([r1, y1], j): V2 => { const [r0, y0] = prof[j]; const l = Math.hypot(r1 - r0, y1 - y0) || 1; return [(y1 - y0) / l, (r0 - r1) / l]; });
     /** normal at the lower (e = 0) or upper end of piece j, shared with the next piece unless there is an edge */
     const at = (j: number, e: number): V2 => {
@@ -319,7 +332,7 @@ export class Kit {
     for (let j = 0; j + 1 < prof.length; j++) {
       const [r0, y0] = prof[j];
       const [r1, y1] = prof[j + 1];
-      const w = v + Math.hypot(r1 - r0, y1 - y0);
+      const w = v + Math.hypot((r1 - r0) * (s[0] + s[1]) / 2, y1 - y0);
       const [lo, hi] = [at(j, 0), at(j, 1)];
       for (let i = 0; i < seg; i++) {
         const [u0, u1] = [i * du, (i + 1) * du];
@@ -555,12 +568,7 @@ export class Kit {
   }
   /** ball and cross on a rod, h tall in all */
   cross(t: Tint, x: number, y: number, z: number, h: number, arms: 'latin' | 'double' = 'latin', orb: Tint = t) {
-    const b = h * 0.14;
-    const w = h * 0.032;
-    this.ball(orb, [x, y + b, z], b, 10);
-    this.box(t, x - w, x + w, y + b, y + h, z - w, z + w);
-    this.box(t, x - h * 0.21, x + h * 0.21, y + h * 0.7 - w, y + h * 0.7 + w, z - w, z + w);
-    if (arms === 'double') this.box(t, x - h * 0.13, x + h * 0.13, y + h * 0.84 - w, y + h * 0.84 + w, z - w, z + w);
+    this.at(x, y, z, 0, () => roofCross(this, t, orb, h, h * 0.14, arms));
   }
   urn(t: Tint, x: number, y: number, z: number, h: number) {
     this.lathe(t, [[0.2 * h, y], [0.2 * h, y + 0.06 * h], [0.09 * h, y + 0.14 * h], [0.24 * h, y + 0.42 * h], [0.26 * h, y + 0.58 * h], [0.15 * h, y + 0.66 * h], [0.2 * h, y + 0.72 * h], [0.08 * h, y + 0.85 * h], [0.1 * h, y + 0.92 * h], [0, y + h]], x, z, 16);
@@ -622,6 +630,18 @@ export class Kit {
   }
   /** Empties the kit. */
   meshes(mats: Record<Finish, THREE.Material>): THREE.Mesh[] {
+    const main = this.buf;
+    const base = this.surfaces(mats);
+    const parts = this.crowns.flatMap((buf, i) => {
+      this.buf = buf;
+      const meshes = this.surfaces(mats);
+      for (const m of meshes) m.userData.lod = { block: 'crowns', ...(i ? { over: 0, upTo: 0.014 } : { over: 0.014 }) };
+      return meshes;
+    });
+    this.buf = main;
+    return [...base, ...parts];
+  }
+  private surfaces(mats: Record<Finish, THREE.Material>): THREE.Mesh[] {
     const slabs = this.written.splice(0);
     return [...(slabs.length ? [writing(slabs)] : []), ...FINISHES.filter((f) => this.buf[f]?.pos.length).map((f) => {
       const { pos, col, uv, nor, soft } = this.buf[f]!;
@@ -851,19 +871,6 @@ export function seams(c: CanvasRenderingContext2D, s: number, n: number) {
   }
   mottle(c, s, s, 9, 5, 0.09, 3);
   mottle(c, s, s, 60, 14, 0.05, 4);
-  for (let i = 0; i < n; i++) {
-    for (const [x, k, v, a] of [[-0.012, 0.03, 0, 0.12], [0.018, 0.022, 255, 0.5], [0.04, 0.03, 0, 0.36]]) {
-      c.fillStyle = grey(v, a);
-      c.fillRect((i + x) * w, 0, k * w, s);
-    }
-    for (const y of [0.12, 0.62]) {
-      const at = ((y + (i % 2) * 0.27 + chance(i, 9) * 0.06) % 1) * s;
-      c.fillStyle = grey(0, 0.24);
-      c.fillRect(i * w, at, w, s * 0.0028);
-      c.fillStyle = grey(255, 0.4);
-      c.fillRect(i * w, at - s * 0.0028, w, s * 0.0028);
-    }
-  }
 }
 
 /** Materials shared by the churches; colours come from the vertices, the maps only add the grain of tiles, sheets and blocks. */
@@ -900,6 +907,6 @@ export function churchFinishes(): Record<Finish, THREE.MeshStandardMaterial> {
     block: make({ map: pattern(1024, (c, s) => { ashlar(c, 6.4, 6.4, s / 6.4, 1.05, 0.46, { vary: 0.8, joint: grey(0, 0.2), edge: grey(255, 0.16), line: 0.011 }); mottle(c, s, s, 7, 5, 0.05, 1); mottle(c, s, s, 200, 200, 0.06, 5); }, 6.4) }),
     joint: make({ map: pattern(512, whiteJoints, 5.4) }),
     glass: make({ map: leads, emissiveMap: leads, roughness: 0.3, emissive: new THREE.Color('#ffbd5c'), emissiveIntensity: 0 }),
-    gilt: make({ roughness: 0.32, metalness: 0.2 }),
+    gilt: make({ roughness: 0.23, metalness: 0.87, defines: { G_GILT: 1 } }),
   };
 }
