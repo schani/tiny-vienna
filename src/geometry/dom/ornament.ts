@@ -10,9 +10,9 @@ const dice = (seed: number) => { let s = seed * 7919 + 17; return () => { s = (M
 
 /**
  * Bundle of shafts before a wall as one unbroken skin: `shafts` from left to right, place along the wall, distance from it and radius;
- * `rows` from below, how much thicker than the bare shaft and at what height.
+ * `rows` from below, how much thicker than the bare shaft, at what height, and optional depth offset.
  */
-export function bundle(k: InKit, t: Tint, shafts: V3[], rows: V2[]) {
+export function bundle(k: InKit, t: Tint, shafts: V3[], rows: [number, number, number?][]) {
   const p: V2[] = [];
   const N = 14;
   shafts.forEach(([x, z, r], i) => {
@@ -34,7 +34,7 @@ export function bundle(k: InKit, t: Tint, shafts: V3[], rows: V2[]) {
   });
   k.smooth(() => {
     for (let j = 0; j + 1 < rows.length; j++) for (let i = 0; i + 1 < p.length; i++) {
-      const at = (q: number, [o, y]: V2): V3 => [p[q][0] + out[q][0] * o, y, p[q][1] + out[q][1] * o];
+      const at = (q: number, [o, y, z = 0]: [number, number, number?]): V3 => [p[q][0] + out[q][0] * o, y, p[q][1] + out[q][1] * o + z];
       k.quad(t, at(i, rows[j]), at(i + 1, rows[j]), at(i + 1, rows[j + 1]), at(i, rows[j + 1]));
     }
   }, 48);

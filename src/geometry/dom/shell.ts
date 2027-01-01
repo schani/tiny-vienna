@@ -33,18 +33,20 @@ export const APSE: V2[] = [[64.1, 5.75], [69.2, 5.75], [72.1, 2.5], [72.1, -2.5]
 
 export function ceiling(): Ceiling {
   const c = new Ceiling();
+  // The bay to the west owns each shared transverse rib. Drawing it
+  // twice lets independently simplified copies cross one another.
   const nave = [-30.2, WEST_END, ...PIERS, GATE];
-  for (let i = 0; i + 1 < nave.length; i++) c.add({ x: [nave[i], nave[i + 1]], d: [-NAVE, NAVE], foot: 18.4, top: 27.8, side: 26, net: 'star', arches: [i > 0, i + 2 < nave.length] });
+  for (let i = 0; i + 1 < nave.length; i++) c.add({ x: [nave[i], nave[i + 1]], d: [-NAVE, NAVE], foot: 18.4, top: 27.8, side: 26, net: 'star', arches: [false, i + 2 < nave.length] });
   const aisle = [WEST_END, ...PIERS, GATE, CROSSING];
   for (const s of [-1, 1]) {
     const d: V2 = s > 0 ? [AISLE, WALL] : [-WALL, -AISLE];
-    for (let i = 0; i + 1 < aisle.length; i++) c.add({ x: [aisle[i], aisle[i + 1]], d, foot: 14.8, top: 22.3, side: 22, net: i === aisle.length - 2 ? 'star' : 'rhombs', arches: [i > 0, true] });
+    for (let i = 0; i + 1 < aisle.length; i++) c.add({ x: [aisle[i], aisle[i + 1]], d, foot: 14.8, top: 22.3, side: 22, net: i === aisle.length - 2 ? 'star' : 'rhombs', arches: [false, true] });
     c.add({ x: TOWER_HALL.x, d: s > 0 ? [WALL, TOWER_HALL.d] : [-TOWER_HALL.d, -WALL], foot: 14.2, top: 21.4, side: 20.6, net: 'star', arches: [false, false] });
   }
   const choir = [CROSSING, ...CHOIR_PIERS, 64.1];
   for (let i = 0; i + 1 < choir.length; i++) {
-    c.add({ x: [choir[i], choir[i + 1]], d: [-NAVE, NAVE], foot: 14.8, top: 22.4, side: 22, net: 'cross', arches: [i > 0, true] });
-    for (const s of [-1, 1]) c.add({ x: [choir[i], Math.min(EAST, choir[i + 1])], d: s > 0 ? [AISLE, WALL] : [-WALL, -AISLE], foot: 14.8, top: 22.4, side: 22, net: 'cross', arches: [i > 0, i + 2 < choir.length] });
+    c.add({ x: [choir[i], choir[i + 1]], d: [-NAVE, NAVE], foot: 14.8, top: 22.4, side: 22, net: 'cross', arches: [false, true] });
+    for (const s of [-1, 1]) c.add({ x: [choir[i], Math.min(EAST, choir[i + 1])], d: s > 0 ? [AISLE, WALL] : [-WALL, -AISLE], foot: 14.8, top: 22.4, side: 22, net: 'cross', arches: [false, i + 2 < choir.length] });
   }
   c.add({ x: [GATE, CROSSING], d: [-NAVE, NAVE], foot: 14.8, top: 22.4, side: 21.8, net: 'star', arches: [false, true] });
   return c;
@@ -146,7 +148,9 @@ export function canopy(k: InKit, y: number, r: number, h: number, t: Tint = STON
 // ---------------------------------------------------------------- arcades
 
 /** hollows and rolls of an arcade arch from one face to the other: how far out of the opening, share of the depth from the middle */
-const SOFFIT: V2[] = [[0.72, -1], [0.62, -0.93], [0.6, -0.86], [0.66, -0.78], [0.56, -0.7], [0.42, -0.68], [0.34, -0.6], [0.4, -0.5], [0.3, -0.43], [0.18, -0.42], [0.1, -0.33], [0.13, -0.22], [0.02, -0.17], [0, -0.06]];
+// The shallow fillet behind the outer roll must not double back as
+// steeply as the lip. Otherwise the two arrises alias at aisle distance.
+const SOFFIT: V2[] = [[0.72, -1], [0.62, -0.93], [0.595, -0.86], [0.607, -0.8], [0.576, -0.74], [0.42, -0.68], [0.34, -0.6], [0.4, -0.5], [0.3, -0.43], [0.18, -0.42], [0.1, -0.33], [0.13, -0.22], [0.02, -0.17], [0, -0.06]];
 /** arch between two piers, the walls over it on both faces up to the vaults */
 function arcade(k: InKit, c: Ceiling, x0: number, x1: number, s: number, foot = 14.4, apex = 20.2) {
   k.one('arcade', () => {
@@ -162,6 +166,23 @@ function arcade(k: InKit, c: Ceiling, x0: number, x1: number, s: number, foot = 
       const rows = list.map(([b, z]) => line(b, n).map(([x, y]): V3 => [x, y, AXIS + s * PIER + z * half]));
       k.smooth(() => {
         for (let j = 0; j + 1 < rows.length; j++) for (let i = 0; i < n; i++) k.quad(STONE, rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i]);
+        // Run the actual moulding down into both piers. A rectangular
+        // underside projects through its hollows and leaves the other
+        // end open. Keep the first ring exactly on the arch profile.
+        for (const end of [0, n]) {
+          const x = end ? x1 : x0, z = AXIS + s * PIER;
+          const rim = rows.map(row => row[end]);
+          const base = rim.map(([u, y, v]): V3 => [x + (u - x) * 0.42, y - 0.84, z + (v - z) * 0.32]);
+          for (let j = 0; j + 1 < rows.length; j++) {
+            if (end) k.quad(STONE, rim[j], base[j], base[j + 1], rim[j + 1]);
+            else k.quad(STONE, base[j], rim[j], rim[j + 1], base[j + 1]);
+          }
+          for (const j of [0, rim.length - 1]) {
+            const corner: V3 = [x, foot, rim[j][2]];
+            if ((end === 0) === (j === 0)) k.tri(STONE, corner, rim[j], base[j]);
+            else k.tri(STONE, corner, base[j], rim[j]);
+          }
+        }
       }, 55);
     };
     k.either(() => arch(36, prof), () => arch(36, prof.filter((_, i) => i % 3 === 0 || i === prof.length - 1)));
@@ -172,9 +193,6 @@ function arcade(k: InKit, c: Ceiling, x0: number, x1: number, s: number, foot = 
       const tops = Array.from({ length: 41 }, (_, i): V2 => { const x = x1 + ((x0 - x1) * i) / 40; return [x, c.at(x, d + e * 0.02) + 0.12]; });
       k.at(0, 0, AXIS + d, e > 0 ? 0 : Math.PI, () => k.sheet(ASHLAR, [[x0, foot], ...inner, [x1, foot], ...tops].map(([x, y]): V2 => [e > 0 ? x : -x, y]), [], 0));
     }
-    // Both springers face down, in both rows of the arcade.
-    const z = AXIS + s * PIER;
-    k.quad(STONE, [x0, foot, z - half], [mid - hw, foot, z - half], [mid - hw, foot, z + half], [x0, foot, z + half]);
   });
 }
 
@@ -424,7 +442,7 @@ export function shell(k: InKit): Ceiling {
     for (const x of CHOIR_PIERS) pier(k, x, s * PIER, 15.4, { a: 1.05, b: 1.02, up: 6.2, saints: [-s * H, s * H] });
     pier(k, 63.9, s * PIER, 15.4, { a: 0.9, b: 1.2 });
     // shafts that go on up the nave above the arcades
-    for (const x of [WEST_END, ...PIERS, GATE]) k.at(x, 0, AXIS + s * NAVE, s > 0 ? Math.PI : 0, () => bundle(k, STONE, [[-0.62, 0, 0.09], [-0.36, 0.03, 0.13], [0, 0.1, 0.24], [0.36, 0.03, 0.13], [0.62, 0, 0.09]], [[0, 14], [0, 19.8]]));
+    for (const x of [WEST_END, ...PIERS, GATE]) k.at(x, 0, AXIS + s * NAVE, s > 0 ? Math.PI : 0, () => bundle(k, STONE, [[-0.62, 0, 0.09], [-0.36, 0.03, 0.13], [0, 0.1, 0.24], [0.36, 0.03, 0.13], [0.62, 0, 0.09]], [[0, 13.36, -0.64], [0, 13.87, -0.12], [0, 14.12], [0, 19.8]]));
 
     // outer walls: south from east to west, north from west to east
     const run = (x0: number, x1: number, wins: Array<[number, number, number, Head]>, o: Parameters<typeof wall>[5] = {}, more: Glazed[] = []) => {
@@ -535,7 +553,9 @@ function chapel(k: InKit, s: number) {
   const box = new Ceiling().add({ x: [-30.4, -19.4], d: s > 0 ? [13, 20.1] : [-20.1, -13], foot: 7, top: 12.6, side: 12.2, net: 'star', arches: [false, false] });
   vault(k, box.list[0]);
   const [a, b]: V2 = [13, 20.1];
-  const w = (p: V2, q: V2, wins: Glazed[]) => wall(k, box, s > 0 ? q : [p[0], -p[1]], s > 0 ? p : [q[0], -q[1]], wins, { sill: 0, shafts: [] });
+  // The vault rises almost vertically at the corners. A sampled wall top
+  // cuts across it there, so continue the masonry up behind the vault.
+  const w = (p: V2, q: V2, wins: Glazed[]) => wall(k, box, s > 0 ? q : [p[0], -p[1]], s > 0 ? p : [q[0], -q[1]], wins, { sill: 0, high: 12.7, shafts: [] });
   const X = (x: number) => (s > 0 ? -24.9 - x : x + 24.9);
   w([-30.4, b], [-19.4, b], [-28.3, -22.55].map((x) => gothic(X(x), 2.7, 3, x < -25 ? 'five' : 'chapel3', { y: 3.7, h: 8 })));
   w([-19.4, b], [-19.4, a], [{ x: s * (CHAPEL_GATE - (a + b) / 2), y: 0.2, w: 2.3, h: 5.4, top: 'gothic', fill: null, splay: 0.1, deep: 0.1, hood: false }]);

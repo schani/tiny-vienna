@@ -31,7 +31,7 @@ vec3 detailUv(vec2 uv) {
 export class DomDetail {
   private readonly textures: THREE.Texture[] = [];
   private readonly started = new Set<number>();
-  private readonly blend = new Float32Array(3);
+  private readonly blend = new Float32Array(4);
   private worker?: Worker;
   private gone = false;
 
@@ -39,14 +39,8 @@ export class DomDetail {
 
   near({ x, z }: THREE.Vector3): void {
     for (const i of this.started) if (this.textures[i]) this.blend[i] = Math.min(1, this.blend[i] + 0.06);
-    if (!this.started.has(0) && ((Math.abs(x + 21) < 10 && Math.abs(z) < 12) || (Math.abs(x - 28) < 10 && Math.abs(z) < 10))) {
-      this.started.add(0);
-      void need(new URL('data/dom-print.webp', document.baseURI).href, async r =>
-        createImageBitmap(await r.blob(), { imageOrientation: 'flipY' })).then(bitmap => {
-          if (!this.gone) this.put(0, new THREE.Texture(bitmap));
-          bitmap.close();
-        }).catch(console.warn);
-    }
+    if ((Math.abs(x + 21) < 10 && Math.abs(z) < 12) || (Math.abs(x - 28) < 10 && Math.abs(z) < 10)) this.image(0, 'dom-print');
+    if (x < -4 && Math.abs(z) > 4) this.image(3, 'dom-chapel');
     if (this.worker) return;
     const i = x > 45 && Math.abs(z) < 13 && !this.started.has(1) ? 1 :
       ((x > -24 && x < 44) || x > 48) && !this.started.has(2) ? 2 : 0;
@@ -68,6 +62,16 @@ export class DomDetail {
     worker.postMessage({ id: i, base: new URL('data/surfaces/', document.baseURI).href, file: i === 1 ? '../dom-choir.ktx2' : '../dom-aisles.ktx2', format: astc ? 31 : 6 });
   }
 
+  private image(i: number, file: string) {
+    if (this.started.has(i)) return;
+    this.started.add(i);
+    void need(new URL(`data/${file}.webp`, document.baseURI).href, async r =>
+      createImageBitmap(await r.blob(), { imageOrientation: 'flipY' })).then(bitmap => {
+        if (!this.gone) this.put(i, new THREE.Texture(bitmap));
+        bitmap.close();
+      }).catch(console.warn);
+  }
+
   private put(i: number, t: THREE.Texture) {
     t.flipY = false;
     t.colorSpace = THREE.SRGBColorSpace;
@@ -80,13 +84,13 @@ export class DomDetail {
   }
 
   bind(gl: WebGL2RenderingContext, p: { of(name: string): WebGLUniformLocation | null }) {
-    gl.uniform3fv(p.of('uDetail'), this.blend);
-    for (let i = 0; i < 3; i++) {
+    gl.uniform4fv(p.of('uDetail'), this.blend);
+    for (let i = 0; i < this.blend.length; i++) {
       const t = this.textures[i];
       if (!t) continue;
       gl.activeTexture(gl.TEXTURE1 + i);
       gl.bindTexture(gl.TEXTURE_2D, (this.renderer.properties.get(t) as { __webglTexture: WebGLTexture }).__webglTexture);
-      gl.uniform1i(p.of(['uPrint', 'uChoir', 'uAisles'][i]), i + 1);
+      gl.uniform1i(p.of(['uPrint', 'uChoir', 'uAisles', 'uChapel'][i]), i + 1);
     }
     gl.activeTexture(gl.TEXTURE0);
   }

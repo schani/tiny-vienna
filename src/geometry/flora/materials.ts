@@ -20,6 +20,8 @@ const HUGE = 0.66;
 const thin = (over: number): number => Math.max(0.1, Math.max(1, over) ** -0.75);
 const THIN = 'max( 0.1, pow( max( 1.0, want / most ), - 0.75 ) )';
 
+export const needleLayers = catalogue.leaves.map(({ name }) => ['pinus', 'taxus', 'picea'].includes(name));
+
 export const flora = {
   uLeafLook: { value: null as THREE.Texture | null },
   uLeafForm: { value: null as THREE.Texture | null },
@@ -435,7 +437,11 @@ void main() {
   leaf = diffuseColor.rgb;
   // A tuft reflects light between needles even when little passes through
   // each needle. The back of a single flat leaf misses this diffuse light.
-  vec3 tuft = leaf * clamp( 1.25 - 2.5 * form.r, 0.0, 1.0 ) * ( 1.0 - wood ) * ( 1.0 - red );
+  // A filtered needle and a dark twig can both have near-zero transmission.
+  // Keep some scattered light on both, attenuating it inside the crown.
+  bool needles = ${needleLayers.flatMap((yes, i) => yes ? [`abs( kind - ${i}.0 ) < 0.5`] : []).join(' || ')};
+  float exposed = needles ? ( 0.5 + 1.05 * vLit.y + 0.58 * gSnow ) * ( under ? 0.8 : 1.0 ) : 1.0;
+  vec3 tuft = leaf * clamp( 1.25 - 2.5 * form.r, 0.0, 1.0 ) * ( 1.0 - ( needles ? 0.35 : 1.0 ) * wood ) * ( 1.0 - red ) * exposed;
   if ( gSnow > 0.0 ) {
     // on needles in cushions, on bare twigs all along
     float lies = gFlakes( gW, gS.y, gN.y * ( 0.55 + 0.45 * vLit.y ), mix( 0.2, - 0.6, wood ), mix( 0.65, 0.15, wood ) );
@@ -469,10 +475,10 @@ void main() {
   vec3 seen = mix( vFromDown, vFromUp, rise ), behind = mix( vFromUp, vFromDown, rise );
   vec3 light = gSunPart + RECIPROCAL_PI * deep * ( leaf * seen + through * behind );
   // Overcast daylight still reaches the gaps between needles.
-  // In direct sun the ordinary reflection and transmission already suffice.
+  // Only light on the visible side of a tuft replaces the scattered light.
 #if NUM_HEMI_LIGHTS > 0
   vec3 scattered = 0.56 * hemisphereLights[ 0 ].skyColor + 0.22 * directionalLights[ 0 ].color;
-  vec3 bounce = vec3( 0.80, 1.0, 0.72 ) * scattered * tuft * clamp( 1.0 - 2.0 * sun.g, 0.0, 1.0 );
+  vec3 bounce = vec3( 0.80, 1.0, 0.72 ) * scattered * tuft * clamp( 1.0 - 2.0 * sun.g * ( needles ? max( facing, 0.0 ) : 1.0 ), 0.0, 1.0 );
   light += RECIPROCAL_PI * deep * bounce;
 #endif
 

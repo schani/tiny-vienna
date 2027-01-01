@@ -6,7 +6,7 @@ import { Torn } from './torn';
 import { G } from '../../render/shading';
 import { Wind, wind } from './wind';
 import { request } from '../../render/programs';
-import { AMBIENT_FRAGMENT, coarse, FEW, FEW_SHADED, flora, share, type Skin } from './materials';
+import { AMBIENT_FRAGMENT, coarse, FEW, FEW_SHADED, flora, needleLayers, share, type Skin } from './materials';
 
 /**
  * All grown trees as one: their shoots and branches lie in textures, once for every model, and the shaders fetch them by their number. For every
@@ -410,6 +410,16 @@ export class Field extends THREE.LOD {
     const wide_ = fine > 0 ? (dense * scale * size) / fine : 0;
     if (buried) {
       // its trunk may still be seen below the crowns
+    } else if (onFoot && wide_ <= NEAR && (this.away[i] < 16 || wide_ > NEAR - 10) && needleLayers[Math.floor(this.data[this.placeOf(i) + 15])]) {
+      // Use the single sprays of the needle atlas. Leave gaps between tufts,
+      // then restore every shoot before the ordinary close view takes over.
+      const near = 1 - THREE.MathUtils.smoothstep(this.away[i] + this.stands[i].reach, 6, 16);
+      const full = THREE.MathUtils.smoothstep(wide_, NEAR - 10, NEAR);
+      // Shoots are shuffled. Move the two boundaries through that fixed order
+      // so only a few tufts across the crown change at a time.
+      const split = Math.round(n * Math.max(near, full)), sprays = Math.round(n * Math.max(near * 0.32, full));
+      if (sprays) pass.add(SPRIG_FLAT, false, i, slot, 0, sprays * KIDS, haze);
+      if (split < n) pass.add(FLAT, false, i, slot, split, n - split, haze);
     } else if (wide_ > NEAR) pass.add(wide_ > CURL ? SPRIG : SPRIG_FLAT, false, i, slot, 0, n * KIDS, haze);
     else pass.add(onFoot && dense < 6 * fine ? FAR : FLAT, false, i, slot, 0, n, haze);
     // boughs that are too thin to be seen are left out, sooner where leaves hide them

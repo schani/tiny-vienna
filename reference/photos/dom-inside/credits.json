@@ -1,4 +1,23 @@
 {
+ "valentine.webp": {
+  "title": "Two bishops for the St Valentine altar. Generated studies, not copies of the historical paintings.",
+  "artist": "OpenAI image generation",
+  "license": "CC BY-SA 4.0"
+ },
+ "dom-chapel.webp (vault cover)": {
+  "title": "Stephansdom Wien 5.JPG",
+  "artist": "Gryffindor",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Stephansdom_Wien_5.JPG",
+  "changes": "Vault cover cropped and rectified. Adaptation under CC BY-SA 4.0."
+ },
+ "dom-chapel.webp": {
+  "title": "Wien - Stephansdom, Kreuzkapelle (2).JPG",
+  "artist": "C.Stadler/Bwag",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_-_Stephansdom,_Kreuzkapelle_(2).JPG",
+  "changes": "Johann Ender's 1853 fresco cropped and masked under the separate 3D crucifix and fittings. Adaptation under CC BY-SA 4.0."
+ },
  "hoch2.jpg": {
   "title": "Catedral de San Esteban, Viena, Austria, 2020-01-31, DD 84.jpg",
   "artist": "Diego Delso",

@@ -1,3 +1,4 @@
+import { westChapels } from './chapels';
 import { smooth } from '../heroes/domTracery';
 import { furniture } from './furniture';
 import type { InKit } from './insideKit';
@@ -8,5 +9,6 @@ export function layout(k: InKit): void {
   smooth(2.6);
   shell(k);
   furniture(k);
+  westChapels(k);
   smooth(1);
 }

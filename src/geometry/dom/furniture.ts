@@ -93,9 +93,20 @@ function pulpit(k: InKit, x: number, d: number) {
       }, () => { for (let i = 0; i < n; i++) { const c = ((i + 0.5) * long) / n; k.tube(CARVED, circle(10, (a) => Q(c + Math.cos(a) * 0.35, 0.565 + Math.sin(a) * 0.35)), 0.04, 4); k.tube(CARVED, [Q(c - 0.35, 0.565), Q(c + 0.35, 0.565)], 0.03, 3); k.tube(CARVED, [Q(c, 0.2), Q(c, 0.93)], 0.03, 3); } });
       // wall under the stair on the inner side, and the man at the window
       k.at(...P(R - 0.1, -0.1, 0), Math.PI / 2 + 0.1, () => {
-        k.box(CARVED, -0.55, 0.55, FLOOR, 1.36, -0.9, -0.16);
-        for (const [a, b, c, d] of [[-0.55, -0.255, FLOOR, 1.36], [0.255, 0.55, FLOOR, 1.36], [-0.26, 0.26, FLOOR, 0.57], [-0.26, 0.26, 1.31, 1.36]]) k.box(CARVED, a, b, c, d, -0.2, 0);
-        k.stand('gazer', 0, 0.55, -0.145, 0.78, 0, CARVED, 0, { back: 0 });
+        // The scan includes its window frame, 0.532 × 0.78 m. Leave
+        // the reveal open all the way back to the dark wall. Its front
+        // moulding stands 28 mm proud of the surrounding masonry.
+        const back = -0.36;
+        k.box(CARVED, -0.55, 0.55, FLOOR, 1.36, -0.9, back);
+        k.box('plain:#191510', -0.30, 0.30, 0.51, 1.36, back, back + 0.012);
+        // A narrow rebate at the front seats the frame. Behind it the
+        // opening widens so the carving clears the stone on every side.
+        for (const [z0, z1, w, low, high] of [[back, -0.012, 0.30, 0.51, 1.356], [-0.012, 0, 0.266, 0.55, 1.33]]) {
+          for (const s of [-1, 1]) k.box(CARVED, s < 0 ? -0.55 : w, s < 0 ? -w : 0.55, FLOOR, 1.36, z0, z1);
+          k.box(CARVED, -w, w, FLOOR, low, z0, z1);
+          if (high < 1.36) k.box(CARVED, -w, w, high, 1.36, z0, z1);
+        }
+        k.stand('gazer', 0, 0.55, 0, 0.78, 0, CARVED);
       });
       // the basket
       const c = P(2.35, 1.72, 0), y = 2.62, r = 0.98;

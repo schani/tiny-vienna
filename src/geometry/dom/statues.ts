@@ -40,7 +40,7 @@ export function stands(figures: Figure[]): Stand[] {
   const done: Array<{ key: string; at: number[] }> = [];
   // the ones asked for by name count from the start, so that a double of theirs is not put near them
   for (const f of figures) if (HALF[f.id]) done.push({ key: `${f.id},1`, at: f.at });
-  return figures.map((f) => {
+  return figures.filter((f) => !f.inStone).map((f) => {
     // a name of a scan means just that one
     const [, scans, size = 1] = HALF[f.id] ? [0, [f.id], 1] as const : CAST.find(([r]) => r.test(f.id))!;
     const whole = HALF[f.id] || f.back !== undefined ? scans : scans.filter((s) => !HOLLOW.has(s));
