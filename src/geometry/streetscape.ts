@@ -13,6 +13,9 @@ import { printMat, printed } from './press';
 import { preparePrints, plateEnamel, printSheet, type Print } from './prints';
 import { buildRailings, RUNS } from './railings';
 import { createLetterAtlas, letterMaterial, measure, type Setting } from './shopLetters';
+import { streetKiosk } from './kiosk';
+import { Part, meshes } from './heroes/iconicKit';
+import { counterSkin } from './heroes/counter';
 import { terraceLevel } from './terrace';
 
 // Street furniture at real OSM / Stadt Wien OGD positions (scripts/build_streetscape.py).
@@ -953,13 +956,19 @@ function buildUtilities(group: THREE.Group, data: StreetscapeData, isClear: (x: 
 
   // Würstelstand: stand-up tables in front of the counter, glowing counter strip
   const tables: Xf[] = [];
-  const counters: Xf[] = [];
-  kioskExtras(data.kiosks, isClear,
-    (x, z, yaw) => counters.push([x, gy(x, z), z, yaw]),
-    (x, z, yaw) => tables.push([x, gy(x, z), z, yaw]));
-  instanced(group, new Kit().turn([[0.24, 0], [0.24, 0.015], [0.06, 0.05], [0.04, 0.1], [0.035, 1.05]], C.steelDark).turn([[0.34, 1.05], [0.37, 1.06], [0.375, 1.075], [0.37, 1.09], [0.001, 1.09]], '#b9bec1'), bodyMat, tables, true, 'stehtisch');
-  instanced(group, new Kit().pad(2.2, 0.05, 0.5, 0.02, C.steel, 0, 1.05, 0.1).pad(2.4, 0.04, 1.1, 0.015, '#b8352d', 0, 2.6, 0.45, 0, 0.25), bodyMat, counters, true);
-  instanced(group, new Kit().box(2.0, 0.12, 0.04, '#ffffff', 0, 2.3, 0.02), glow, counters, false);
+  const counters = new Part();
+  for (const [x, z, yaw, , name] of data.kiosks) {
+    const q = streetKiosk(x, name);
+    if (q) counters.add(q, x, gy(x, z), z, yaw);
+  }
+  // Bodies are anchored on the OSM centre, only the tables use the outer offset.
+  kioskExtras(data.kiosks, isClear, () => {}, (x, z, yaw) => tables.push([x, gy(x, z), z, yaw]));
+  instanced(group, new Kit().turn([[0.24, 0], [0.24, 0.015], [0.06, 0.05], [0.04, 0.1], [0.052, 1.01], [0.19, 1.047]], C.steelDark)
+    .turn([[0.34, 1.045], [0.37, 1.06], [0.375, 1.075], [0.37, 1.09], [0.347, 1.091]], '#63584b')
+    .turn([[0.347, 1.09], [0.34, 1.094], [0.001, 1.094]], '#756a5b'), bodyMat, tables, true, 'stehtisch');
+  if (counters.tint.length) group.add(...meshes(counters, { buildings: [] }, '', (kind, usual) =>
+    kind === 'lamp' ? glow : counterSkin(kind, usual)));
+
 }
 
 // -----------------------------------------------------------------------------

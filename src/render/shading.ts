@@ -138,9 +138,9 @@ uniform float gOn, gLampOn, gSunMix, gOpen, gSkyPower, gTime, gClouds, gSnow, gW
 vec3 gSunPart = vec3( 0.0 );
 // how far what is seen lies behind the surface that is drawn, along the sight line in metres
 float gBehind = 0.0;
-#if defined( G_PANES ) || defined( G_STATUE ) || defined( G_GILT )
+#if defined( G_PANES ) || defined( G_STATUE ) || defined( G_GILT ) || defined( G_INOX )
 /** how much of what is drawn here is a window pane or as smooth as one, what that throws back of light from straight ahead, and which way it leans */
-float gPane = 0.0, gPaneShine = 0.17, gPaneBlur = 0.0;
+float gPane = 0.0, gPaneShine = 0.17, gPaneBlur = 0.035;
 vec3 gPaneTo = vec3( 0.0, 0.0, 1.0 );
 #endif
 
@@ -344,7 +344,7 @@ vec3 gCurtain( vec3 w, vec3 r, float above ) {
   return mix( gGlassSky( r ), shade, recess );
 }
 #endif
-#if defined( G_PANES ) || defined( G_STATUE ) || defined( G_GILT )
+#if defined( G_PANES ) || defined( G_STATUE ) || defined( G_GILT ) || defined( G_INOX )
 /**
  * What a window at w shows along r: sky and clouds above the roofs, or the house across the street, found in the heights of the city.
  * n: out of the wall it sits in; steps: how carefully to look.
@@ -987,6 +987,19 @@ float gAbove = gW.y - gStreet( gW.xz );
 float gGloss = 0.0;
 /** for the ink lines, which follow the shape and not its grain */
 vec3 gEven = normal;
+#ifdef G_INOX
+  // Keep the polish in the plane of the sheet. Interpolated bevel
+  // normals would stretch the fine lines diagonally across the panel.
+  vec2 plane = abs( gN.y ) > .7 ? gW.xz : vec2( abs( gN.x ) > abs( gN.z ) ? gW.z : gW.x, gW.y );
+  float hSheet = gW.y - gStreet( gW.xz ) - .2;
+  float clouds = gNoise( plane * 5.2 ) - .5;
+  float marks = gNoise( plane * vec2( 27., 3.5 ) ) - .5;
+  float foot = 1. - smoothstep( .15, .55, hSheet + .18 * clouds );
+  float hands = 1. - smoothstep( .02, .21, abs( hSheet - 1.09 ) );
+  float oil = hands * smoothstep( .32, .72, gNoise( plane * vec2( 15., 28. ) ) );
+  diffuseColor.rgb *= 1. + .18 * clouds + .066 * marks - foot * (.22 + .2 * clouds) + hands * .1 - .12 * oil;
+  roughnessFactor += .08 * foot + .11 * oil - .06 * hands + .08 * marks - .045 * abs( gN.y );
+#endif
 {
 #ifndef G_CLEAN
   gPixel = max( length( dFdx( vViewPosition ) ), length( dFdy( vViewPosition ) ) );
@@ -1171,6 +1184,13 @@ chunk.lights_fragment_maps += /* glsl */ `
 #if defined( RE_IndirectSpecular )
   vec3 gR = reflect( - geometryViewDir, geometryNormal ) * mat3( viewMatrix );
   float gDull = 1.0;
+#ifdef G_INOX
+  float satin = .24 * (1. - smoothstep( 16., 35., length( vViewPosition ) ));
+  if ( satin > 0. ) {
+    radiance += satin * gAcross( gW, gR, gN, 7. );
+    gDull -= satin;
+  }
+#endif
 #if defined( G_STATUE ) || defined( G_GILT )
   if ( metalnessFactor > 0.5 && gPixel < 0.045 ) {
     float shine = 1.0 - smoothstep( 0.018, 0.045, gPixel );
@@ -1186,7 +1206,7 @@ chunk.lights_fragment_maps += /* glsl */ `
     // At grazing incidence the reflection covers the room behind the pane.
     diffuseColor.a = mix( diffuseColor.a, 1., pow( 1. - abs( dot( geometryViewDir, geometryNormal ) ), 5. ) );
 #endif
-#ifdef G_MIRROR
+#if defined(G_MIRROR) && defined(OPAQUE)
     // UVs run edge to edge on each pane. A small tilt and the slope of a
     // shallow paraboloid, with a cylindrical bend on the two round bays.
     vec2 seed = floor( vUv * 0.5 + 0.25 );
@@ -1218,9 +1238,14 @@ chunk.lights_fragment_maps += /* glsl */ `
     float f = silver + ( 1. - silver ) * pow( 1. - clamp( dot( eye, n ), 0., 1. ), 5. );
 #ifdef G_MIRROR
     vec3 image = gMirrorAt.w > 0. && distance( gW, gMirrorAt.xyz ) < 42. ? gCurtain( gW, ray, gAbove ) : gAcross( gW, ray, n, 16. );
+#ifdef OPAQUE
     float grey = dot( image, vec3( 0.213, 0.715, 0.072 ) );
     image = mix( image, vec3( grey ), 0.48 ) * vec3( 0.99, 1.04, 0.89 );
     image *= 0.81 + 0.19 * smoothstep( 0., 0.045, min( level, 1. - level ) );
+#else
+    // Uncoated display glazing. Alpha already carries the Fresnel term.
+    f = 0.64 + 0.36 * f;
+#endif
 #else
     vec3 image = gAcross( gW, ray, n, 12. );
 #endif
@@ -1283,7 +1308,7 @@ THREE.Material.prototype.customProgramCacheKey = function (this: THREE.Material)
 };
 
 /** Paving cleared of snow, things kept clean, and so on. */
-export function mark(mat: THREE.Material, ...flags: Array<'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_GLAZING' | 'G_PANES' | 'G_PANE' | 'G_TIMBER' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE' | 'G_SPRIG' | 'G_LAWN' | 'G_PATH' | 'G_SOIL' | 'G_CONCRETE' | 'G_SHARP' | 'G_STAIN'>): void {
+export function mark(mat: THREE.Material, ...flags: Array<'G_INOX' | 'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_GLAZING' | 'G_PANES' | 'G_PANE' | 'G_TIMBER' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE' | 'G_SPRIG' | 'G_LAWN' | 'G_PATH' | 'G_SOIL' | 'G_CONCRETE' | 'G_SHARP' | 'G_STAIN'>): void {
   if (flags.includes('G_MIRROR') || flags.includes('G_GLAZING')) flags.push('G_PANES');
   if (flags.includes('G_MIRROR')) mat.defines = { ...mat.defines, USE_UV: '' };
   mat.defines = { ...mat.defines, ...Object.fromEntries(flags.map((f) => [f, ''])) };

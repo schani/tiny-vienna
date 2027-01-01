@@ -101,6 +101,9 @@ export function checkDrawn(face, text) {
   draws++;
   test({ raised, roman, canvas }[face], String(text), 'built ' + face);
 }
+export function missingCell(face, ch, text) {
+  missing.set('atlas ' + face + ' ' + JSON.stringify(ch) + ' in ' + text, text);
+}
 export function reportGlyphs() {
   for (const [label, f] of Object.entries({ raised, road, stroke, roman, greek, canvas })) console.log(label, counts.get(f) || 0);
   if (draws) console.log(draws, 'calls while building houses and landmarks');

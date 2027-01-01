@@ -1158,6 +1158,9 @@ function skin(kind: string): THREE.MeshStandardMaterial {
   const base = { vertexColors: true, roughness: 0.84 };
   if (kind === 'glass') m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2, map: (rooms ??= panes()) });
   else if (kind === 'sky') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2 })), 'G_GLAZING');
+  else if (kind === 'display') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.09, transparent: true, opacity: 0.105, depthWrite: false, side: THREE.DoubleSide })), 'G_CLEAN', 'G_MIRROR');
+  else if (kind === 'inox') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.32, metalness: 0.46 })), 'G_CLEAN', 'G_INOX');
+  else if (kind === 'food') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.45 })), 'G_CLEAN');
   else if (kind === 'clear') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.06, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide })), 'G_CLEAN', 'G_GLAZING');
   else if (kind === 'hall') {
     // walls of a lit room behind glass: by night they glow faintly in the light of its lamps
@@ -1256,7 +1259,7 @@ const FINE = [0.065, 0.11, 0.17];
  * Meshes of a part, one per surface, tied to a building for the cutaway; without an id main.ts finds the building by position.
  * `dress`: another material for a kind of surface. `beds`: where the shrubs go, and the number of their building, if the caller plants them.
  */
-export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string, usual: () => THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => usual(), beds?: { greens: Greens; index: number; paint?: (hex: string) => string }): THREE.Mesh[] {
+export function meshes(p: Part, data: Pick<CityData, 'buildings'>, id = '', dress = (_kind: string, usual: () => THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => usual(), beds?: { greens: Greens; index: number; paint?: (hex: string) => string }): THREE.Mesh[] {
   const index = data.buildings.findIndex((b) => b.id === id);
   const rgb = new Map<string, number[]>();
   interface Lot { kind: string; fine: number; pos: Growing; nor: Growing; col: Growing; uv: Growing; room: Growing; shop: Growing }
@@ -1269,7 +1272,7 @@ export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string,
     const hex = m.slice(at);
     if (kind === 'bush') return greens.add(pos, i * 9, hex, house);
     const curtain = kind === 'dom' || kind === 'domwarm';
-    const paned = curtain || kind === 'glass' || kind === 'warm' || kind === 'stain' || kind === 'shop';
+    const paned = kind === 'ink' || curtain || kind === 'glass' || kind === 'warm' || kind === 'stain' || kind === 'shop';
     const w = slim[i];
     const fine = (w && !paned && FINE.find((f) => w < f)) || 0;
     const key = `${kind}|${fine}`;
@@ -1277,7 +1280,7 @@ export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string,
     if (!lot) lots.set(key, (lot = { kind, fine, pos: new Growing(Float32Array), nor: new Growing(Int8Array), col: new Growing(Float32Array), uv: new Growing(Float32Array), room: new Growing(Float32Array), shop: new Growing(Float32Array) }));
     const seen = p.rooms[i];
     // a room behind the glass brings its own colours; the tint of the glass only leans on them
-    const tinted = seen && !curtain && kind !== 'stain' && kind !== 'shop', paint = kind ? undefined : beds?.paint, shade = `${tinted ? '*' : paint ? '+' : ''}${hex}`;
+    const tinted = seen && kind !== 'ink' && !curtain && kind !== 'stain' && kind !== 'shop', paint = kind ? undefined : beds?.paint, shade = `${tinted ? '*' : paint ? '+' : ''}${hex}`;
     let tone = rgb.get(shade);
     if (!tone) {
       const q = new THREE.Color(paint ? paint(hex) : hex);
@@ -1320,7 +1323,7 @@ export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string,
       geo.setAttribute('aShop', new THREE.BufferAttribute(shop.take(), 4));
     }
     const mesh = new THREE.Mesh(geo, dress(kind, () => skin(kind)));
-    mesh.castShadow = kind !== 'shop' && kind !== 'clear' && (!fine || fine === FINE[2]);
+    mesh.castShadow = kind !== 'shop' && kind !== 'clear' && kind !== 'display' && kind !== 'ink' && (!fine || fine === FINE[2]);
     mesh.receiveShadow = true;
     if (fine) mesh.userData.fine = fine;
     if (index >= 0) tagMesh(mesh, () => index);

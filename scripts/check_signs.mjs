@@ -10,7 +10,10 @@ import { GROUND, layGround, groundFiles } from './relief.mjs';
 // The glyph audit needs the builders and all their computed strings. It
 // does not need the depth images or any material or placement changes.
 const glyphs = process.argv.includes('--glyphs') ? await import('./check_glyphs.mjs') : null;
-if (glyphs) globalThis.checkDrawn = glyphs.checkDrawn;
+if (glyphs) {
+  globalThis.checkDrawn = glyphs.checkDrawn;
+  globalThis.missingCell = glyphs.missingCell;
+}
 const pictures = process.argv.includes('--pictures') ? await import('./check_pictures.mjs') : null;
 const root = process.cwd(),
   dir = mkdtempSync(join(tmpdir(), 'plates-'));
@@ -59,6 +62,10 @@ async function geometry() {
     `
     export { openRoofs } from './geometry/houseWorks'; export { buildBuildings } from './geometry/buildings';
     export { buildHeroShopfronts } from './geometry/heroShopfronts';
+    export { buildStands } from './geometry/stands';
+    export { streetKiosk, kiosk } from './geometry/kiosk';
+    export { buildBitzinger } from './geometry/heroes/bitzinger';
+    export { Part } from './geometry/heroes/iconicKit';
     export { PIECES } from './geometry/fronts/pieces';
     export { FRONTS } from './geometry/fronts';
     export { painted } from './palette';
@@ -97,6 +104,14 @@ async function geometry() {
             loader: 'ts',
             contents: readFileSync(path, 'utf8').replace(/const LANDMARKS = .*;/, 'const LANDMARKS = {' + mods + '};'),
           }));
+          // A character can exist in the canvas font but be absent from the
+          // specific atlas used for this run of lettering (e.g. CRÊPES).
+          if (glyphs) b.onLoad({ filter: /\/shopLetters\.ts$/ }, ({ path }) => {
+            const src = readFileSync(path, 'utf8');
+            if (!src.includes('if (cell) out.push')) throw Error('Cannot instrument shop letter atlas');
+            return { loader: 'ts', contents: src.replace('if (cell) out.push',
+              "if (!cell && ch.trim()) globalThis.missingCell(s.face, ch, text); if (cell) out.push") };
+          });
           if (glyphs) b.onLoad({ filter: /\/hofburgLetters\.ts$/ }, ({ path }) => ({
             loader: 'ts',
             contents: readFileSync(path, 'utf8').replace('const list = [...line]', "globalThis.checkDrawn('roman', line); const list = [...line]"),
@@ -126,6 +141,23 @@ async function geometry() {
   const { records: buildings } = M.recordsOf(city, roads.context, json('context-meta'), roofs);
   M.setStreetscapeSurfaces(roads, city.parks);
   M.settle(JSON.parse(raw).off ?? []);
+  if (glyphs) {
+    let stands = 0;
+    const visit = (model) => { model.free(); stands++; };
+    visit(M.buildBitzinger(buildings.find(b => b.id === 'w202489567')));
+    M.buildStands(buildings, shops, (id, name, ring, front) => {
+      const p = new M.Part();
+      M.kiosk(p, id, name, ring, front);
+      visit(p);
+      return [];
+    });
+    for (const [x, , , , name] of JSON.parse(raw).kiosks) {
+      const p = M.streetKiosk(x, name);
+      if (p) visit(p);
+    }
+    console.log(stands, 'stands checked against their letter atlas');
+    if (stands < 21) throw Error('Incomplete stand coverage');
+  }
   if (!glyphs && !pictures) prepare(M);
   const replaced = new Set([...JSON.parse(readFileSync('src/geometry/replaced.json')), ...files.flatMap(([, f]) => f.replaces)]);
   // Keep the lower rows of drawn fronts. Retain global building indices for

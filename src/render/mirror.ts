@@ -8,6 +8,8 @@ const SIDE = 1024, HEIGHT = 1.65, NEAR = 0.6, FAR = 200;
 const sites = [
   { x: 134, z: -236, y: 13, distance: 62, bounds: [103, 8, -259, 136, 33, -234], reach: 98 },
   { x: 112, z: -35, y: 9, distance: 14, bounds: [114, 0, -44, 121, 31, -22], reach: 40 },
+  // Inside the stand. Clip past its walls on all four faces.
+  { x: -112.3, z: 224.13, y: 1.95, distance: 22, bounds: [-116, 1, 221, -109, 3, 228], reach: 26, near: 3.55 },
 ];
 
 /** A local colour and distance field for curtain walls. The city target is
@@ -19,15 +21,16 @@ export class Mirror {
   private readonly box = new THREE.Box3();
   private readonly pack = new THREE.ShaderMaterial({
     depthTest: false, depthWrite: false,
-    uniforms: { picture: { value: null as THREE.Texture | null }, depth: { value: null as THREE.Texture | null } },
+    uniforms: { clip: { value: NEAR }, picture: { value: null as THREE.Texture | null }, depth: { value: null as THREE.Texture | null } },
     vertexShader: 'varying vec2 at; void main(){ at = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy,0.,1.); }',
     fragmentShader: /* glsl */ `
       varying vec2 at;
       uniform sampler2D picture, depth;
+      uniform float clip;
       void main() {
         float z = texture2D( depth, at ).r;
         vec2 slope = ( 2. * at - 1. ) * vec2( 1., ${HEIGHT} );
-        float range = length( vec3( slope, 1. ) ) / mix( 1. / ${NEAR}, 1. / ${FAR}.0, z );
+        float range = length( vec3( slope, 1. ) ) / mix( 1. / clip, 1. / ${FAR}.0, z );
         gl_FragColor = vec4( texture2D( picture, at ).rgb, z < 1. ? range : 0. );
       }`,
   });
@@ -67,6 +70,8 @@ export class Mirror {
       this.drop();
       this.site = site;
       this.atlas = new THREE.WebGLRenderTarget(2 * SIDE, 2 * SIDE, { type: THREE.HalfFloatType, depthBuffer: false });
+      this.camera.near = this.pack.uniforms.clip.value = site.near ?? NEAR;
+      this.camera.updateProjectionMatrix();
       this.camera.position.set(site.x, groundHeight(site.x, site.z) + site.y, site.z);
       G.gMirrorAt.value.set(site.x, this.camera.position.y, site.z, site.distance);
       this.face = this.next = 0;

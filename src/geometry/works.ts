@@ -31,6 +31,9 @@ import { pack, type Parcel } from './parcel';
 import type { Roofs } from './roofModel';
 import type { ShopData } from './shopfronts';
 import { painted } from '../palette';
+import { kiosk } from './kiosk';
+import { Part, meshes } from './heroes/iconicKit';
+import { counterSkin } from './heroes/counter';
 import { buildStands } from './stands';
 import { typefaces } from './typefaces';
 import { fetchKept, keep } from './store';
@@ -269,7 +272,16 @@ export class Workshop {
     const group = new THREE.Group();
     group.name = 'shops';
     const finish = (m: THREE.Mesh) => quarter(m).forEach((q) => put(q, `shops ${squareOf(q)}`, fine, this.site.cell, 'sole'));
-    const stands = buildStands(records, shops, lit);
+    const stands = buildStands(records, shops, (id, title, ring, front) => {
+      const room = new Part(), placed = new Part();
+      kiosk(room, id, title, ring, front);
+      placed.add(room, 0, .2, 0);
+      return meshes(placed, { buildings: records }, id, (kind, usual) => {
+        const mat = counterSkin(kind, usual);
+        if (kind === 'lamp' && !lit.includes(mat)) lit.push(mat);
+        return mat;
+      });
+    });
     this.raise(stands, footprints, new Set(records.keys()), 'house', finish);
     const replaced = new Set(this.site.replaced);
     const hero: THREE.MeshStandardMaterial[] = [];
@@ -321,7 +333,11 @@ export class Workshop {
       if (!(m as unknown as THREE.InstancedMesh).isInstancedMesh) put(m, work.id, fine, this.site.cell, 'shared');
     });
     return {
-      group, extra: { hero: hero.emissiveMaterials.filter((m) => shown.has(m)) },
+      group,
+      lamps: work.id === 'iconic/w202489567' ? [[-109.25, 223.45], [-111.7, 226.7], [-112.8, 221.6]].map(([x, z]) => ({
+        x, z, y: groundHeight(x, z) + 2.72, color: '#ffdfac', power: 2.3, reach: 7, down: true,
+      })) : [],
+      extra: { hero: hero.emissiveMaterials.filter((m) => shown.has(m)) },
       // the houses leave out the cathedral by its name
       replaced: work.id.startsWith('stephansdom/') ? [] : [...hero.skipIds, ...buildings.filter(mine).map((b) => b.id)],
       steam: (hero.steamPoints ?? []).map((p) => ({ ...p, y: p.y + buildingBase(footprints.nearest(p.x, p.z, 24)) })),
