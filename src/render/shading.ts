@@ -1088,19 +1088,14 @@ void gExposedPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
         face.tone *= clamp( 1.0 + ( veins.a - 0.52 ) * ( sand ? 0.69 : 0.46 ), 0.68, 1.26 );
       }
       Scan pits = gScanNone;
-      if ( detail < 1.0 ) pits = gScanRaw( S_AGED, at * 0.8, ax * 0.8, ay * 0.8 );
-      if ( detail > 0.0 ) {
+      if ( ! crystalline && detail < 1.0 ) pits = gScanRaw( S_AGED, at * 0.8, ax * 0.8, ay * 0.8 );
+      if ( ! crystalline && detail > 0.0 ) {
         // Quiet matrix between pebbles, fine shell fragments, or the
         // horizontal beds of sandstone. Keep the measured slope direction.
-        vec2 k = crystalline ? vec2( 10.0 ) : pebbles ? vec2( 1.7 ) : sand ? vec2( 0.24, 0.74 ) : vec2( 0.66, 0.81 );
+        vec2 k = pebbles ? vec2( 1.7 ) : sand ? vec2( 0.24, 0.74 ) : vec2( 0.66, 0.81 );
         Scan grain = gScanRaw( pebbles ? S_STONE : faceLayer, at * k + 0.17, ax * k, ay * k );
-        if ( crystalline ) {
-          grain.open = 1.0;
-          grain.slope *= 0.2;
-        } else {
-          grain.tone *= clamp( 1.0 + ( grain.up - 0.5 ) * 1.3, 0.52, 1.4 );
-          grain.slope *= sand ? vec2( 0.36, 0.72 ) : vec2( pebbles ? 0.30 : 0.53 );
-        }
+        grain.tone *= clamp( 1.0 + ( grain.up - 0.5 ) * 1.3, 0.52, 1.4 );
+        grain.slope *= sand ? vec2( 0.36, 0.72 ) : vec2( pebbles ? 0.30 : 0.53 );
         pits = gScanMix( pits, grain, detail );
       }
 #else
