@@ -6,6 +6,7 @@ export interface Tone {
 }
 export const TONES: Record<string, Tone> = {
   marble: { base: '#f3ecdd', cav: '#a89a86', top: '#fffaf0' },
+  laas: { base: '#d7d2c6', cav: '#887e70', top: '#e7e3d9' },
   marbleWarm: { base: '#e6d8bf', cav: '#8f7d64', top: '#f4ead6' },
   marbleGrey: { base: '#cfcac0', cav: '#7f7a72', top: '#e2ded4' },
   sandstone: { base: '#cdb792', cav: '#7d6748', top: '#dfcda9' },

@@ -34,6 +34,19 @@ for (const { id, lods: [l] } of JSON.parse(readFileSync(new URL('../statues.json
   const { panels } = result;
   const totals = panels.map(({ file }) => ({ file, area: 0, plain: 0, blend: 0 }));
   const p = g.attributes.position, uv = g.attributes.uv;
+  if (id === 'mozart') {
+    // Measure actual depth after compression. A flat photo can pass the UV test.
+    const front = g.groups.filter(group => group.materialIndex === 1);
+    let lo = Infinity, hi = -Infinity;
+    for (const { start, count } of front) {
+      for (let i = start; i < start + count; i++) {
+        const z = p.getZ(index[i]) * l.s;
+        lo = Math.min(lo, z);
+        hi = Math.max(hi, z);
+      }
+    }
+    if (hi - lo < 0.04 || hi - lo > 0.055) throw Error('Don Giovanni relief depth ' + (hi - lo));
+  }
   const v = new THREE.Vector3(), a = v.clone(), b = v.clone();
   const u = new THREE.Vector2(), s = u.clone(), t = u.clone();
   for (const { start, count, materialIndex: m } of g.groups) {
