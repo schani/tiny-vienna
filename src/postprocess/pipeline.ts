@@ -195,14 +195,23 @@ uniform highp sampler2D tDepth, tColor;
 uniform float uShare, uMost;
 void main() {
   vec2 size = vec2( textureSize( tColor, 0 ) );
-  float sum = 0.0, n = 0.0, highlights = 0.0;
+  float sum = 0.0, n = 0.0, highlights = 0.0, ground = 0.0;
   for ( int k = 0; k < ${METER * METER}; k ++ ) {
     ivec2 p = ivec2( ( vec2( float( k % ${METER} ), float( k / ${METER} ) ) + 0.5 ) / ${METER.toFixed(1)} * size );
     if ( texelFetch( tDepth, p, 0 ).r > 0.99999 ) continue;
-    vec3 c = min( texelFetch( tColor, p, 0 ).rgb, vec3( 4.0 ) );
+    vec4 sampleLight = texelFetch( tColor, p, 0 );
+    vec3 c = min( sampleLight.rgb, vec3( 4.0 ) );
     float luminance = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
     sum += log2( max( luminance, 0.001 ) );
     highlights += smoothstep( 0.45, 0.70, luminance );
+    // A grey road in sun can fill the foreground without a single
+    // highlight. Count directly lit midtones in the lower frame. Alpha
+    // holds the direct light fraction. Exclude saturated grass and leaves.
+    float spread = max( c.r, max( c.g, c.b ) ) - min( c.r, min( c.g, c.b ) );
+    float neutral = 1.0 - smoothstep( 0.23, 0.50, spread / max( luminance, 0.001 ) );
+    float below = 1.0 - smoothstep( 0.32, 0.56, float( p.y ) / size.y );
+    ground += below * neutral * smoothstep( 0.55, 0.80, sampleLight.a )
+      * smoothstep( 0.145, 0.215, luminance ) * ( 1.0 - smoothstep( 0.265, 0.36, luminance ) );
     n += 1.0;
   }
   // in a deep lane there is nothing bright left that would hold them back
@@ -216,7 +225,7 @@ void main() {
   // Count bright surfaces against the full frame. A few glints in a
   // narrow lane should not close the aperture. Filter the fraction
   // over time before choosing the exposure in the vertex shader.
-  gl_FragColor = vec4( wide, highlights / ${(METER * METER).toFixed(1)}, 0.0, uShare );
+  gl_FragColor = vec4( wide, vec2( highlights, ground ) / ${(METER * METER).toFixed(1)}, uShare );
 }`;
 
 /**
@@ -262,17 +271,25 @@ export class Pipeline {
       vertexShader: /* glsl */ `
         uniform highp sampler2D tEyes;
         uniform float uExposure, uAdapt;
-        varying float vExposure, vOpen, vHighlights, vShort;
+        varying float vExposure, vOpen, vHighlights, vShort, vLimit, vMid;
         varying vec2 vUv;
         void main() {
           vUv = uv;
-          vec2 meter = texelFetch(tEyes, ivec2(0), 0).rg;
+          vec3 meter = texelFetch(tEyes, ivec2(0), 0).rgb;
           float aperture = mix(1.0, max(0.5, meter.r), uAdapt);
           vExposure = uExposure * min(aperture, 1.0);
           vOpen = max(aperture, 1.0);
           // A sunlit wall calls for half the correction of a sunlit square.
-          vHighlights = smoothstep(0.76, 0.97, uAdapt) * 0.5 *
+          float bright = 0.5 *
             (smoothstep(0.006, 0.036, meter.g) + smoothstep(0.082, 0.14, meter.g));
+          // The foreground needs protection when deep shade elsewhere
+          // has opened the aperture. Both measurements adapt together.
+          float ground = smoothstep(0.115, 0.22, meter.b) * smoothstep(1.25, 1.90, aperture);
+          vHighlights = smoothstep(0.76, 0.97, uAdapt) * max(bright, ground);
+          // At the widest apertures the long exposure already rolls off
+          // steeply. Ease the limit back to keep the response increasing.
+          vLimit = mix(0.535887, 0.435275, ground * (1.0 - smoothstep(2.6, 6.0, aperture)));
+          vMid = mix(0.175, 0.163, ground);
           vShort = 0.565 / min(aperture, 1.0);
           gl_Position = vec4(position.xy, 0.0, 1.0);
         }`,
@@ -356,7 +373,7 @@ export class Pipeline {
         uniform mat4 uWorld, uClip;
         uniform float uFoot;
         uniform float uInside;
-        varying float vExposure, vOpen, vHighlights, vShort;
+        varying float vExposure, vOpen, vHighlights, vShort, vLimit, vMid;
         uniform vec3 uEye, uZenith;
         uniform vec2 uReach, uLens;
 
@@ -441,10 +458,10 @@ export class Pipeline {
           if (highlights > 0.0) {
             // Blend the two exposures in scene light before the camera
             // response. Keep the long exposure in shade. Limit the short
-            // one to 0.9 EV below it, independently of the view direction.
+            // one to 0.9 EV below it, up to 1.2 EV for a sunlit road.
             float y3 = luminance * luminance * luminance;
-            float weight = y3 / (y3 + 0.175 * 0.175 * 0.175);
-            gain = mix(gain, clamp(vShort, 0.535887 * gain, gain), highlights * weight);
+            float weight = y3 / (y3 + vMid * vMid * vMid);
+            gain = mix(gain, clamp(vShort, vLimit * gain, gain), highlights * weight);
           }
           hdr *= gain;
           // where all light comes from the blue of the sky, white is taken for white after a while: a part of the blue goes

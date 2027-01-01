@@ -589,7 +589,8 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
   // ---- paint
   const white = new Bucket();
   const red = new Bucket();
-  const WHITE = new THREE.Color('#f2f0ea');
+  // Worn lane paint on the Ring reflects about 56% after the flaking and grime in G_WORN.
+  const WHITE = new THREE.Color('#e2e0da');
   const RED = new THREE.Color('#b8503d');
   const BLUE = new THREE.Color('#3f6fb0');
   const quad = (b: Bucket, p: Pt2[], y: number, col = WHITE) => {

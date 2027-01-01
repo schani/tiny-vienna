@@ -35,20 +35,23 @@ const smooth = (lo, hi, x) => {
 };
 const intervals = [...shader.matchAll(/smoothstep\(([\d.]+), ([\d.]+), meter.g\)/g)].map(m => m.slice(1).map(Number));
 assert.equal(intervals.length, 2);
-const limit = Number(shader.match(/clamp\(vShort, ([\d.]+) \* gain/)[1]);
+const [limit, road] = shader.match(/vLimit = mix\(([\d.]+), ([\d.]+)/).slice(1).map(Number);
+const [area, opening, ease] = [...shader.matchAll(/smoothstep\(([\d.]+), ([\d.]+), (?:meter.b|aperture)\)/g)].map(m => m.slice(1).map(Number));
 const short = Number(shader.match(/vShort = ([\d.]+) \//)[1]);
-const mid = Number(shader.match(/y3 \/ \(y3 \+ ([\d.]+)/)[1]);
-function ev(y, aperture, count) {
+const [mid, roadMid] = shader.match(/vMid = mix\(([\d.]+), ([\d.]+)/).slice(1).map(Number);
+function ev(y, aperture, count, lower = 0) {
   const open = Math.max(1, aperture), exposure = Math.min(1, aperture);
   const knee = 0.25 + 0.025 * Math.max(0, open - 1.5);
   const b = y * 0.86 * exposure;
   const long = exposure * open * (b + knee) / (knee + open * b);
-  const weight = intervals.reduce((sum, [a, b]) => sum + 0.5 * smooth(a, b, count), 0);
-  return Math.log2(long + (Math.min(long, Math.max(short, limit * long)) - long) * weight * y ** 3 / (y ** 3 + mid ** 3));
+  const ground = smooth(...area, lower) * smooth(...opening, aperture);
+  const bound = limit + (road - limit) * ground * (1 - smooth(...ease, aperture));
+  const weight = Math.max(ground, intervals.reduce((sum, [a, b]) => sum + 0.5 * smooth(a, b, count), 0));
+  return Math.log2(long + (Math.min(long, Math.max(short, bound * long)) - long) * weight * y ** 3 / (y ** 3 + (mid + (roadMid - mid) * ground) ** 3));
 }
 for (const [view, eye, score] of [
   ['Graben', 1.39, 0.136], ['Graben down', 0.93, 0.22], ['Heldenplatz', 1.02, 0.075],
-  ['Ring', 2.34, 0.046], ['Freyung', 1.8, 0.018], ['Roses', 3.9, 0], ['Stephansplatz', 4.09, 0],
+  ['Freyung', 1.8, 0.018], ['Roses', 3.9, 0], ['Stephansplatz', 4.09, 0],
 ]) {
   let last = 0;
   for (let i = 1; i <= 2000; i++) {
@@ -61,3 +64,29 @@ for (const [view, eye, score] of [
   console.log(view, 'highlight change in EV', (ev(0.55, eye, score) - ev(0.55, eye, 0)).toFixed(3));
 }
 assert.ok(Math.abs(ev(0.55, 1.39, 0.136) - ev(0.55, 0.93, 0.22)) < 0.15);
+
+// Stress the foreground meter even in a lane with the aperture wide open.
+for (let step = 0; step <= 85; step++) {
+  const eye = 0.5 + step / 10;
+  let last = 0;
+  for (let i = 1; i <= 1000; i++) {
+    const y = i / 1000, stops = ev(y, eye, 0.2, 0.4);
+    const response = y * 2 ** stops;
+    assert.ok(response > last && stops - ev(y, eye, 0) >= -1.20001, `aperture ${eye}, Y ${y}`);
+    last = response;
+  }
+}
+
+// Depth-masked 16x16 measurements on the Ring at 15:00, and the
+// same foreground measurement elsewhere. Hold the shade within 0.01 EV.
+for (const [view, eye, bright, lower] of [
+  ['Ring', 3.037, 0.000001, 0.2263], ['Graben', 1.729, 0.00834, 0.0898],
+  ['Graben down', 1, 0.01735, 0.1614], ['Freyung', 1.850, 0.03513, 0.0468],
+  ['Heldenplatz', 1.027, 0.0255, 0.0477], ['Roses', 9, 0, 0],
+]) {
+  const delta = y => ev(y, eye, bright, lower) - ev(y, eye, bright);
+  assert.ok(Math.abs(delta(0.037)) < 0.01, view);
+  const sun = delta(0.223);
+  assert.ok(view === 'Ring' ? sun < -0.7 && sun > -0.9 : sun === 0, view);
+  console.log(view, 'foreground change in EV', sun.toFixed(3));
+}
