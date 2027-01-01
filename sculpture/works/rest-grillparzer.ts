@@ -1,3 +1,4 @@
+import { letter } from '../letters.ts';
 import { add, lerp, mul, norm, sub, type V3 } from '../lib/math.ts';
 import { drape } from '../lib/drape.ts';
 import { putto } from '../lib/figure.ts';
@@ -11,7 +12,7 @@ import { onlyNear, archLine, column, pressedAt, ribbon, strip, sweep } from './r
 /** Grillparzer monument in the Volksgarten: temple front with the seated poet (Kundmann), curved walls with six reliefs (Weyr), architecture by Hasenauer. */
 const G = '#b9b6b0', L = '#c9c6bf', M = 'marble', X0 = 2.3, R = 4.1, CZ = 4.1;
 const on = (q: number, t: number, r = R): V2 => [q * (X0 + Math.sin(t * D2R) * r), CZ - Math.cos(t * D2R) * r];
-const PANELS: [number, number][] = [[4.6, 28.9], [33.3, 56], [61.4, 84]], PLAYS = [['KÖNIG OTTOKAR', 'SAPPHO'], ['DER TRAUM EIN LEBEN', 'MEDEA'], ['DIE AHNFRAU', 'DES MEERES UND DER LIEBE WELLEN']];
+const PANELS: [number, number][] = [[4.6, 28.9], [33.3, 56], [61.4, 84]], PLAYS = [['KÖNIG OTTOKARS GLÜCK UND ENDE', 'SAPPHO'], ['DER TRAUM EIN LEBEN', 'MEDEA'], ['DIE AHNFRAU', 'DES MEERES UND DER LIEBE WELLEN']];
 
 function wing(s: Sculpt, q: 1 | -1) {
   const run = (a: number, b: number, n: number) => Array.from({ length: n + 1 }, (_, i) => { const t = a + ((b - a) * i) / n; return { p: on(q, t), n: [-q * Math.sin(t * D2R), Math.cos(t * D2R)] as V2 }; });
@@ -21,9 +22,16 @@ function wing(s: Sculpt, q: 1 | -1) {
   const mid = [[0, 4.6], [28.9, 33.3], [56, 61.4], [84, 90]];
   for (const [a, b] of mid) sweep(s, run(a, b, 2), -0.05, [[1.63, 1.74, 0.1, 0.08], [1.74, 3.36, 0.075, 0.075], [3.36, 3.42, 0.075, 0.12], [3.42, 3.5, 0.12, 0.12]], G);
   PANELS.forEach(([a, b], i) => {
-    sweep(s, run(a, b, 5), -0.05, [[1.63, 1.75, 0.035, 0.035], [3.46, 3.5, 0.03, 0.07]], G); sweep(s, run(a, b, 5), -0.05, [[1.75, 3.46, 0.012, 0.012]], M);
-    const t = (a + b) / 2, [x, z] = on(q, t, R - 0.036);
-    s.at({ pos: [x, 1.668, z], ry: -q * t }, () => say(s, PLAYS[i][q < 0 ? 0 : 1], [0, 0, 0], 0.052, -(i === 2 && q > 0 ? 1.4 : 0.95), '#a8842e', { depth: 0.003, bend: -R }));
+    sweep(s, run(a, b, 5), -0.05, [[3.46, 3.5, 0.03, 0.07]], G);
+    sweep(s, run(a, b, 5), -0.05, [[1.75, 3.46, 0.012, 0.012]], M);
+    // A dark stone fascia with incised gilded Roman capitals. Keep the
+    // chord error below 0.5 mm so the stone cannot cover the gilding.
+    const depth = 0.044, radius = R - depth;
+    sweep(s, run(a, b, 16), -0.05, [[1.63, 1.75, depth, depth]], '#514d48');
+    const t = (a + b) / 2, [x, z] = on(q, t, radius - 0.002);
+    const side = q < 0 ? 0 : 1;
+    const width = [[1.46, 0.29], [0.89, 0.25], [0.53, 1.39]][i][side];
+    s.at({ pos: [x, 1.69, z], ry: -q * t }, () => letter(s, PLAYS[i][side], [0, 0, 0], 0.05, width, '#f6cb68', { depth: 0, fat: 0.014, bend: -radius }));
   });
   // legs of the bench: scrolls with a paw
   for (const t of [2.5, 31, 58.5]) { const [x, z] = on(q, t, R - 0.42); s.at({ pos: [x, 0, z], ry: -q * t }, () => s.block([0, 0.44, 0.08], [0.2, 0.3, 0.34], G)); }
