@@ -309,8 +309,10 @@ function wlbSide(pen: Pen, z0: number, z1: number, win: Span[], door: number[], 
   pen.rect(-9, -1, 18, 6, WHITE, 'gloss');
   if (cab) pen.rect(-9, -1, 18, 1.2, BLUE, 'gloss').band(z0 - 1, z1 - 0.1, 0.2, 1.18, 0, 1.65, 0, BLUE);
   else pen.rect(-9, -1, 18, 2.18, BLUE, 'gloss');
-  pen.rect(z0 - 1, 1.32, (cab ? z1 - 2.0 : z1 + 1) - z0 + 1, 1.5, '#1d2836', 'gloss');
-  if (cab) pen.band(z1 - 1.75, z1 - 0.3, 1.32, 2.78, 0, 0.32, 0.1, FRAME);
+  // TW527 (reference/streets/tram/6.jpg). Keep one dark surround
+  // through the cab. Even the narrow top must clear the last gasket.
+  const end = cab ? win[win.length - 1][1] + 0.13 : z1 + 1;
+  pen.band(z0 - 1, end, 1.32, 2.82, 0, cab ? 0.03 : 0, cab ? 0.1 : 0, '#1d2836');
   panes(pen, win, 1.42, 2.42);
   for (const z of door) doorway(pen, z, W.doorW, W.doorY, W.doorY + W.doorH);
   pen.line([[z0, 0.42], [z1, 0.42]], 0.012, '#163b7d', 'gloss');
@@ -333,7 +335,7 @@ const WLB_NOSE = [[0.1, 0.42], [0.4, 0.6], [0.9, 0.6], [1.4, 0.52], [2.7, 0.26],
 const wlbA: HullSpec = { ...wlbBase, id: 'wlbA', front: flexA.front, rear: flexA.rear, nose: WLB_NOSE };
 const wlbB: HullSpec = { ...wlbBase, id: 'wlbB', front: flexB.front, rear: flexB.rear };
 const wlbC: HullSpec = { ...wlbBase, id: 'wlbC', front: flexC.front, rear: flexC.rear };
-hullPanels(wlbA, 56, { left: (p) => wlbSide(p, wlbA.rear, wlbA.front, [[-3.7, -2.1], [-2.0, -0.4], [-0.3, 1.3], [2.0, 3.1]], [], true), nose: (p) => wlbNose(p) });
+hullPanels(wlbA, 56, { left: (p) => wlbSide(p, wlbA.rear, wlbA.front, [[-3.7, -2.1], [-2.0, -0.4], [-0.3, 1.67], [1.79, 3.1]], [], true), nose: (p) => wlbNose(p) });
 definePanel('wlb-rear', wlbA.half * 2, wlbA.eaves, 56 * FACE, (pen) => pen.moved(wlbA.half, 0, () => wlbNose(pen, true)));
 hullPanels(wlbB, 56, { left: (p) => wlbSide(p, wlbB.rear, wlbB.front, [[-2.86, -2.3], [-0.8, 0.8], [2.3, 2.86]], midDoors) });
 hullPanels(wlbC, 56, { left: (p) => wlbSide(p, wlbC.rear, wlbC.front, [[-2.0, -0.05], [0.05, 2.0]], []) });
