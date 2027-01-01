@@ -39,14 +39,18 @@ export class Petals {
   }
   /** a leaf or petal that bends over: from its foot along `a`, `long` metres, rising by `up` and falling by `sag` */
   leaf(foot: V, a: number, long: number, wide: number, up: number, sag: number, low: string, high: string, steps = 3): void {
-    const s = Math.sin(a), c = Math.cos(a);
+    const s = Math.sin(a),
+      c = Math.cos(a);
     const at = (t: number, side: number): V => {
-      const w = wide * 0.5 * side * Math.sin(Math.PI * Math.min(0.96, 0.16 + 0.84 * t)) ** 0.8, out = long * t;
+      const w = wide * 0.5 * side * Math.sin(Math.PI * Math.min(0.96, 0.16 + 0.84 * t)) ** 0.8,
+        out = long * t;
       return [foot[0] + s * out + c * w, foot[1] + up * t - sag * t * t, foot[2] + c * out - s * w];
     };
     const n: V = [s * -0.35, 1, c * -0.35];
     for (let k = 0; k < steps; k++) {
-      const t0 = k / steps, t1 = (k + 1) / steps, tone = (t: number) => (t > 0.45 ? high : low);
+      const t0 = k / steps,
+        t1 = (k + 1) / steps,
+        tone = (t: number) => (t > 0.45 ? high : low);
       if (k === steps - 1) this.tri(at(t0, -1), at(t0, 1), at(1, 0), n, [tone(t0), tone(t0), high]);
       else {
         this.tri(at(t0, -1), at(t0, 1), at(t1, 1), n, [tone(t0), tone(t0), tone(t1)]);
@@ -56,7 +60,8 @@ export class Petals {
   }
   stem(from: V, to: V, r: number, tone: string): void {
     for (let k = 0; k < 3; k++) {
-      const [a, b] = [(k * 2 * Math.PI) / 3, ((k + 1) * 2 * Math.PI) / 3], n: V = [Math.sin((a + b) / 2), 0.3, Math.cos((a + b) / 2)];
+      const [a, b] = [(k * 2 * Math.PI) / 3, ((k + 1) * 2 * Math.PI) / 3],
+        n: V = [Math.sin((a + b) / 2), 0.3, Math.cos((a + b) / 2)];
       const p = (q: V, u: number): V => [q[0] + Math.sin(u) * r, q[1], q[2] + Math.cos(u) * r];
       this.tri(p(from, a), p(from, b), p(to, b), n, [tone, tone, tone]);
       this.tri(p(from, a), p(to, b), p(to, a), n, [tone, tone, tone]);
@@ -64,37 +69,136 @@ export class Petals {
   }
   /** an open flower of five petals around a yellow or dark eye, facing `n` */
   blossom(at: V, n: V, r: number, tone: string, rim: string, eye: string, petals = 5): void {
-    const l = Math.hypot(...n), [nx, ny, nz] = n.map((v) => v / l);
-    const ux = ny, uy = -nx, ul = Math.hypot(ux, uy) || 1, u: V = [ux / ul, uy / ul, 0];
+    const l = Math.hypot(...n),
+      [nx, ny, nz] = n.map((v) => v / l);
+    const ux = ny,
+      uy = -nx,
+      ul = Math.hypot(ux, uy) || 1,
+      u: V = [ux / ul, uy / ul, 0];
     const v: V = [ny * u[2] - nz * u[1], nz * u[0] - nx * u[2], nx * u[1] - ny * u[0]];
-    const p = (a: number, d: number, h: number): V => [0, 1, 2].map((k) => at[k] + (u[k] * Math.cos(a) + v[k] * Math.sin(a)) * d + [nx, ny, nz][k] * h) as V;
+    const p = (a: number, d: number, h: number): V =>
+      [0, 1, 2].map((k) => at[k] + (u[k] * Math.cos(a) + v[k] * Math.sin(a)) * d + [nx, ny, nz][k] * h) as V;
     for (let k = 0; k < petals; k++) {
-      const a = (k * 2 * Math.PI) / petals, w = (0.62 * Math.PI) / petals;
+      const a = (k * 2 * Math.PI) / petals,
+        w = (0.62 * Math.PI) / petals;
       const [q0, q1, q2, q3] = [p(a, r * 0.12, 0), p(a - w, r * 0.8, r * 0.16), p(a, r, r * 0.05), p(a + w, r * 0.8, r * 0.16)];
       const lean: V = [n[0] - (q2[0] - at[0]) * 4, n[1] - (q2[1] - at[1]) * 4, n[2] - (q2[2] - at[2]) * 4];
       this.tri(q0, q1, q2, lean, [tone, rim, rim]);
       this.tri(q0, q2, q3, lean, [tone, rim, rim]);
     }
-    for (let k = 0; k < 3; k++) this.tri(p((k * 2 * Math.PI) / 3, r * 0.2, r * 0.1), p(((k + 1) * 2 * Math.PI) / 3, r * 0.2, r * 0.1), p(0, 0, r * 0.22), n, [eye, eye, eye]);
+    for (let k = 0; k < 3; k++)
+      this.tri(p((k * 2 * Math.PI) / 3, r * 0.2, r * 0.1), p(((k + 1) * 2 * Math.PI) / 3, r * 0.2, r * 0.1), p(0, 0, r * 0.22), n, [
+        eye,
+        eye,
+        eye,
+      ]);
+  }
+  /** Zonal pelargonium leaves fold along seven pale veins. */
+  roundLeaf(at: V, a: number, r: number, tilt: number, gain: number, bronze = false): void {
+    const edge = (j: number, reach = 1): V => {
+      const t = (j * Math.PI) / 14,
+        c = Math.cos(t);
+      const d = r * reach * (0.93 + 0.07 * Math.cos(7 * t)) * (1 - 0.36 * Math.max(0, -c) ** 8);
+      return [at[0] + Math.sin(a + t) * d, at[1] + d * (tilt * c + 0.16 + 0.09 * Math.sin(7 * t)), at[2] + Math.cos(a + t) * d];
+    };
+    const low = bronze ? '#54362a' : '#344322',
+      tip = bronze ? '#946042' : '#77943b';
+    for (let j = 0; j < 28; j++) {
+      const t = a + ((j + 0.5) * Math.PI) / 14,
+        fold = 0.32 * Math.cos(((j + 0.5) * Math.PI) / 2);
+      const n: V = [fold * Math.cos(t) - tilt * Math.sin(a), 1, -fold * Math.sin(t) - tilt * Math.cos(a)];
+      this.tri(at, edge(j), edge(j + 1), n, [low, tip, tip], gain);
+      if (j % 4 === 0) {
+        const ridge = edge(j, 0.86);
+        ridge[1] += 0.0006;
+        const base: V = [at[0], at[1] + 0.0008, at[2]];
+        this.tri(base, [base[0] + 0.001 * Math.cos(t), base[1], base[2] - 0.001 * Math.sin(t)], ridge, n, ['#bac571', '#94a150', tip], gain);
+      }
+    }
+  }
+  /** Florets in the foreground have rounded, overlapping petals and a deep throat. */
+  floret(at: V, axis: V, r: number, base: string, rim: string, age: number): void {
+    const w = new THREE.Vector3(...axis).normalize(),
+      u = new THREE.Vector3(0, 0, 1).cross(w).normalize(),
+      v = w.clone().cross(u);
+    for (let i = 0; i < 5; i++) {
+      const a = i * Math.PI * 0.4;
+      const edge = (j: number): V => {
+        const t = (j / 8 - 0.5) * Math.PI * 1.65;
+        const x = (0.51 + 0.51 * Math.cos(t)) * age,
+          y = 0.49 * Math.sin(t) * age;
+        return new THREE.Vector3(...at)
+          .addScaledVector(u, r * (x * Math.cos(a) - y * Math.sin(a)))
+          .addScaledVector(v, r * (x * Math.sin(a) + y * Math.cos(a)))
+          .addScaledVector(w, r * (0.93 - age * 0.71 + 0.13 * Math.sin(2 * t) + 0.06 * (i % 2)))
+          .toArray();
+      };
+      for (let j = 0; j < 8; j++) {
+        const n = w
+          .clone()
+          .addScaledVector(u, -0.53 * Math.cos(a))
+          .addScaledVector(v, -0.53 * Math.sin(a));
+        this.tri(at, edge(j), edge(j + 1), n.toArray(), [base, rim, rim], 0.78 + 0.11 * (i % 3));
+      }
+    }
   }
   done(): THREE.BufferGeometry {
     const g = new THREE.BufferGeometry();
-    for (const [name, list] of [['position', this.pos], ['normal', this.nrm], ['color', this.col]] as const) g.setAttribute(name, new THREE.Float32BufferAttribute(list, 3));
+    for (const [name, list] of [
+      ['position', this.pos],
+      ['normal', this.nrm],
+      ['color', this.col],
+    ] as const)
+      g.setAttribute(name, new THREE.Float32BufferAttribute(list, 3));
     return g;
   }
+}
+
+// The low pink-red bedding in the Mozart clef, including soil between
+// neighbouring transplants. Stagger the heads rather than clipping the bed.
+export function clefPlant(seed: number, fine: boolean) {
+  const p = new Petals(),
+    R = rng(seed + 782);
+  const soil = (j: number): V => [0.163 * Math.sin((j * Math.PI) / 6), -0.007, 0.163 * Math.cos((j * Math.PI) / 6)];
+  for (let j = 0; j < 12; j++) p.tri([0, 0.014, 0], soil(j), soil(j + 1), [0, 1, 0], ['#493120', '#71503a', '#563f2a']);
+  for (let j = 0; j < (fine ? 11 : 6); j++) {
+    const a = j * 2.4,
+      r = 0.04 + 0.068 * R(),
+      y = 0.13 - 0.74 * r + R() * 0.024;
+    if (fine) {
+      const at: V = [Math.sin(a) * r, y, Math.cos(a) * r];
+      p.stem([0, 0, 0], at, 0.0024, '#52472b');
+      p.roundLeaf(at, a, 0.034 + 0.024 * R(), 0.34 + 0.36 * R(), 0.67 + 0.47 * R(), seed % 3 === 1);
+    } else p.leaf([0, 0, 0], a, 0.141, 0.114, 0.16, 0.093, '#3b3924', seed % 3 === 1 ? '#8d5732' : '#637a35', 2);
+  }
+  for (let j = 0; j < 5; j++) {
+    const a = j * 2.4,
+      r = 0.043 * Math.sqrt(j);
+    const at: V = [Math.sin(a) * r, 0.116 + 0.065 * R(), Math.cos(a) * r];
+    const n: V = [Math.sin(a), 1.2, Math.cos(a)];
+    const rim = ['#ff5873', '#ee3346', '#cd1838', '#f77691'][(j + seed) % 4];
+    if (fine) {
+      p.stem([0, 0, 0], at, 0.003, '#703930');
+      p.floret(at, n, 0.04 + R() * 0.018, '#9e1f38', rim, j === 4 ? 0.37 : 0.81 + 0.21 * R());
+    } else p.blossom(at, n, 0.048, '#a42234', rim, '#f7b944', 3);
+  }
+  return p.done();
 }
 
 const GREENS = ['#3f6b2c', '#4d7a34', '#5c8a3c', '#6b9848'];
 
 export function cushion(seed: number, tone: string, rim: string, eye: string, coarse: boolean): THREE.BufferGeometry {
   const R = rng(seed), b = new Petals();
-  for (let i = 0, n = coarse ? 6 : 17; i < n; i++) {
+  for (let i = 0, n = coarse ? 6 : 14; i < n; i++) {
     const a = i * 2.4 + R() * 0.5, out = 0.02 + 0.07 * R();
     b.leaf([Math.sin(a) * out, 0, Math.cos(a) * out], a, 0.1 + 0.07 * R(), coarse ? 0.13 : 0.062, 0.1 + 0.09 * R(), 0.07, GREENS[Math.floor(R() * 2)], GREENS[1 + Math.floor(R() * 3)], coarse ? 1 : 2);
   }
-  for (let i = 0, n = coarse ? 5 : 11; i < n; i++) {
+  for (let i = 0, n = coarse ? 5 : 8; i < n; i++) {
     const a = i * 2.4, d = 0.155 * Math.sqrt((i + 0.4) / n);
-    b.blossom([Math.sin(a) * d, 0.155 - d * 0.32 + 0.03 * R(), Math.cos(a) * d], [Math.sin(a) * d * 4 + R() * 0.4 - 0.2, 1, Math.cos(a) * d * 4 + R() * 0.4 - 0.2], coarse ? 0.05 : 0.031 + 0.008 * R(), tone, rim, eye, coarse ? 3 : 5);
+    const x = Math.sin(a) * d, z = Math.cos(a) * d;
+    const head: V = [x, 0.155 - d * 0.32 + 0.045 * R(), z];
+    if (!coarse) b.stem([x * 0.8, -0.008, z * 0.8], head, 0.0017, GREENS[i % 3]);
+    b.blossom(head, [x * 4 + R() * 0.4 - 0.2, 1, z * 4 + R() * 0.4 - 0.2], coarse ? 0.05 : 0.019 + 0.022 * R(), tone, rim, eye, coarse ? 3 : 5);
   }
   return b.done();
 }

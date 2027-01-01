@@ -13,7 +13,8 @@ const bundle = buildSync({
     resolveDir: process.cwd(),
     contents: `
   export { bush, boxwood } from './src/geometry/trees';
-  export { pelargonium, plantTerrace } from './src/geometry/scenes/pelargoniums';
+  export { Petals, clefPlant } from './src/geometry/flowerbeds';
+  export { bowlPlants, pelargonium, plantTerrace } from './src/geometry/scenes/pelargoniums';
 `,
   },
   platform: 'node',
@@ -88,6 +89,44 @@ for (const [name, g, r] of samples) {
       );
     }
   console.log(name, ends.length, 'attached shoots, max tuft cm', Math.round(greatest * 100));
+}
+// Inspect the close meshes at generation, before instancing or simplification.
+// Count distinct perimeter samples, not copies of the centre in the triangle fan.
+const { Petals, clefPlant, bowlPlants } = mod.exports;
+for (const [name, args, parts, min] of [
+  ['roundLeaf', [[0, 0, 0], 0, 0.034, 0.23, 1], 1, 20],
+  ['floret', [[0, 0, 0], [0, 1, 0], 0.018, '#af573e', '#f78e9a', 0.92], 5, 8],
+]) {
+  const p = new Petals();
+  p[name](...args);
+  const pos = p.done().attributes.position;
+  const edge = new Set();
+  for (let i = 0; i < pos.count; i++) {
+    const pt = new Vector3().fromBufferAttribute(pos, i);
+    if (pt.length() > 0.005)
+      edge.add(
+        pt
+          .toArray()
+          .map((x) => x.toFixed(5))
+          .join(',')
+      );
+  }
+  assert.ok(edge.size >= min * parts, name + ' needs a rounded outline');
+}
+for (const plant of [bowlPlants(true), pelargonium(true), ...Array.from({ length: 4 }, (_, i) => clefPlant(i, true))]) {
+  const { color: c, position: p } = plant.attributes;
+  const palette = new Set();
+  let leaves = 0,
+    flowers = 0;
+  for (let i = 0; i < c.count; i++) {
+    const r = c.getX(i),
+      g = c.getY(i),
+      b = c.getZ(i);
+    palette.add([r, g, b].map((v) => Math.round(v * 32)).join(','));
+    if (g > r * 1.1 || (r > g * 1.3 && g > b * 1.3 && p.getY(i) > 0.02)) leaves++;
+    if (r > g * 2 && b > g * 0.5) flowers++;
+  }
+  assert.ok(palette.size >= 8 && leaves > 60 && flowers > 60, 'single-colour bedding or missing flowers');
 }
 const g = pelargonium(true);
 g.computeBoundingBox();
