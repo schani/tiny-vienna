@@ -125,7 +125,7 @@ export interface Host {
   views: () => View[];
 }
 /** `near`: fine shapes are shown there; `area`: what is seen; `pixel`: its width in metres; `skip`: sections whose fine shapes another renderer replaces */
-export interface View { x: number; z: number; near: boolean; area: Area; pixel: number; /** the same for pictures at a place `far` metres away, of which more shows than of shapes */ dot: (far: number) => number; skip?: (section: Section) => boolean }
+export interface View { x: number; z: number; near: boolean; area: Area; /** radius of a circular walking view */ radius?: number; pixel: number; /** the same for pictures at a place `far` metres away, of which more shows than of shapes */ dot: (far: number) => number; skip?: (section: Section) => boolean }
 
 /** Fine shapes for parts that came with the site are built after all that is in view, and before the rest of the city; first of them those within so many metres of its middle, where a walk would begin. */
 const LATER = 2500, HERE = 70, SOON = 1900;
@@ -139,7 +139,14 @@ type State = 'away' | 'coming' | 'here' | 'lost';
 interface Piece { key: string; section: Section; note: PieceNote; x: number; z: number; r: number; /** its quarters: a circle around all of it reaches far into the neighbours */ spots: Spot[]; state: State; blob: Blob | null; /** once it lies in the storage */ kept: boolean; /** when it was last wanted */ last: number; lastAt: number }
 
 /** whether a view shows the fine shapes of a piece */
-const needs = (v: View, p: Piece): boolean => v.near && v.pixel <= p.note.upTo && !v.skip?.(p.section) && p.spots.some((s) => v.area(...s));
+const needs = (v: View, p: Piece): boolean => {
+  if (!v.near || v.pixel > p.note.upTo || v.skip?.(p.section)) return false;
+  if (v.radius === undefined) return p.spots.some((s) => v.area(...s));
+  // On foot the entire prefetch area is a disc. Test the closest point of
+  // the actual bounds, avoiding the extra lobes around long, narrow parts.
+  const [x0, z0, x1, z1] = p.note.box;
+  return Math.hypot(Math.max(0, x0 - v.x, v.x - x1), Math.max(0, z0 - v.z, v.z - z1)) < v.radius;
+};
 
 export class Sections {
   private readonly pieces: Piece[] = [];
@@ -317,14 +324,14 @@ export class Sections {
   }
   /** whether all that is in view stands, and in its fine shapes if the view shows those */
   get fine(): boolean {
-    return this.stands(this.host.views()[0].area);
+    return this.stands();
   }
   /** the same for an area */
-  stands(area: Area): boolean {
-    const [now] = this.host.views();
-    return this.list.every((s) => this.arrived.has(s) || this.failed.has(s) || s.work.kind === 'walk' || !shows(area, s))
-      && this.pieces.every((p) => p.state === 'here' || p.state === 'lost' || !needs({ ...now, area }, p))
-      && [...this.walls.keys()].every((p) => p.state === 'large' || p.state === 'lost' || !this.tells({ ...now, area }, p));
+  stands(area?: Area): boolean {
+    const [now] = this.host.views(), view = area ? { ...now, area, radius: undefined } : now;
+    return this.list.every((s) => this.arrived.has(s) || this.failed.has(s) || s.work.kind === 'walk' || !shows(view.area, s))
+      && this.pieces.every((p) => p.state === 'here' || p.state === 'lost' || !needs(view, p))
+      && [...this.walls.keys()].every((p) => p.state === 'large' || p.state === 'lost' || !this.tells(view, p));
   }
 
   /** the places of all that does not stand yet, or that `seen` denies; `area`: only what that shows */

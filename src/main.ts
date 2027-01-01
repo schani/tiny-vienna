@@ -473,7 +473,8 @@ async function init() {
         const dot = (far: number) => far * painter.dot(660);
         // Facade replaces the cathedral's outside within its fetch zone on foot
         const skip = Math.hypot(x - 205, z + 285) < 210 ? (s: Section) => s.work.id.startsWith('stephansdom/') : undefined;
-        return [{ x, z, near: true, area: disc(145), pixel: 0, dot, skip }, { x, z, near: true, area: disc(220), pixel: 0.1, dot, skip }];
+        const around = (radius: number, pixel: number): View => ({ x, z, near: true, radius, area: disc(radius), pixel, dot, skip });
+        return [around(145, 0), around(220, 0.1)];
       }
       const look = (s: typeof controller.state, slack: number): View => ({ x: s.target.x, z: s.target.z, near: s.zoom > FAR_ZOOM * 0.85, area: seenFrom(s, canvasSize(), slack), pixel: 1 / painter.sharpness(s.zoom), dot: () => painter.dot(s.zoom) });
       // whoever looks from further up pans further, but would hardly see the fine shapes come in at the edge
