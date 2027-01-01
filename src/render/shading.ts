@@ -756,18 +756,34 @@ float gBack = 0.0;
 /** The same walls, with the marks as they were photographed. */
 void gPhotographed( inout vec3 c, vec2 at, vec2 ax, vec2 ay, float gLod, vec3 n, float above, float under ) {
   vec4 roam = textureLod( gGrain, at * vec2( 0.017, 0.013 ), gLod - 5.88 );
-  Scan fine = gScanRaw( S_PLASTER, at, ax, ay );
+  // Finish belongs to the house, independent of when it was painted.
+  // A fresh float finish has sub-millimetre sand. Only a few houses
+  // have roughcast, with coarser mortar also showing through worn plinths.
+  float roughcast = 0.0;
+#ifdef G_FLOOD
+  roughcast = smoothstep( 0.90, 0.99, gHash( vec2( floor( vFlood.z + 0.5 ), 71.0 ) ) );
+#endif
+  float plinth = smoothstep( 0.9, 0.28, above ) * smoothstep( 0.58, 0.94, gWorn );
+  float exposed = max( max( roughcast, plinth ), gBack * 0.15 );
+  // The paint is rubbed down within reach, and the float passes over
+  // each patch a different number of times. Reuse the weather envelope
+  // (grain channel G spans about 23–92 cm) before changing the scale.
+  float reach = ( 1.0 - smoothstep( 0.2, 0.65, abs( above - 1.1 ) ) ) * gWorn;
+  float worked = smoothstep( 0.24, 0.78, roam.g + 0.22 * reach );
+  float scale = mix( 2.6, 1.0, roughcast );
+  Scan fine = gScanRaw( S_PLASTER, at * scale, ax * scale, ay * scale );
   Scan old = gScan( S_AGED, at * 0.62, ax * 0.62, ay * 0.62, roam.r );
   // light and dark places of a weathered wall, larger than life and as they are
   vec4 runs = gScanColor( S_RUNS, at * vec2( 0.9, 0.4 ), ax * vec2( 0.9, 0.4 ), ay * vec2( 0.9, 0.4 ), roam.g );
   vec4 foul = gScanColor( S_MOSSY, at * 0.55, ax * 0.55, ay * 0.55, fract( roam.r + 0.4 ) );
   float stain = smoothstep( 1.05, 0.25, dot( foul.rgb, vec3( 0.3, 0.55, 0.15 ) ) ), run = smoothstep( 1.12, 0.55, runs.g );
   float grey = dot( c, vec3( 0.3, 0.55, 0.15 ) );
-  // a coat of paint is even: it hides the mortar's clouds, but not its grain and the waves the float has left. Blotches make it concrete
-  c *= mix( vec3( 1.0 ), fine.tone, 0.4 ) * mix( vec3( 1.0 ), old.tone, 0.05 + 0.2 * gWorn * gWorn + 0.2 * gBack );
+  float grain = mix( 0.20, 0.31, exposed ) * mix( 1.3, 0.7, worked );
+  c *= mix( vec3( 1.0 ), fine.tone, mix( 0.23, 0.31, exposed ) )
+     * mix( vec3( 1.0 ), old.tone, mix( 0.022, 0.16, exposed ) );
   c *= mix( vec3( 1.0 ), vec3( 1.03, 1.0, 0.95 ), roam.g );
-  vec2 slope = gTile + fine.slope * 0.5 + old.slope * ( 0.2 + 0.4 * gWorn );
-  float open = min( fine.open, old.open );
+  vec2 slope = gTile + fine.slope * grain + old.slope * mix( 0.016, 0.14, exposed );
+  float open = mix( 1.0, min( fine.open, old.open ), mix( 0.42, 0.74, exposed ) );
   // Render ages by water: soot stays where it is dry, rain washes it down in runs, the foot is splashed and damp
   float eaves = 40.0;
 #ifdef G_FLOOD
@@ -812,23 +828,34 @@ void gPhotographed( inout vec3 c, vec2 at, vec2 ax, vec2 ay, float gLod, vec3 n,
   }
   // what was drawn by hand is never quite level
   slope += ( textureLod( gGrain, at * vec2( 0.043, 0.037 ) + 0.2, gLod - 4.54 ).ba - 0.5 ) * ( 0.03 + 0.06 * gWorn );
-  // At arm's length resolve the grains in the lime coat. The existing
-  // St Margarethen sample covers 50 cm, the plaster photograph 2 m.
-  // Take the mineral slopes and pores only. Keep the plaster's colour.
-  float pores = gScanOn[S_STONE]*(1.-smoothstep(.00065,.0025,gPixel));
-  if (pores>0.) {
-    Scan mineral = gScanRaw(S_STONE, at+roam.rg*.025, ax, ay);
-    vec2 grit = clamp(mineral.slope,vec2(-1.),vec2(1.));
-    slope += pores*.15*grit;
-    float hollow = max(0.,.92-mineral.open);
-    c *= 1. + pores*(.14*(mineral.up-.5)-.4*hollow);
+  // Resolve the pits between sand grains. One normal/occlusion fetch
+  // (no limestone colour), broken up at the sub-millimetre scale. Both
+  // footprints follow the float. Centre the darkening so it fades to
+  // the same wash when the grains are too small to see.
+  float pores = gScanOn[ S_STONE ] * ( 1.0 - smoothstep( 0.00065, 0.0025, gPixel ) );
+  if ( pores > 0.0 ) {
+    // Keep the zoom constant within the house. Warping the sample by a
+    // few millimetres varies spacing gently without moving distant UVs.
+    float zoom = mix( 1.23, 0.94, roughcast ) / gScanSize[ S_STONE ];
+    mat2 uv = mat2( 0.8, 0.6, 0.6, -0.8 ) * zoom;
+    mat2 detail = mat2( 29.0, -17.0, 17.0, 29.0 );
+    vec4 sand = textureGrad( gGrain, detail * at + roam.rg, detail * ax, detail * ay );
+    vec2 offset = roam.gb * 0.044 + ( sand.ba - 0.5 ) * 0.0018;
+    vec4 pit = textureGrad( gScanN, vec3( uv * at + offset, float( S_STONE ) ), uv * ax, uv * ay );
+    float hollow = max( 0.0, 1.0 - pit.a );
+    vec2 lip = mat2( 0.8, 0.6, -0.6, 0.8 ) * clamp( ( 0.5 - pit.rg ) * 5.0, vec2( -1.0 ), vec2( 1.0 ) );
+    float finish = mix( 0.75, 1.0, exposed ) * ( 1.0 + 0.33 * roughcast ) * mix( 1.24, 0.74, worked );
+    finish *= 1.0 - 0.24 * rain * run - 0.15 * ( 1.0 - gWorn );
+    slope += pores * finish * ( lip * ( 0.51 + 0.10 * roughcast + hollow ) + ( sand.ba - 0.5 ) * 0.85 );
+    float occlusion = 0.14 + 0.86 * exp( -6.5 * hollow );
+    c *= mix( 1.0, occlusion * ( 1.64 + 1.1 * ( sand.g - 0.5 ) ), min( 1.0, pores * finish ) );
   }
   // The bake maps the 99.5th percentile of absolute slope to 0.9 of
   // gScanLean. Estimate sigma with a Gaussian (2.807 sigma), allowing
-  // for the half-strength plaster normal. Mip averaging removes variance.
-  vec2 texels = gFootprint( ax, ay ) * ( 1024.0 / gScanSize[ S_PLASTER ] );
+  // for the exposed fraction of the plaster normal. Mip averaging removes variance.
+  vec2 texels = gFootprint( ax, ay ) * ( 1024.0 * scale / gScanSize[ S_PLASTER ] );
   vec2 lost = 1.0 - 1.0 / max( vec2( 1.0 ), texels * texels );
-  float sigma = 0.45 * gScanLean[ S_PLASTER ] / 2.807;
+  float sigma = 0.9 * grain * gScanLean[ S_PLASTER ] / 2.807;
   gSlopeVariance += dot( lost, vec2( sigma * sigma ) );
   c *= mix( 0.6, 1.0, open );
   gLean = - ( abs( n.x ) > abs( n.z ) ? vec3( 0.0, slope.y, slope.x ) : vec3( slope.x, slope.y, 0.0 ) );
