@@ -40,6 +40,7 @@ const contexts = new Proxy(
   {
     fillText: (text) => glyphs?.checkDrawn('canvas', text),
     strokeText: (text) => glyphs?.checkDrawn('canvas', text),
+    createImageData: (width, height) => ({ width, height, data: new Uint8ClampedArray(width * height * 4) }),
     getImageData: (x, y, width, height) => ({ width, height, data: flat }),
     measureText: (s) => (glyphs?.checkDrawn('canvas', s), {
       width: s.length * 58,
