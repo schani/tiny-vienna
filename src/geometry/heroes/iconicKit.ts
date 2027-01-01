@@ -1174,7 +1174,7 @@ function skin(kind: string): THREE.MeshStandardMaterial {
   // coloured glass gives coloured light; what the pale kind swallows is made up for
   else if (kind === 'glow') (m = ownGlow(new THREE.MeshStandardMaterial({ ...base, roughness: 0.5, emissive: new THREE.Color('#fff0d0'), emissiveIntensity: 0 }))).userData.share = 1.3;
   else if (kind === 'lamp') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.45, emissive: new THREE.Color('#f3f5ff'), emissiveIntensity: 0 })), 'G_CLEAN');
-  else if (kind === 'metal') m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.38, metalness: 0.4 });
+  else if (kind === 'metal') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.38, metalness: 0.4 })), 'G_SHEET', 'G_PANES');
   else m = new THREE.MeshStandardMaterial({ ...base, roughness: kind === 'marble' ? 0.4 : 0.8, map: TEXTURES[kind]?.[1]() ?? null });
   if (kind === 'tile') laidByHand(m, 16, 18);
   if (kind === 'seam') laidByHand(m, 0, 0, 0.6);

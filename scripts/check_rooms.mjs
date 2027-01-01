@@ -32,6 +32,10 @@ async function district() {
     },
     bundle: true, platform: 'node', format: 'esm', outfile,
     plugins: [await groundFiles(process.cwd()), { name: 'capture', setup(api) {
+      api.onLoad({ filter: /shopfronts\.ts$/ }, ({ path }) => ({
+        loader: 'ts', contents: read(path).replace('const dark = stoneFrame && luma(fc) < 0.32;',
+          '$& if (dark) globalThis.polished.push([F.p(nm, 0, 0), label, fc.toArray()]);'),
+      }));
       api.onLoad({ filter: /shopRooms\.ts$/ }, () => ({
         loader: 'ts', contents: source.replace('const ROOMS:', 'export const ROOMS:')
           .replace('const cm =', 'globalThis.capture?.(kind, unit, code); const cm ='),
@@ -39,6 +43,7 @@ async function district() {
     } }],
   });
   const rooms = new Map();
+  globalThis.polished = [];
   globalThis.capture = (kind, unit, code) => {
     if (!unit.model) rooms.set([kind, unit.seed, unit.width].join(), { kind, code: code & 0x3fffff, ...unit });
   };
@@ -60,11 +65,34 @@ async function district() {
   const replaced = new Set([...JSON.parse(read('src/geometry/replaced.json')), ...files.flatMap(([, f]) => f.replaces)]);
   const facades = city.painted(json('facades'));
   const fronts = { fronts: city.FRONTS, pieces: city.PIECES, brought: new Set([...city.FRONTS.values()].flatMap(f => f.parts ?? [])) };
-  city.buildHeroShopfronts(data.buildings, shops, b => replaced.has(b.id), []);
+  // Dark metal beside glazing can look like granite. Count the two
+  // materials separately and check that metal gets the street reflection.
+  const metal = new Set();
+  function frames(group) {
+    group.traverse(o => {
+      if (o.material?.defines?.G_SHEET === undefined) return;
+      if (o.material.defines.G_PANES === undefined) throw Error('Missing metal reflection');
+      const { aBld, color, normal, position } = o.geometry.attributes;
+      if (!aBld) return;
+      for (let i = 0; i < position.count; i += 3) {
+        if (position.getY(i) > 5 || Math.abs(normal.getY(i)) >= .45) continue;
+        if (Math.max(color.getX(i), color.getY(i), color.getZ(i)) >= .08) continue;
+        metal.add(aBld.getX(i) - 1);
+      }
+    });
+  }
+  frames(city.buildHeroShopfronts(data.buildings, shops, b => replaced.has(b.id), []));
   const index = new Map(records.map((b, i) => [b, i]));
   for (let i = 0; i < data.buildings.length; i += 20) {
-    city.buildBuildings(records, b => replaced.has(b.id) || index.get(b) < i || index.get(b) >= i + 20, shops, roofs, facades, fronts);
+    frames(city.buildBuildings(records, b => replaced.has(b.id) || index.get(b) < i || index.get(b) >= i + 20, shops, roofs, facades, fronts).group);
   }
+  console.log(metal.size, 'building IDs with dark metal below five metres');
+  if (process.env.LIST_GRANITE) console.log(JSON.stringify([...metal].map(i => records[i]?.id)));
+  const granite = globalThis.polished.filter(([, , rgb]) => Math.min(...rgb) > .58 * Math.max(...rgb));
+  console.log(globalThis.polished.length, 'polished shopfronts,', granite.length, 'with granite frames');
+  if (!metal.size || !granite.length) throw Error('Missing shop frame material');
+  if (process.env.LIST_GRANITE) console.log(JSON.stringify(granite));
+  delete globalThis.polished;
   delete globalThis.capture;
   const samples = [];
   for (const kind of Object.keys(city.ROOMS)) {
@@ -131,7 +159,7 @@ void main() {
     if (${fine === 'solid' ? 'sNear <= 0.' : fine ? 'sNear <= .0025' : 'sNear < .0015'} || t >= end || i == most) {
       float mm = floor(t * 1000.);
       // Distinguish suspended cloth from shirts worn by mannequins.
-      float surface = sId == 2. && sAt.z == 9. && sHall == 4 ? 32. : sId;
+      float surface = sId == 2. && (sAt.x < 0. || sAt.z == 9.) && sHall == 4 ? 32. : sId;
       result = vec4(surface, floor(mm/256.), mod(mm,256.), i == most && sNear >= .0015 && t < end ? 1. : 0.) / 255.;
       return;
     }
