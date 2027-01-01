@@ -61,6 +61,16 @@ float iGuide(vec3 point,int slot,float scale){
 // All source views look through the same point at z=0. Their projected
 // positions diverge by a-k as z grows. A single clear sightline proves air.
 float iGap(float z,float D,int slot,vec2 uv,vec2 a,ivec2 base,vec2 f){
+  // The four neighbouring views can all miss a shelf lip narrower
+  // than one coarse texel. A centre depth within one march step
+  // resolves the crossing without pulling an occluder onto the ray.
+  if(z<2.6){
+    vec2 q=uv+a*(z/(D+z));
+    if(all(greaterThanEqual(q,vec2(0.)))&&all(lessThan(q,vec2(1.)))){
+      float d=iRead(iPixel(q,ivec2(2)),slot,D);
+      if(d>0.&&abs(d-z)<.072)return d-z;
+    }
+  }
   float farthest=0.;
   for(int n=0;n<4;n++){
     ivec2 o=ivec2(n&1,n>>1),ij=base+o;
@@ -354,7 +364,7 @@ vec3 iPrintAt(vec3 c,vec2 origin,vec2 slope,float hit){
   return mix(paper,vec3(.09,.024,.038),ink);
 }
 vec3 iWindow(int slot,vec2 pos,vec2 slope,float night,float lod,float distance,out float hit){
-  float fade=iNear.x==vInterior?iNear.z*(1.-smoothstep(1.,1.6,distance)):0.;
+  float fade=iNear.x==vInterior?iNear.z*(1.-smoothstep(1.55,2.35,distance)):0.;
   if(fade>0.&&iDetail==vInterior){
     // Feather across the combined field. Rounding to a single camera
     // here cuts dark vertical stripes through wide windows.
