@@ -1623,7 +1623,7 @@ swap('lights_fragment_begin', 'getDirectionalLightInfo( directionalLight, direct
     reflectedLight.directDiffuse *= 1.0 - pass;
     reflectedLight.directDiffuse += RECIPROCAL_PI * directLight.color * backSun * pass;
   #endif
-  #ifdef G_ROSE
+  #if defined( G_ROSE ) || ( defined( G_SPRIG ) && ! defined( TUFTS ) )
     // Leaf tissue transmits yellow-green light and absorbs most of the blue.
     // Screen it with the same cloud and shadow tests as direct sunlight.
     float backLeaf = max( 0., -dot( geometryNormal, directLight.direction ) );
@@ -1653,6 +1653,11 @@ chunk.lights_fragment_maps += /* glsl */ `
   if ( ! isOrthographic ) irradiance *= vec3( 0.46, 0.54, 0.62 );
 #elif defined( G_SPRIG ) && defined( TUFTS )
   if ( ! isOrthographic ) irradiance *= 0.28 + 0.67 * vTip;
+#elif defined( G_SPRIG ) && NUM_HEMI_LIGHTS > 0
+  // Sprigs are two-sided. Light arriving from behind a leaf still sees
+  // the surrounding buildings and canopy, including in the shadow of a tree.
+  irradiance += vec3( .49, .45, .093 ) * gIndirect( gW, -gN, gS,
+    hemisphereLights[ 0 ].skyColor, hemisphereLights[ 0 ].groundColor, gDome.z );
 #endif
 #ifdef G_ROSE
   // The neighbouring leaflets occlude blue skylight, especially inside

@@ -627,7 +627,11 @@ void main() {
   float rise = 0.5 + 0.5 * nW.y;
   if ( needles ) rise = mix( rise, 0.74, 0.7 );
   vec3 seen = mix( vFromDown, vFromUp, rise ), behind = mix( vFromUp, vFromDown, rise );
-  vec3 light = gSunPart + RECIPROCAL_PI * deep * ( leaf * seen + through * behind );
+  // A spray includes backlit leaflets on either side of its mean normal.
+  // The Freyung shade comparison puts diffuse transmission at 1.5 times
+  // the single direction estimate. Keep the beam and the woody parts.
+  float spread = needles ? 1.0 : 1.0 + 0.5 * ( 1.0 - wood );
+  vec3 light = gSunPart + RECIPROCAL_PI * deep * ( leaf * seen + spread * through * behind );
   // Overcast daylight still reaches the gaps between needles.
   // Only light on the visible side of a tuft replaces the scattered light.
 #if NUM_HEMI_LIGHTS > 0
