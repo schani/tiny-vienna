@@ -57,26 +57,39 @@ try {
     T.setWeather('clear');
     T.setClock(15);
     T.controller.flyTo(20, -280, 30, 30, undefined, 34);
-    await pause(9000);
-    const draw = renderer.render, seen = [];
+    await pause(12000);
+    const { render } = renderer;
+    let now = '';
     renderer.render = function (scene, camera) {
-      const loose = stage.front?.loose;
-      if (loose?.length && loose.every((m) => scene.children.includes(m))) {
-        // one whose finer shape has just come has no place any more; of instances none may stand in view
-        const here = loose.filter((m) => m.parent && !m.isInstancedMesh && !m.userData.off);
-        seen.push(here.filter((m) => m.visible).length + '/' + here.length);
+      if (scene === stage.live) {
+        // one whose finer shape has just come has no place any more
+        const loose = stage.front.loose.filter((m) => m.parent && !m.userData.off), single = loose.filter((m) => !m.isInstancedMesh);
+        now = `${single.filter((m) => m.visible).length}/${single.length} and ${loose.filter((m) => m.isInstancedMesh).map((m) => (m.visible ? m.count : 0))}`;
       }
-      return draw.call(this, scene, camera);
+      return render.call(this, scene, camera);
     };
     // as the painter of the far picture does it; that one itself comes only once all parts of the city are there
-    for (let i = 0; i < 4; i++) { stage.detail.select({ zoom: 1, sharpness: 3, key: `check ${i}`, inside: () => true }); await pause(400); }
-    delete renderer.render;
-    if (renderer.render !== draw) renderer.render = draw;
-    return [...new Set(seen)];
+    const shown = async () => {
+      const all = [];
+      for (let i = 0; i < 3; i++) {
+        stage.detail.select({ zoom: 1, sharpness: 3, key: `check ${i}`, inside: () => true });
+        for (let f = 0; f < 8; f++) { await new Promise(requestAnimationFrame); all.push(now); }
+      }
+      return [...new Set(all)];
+    };
+    const own = await shown(), { lend } = stage.detail;
+    // the same without what keeps them: if nothing vanishes then, this check is blind
+    stage.detail.lend = () => () => {};
+    const without = await shown();
+    stage.detail.lend = lend;
+    renderer.render = render;
+    return { own, without };
   });
-  const gone = !hung.length || hung.some((h) => h.split('/')[0] !== h.split('/')[1]);
-  if (gone) bad++;
-  console.log('what hangs'.padEnd(16), 'shown of all, in every picture:', hung.join(' '), gone ? 'VANISHES' : '');
+  // parts of the city that still arrive may add to it, so the last numbers count: in one picture after the other the same
+  const lost = (list) => list.some((h) => { const [a, b] = h.split(' ')[0].split('/'); return a !== b; }) || list.length > 2;
+  const gone = lost(hung.own), blind = !lost(hung.without);
+  if (gone || blind) bad++;
+  console.log('what hangs'.padEnd(16), hung.own.join(' | '), gone ? 'VANISHES' : '', '- without the remedy:', hung.without.join(' | '), blind ? 'THE CHECK IS BLIND' : '');
 } finally { await browser.close(); }
 console.log(bad ? `${bad} faults: views painted anew while nothing changes, or things that vanish` : 'at rest');
 process.exit(bad ? 1 : 0);
