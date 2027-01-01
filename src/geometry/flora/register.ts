@@ -2,8 +2,8 @@ import type { RoadRecord, TreeRecord } from '../../types';
 import known from './register.json';
 
 /** What the Baumkataster says about single trees beyond their genus, see scripts/trees/register.py. `girth`: radius of the trunk in metres, 0: unknown */
-export interface Entry { girth: number; look: 'red' | 'purple' | 'slim' | null }
-const LOOKS = [null, 'red', 'purple', 'slim'] as const, NOBODY: Entry = { girth: 0, look: null };
+export interface Entry { girth: number; look: 'red' | 'purple' | 'slim' | 'hackberry' | null }
+const LOOKS = [null, 'red', 'purple', 'slim', 'hackberry'] as const, NOBODY: Entry = { girth: 0, look: null };
 let entries: Map<string, Entry> | undefined;
 export function entryOf(t: TreeRecord): Entry {
   if (!entries) {

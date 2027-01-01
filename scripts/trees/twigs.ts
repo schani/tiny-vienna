@@ -42,6 +42,8 @@ export interface Spray {
   fold: number;
   /** mean colour of a lit leaf (sRGB), of the young wood */
   green: V3;
+  /** Light transmitted through a blade, stored in the form atlas. */
+  transmission?: number;
   wood: V3;
   /** thickness of the twig, metres */
   thick: number;
@@ -412,7 +414,7 @@ export function drawSpray(s: Spray, side: number, seed: number, bare: boolean, c
     const shade = (u: number, v: number): [number, number, number, number, number] => {
       const x = Math.min(leaf.w - 1, Math.max(0, Math.round(u * leaf.w))), y = Math.min(leaf.h - 1, Math.max(0, Math.round(v * leaf.h))), o = y * leaf.w + x;
       const [r, g, b] = [leaf.rgb[o * 3], leaf.rgb[o * 3 + 1], leaf.rgb[o * 3 + 2]];
-      return [r * tone * (1 + warm), g * tone, b * tone * (1 - warm), leaf.a[o], 0.5];
+      return [r * tone * (1 + warm), g * tone, b * tone * (1 - warm), leaf.a[o], s.transmission ?? 0.5];
     };
     for (let j = 0; j < H; j++)
       for (let i = 0; i < W; i++) {

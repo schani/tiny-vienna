@@ -21,7 +21,7 @@ export const SPRAYS: Record<string, Spray> = {
   tilia: { ...base, scans: [herb('tilia', LIME('003'), [0.523, 0.803], [0.573, 0.02]), herb('tilia', LIME('007'), [0.479, 0.829], [0.489, 0.02]), herb('tilia', LIME('011'), [0.503, 0.768], [0.52, 0.013])], span: 0.28, gap: 0.034, blade: [0.042, 0.075], stalk: 0.022, twigs: 2, green: [73, 89, 42] },
   acer: { ...base, scans: [herb('acer', MAPLE('011'), [0.484, 0.786], [0.513, 0.02]), herb('acer', MAPLE('013'), [0.465, 0.821], [0.423, 0.028])], span: 0.34, order: 'opposite', twigs: 1, gap: 0.07, blade: [0.06, 0.1], stalk: 0.045, tilt: 0.5, droop: 0.4, fold: 0.18, green: [66, 86, 40], thick: 0.004 },
   platanus: { ...base, scans: [{ file: 'platane/Ahornblaettrige_platane.jpg', base: [0.515, 0.735], tip: [0.535, 0], pick: true, inPart: true }, { file: 'platane/Ahornblatt_01_KMJ.jpg', base: [0.506, 0.775], tip: [0.51, 0], pick: true, inPart: true }], span: 0.42, twigs: 1, gap: 0.06, blade: [0.08, 0.135], stalk: 0.035, tilt: 0.7, droop: 0.4, fold: 0.25, green: [78, 95, 46], thick: 0.0045 },
-  celtis: { ...base, scans: TOOTHED, slim: 0.78, span: 0.34, twigs: 3, gap: 0.021, blade: [0.04, 0.075], stalk: 0.012, tilt: 0.5, droop: 0.55, green: [72, 88, 50], thick: 0.0028 },
+  celtis: { ...base, scans: TOOTHED, slim: 0.79, span: 0.34, twigs: 4, gap: 0.018, blade: [0.055, 0.102], stalk: 0.012, tilt: 0.48, droop: 0.72, green: [36, 52, 34], transmission: 0.31, thick: 0.0028 },
   aesculus: { ...base, scans: TOOTHED, slim: 0.56, late: 0.7, span: 0.46, order: 'opposite', twigs: 0, gap: 0.16, blade: [0.09, 0.15], stalk: 0.08, compound: { kind: 'palm', leaflets: 7, rib: 0 }, tilt: 0.45, droop: 0.6, fold: 0.2, green: [60, 82, 38], thick: 0.006 },
   sophora: { ...base, scans: OVAL, slim: 0.72, span: 0.36, twigs: 0, gap: 0.055, blade: [0.028, 0.042], stalk: 0.02, compound: { kind: 'feather', leaflets: 13, rib: 0.14 }, green: [70, 90, 46], thick: 0.0035 },
   robinia: { ...base, scans: OVAL, slim: 0.85, span: 0.6, twigs: 2, gap: 0.09, blade: [0.03, 0.046], stalk: 0.025, compound: { kind: 'feather', leaflets: 15, rib: 0.17 }, droop: 0.5, green: [86, 104, 58], thick: 0.0032 },
@@ -88,6 +88,8 @@ const plane: Way = { ...lime, clouds: cloudy(0.25, 0.74, 0.8, 0.97), shape: egg(
 const chestnut: Way = { ...lime, clouds: cloudy(0.25, 0.7, 0.94, 0.7), uneven: 0.18, shape: egg(0.42, 2.8, 2.3), leader: 0.72, limbs: 15, angle: [72, 18], bend: 0.35, wander: 1.4, lobes: 36, lobe: 0.35, flat: 0.75, hang: 0.4, dense: 60 };
 const feather: Way = { ...lime, clouds: cloudy(0.21, 0.6, 1, 0.6), shape: egg(0.6, 1.9, 2.6), leader: 0.5, limbs: 11, angle: [56, 12], bend: 0.15, wander: 1.6, reach: 0.95, lobes: 25, lobe: 0.31, uneven: 0.26, flat: 0.75, hang: 0.3, dense: 40, leafage: 0.075 };
 const vase: Way = { ...lime, clouds: cloudy(0.23, 0.64), uneven: 0.26, shape: egg(0.6, 1.7, 2.3), leader: 0.55, limbs: 13, angle: [46, 12], bend: 0.2, wander: 1.9, lobes: 34, lobe: 0.31, dense: 54, hang: 0.45, flat: 0.6 };
+// Hackberries have a continuous rounded outline with hanging outer shoots.
+const hackberry: Way = { ...vase, clouds: cloudy(0.27, 0.81, 0.78, 0.99), uneven: 0.09, shape: egg(0.46, 2.3, 2), leader: 0.64, limbs: 16, angle: [58, 13], wander: 1.35, hang: 0.57, dense: 53, leafage: 0.105, gap: 0.42 };
 const young: Way = { ...lime, clouds: undefined, shape: egg(0.4, 1.9, 1.7), leader: 0.94, limbs: 13, angle: [50, 24], wander: 1.4, reach: 0.8, lobes: 20, lobe: 0.42, gap: 0.24, shoot: 0.44, dense: 68, flat: 0.45 };
 const small: Way = { ...lime, clouds: cloudy(0.34, 0.7, 0.8, 0.85), uneven: 0.26, shape: egg(0.55, 1.9, 2.3), leader: 0.4, limbs: 11, angle: [58, 18], bend: 0.1, wander: 2.4, reach: 0.7, lobes: 34, lobe: 0.36, gap: 0.27, shoot: 0.44, dense: 84, hang: 0.25 };
 const column: Way = { ...lime, clouds: undefined, uneven: 0.12, shape: (t) => Math.min(1, t * 4) ** 0.6 * Math.max(0, 1 - t ** 3) ** 0.7, leader: 0.96, limbs: 46, angle: [20, 9], bend: 0.9, wander: 0.9, reach: 0.9, lobes: 46, lobe: 0.5, gap: 0.33, rise: 0.8, shoot: 0.46, dense: 260, flat: 0.1, hang: 0 };
@@ -116,4 +118,5 @@ export const MODELS: Growth[] = [
   of('blackPine', 141, 1, pine, 8, 2.3, 2.2, 0.12, { tiers: { widths: [1, 0.93, 0.78, 0.56, 0.25], lean: 0 }, leader: 0.88, gap: 0.21, dense: 82 }),
   of('blackPine', 142, 1, pine, 13, 2.8, 5.5, 0.21, { tiers: { widths: [1, 0.78, 1, 0.87], lean: 0.018 }, leader: 0.77, gap: 0.24, dense: 75 }),
   of('blackPine', 143, 1, pine, 14, 4, 6.4, 0.27, { tiers: { widths: [0.69, 0.98, 1, 0.9], lean: 0.083 }, leader: 0.76, gap: 0.31, dense: 39 }),
+  of('hackberry', 151, 3, hackberry, 8.5, 2.2, 2.2, 0.09, { gap: 0.34 }), of('hackberry', 152, 2, hackberry, 12.5, 4, 2.6, 0.17),
 ];

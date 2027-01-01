@@ -333,7 +333,7 @@ export function buildTrees(known: TreeRecord[], rise: (t: TreeRecord) => number 
     // the one of its kind that has to be stretched least; among equals chance decides
     let best = -1, least = Infinity;
     // slim ones are of the kinds that grow so
-    const { girth, look } = entryOf(t), broad = kinds[i].grows.some((g) => ['lime', 'maple', 'plane', 'chestnut', 'feather', 'vase'].includes(g));
+    const { girth, look } = entryOf(t), broad = kinds[i].grows.some((g) => ['lime', 'maple', 'plane', 'chestnut', 'feather', 'vase', 'hackberry'].includes(g));
     // the lowest have small shoots: a taller one pressed down to their height would be a lump of large ones
     // Use the open whorls only for named pines. Cedars and unnamed conifers can share their needle atlas.
     const ways = t.s === 'pinus' ? ['blackPine'] : !young && h < 4.2 && kinds[i].grows.includes('young') ? ['small'] : look === 'slim' && r < h * 0.35 ? ['column'] : girth > 0.42 && broad && h > 12 && r > 4 ? ['old'] : r < h * 0.12 && r > 1.4 && kinds[i].grows[0] !== 'clipped' && !kinds[i].grows.includes('column') ? [...kinds[i].grows, 'column'] : kinds[i].grows;

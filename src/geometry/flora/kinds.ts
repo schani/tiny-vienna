@@ -1,3 +1,4 @@
+import { entryOf } from './register';
 import type { TreeRecord } from '../../types';
 
 /** What each genus of the register grows like, which leaves and bark it has and what becomes of it in autumn. The names of the pictures and habits are those of scripts/trees/species.ts. */
@@ -20,7 +21,7 @@ const KINDS: Record<string, Kind> = {
   acer: kind('maple young', 'acer', 'furrowed', '#c8ae34 #e0b028 #e6a624 #d98c28 #c0662a', 0.65),
   platanus: kind('plane young', 'platanus', 'plane', '#ba8c2a #ab9034 #98903e', 0.85),
   aesculus: kind('chestnut young', 'aesculus', 'plates', '#c88e2c #b6762c #d2a034', 0.5),
-  celtis: kind('vase young', 'celtis', 'smooth', '#caa838 #b8a03a #a49a42', 0.75),
+  celtis: kind('hackberry young', 'celtis', 'smooth', '#caa838 #b8a03a #a49a42', 0.75),
   sophora: kind('feather young', 'sophora', 'plates', '#b0a038 #bca636 #949640', 0.85),
   robinia: kind('feather young', 'robinia', 'oak', '#b4a848 #a0a04c #98984c', 0.65),
   gleditsia: kind('feather young', 'robinia', 'smooth', '#d8ae2a #c8a432', 0.5),
@@ -77,6 +78,8 @@ export function kindsOf(trees: TreeRecord[], luck: (t: TreeRecord) => number): K
   const OFTEN = ['acer', 'acer', 'tilia', 'tilia', 'celtis', 'aesculus', 'platanus', 'sophora', 'prunus', 'fraxinus'];
   return trees.map((t) => {
     if (t.y !== undefined && !t.s) return CLIPPED;
+    // Use the surveyed genus for hackberries at known positions.
+    if (entryOf(t).look === 'hackberry') return KINDS.celtis;
     const name = known(t.s);
     if (name) return KINDS[name];
     if (t.conifer) return luck(t) < 0.5 ? KINDS.pinus : KINDS.taxus;
