@@ -152,7 +152,7 @@ export interface FrontPlan {
 }
 
 /** where a thing of its own stands on the plane z = 0 of its front */
-export interface Place { x0: number; x1: number; y: number; h: number; deep: number; m: Mat }
+export interface Place { length?: number; x0: number; x1: number; y: number; h: number; deep: number; m: Mat }
 /** things drawn by hand, for members `piece`; names are shared by all streets */
 export type Pieces = Record<string, (p: Part, at: Place) => void>;
 

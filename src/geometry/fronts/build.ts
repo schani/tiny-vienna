@@ -436,7 +436,7 @@ function onLine(q: Part, plan: FrontPlan, l: Line, o: FrontMember, m: Mat, piece
       return;
     case 'crystal': { const [a, b] = o.over.map(X); pieces[o.cage ? 'cage' : 'crystal'](q, { x0: a, x1: b, y: o.y, h: o.h, deep: o.deep, m }); return; }
     case 'shop': { const [a, b] = o.over.map(X), unit = o.unit?.map(X) as Pt2 | undefined; q.shop(o.kind, a, b, ...o.y, D((a + b) / 2) + (o.z ?? 0.03), { ...o, unit }); return; }
-    case 'piece': pieces[o.name](q, { x0: X(o.at), x1: X(o.at), y: o.y, h: 0, deep: 0, m }); return;
+    case 'piece': pieces[o.name](q, { length: l.length, x0: X(o.at), x1: X(o.at), y: o.y, h: 0, deep: 0, m }); return;
   }
 }
 

@@ -28,7 +28,13 @@ pieces.be12 = (p, at) => {
   p.box(W12, 0, L12, 23.6, 23.85, 0, 0.42, true); p.box('metal#6a6d6d', 0, L12, 23.85, 23.9, 0, 0.45, true);
   const top = B12.xs.flatMap((x) => [-0.83, 0.83].map((s): Win => ({ x: x + s, w: 1.3, lo: 24.15, hi: 25.35 }))); p.wall(W12, 0, L12, 23.7, 25.8, top, 0, 0.3); for (const w of top) p.casement(w, -0.27, 'sash#5d605f', 1, 0); p.box('metal#6a6d6d', 0, L12, 25.7, 25.82, 0, 0.16, true);
 };
+// The two party walls meet independently surveyed ends on parallel plots.
+// Close the 20–22 cm steps to the adjacent corners, below the common eaves.
+const joint = (a: [number, number], b: [number, number], top: number, wall: Mat) => (p: Part) => {
+  p.on(a, b, (q, length) => q.box(wall, 0, length, -0.5, top, -0.12, 0, true));
+};
 const N12: FrontPlan = {
+  finish: joint([202.38, -430.26], [202.33, -430.061], 25.8, W12),
   house: 'w107855198', photos: ['commons:Bauernmarkt 20.JPG', 'commons:Bauernmarkt 21.JPG'], shop: -1, open: true, bare: [11, 12], top: 25.8, wall: W12, trim: W12, sashes: 'sash#5d605f',
   lines: [{ edges: [11, 12], at: B12.at }], rows: [NONE], members: [B12.put('be12')],
 };
@@ -108,6 +114,7 @@ pieces.be8 = all(ground(18.7, 4.1, [{ x: 0.95, w: 1.2, hi: 2.75, is: 'door', m: 
 // from the left: roller shutter, passage, two office windows, the shoe shop under its pale hood
 pieces.be3 = all(ground(15.54, 4.1, [{ x: 1.2, w: 1.7, hi: 2.95, is: 'gate', m: 'metal#85847d', leaves: 1, deep: 0.25 }, { x: 3.6, w: 2.1, hi: 2.95, is: 'door', m: 'sash#3a3835', leaves: 2, deep: 0.6 }, { x: 6.3, w: 1.5, lo: 1.0, hi: 2.6, is: 'window', m: 'sash#d6d5cf', deep: 0.25 }, { x: 8.7, w: 1.5, lo: 1.0, hi: 2.6, is: 'window', m: 'sash#d6d5cf', deep: 0.25 }, shop(11.1, 1.6, 'shoes', { hi: 2.5, enter: true, lo: 0.04 }), shop(13.7, 2.6, 'shoes', { hi: 2.5 })], { wall: G3 }), bars(K3.xs), (p) => { p.detail(0.03, () => { for (let k = 0; k < 20; k++) p.box('metal#6f6e68', 0.35, 2.05, 0.1 + k * 0.142, 0.13 + k * 0.142, -0.25, -0.23); }); p.box('#4b2a28', 12.3, 15.1, 3.25, 3.75, 0, 0.1); p.detail(0.04, () => p.text('sash#d8cfc0', 'CESARE PACIOTTI', 13.7, 3.41, 0.17, 0.1, 0.005, 6.2, true)); });
 const N8: FrontPlan = {
+  finish: joint([193.089, -384.619], [193.31, -384.65], 23, G3),
   house: 'w107855194', photos: ['commons:Wien 01 Bauernmarkt a.jpg', 'commons:Bauernmarkt 21.JPG', 'commons:Wien 01 Kramergasse a.jpg'], shop: -1, open: true, bare: [7, 1], top: 23.0, wall: W8, trim: '#a9a497', sashes: W3,
   lines: [{ edges: [7], at: K3.at, rows: Object.fromEntries(LO8.map((_, k) => [k + 1, { wall: G3, w: 1.45, trim: '#99958a' }])) }, { edges: [1], at: B8.at }],
   rows: [NONE, ...LO8.map((lo, k): FrontRow => ({ y: [k ? lo - 0.8 : 4.1, k === 5 ? 23.0 : lo + 2.3], w: 1.5, lo, hi: lo + 1.75, frame: 0.05, sill: true, head: 'none', sash: [2, 1] }))],

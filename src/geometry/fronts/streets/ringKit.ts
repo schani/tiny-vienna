@@ -3,8 +3,8 @@ import { Part, type Mat } from '../../heroes/iconicKit';
 import { scroll } from '../../heroes/palaceKit';
 import { leaf } from '../../heroes/ringOrnament';
 import { blocks, stamp, voussoirs } from '../../landmarks/palais-ephrussi/kit';
-import type { FrontMember, FrontPlan } from '../plan';
-import { from, ground, opening, type Ground, type Hole } from './herrengassePieces';
+import type { FrontMember, FrontPlan, Place } from '../plan';
+import { ground, opening, type Ground, type Hole } from './herrengassePieces';
 import { orb } from './minoritenplatzPieces';
 
 /** What the houses of the Gründerzeit between Schottentor and Danube canal share: ground floors written as data. */
@@ -25,15 +25,20 @@ const banded = (q: Part, o: Ground, y: number): void => {
   for (const h of over) opening(q, h, trim);
 };
 /** ground floor of several stretches, then what `more` adds */
-export const base = (stretches: Stretch[], more?: (q: Part) => void) => from((q) => {
+export const base = (stretches: Stretch[], more?: (q: Part) => void) => (p: Part, { x0, length }: Place) => {
+  const q = new Part();
   let last = 0;
   for (const [i, { a, b, z = 0, holes, ...o }] of stretches.entries()) {
-    const t = new Part(), own = holes.map((h) => ({ ...h, x: h.x - a })); if (o.split) banded(t, { ...o, length: b - a, holes: own }, o.split); else ground(t, { ...o, length: b - a, holes: own }); q.add(t, a, 0, z);
+    // The photographed ground storey is measured in decimetres. Let its last
+    // pier meet the surveyed corner, keeping every opening at its measured x.
+    const end = i === stretches.length - 1 && x0 === 0 && length && length > b && length - b < 0.1 ? length : b;
+    const t = new Part(), own = holes.map((h) => ({ ...h, x: h.x - a })); if (o.split) banded(t, { ...o, length: end - a, holes: own }, o.split); else ground(t, { ...o, length: end - a, holes: own }); q.add(t, a, 0, z);
     const cheek = (x: number, d0: number, d1: number): void => { if (Math.abs(d0 - d1) > 0.005) q.quad(o.wall, [x, -1, d0], [x, -1, d1], [x, o.top, d1], [x, o.top, d0]); };
-    cheek(a, last, z); last = z; if (i === stretches.length - 1) cheek(b, z, 0);
+    cheek(a, last, z); last = z; if (i === stretches.length - 1) cheek(end, z, 0);
   }
   more?.(q);
-});
+  p.add(q, x0, 0, 0);
+};
 /** the same opening at several places */
 export const at = (xs: readonly number[], h: Omit<Hole, 'x'>): Hole[] => xs.map((x) => ({ ...h, x }));
 /** members that place pieces of a street, each at the left end of a line */
