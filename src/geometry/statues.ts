@@ -34,6 +34,11 @@ export interface StatueRecord {
   lods: StatueLod[];
 }
 
+// Restored ensembles retain less soot. Parliament's attic mixes Carrara marble
+// and limestone (parlament.gv.at/aktuelles/news/archiv/j2021/037baustellenupdate).
+// Use the catalogue group rather than assigning a quarry to each figure.
+const finish = (r: StatueRecord) => r.photo === 'zeughausattika' || r.photo === 'parlament-attika' ? 'clean' : /\bzinc\b/i.test(r.about) ? 'zinc' : '';
+
 /** Street level the plinths stand on. */
 const STREET_Y = 0.2;
 /** Below this camera zoom the far meshes are drawn. */
@@ -124,7 +129,7 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
   const standing = new Map(slots.map((slot) => [slot.r, slot]));
   let held = 0;
   const place = (slot: Slot, coded: Uint8Array, lod: 0 | 1) => {
-    const l = slot.r.lods[lod], m = statueMesh(statueBytes(coded, l), l, slot.r.id === 'herkules' ? 0.6 : undefined);
+    const l = slot.r.lods[lod], m = statueMesh(statueBytes(coded, l), l, slot.r.id === 'herkules' ? 0.6 : undefined, finish(slot.r));
     m.userData.record = slot.r;
     m.updateMatrix();
     m.matrixAutoUpdate = false;
@@ -167,7 +172,7 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
             if (due()) await breath();
             const l = list[0].r.lods[1], decoded = statueBytes(new Uint8Array(bin, off - run.from, codedOf(l)), l);
             list.forEach((slot, idx) => {
-              const m = statueMesh(idx ? decoded.slice(0) : decoded, l, slot.r.id === 'herkules' ? 0.6 : undefined);
+              const m = statueMesh(idx ? decoded.slice(0) : decoded, l, slot.r.id === 'herkules' ? 0.6 : undefined, finish(slot.r));
               m.userData.record = slot.r;
               m.updateMatrix();
               m.matrixAutoUpdate = false;
