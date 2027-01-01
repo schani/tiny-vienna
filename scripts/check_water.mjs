@@ -42,7 +42,7 @@ for (const { id, x, z, r, ring, y } of pools) {
 }
 // Feed the renderer unrotated works so the actual impact rings can be
 // checked against their stone lips in sculptor's coordinates.
-for (const [id, n, y] of [['elisabeth-brunnen', 2, 0.55], ['elisabeth-schale', 1, 1.76]]) {
+for (const [id, n, y] of [['elisabeth-brunnen', 2, 0.55], ['elisabeth-schale', 1, 1.76], ['uni-kastalia', 1, -1.11], ['tuchmacher', 4, 1.81]]) {
   const f = mod.exports.buildFountains([{ id, x: 0, y: 0, z: 0, facing: 180 }]);
   const { aLook, aSlot, position } = f.group.getObjectByName('streams').geometry.attributes;
   let rings = 0;
@@ -50,7 +50,10 @@ for (const [id, n, y] of [['elisabeth-brunnen', 2, 0.55], ['elisabeth-schale', 1
     if (aSlot.getX(i) || aLook.getX(i) !== 1) continue;
     const r = aLook.getY(i), x = position.getX(i), z = position.getZ(i);
     assert.ok(Math.abs(position.getY(i) - y - 0.012) < 0.001);
-    assert.ok(n === 2 ? Math.abs(x) + r < 1.95 && z - r > 0.02 && z + r < 1.38 : Math.hypot(x, z) + r < 0.81);
+    if (id === 'elisabeth-brunnen') assert.ok(Math.abs(x) + r < 1.95 && z - r > 0.02 && z + r < 1.38);
+    if (id === 'elisabeth-schale') assert.ok(Math.hypot(x, z) + r < 0.81);
+    if (id === 'uni-kastalia') assert.ok(Math.hypot(x, z - 1.25) + r < 0.48);
+    if (id === 'tuchmacher') assert.ok(Math.hypot(x, z) + r < 1.0);
     rings++;
   }
   assert.equal(rings, 4 * n, id);

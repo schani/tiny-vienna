@@ -59,6 +59,13 @@ for (const { id, lods: [l] } of records) {
     }
   }
 }
+// Kastalia's pedestal and receiving bowl are built by universitaet/court.ts,
+// outside the statue bake. Work in figure-local coordinates. Court + 0.55
+// lies 1.11 m below the seat, with the bowl 1.25 m in front of its centre.
+out['uni-kastalia'] = [[-1.11, ...Array.from({ length: 20 }, (_, i) => {
+  const a = i * Math.PI / 10;
+  return [Math.round(49 * Math.sin(a)) / 100, (125 + Math.round(49 * Math.cos(a))) / 100];
+}).flat()]];
 for (const [id, fountain] of Object.entries(FOUNTAINS)) {
   if (fountain.water.length && !out[id]) throw new Error('Missing basin for ' + id);
 }

@@ -76,7 +76,7 @@ mapped = [Polygon(p['outer']).buffer(0) for p in city['water']]
 waters.extend(p for p in mapped if p.distance(Point(-309.9, 189.2)) < 10)
 bowls = json.loads((geo / 'scenes/basins.json').read_text())
 statues = json.loads((data / 'statues.json').read_text())
-monuments = []
+monuments, fountain_figures = [], []
 for row in statues:
     for t in [row, *row.get('also', [])]:
         x, z = t['x'], t['z']
@@ -85,7 +85,10 @@ for row in statues:
         k = row.get('scale', 1)
         c, s = k * math.cos(a), k * math.sin(a)
         for b in bowls.get(row['id'], []):
-            waters.append(affine_transform(Polygon(flat(b[1:])), [c, s, -s, c, x, z]))
+            bowl = affine_transform(Polygon(flat(b[1:])), [c, s, -s, c, x, z])
+            waters.append(bowl)
+            if bowl.distance(Point(x, z)) < 1.5:
+                fountain_figures.append(Point(x, z))
 # Dedicated architectural water in the Parliament ramp and Altes Rathaus.
 for x, z in [(-783, -207), (78, -662.6)]:
     waters.append(Point(x, z).buffer(5 if x < 0 else 1))
@@ -116,7 +119,7 @@ def uncovered(sources):
     for i, p in sources:
         if p.geom_type == 'Point':
             # A pin may be on the figure rather than in the receiving bowl.
-            found = any(q.distance(p) < 2.5 for q in waters)
+            found = any(q.distance(p) < 2.5 for q in waters) or any(q.distance(p) < 2 for q in fountain_figures)
         else:
             # A small sculpture bowl within a garden pool cannot stand in
             # for the water around it. Count the actual area of overlap.
@@ -136,9 +139,9 @@ def report(final=False):
             # Track exceptions rather than silently counting a mist nozzle,
             # old OSM river bank or drinking post as a full pond.
             investigate = {
-                'survey': {'4003635165', '4003646086', '4004976340', '4006246322'},
+                'survey': {'4003646086', '4004976340', '4006246322'},
                 'map': {9, 10},  # Wien, OSM bank polygons vs FMZK channel
-                'OSM': {'8358677432', '2173369199', '3332991289', '13192267081',
+                'OSM': {'8358677432', '3332991289', '13192267081',
                         '309412500', '11126010', '1566429961'},
             }
             assert not set(missing) - investigate[name], (name, missing)

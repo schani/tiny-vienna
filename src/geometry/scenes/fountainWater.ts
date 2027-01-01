@@ -153,7 +153,12 @@ export const FOUNTAINS: Record<string, Fountain> = {
   leopoldsbrunnen: { water: ['#969a6e', '#727a52'], jets: around(2, 0.5, 0.93, 2.54, 1.3, 0.3, { r: 0.011, breaks: 0.6, spray: 14 }), island: [0, 0, 0.9] },
   austriabrunnen: { water: ['#6b6656', '#3d3e36'], jets: around(4, 0, 0.95, 1.5, 0.9, 0.6, { r: 0.012, breaks: 0.55, white: 0.6, spray: 18 }), island: [0, 0, 0.9] },
   donaunixenbrunnen: { water: [['#54402d', '#21180f'], ['#5a4c38', '#40362a']], jets: around(3, 0, 0.76, 1.87, 0.15, -0.1, { r: 0.012, breaks: 0.6, spray: 10 }), island: [0, 0, 0.45] },
-  tuchmacher: { water: ['#828a78', '#646e60'], jets: around(4, 0.5, 0.465, 2.165, 0.5, 0.05, { r: 0.009, breaks: 0.75, spray: 6 }), island: [0, 0, 0.36] },
+  // The little spout in the mask, below the seated Kastalia.
+  'uni-kastalia': {
+    water: ['#898c75', '#515955'], lively: 0.36,
+    jets: [{ from: [0.01, -0.68, 0.84], v: [0, -0.22, 0.94], r: 0.008, white: 0.14, spray: 3, breaks: 0.9, rings: 0.26 }],
+  },
+  tuchmacher: { water: ['#828a78', '#646e60'], jets: around(4, 0.5, 0.465, 2.165, 0.5, 0.05, { r: 0.009, breaks: 0.75, spray: 6, rings: 0.29 }), island: [0, 0, 0.36] },
   'opernbrunnen-e': operaBowls,
   'opernbrunnen-w': operaBowls,
   'macht-land': {

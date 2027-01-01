@@ -2050,8 +2050,9 @@ export default works(
     artist: 'Oskar Thiede',
     year: '1928',
     about: 'A bearded cloth-maker cuts a length from his bolt with big shears, recalling the drapers who gave the Tuchlauben its name. Four little fish heads spout into the bowl below.',
-    x: 36.5,
-    z: -451.4,
+    // Centre of the surveyed octagon, FMZKGEWOGD 4003635165.
+    x: 37.21,
+    z: -453.38,
     facing: 30,
     photo: 'tuchmacher',
     clear: 3,
