@@ -152,7 +152,7 @@ async function init() {
 
   if (due()) await breath();
 
-  const pipeline = new Pipeline(renderer);
+  const pipeline = new Pipeline(renderer, roadsDetail?.features.plate?.side);
   /** on foot everything is drawn anew in each frame: slower devices then get a coarser picture */
   let thrift = 0;
   const fit = () => pipeline.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio, thrift);

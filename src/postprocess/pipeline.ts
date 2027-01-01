@@ -232,10 +232,14 @@ export class Pipeline {
   private drawn = false;
   readonly grid: Grid = { w: 1, h: 1, samples: 1, ratio: 1 };
 
-  constructor(private renderer: THREE.WebGLRenderer) {
+  private readonly streetField = borderField();
+  private readonly mapField: ReturnType<typeof borderField>;
+
+  constructor(private renderer: THREE.WebGLRenderer, sides?: number[][]) {
+    this.mapField = sides ? borderField(sides) : this.streetField;
     const over = { vertexShader, depthTest: false, depthWrite: false, toneMapped: false } as const;
     this.gatherMat = new THREE.ShaderMaterial({ ...over, uniforms: { tPicture: { value: null } }, fragmentShader: gather });
-    this.smoothMat = new THREE.ShaderMaterial({ ...over, uniforms: { tOutside: { value: null }, uRadius: { value: 0 }, uClean: { value: false }, tPicture: { value: null }, uTexel: { value: new THREE.Vector2() }, tDepth: { value: null }, uBefore: { value: new THREE.Matrix4() }, uOpen: { value: 0 }, uSamples: { value: 1 }, tNormal: { value: null }, uMoving: wind.uMoving }, fragmentShader: SMOOTH });
+    this.smoothMat = new THREE.ShaderMaterial({ ...over, uniforms: { uMapEdge: { value: false }, tOutside: { value: null }, uRadius: { value: 0 }, uClean: { value: false }, tPicture: { value: null }, uTexel: { value: new THREE.Vector2() }, tDepth: { value: null }, uBefore: { value: new THREE.Matrix4() }, uOpen: { value: 0 }, uSamples: { value: 1 }, tNormal: { value: null }, uMoving: wind.uMoving }, fragmentShader: SMOOTH });
     this.probeMat = new THREE.ShaderMaterial({ ...over, uniforms: { tDepth: { value: null }, uAt: { value: new THREE.Vector2() }, uStep: { value: 1 } }, fragmentShader: DEPTHS });
     this.eyesMat = new THREE.ShaderMaterial({ ...over, transparent: true, uniforms: { tDepth: { value: null }, tColor: { value: null }, uShare: { value: 1 }, uMost: { value: WIDEST[0] } }, fragmentShader: EYES });
     this.postMat = new THREE.ShaderMaterial({
@@ -243,7 +247,7 @@ export class Pipeline {
       vertexShader: 'uniform highp sampler2D tEyes;\nuniform float uExposure, uAdapt;\nvarying float vExposure, vOpen;\nvarying vec2 vUv;\nvoid main() { vUv = uv; vExposure = uExposure; vOpen = mix( 1.0, max( 1.0, texelFetch( tEyes, ivec2( 0 ), 0 ).r ), uAdapt ); gl_Position = vec4( position.xy, 0.0, 1.0 ); }',
       uniforms: {
         ...this.nooks.uniforms,
-        ...borderField(),
+        ...this.mapField,
         uOutside: { value: false },
         uPaper: { value: new THREE.Color() },
         tColor: { value: null },
@@ -552,8 +556,9 @@ ${NOOK_AT}
             else {
               // The cut model ends on a ledge. Fade it to the same paper
               // as the clear pixels before the vertical side begins.
-              radius = smoothstep(-32.0, 0.0, beyond);
-              dissolve = smoothstep(-23.0, 0.0, beyond);
+              radius = smoothstep(-30.0, 0.0, beyond);
+              dissolve = smoothstep(-21.0, -3.0, beyond);
+              radius *= 1.0 - smoothstep(0.96, 1.0, dissolve);
             }
             radius = min(radius, 254.0 / 255.0);
           } else if (uOutside && uFoot > 0.5) radius = 1.0;
@@ -778,6 +783,7 @@ ${NOOK_AT}
   /** `metres`: height of the view; `pan`: view centre along the screen's axes, in metres */
   setView(zoom: number, tilt: number, metres: number, pan: { x: number; y: number }, time: number, camera: THREE.Camera, paper: THREE.Color) {
     const u = this.postMat.uniforms;
+    u.tBorder = this.mapField.tBorder;
     u.uPaper.value.copy(paper);
     u.uWorld.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
     this.crosswind(camera, time);
@@ -809,6 +815,7 @@ ${NOOK_AT}
     u.uFoot.value = camera ? 1 : 0;
     if (camera) u.uViewSun.value.copy(u.uSun.value).transformDirection(camera.matrixWorldInverse);
     u.uOutside.value = !!camera;
+    if (camera) u.tBorder = this.streetField.tBorder;
     const blur = this.smoothMat.uniforms;
     if (!camera) {
       blur.uOpen.value = 0;
@@ -948,13 +955,17 @@ ${NOOK_AT}
     this.renderer.render(this.postScene, this.postCamera);
 
     const blur = this.smoothMat.uniforms;
-    if (u.uOutside.value) {
+    const street = u.uOutside.value && u.uFoot.value > 0;
+    blur.uMapEdge.value = !street;
+    if (street) {
       this.quad.material = this.gatherMat;
       this.renderer.setRenderTarget(this.outside);
       this.renderer.render(this.postScene, this.postCamera);
-      blur.uRadius.value = u.uFoot.value ? 7 * this.grid.ratio : THREE.MathUtils.clamp(3 / u.uMetres.value, 4 * this.grid.ratio, 16 * this.grid.ratio);
+      blur.uRadius.value = 7 * this.grid.ratio;
+    } else if (u.uOutside.value) {
+      blur.uRadius.value = THREE.MathUtils.clamp(2 / u.uMetres.value, 2 * this.grid.ratio, 5 * this.grid.ratio);
     }
-    blur.tOutside.value = u.uOutside.value ? this.outside.texture : null;
+    blur.tOutside.value = street ? this.outside.texture : null;
     this.quad.material = this.smoothMat;
     this.renderer.setRenderTarget(null);
     this.renderer.render(this.postScene, this.postCamera);

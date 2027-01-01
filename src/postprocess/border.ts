@@ -3,7 +3,14 @@ import { edgeDepth, OUTLINE, OUTLINE_BOX } from '../outline';
 
 /** Four metres per texel. The code is metres outside plus forty, so a linear
  * sample can cross zero. Beyond the padding, clamping gives full blur. */
-export function borderField() {
+export function borderField(sides?: number[][]) {
+  // At the rivers, the model continues over the water to the far bank.
+  // Sides are consecutive runs of x,z,height with the river index first.
+  const ring = sides?.length ? sides.flatMap(line => {
+    const points: [number, number][] = [];
+    for (let j = 1; j + 3 < line.length; j += 3) points.push([line[j], line[j + 1]]);
+    return points;
+  }) : OUTLINE;
   const { x0, x1, z0, z1 } = OUTLINE_BOX;
   const step = 4, pad = 252, left = x0 - pad, start = z0 - pad;
   const w = Math.ceil((x1 + pad - left) / step), h = Math.ceil((z1 + pad - start) / step);
@@ -11,13 +18,14 @@ export function borderField() {
   // Only visit the strip around each edge. Mark odd crossings on each row
   // separately so even narrow inlets and re-entrant corners work.
   const cross = new Uint8Array(w * h);
-  OUTLINE.forEach(([ax, az], i) => {
-    const [bx, bz] = OUTLINE[(i + 1) % OUTLINE.length];
+  const strip = sides ? 44 : pad;
+  ring.forEach(([ax, az], i) => {
+    const [bx, bz] = ring[(i + 1) % ring.length];
     const dx = bx - ax, dz = bz - az, inv = 1 / (dx * dx + dz * dz || 1);
-    const lo = Math.floor((Math.min(ax, bx) - pad - left) / step), hi = Math.ceil((Math.max(ax, bx) + pad - left) / step);
+    const lo = Math.floor((Math.min(ax, bx) - strip - left) / step), hi = Math.ceil((Math.max(ax, bx) + strip - left) / step);
     for (let j = 0; j < h; j++) {
       const z = start + (j + 0.5) * step;
-      if (z < Math.min(az, bz) - pad || z > Math.max(az, bz) + pad) continue;
+      if (z < Math.min(az, bz) - strip || z > Math.max(az, bz) + strip) continue;
       if (az > z !== bz > z) cross[j * w + Math.ceil((ax + dx * (z - az) / dz - left) / step - 0.5)] ^= 1;
       for (let k = Math.max(0, lo); k < Math.min(w, hi); k++) {
         const x = left + (k + 0.5) * step - ax, y = z - az;
@@ -58,8 +66,25 @@ void main() {
 export const defocus = /* glsl */ `
 uniform sampler2D tOutside;
 uniform float uRadius;
+uniform bool uMapEdge;
+// On the model only a thin band is visible before the fade to paper.
+// Sample that band directly instead of building mips of the whole view.
+vec3 ledge(vec4 here, float radius) {
+  vec2 p = vec2(1.0, 0.0);
+  vec3 sum = here.rgb;
+  float weight = 1.0;
+  for (int i = 0; i < 12; ++i) {
+    p = mat2(-0.737369, 0.67549, -0.67549, -0.737369) * p;
+    vec4 c = textureLod(tPicture, vUv + p * uTexel * radius * sqrt((float(i) + 0.5) / 12.0), 0.0);
+    float w = min(1.0, c.a * 32.0);
+    sum += c.rgb * w;
+    weight += w;
+  }
+  return mix(here.rgb, sum / weight, smoothstep(0.0, 1.8, radius));
+}
 vec3 soften(vec4 here) {
   float radius = here.a * uRadius;
+  if (uMapEdge) return ledge(here, radius);
   float level = max(0.0, log2(radius * 0.5));
   vec2 d = uTexel * radius * 0.48;
   vec2 uv = gl_FragCoord.xy / (2.0 * vec2(textureSize(tOutside, 0)));
