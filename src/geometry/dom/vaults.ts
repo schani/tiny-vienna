@@ -49,7 +49,7 @@ const NETS: Record<Net, V2[][]> = {
     [[0.66, 0.5], [1, 0]],
     [[0.46, 0.68], [0, 1]],
     [[0.66, 0.5], [0.34, 0.33], [0.46, 0.68]],
-    [[0.34, 0.33], [0.1, 0.1]],
+    [[0.34, 0.33], [0, 0]],
   ],
   rhombs: [
     [[1, 1], [0.52, 0.3], [0.4, 0]],
@@ -63,8 +63,12 @@ const NETS: Record<Net, V2[][]> = {
   cross: [[[1, 1], [0, 0]]],
 };
 
+// Optional observer for the ceiling audit. Both profiles are in the
+// current frame. An empty call ends the piece so it cannot support itself.
+type SurveyKit = InKit & { joint?: (kind?: 'rib' | 'rim', ends?: V3[][], shoulders?: V3[][]) => void };
+
 /** moulded rib along points under a ceiling; `up` is the way out of the room */
-export function rib(k: InKit, p: V3[], up: V3[], w: number, h: number, t: Tint = STONE, sharedFoot = false) {
+export function rib(k: SurveyKit, p: V3[], up: V3[], w: number, h: number, t: Tint = STONE, sharedFoot = false) {
   const draw = (prof: V2[], step: number) => {
     const keep = p.map((_, i) => i).filter((i) => i % step === 0 || i === p.length - 1);
     const side = keep.map((i): V3 => {
@@ -81,6 +85,10 @@ export function rib(k: InKit, p: V3[], up: V3[], w: number, h: number, t: Tint =
     };
     k.smooth(() => {
       const start = sharedFoot && step === 1 ? 1 : 0;
+      if (k.joint) {
+        const section = (i: number) => prof.map((_, j) => at(i, j));
+        k.joint('rib', [section(start), section(keep.length - 1)], [section(start + 1), section(keep.length - 2)]);
+      }
       for (let i = start; i + 1 < keep.length; i++) for (let j = 0; j + 1 < prof.length; j++) {
         const a = at(i, j), b = at(i + 1, j), c = at(i + 1, j + 1);
         // At the fork the centre of the roll is still common to both
@@ -88,6 +96,7 @@ export function rib(k: InKit, p: V3[], up: V3[], w: number, h: number, t: Tint =
         if (i === 1 && start === 1 && prof[j + 1][0] === 0) k.tri(t, a, b, c);
         else k.quad(t, a, b, c, at(i, j + 1));
       }
+      k.joint?.();
     }, 50);
   };
   // hollow flanks, a rounded edge below
@@ -98,14 +107,45 @@ export function rib(k: InKit, p: V3[], up: V3[], w: number, h: number, t: Tint =
 }
 
 /** the cells of a vault, its net of ribs, and the arches at its ends */
-export function vault(k: InKit, v: ReturnType<() => Ceiling['list'][number]>, tint: Tint = CELL) {
+export function vault(k: SurveyKit, v: ReturnType<() => Ceiling['list'][number]>, tint: Tint = CELL) {
   const [cx, cd, hx, hd] = [(v.x[0] + v.x[1]) / 2, (v.d[0] + v.d[1]) / 2, (v.x[1] - v.x[0]) / 2, (v.d[1] - v.d[0]) / 2];
   const y = (x: number, d: number) => v.at(x, d);
   // the shells are steep at the springing: rows closer together there
   const ease = (u: number) => Math.sin((u * Math.PI) / 2);
-  const cells = (n: number) => k.net(tint, n, n, (i, j) => { const [x, d] = [cx + hx * ease((2 * i) / n - 1), cd + hd * ease((2 * j) / n - 1)]; return [x, y(x, d), AXIS + d]; });
-  // one fineness at any distance: where two would meet, light fell through the cracks
-  cells(38);
+  // Learicorn, Stephansdom Zentralgewölbe / Seitengewölbe (Commons):
+  // alternate bays have a six-ribbed rope ring. The intervening bays
+  // have a crossing, the side aisles an open lozenge without a boss.
+  // Wien.Stephansdom58.jpg shows the two extra ribs across the nave.
+  const nave = v.net === 'star' && v.foot > 16;
+  const tower = cd > 17;
+  const ring = nave && ((cx > -18 && cx < -10) || (cx > 0 && cx < 10));
+  const opening = ring || tower;
+  const radius = tower ? 1.44 : .65;
+  const crown = y(cx, cd);
+  const cell = (i: number, j: number): V3 => {
+    const x = cx + hx * ease(i / 19 - 1), d = cd + hd * ease(j / 19 - 1);
+    return [x, y(x, d), AXIS + d];
+  };
+  if (!opening) k.net(tint, 38, 38, cell);
+  else {
+    // Leave a real opening in the plaster. Run the four strips down to
+    // the same sampled edge as the uncut shell, then into the stone.
+    const m = tower ? 6 : 3, lo = 19 - m, hi = 19 + m;
+    k.net(tint, lo, 38, cell);
+    k.net(tint, lo, 38, (i,j) => cell(i + hi, j));
+    k.net(tint, 2*m, lo, (i,j) => cell(i + lo, j));
+    k.net(tint, 2*m, lo, (i,j) => cell(i + lo, j + hi));
+    for (const side of [-1,1]) for (const along of [false,true]) {
+      k.net(tint, 2*m, 1, (i,j) => {
+        const a = 19 + side * (along ? m-i : i-m), b = 19 + side*m;
+        const p = along ? cell(a,b) : cell(b,a);
+        if (!j) return p;
+        const u = p[0]-cx, v = p[2]-AXIS-cd, r = radius/Math.hypot(u,v);
+        const x = cx+r*u, d = cd+r*v;
+        return [x, y(x,d), AXIS+d];
+      });
+    }
+  }
   const up = (x: number, d: number): V3 => {
     const e = 0.06;
     const c = (a: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, a));
@@ -125,6 +165,18 @@ export function vault(k: InKit, v: ReturnType<() => Ceiling['list'][number]>, ti
         n.push(up(x, d));
       }
     }
+    // Terminate the diagonal at the stone, in metres. A percentage of
+    // a bay leaves the wider vaults disconnected from their rings.
+    if (opening && way.at(-1)!.every(a=>a===0)) {
+      while (p.length > 1 && Math.hypot(p.at(-1)![0]-cx,p.at(-1)![2]-AXIS-cd)<radius+.16) {
+        p.pop(); n.pop();
+      }
+      const last = p.at(-1)!;
+      const u = last[0]-cx, d = last[2]-AXIS-cd;
+      const r = (radius+.035)/Math.hypot(u,d), x1 = cx+r*u, d1 = cd+r*d;
+      p.push([x1,y(x1,d1),AXIS+d1]);
+      n.push([0,1,0]);
+    }
     // The inset net stops above the impost, leaving the open cut of
     // each diagonal visible. Carry its moulding down into the support.
     const [sx, sd] = way[0];
@@ -142,22 +194,70 @@ export function vault(k: InKit, v: ReturnType<() => Ceiling['list'][number]>, ti
       p.unshift([x, v.foot - 0.42, AXIS + d + sd * reach], [x, v.foot + 0.24, AXIS + d]);
       n.unshift([0, 0, sd], [sx * 0.6, 0, sd * 0.8]);
     }
+    if (Math.abs(sx)===1 && Math.abs(sd)===1 && Math.abs(cd+hd*sd)>=8) {
+      p.unshift([cx + hx * sx, y(cx + hx * sx, cd + hd * sd), AXIS + cd + hd * sd]);
+      n.unshift([sx*.6,0,sd*.8]);
+    }
+    // The eastern side choirs end in a splayed wall (shell.ts). Stop
+    // the diagonal where it enters that wall, not in the blind corner
+    // of the rectangular shell almost two metres behind it.
+    if (v.net === 'cross' && v.x[1] === 63.4 && sx === 1 && Math.abs(cd + hd * sd) > 16) {
+      const outside = ([x, , z]: V3) => (x - 59.6) / 3.8 + (Math.abs(z - AXIS) - 16.7) / 2.8;
+      while (p.length > 2 && outside(p[1]) > 0) { p.shift(); n.shift(); }
+      const a = outside(p[0]), b = outside(p[1]);
+      const t = a / (a - b);
+      const x = lerp(p[0][0], p[1][0], t), d = lerp(p[0][2], p[1][2], t) - AXIS;
+      p[0] = [x, y(x, d), AXIS + d];
+      n[0] = up(x, d);
+    }
     rib(k, p, n, w, h, STONE, shared);
   };
-  for (const way of NETS[v.net]) for (const s of [-1, 1]) for (const t of [-1, 1]) {
+  // The south tower has two interlocking squares around its octagon.
+  // Lay the eight vertices out in metres so the long bay does not stretch them.
+  const dx = 2.55 / (.985 * hx), dz = 2.55 / (.985 * hd);
+  const corner: V2 = [dx * Math.SQRT1_2, dz * Math.SQRT1_2];
+  const towerNet: V2[][] = [
+    [[1, 1], corner, [0, corner[1]]],
+    [[1, 1], [dx, 0], [0, dz]],
+    [[1, 1], [0, dz]],
+    [corner, [corner[0], 0]],
+    [corner, [0, 0]],
+    [[dx, 0], [0, 0]],
+    [[0, dz], [0, 0]],
+  ];
+  for (const way of tower ? towerNet : NETS[v.net]) for (const s of [-1, 1]) for (const t of [-1, 1]) {
     if (way.every(([a]) => a === 0) && s > 0) continue;
+    if (way.every(([, b]) => b === 0) && t > 0) continue;
     lay(way.map(([a, b]): V2 => [a * s, b * t]), v.net === 'cross' ? 0.3 : 0.23, v.net === 'cross' ? 0.32 : 0.26);
   }
-  // round opening for the ropes, or a keystone
-  const [r, h] = v.net === 'star' ? [0.62, 0.2] : [0.3, 0.3];
-  const crown = y(cx, cd);
+  if (ring) for (const side of [-1,1]) lay([[0,side*.34],[0,0]],.23,.26);
+  // Choir bosses sit directly over the crossing of four diagonal ribs.
+  // The round nave opening has a recessed reveal. In the south tower
+  // the octagonal hatch is closed (Wien Dom St. Stephan Gewölbe des
+  // Stephansturms, Commons), with two diagonal braces under the lid.
   k.at(cx, crown, AXIS + cd, 0, () => {
-    if (v.net === 'star') {
-      k.lathe(STONE, [[r - 0.1, 0.1], [r - 0.12, -0.1], [r - 0.04, -h], [r + 0.08, -h], [r + 0.16, -0.12], [r + 0.16, 0.06]], 0, 0, 20);
-      k.ring(1, 0, () => k.lathe('#17130f', [[r, 0.06], [0.01, 0.07]], 0, 0, 20));
-    } else {
-      k.lathe(DEEPER, [[0, -h - 0.1], [r * 0.5, -h - 0.06], [r * 0.62, -h + 0.02], [r, -h + 0.06], [r * 1.05, -0.02]], 0, 0, 14);
-      k.fine(() => k.ring(6, r * 0.62, () => k.at(0, -h - 0.03, 0, 0, () => k.ball(STONE, [0, 0, 0], [0.09, 0.05, 0.09], 6))));
+    const boss = (t: Tint, profile: V2[], count: number, turn = 0) => {
+      const n = turn ? count : k.round(Math.max(...profile.map(([r]) => r)), count);
+      k.joint?.('rim', Array.from({ length: n }, (_, i) => {
+        const a = turn + i * 2 * Math.PI / n;
+        return profile.slice(-2).map(([r, y]): V3 => [r * Math.sin(a), y, r * Math.cos(a)]);
+      }));
+      k.lathe(t, profile, 0, 0, count, [1, 1], turn);
+      k.joint?.();
+    };
+    if (opening) {
+      const r = radius, seg = tower ? 8 : 40, turn = tower ? Math.PI/8 : 0;
+      const bottom = y(cx,cd+r+.16) - crown - .32;
+      boss(STONE, [[r-.15,.28],[r-.15,bottom+.09],[r-.09,bottom+.02],
+        [r-.04,bottom+.02],[r,bottom],[r+.1,bottom],[r+.16,bottom+.11],[r+.16,.04]], seg, turn);
+      const lid: Tint = tower ? 'wood:#36404a' : '#17130f';
+      k.lathe(lid, [[0,.24],[r-.12,.24],[r-.12,.29]],0,0,seg,[1,1],turn);
+      if (tower) for (const s of [-1,1])
+        k.at(0,0,0,s*Math.PI/4,()=>k.box('wood:#4c5356',-1.2,1.2,s > 0 ? .14 : .128,.25,-.045,.045));
+    } else if (v.net === 'cross' || (v.net === 'star' && !nave)) {
+      const r = .3;
+      boss(DEEPER, [[0,-.4],[r*.5,-.36],[r*.62,-.28],[r,-.24],[r*1.05,.06]], 14);
+      k.fine(() => k.ring(6, r*.62, () => k.at(0,-.33,0,0,()=>k.ball(STONE,[0,0,0],[.09,.05,.09],6))));
     }
   });
   const [west, east] = v.arches ?? [true, true];

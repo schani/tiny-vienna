@@ -379,6 +379,94 @@ async function bakedShops() {
   }
 }
 
+// Measure each end profile against triangles from other pieces. Test each
+// generator of a boss skirt separately, so one good side cannot hide a gap.
+// Collect the profiles first and index them by metre to stream the shell.
+function vaultJoints(m) {
+  const bins = new Map(), ends = [], crowns = new Map();
+  const vec = p => new m.Vector3(...p);
+  const k = new m.InKit();
+  let id = 0, owner = 0;
+  function cells(a,b,c,visit) {
+    for (let x=Math.floor(Math.min(a.x,b.x,c.x)-.01);x<=Math.max(a.x,b.x,c.x)+.01;x++)
+      for (let z=Math.floor(Math.min(a.z,b.z,c.z)-.01);z<=Math.max(a.z,b.z,c.z)+.01;z++)
+        visit(x*65536+z);
+  }
+  k.tri = () => {};
+  k.joint = (kind,profiles,shoulders) => {
+    if (!kind || (k.which && k.which!=='near')) return;
+    ++id;
+    if (kind==='rim') crowns.set(id,{sides:profiles.length, ribs:new Set()});
+    for (const [i,profile] of profiles.entries()) {
+      // When a foot dies inside its pier the cut itself is hidden. Test
+      // the actual arrises of that last segment as they enter the stone.
+      const path=[];
+      for (const [j,p] of profile.entries()) {
+        path.push(vec(k.place(p)));
+        if (shoulders) path.push(vec(k.place(shoulders[i][j])),vec(k.place(p)));
+      }
+      const end={id,kind,path,dist:Infinity};
+      ends.push(end);
+      const box=new m.Box3().setFromPoints(path).expandByScalar(.01);
+      end.box=box;
+      cells(box.min,box.max,box.max,key=>{
+        if (!bins.has(key)) bins.set(key,[]);
+        bins.get(key).push(end);
+      });
+    }
+  };
+  m.shell(k);
+  const surface = new m.InKit();
+  const tri = new m.Triangle(), ray = new m.Ray(), hit = new m.Vector3(), box = new m.Box3();
+  id=0;
+  surface.joint = kind => { owner=kind && (!surface.which || surface.which==='near') ? ++id : 0; };
+  surface.tri = (t,a,b,c) => {
+    if (surface.which && surface.which!=='near') return;
+    tri.a.fromArray(surface.place(a));
+    tri.b.fromArray(surface.place(b));
+    tri.c.fromArray(surface.place(c));
+    if (tri.getArea()<1e-12) return;
+    box.makeEmpty().expandByPoint(tri.a).expandByPoint(tri.b).expandByPoint(tri.c);
+    cells(tri.a,tri.b,tri.c,key=>{
+      const near=bins.get(key);
+      if (!near) return;
+      for (const e of near) {
+        const crown = e.kind==='rib' && crowns.get(owner);
+        if (owner===e.id || (!crown && e.dist===0) || !box.intersectsBox(e.box)) continue;
+        if (crown && crown.ribs.has(e.id)) continue;
+        let distance=Infinity;
+        for (const [i,p] of e.path.entries()) {
+          distance=Math.min(distance,tri.closestPointToPoint(p,hit).distanceTo(p));
+          if (!i) continue;
+          const q=e.path[i-1];
+          ray.origin.copy(q);
+          ray.direction.subVectors(p,q).normalize();
+          if (ray.intersectTriangle(tri.a,tri.b,tri.c,false,hit) && hit.distanceTo(q)<=p.distanceTo(q)) {
+            distance=0;
+            break;
+          }
+        }
+        e.dist=Math.min(e.dist,distance);
+        if (crown && distance<=.01) crown.ribs.add(e.id);
+      }
+    });
+  };
+  m.shell(surface);
+  // A broken diagonal can still touch the plaster. Count the ribs that
+  // actually enter the two round reveals and the octagonal tower hatch.
+  const joins=[...crowns.values()].filter(c=>c.sides===8 || c.sides===40).map(c=>c.ribs.size).sort((a,b)=>a-b);
+  console.log('Stephansdom ribs meeting the three rings',joins);
+  if (joins.join()!=='6,6,8') errors.push('Detached ribs at Stephansdom openings');
+  for (const kind of ['rib','rim']) {
+    const part=ends.filter(e=>e.kind===kind), bad=part.filter(e=>!(e.dist<=.01));
+    if (!part.length || bad.length) {
+      errors.push(kind+' contact failed '+bad.length+'/'+part.length);
+      console.error(kind,bad.slice(0,8).map(e=>[e.id,e.path[0].toArray(),e.dist]));
+    }
+    console.log('Stephansdom',kind,part.length,'samples,',bad.length,'over 1 cm');
+  }
+}
+
 async function interiors() {
   const m = await load('ceilings-inside',`
     export { InKit } from './dom/insideKit';
@@ -389,7 +477,7 @@ async function interiors() {
     export { dome,arch } from './prunksaal/oval';
     export { columns,ceiling } from './prunksaal/wing';
     export { Rooms } from './prunksaal/ways';
-    export { Vector3, Group, Mesh, MeshBasicMaterial, BufferAttribute, BufferGeometry } from 'three';`);
+    export { Box3, Ray, Triangle, Vector3, Group, Mesh, MeshBasicMaterial, BufferAttribute, BufferGeometry } from 'three';`);
   const test = (name, boxes, palace, draw) => {
     const points = [];
     const plan = palace ? new m.Rooms() : new m.Plan([]);
@@ -431,6 +519,7 @@ async function interiors() {
   const nave=[[-17.9,71.8,z-4.7,z+4.7,2,29],[-29,-20.4,z-4.5,z+4.5,2,14]];
   for (const s of [-1,1]) for (const [l,r,a,b] of [[-18,62,7.3,16.1],[22,29,17.5,30],[-29.8,-20,13.5,19.5]])
     nave.push([l,r,z+(s<0?-b:a),z+(s<0?-a:b),2,25]);
+  vaultJoints(m);
   test('Stephansdom shell',nave,false,()=>m.shell(new m.InKit()));
   test('Prunksaal wings and oval',[[-37.9,37.9,-4.8,4.8,2,31],[-3,3,-10,10,2,31]],true,()=>{
     const k=new m.HallKit(7); k.only='frame';
