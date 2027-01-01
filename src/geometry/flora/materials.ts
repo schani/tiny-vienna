@@ -587,7 +587,11 @@ void main() {
     // depth. Outside the crown a building or another tree still cuts it off.
     if ( ! needles ) {
       vec4 inside = clamp( 1.0 - gap / max( vCrownDepth, 1e-7 ), 0.0, 1.0 );
-      free += ( 1.0 - free ) * inside * ( 0.39 * vLit.x * ( 1.0 - vCoarse ) * ( 1.0 - wood ) * ( 1.0 - gSnow ) );
+      // A coarse shadow texel covers a group of shoots. Its first hit
+      // cannot black out the whole group. Account for the gaps here,
+      // leaving the optical depth to the multiplication below.
+      float pass = mix( 0.39 * vLit.x, isOrthographic ? 0.64 : 0.0, vCoarse );
+      free += ( 1.0 - free ) * inside * ( pass * ( 1.0 - wood ) * ( 1.0 - gSnow ) );
     }
     shade = mix( 1.0, mix( mix( free.x, free.y, part.x ), mix( free.z, free.w, part.x ), part.y ), q.shadowIntensity );
   }

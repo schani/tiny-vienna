@@ -1060,13 +1060,13 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
 #if defined( G_LAWN )
         vec4 turf = gTurf( p );
         s = gScan( S_LAWN, p, ax, ay, roam.r );
-        // The aerial view looks into the sward. At eye level the blades already
-        // draw the dark gaps between them. Keep the sunlit base warm and fade
-        // to the distant tips while individual blades still cover the ground.
+        // The mean grass texture already includes dark roots. Viewed
+        // obliquely the tips cover most of them. Reserve the darker
+        // overhead colour for views near the orthophoto angle.
         float away = distance( w, cameraPosition );
         vec3 tips = vec3( 0.425, 0.48, 0.155 );
         vec3 grass = isOrthographic
-          ? mix( tips, vec3( 0.278, 0.32, 0.15 ), smoothstep( 0.16, 0.56, viewMatrix[ 1 ].z ) )
+          ? mix( tips, vec3( 0.278, 0.32, 0.15 ), smoothstep( 0.32, 1.0, viewMatrix[ 1 ].z ) )
           : mix( tips, vec3( 0.42, 0.465, 0.11 ), gBlades * ( 1.0 - smoothstep( 5.0, 15.0, away ) ) );
         s.tone = mix( vec3( 1.0 ), s.tone, 0.85 );
         c *= grass * turf.rgb * s.tone;

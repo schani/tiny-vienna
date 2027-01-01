@@ -21,6 +21,16 @@ VIEWS = [
 ]
 
 
+# Nearby paving in the same frame removes much of the exposure bias.
+# At 15:00 summer, the first map uses the light stone by the statue,
+# the second the gravel below the trees.
+PAVING = {'Heldenplatz': [(100, 180, 244, 286)], 'Stadtpark': [(37, 425, 71, 478)]}
+
+
+def luminance(light):
+    return ((light + 16) / 116) ** 3 if light > 8 else light / 903.3
+
+
 def measure(im, boxes, sun=False):
     h, w = im.shape[:2]
     rects = np.rint(np.array(boxes) * [w / 820, h / 574, w / 820, h / 574])
@@ -45,8 +55,14 @@ if __name__ == '__main__':
         image = cv.imread(path)
         if image is None or abs(image.shape[1] / image.shape[0] - 10 / 7) > 0.01:
             raise ValueError(f'Expected a 10:7 sRGB screenshot at {path}')
+        if place in PAVING:
+            path = luminance(measure(image, PAVING[place])[1])
+            if path < 0.05:
+                raise ValueError(f'Check paving crop in {place}')
         for name, boxes in [('crowns', crowns), ('lawn', lawn)]:
             values = measure(image, boxes, place == 'Volksgarten' and name == 'lawn')
             print(place, name, 'L* 10/50/90 and median C*', values.round(1))
+            if place in PAVING:
+                print('Relative luminance / paving', round(luminance(values[1]) / path, 3))
             if values[3] < 8 or values[1] < 15:
                 raise ValueError(f'Check black or grey {name} in {place}')
