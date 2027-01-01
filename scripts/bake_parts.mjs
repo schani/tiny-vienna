@@ -39,6 +39,8 @@ await new Promise((go) => server.listen(0, '127.0.0.1', go));
 
 const profile = await mkdtemp(join(tmpdir(), 'bake-'));
 const browser = spawn(chrome, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--window-size=1600,1000', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+// a build which is stopped takes its browser along: one left over held a gigabyte for twenty minutes
+for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.once(signal, () => { browser.kill(); process.exit(1); });
 const quit = async (code) => {
   const gone = new Promise((go) => browser.once('exit', go));
   browser.kill();
