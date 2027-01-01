@@ -13,6 +13,7 @@ import { gravelly } from './landmarks/wienfluss/gravel';
 import { glazed, type Glazing } from './facadeMaterial';
 import { laidByHand, strewn } from './roofSheets';
 import { flapping, ownGlow } from './shopfronts';
+import { signalLens } from './signalLens';
 import { printed } from './press';
 import { lettered } from './shopLetters';
 import { engraved } from './inscription';
@@ -50,7 +51,7 @@ const TEXTURE_PROPS = ['name', 'mapping', 'channel', 'wrapS', 'wrapT', 'magFilte
 /** what tells two pictures of the same pixels apart on the graphics card */
 const ON_CARD = ['wrapS', 'wrapT', 'magFilter', 'minFilter', 'anisotropy', 'colorSpace', 'flipY', 'generateMipmaps', 'premultiplyAlpha', 'format', 'type'] as const;
 const COOKS: Record<RecipeName, (m: THREE.MeshStandardMaterial, ...args: any[]) => unknown> = {
-  tabletStone, engraved, press: printed, laid: laidByHand, strewn, covered, letters: lettered, rooms: furnished, ownGlow, flap: flapping, paved: laidWith, dirty, gravel: gravelly,
+  signalLens, tabletStone, engraved, press: printed, laid: laidByHand, strewn, covered, letters: lettered, rooms: furnished, ownGlow, flap: flapping, paved: laidWith, dirty, gravel: gravelly,
   facade: (m, of: Glazing) => glazed(m, of),
 };
 /** set by the constructor or by three while drawing */

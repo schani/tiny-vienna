@@ -11,6 +11,7 @@ import { bush, hedge, plantMat } from './trees';
 import { setShapes } from '../render/detail';
 import { mark } from '../render/shading';
 import { CLOSE, instanced, instancedM, Kit, still, type P3, type Xf } from './kit';
+import { signalLens } from './signalLens';
 import { printMat, printed } from './press';
 import { preparePrints, plateEnamel, printSheet, type Print } from './prints';
 import { buildRailings, RUNS } from './railings';
@@ -911,7 +912,7 @@ function buildUtilities(group: THREE.Group, data: StreetscapeData, isClear: (x: 
   const hoodOver = (r: number, d: number) => new THREE.CylinderGeometry(r, r, d, 20, 1, true, Math.PI * 0.42, Math.PI * 1.16).rotateX(Math.PI / 2);
   for (const y of [3.15, 2.86, 2.57]) signal.add(hoodOver(0.115, 0.15), C.black, 0, y, 0.32, 0, 0, 0, 1, 1, 1, null).add(hoodOver(0.109, 0.15).scale(1, 1, 1), '#0f1011', 0, y, 0.32, 0, 0, 0, 1, 1, 1, null);
   instanced(group, signal, hoodMat, sig, true, 'signals');
-  const men = new THREE.MeshStandardMaterial({ map: printSheet(), emissive: '#ffffff', emissiveMap: printSheet(), emissiveIntensity: 0.6, roughness: 0.4 });
+  const men = signalLens(new THREE.MeshStandardMaterial({ map: printSheet(), emissive: '#ffffff', emissiveIntensity: 0.6, roughness: 0.4 }));
   const lights = new Kit().oval('red', 0.2, 0.2, 0, 3.15, 0.253).oval('amber', 0.2, 0.2, 0, 2.86, 0.253).oval('green', 0.2, 0.2, 0, 2.57, 0.253).print('wait', 0.2, 0.2, 0, 2.08, 0.242);
   instanced(group, lights.printed()!, men, sig, false, 'signals');
 

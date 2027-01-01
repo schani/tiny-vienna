@@ -398,6 +398,14 @@ export const SHEET = {
 export type Print = keyof typeof SHEET;
 
 /** the man of the pedestrian signal */
+// Paths in the 70-unit signal cell, also evaluated directly on the lens.
+export const signalStrokes = [
+  [11, 35, 28, 35, 40],
+  [6, 32, 42, 32, 61],
+  [6, 38, 42, 38, 61],
+  [5, 28, 27, 26, 42],
+  [5, 42, 27, 44, 42],
+] as const;
 function figure(x: Ctx, w: number, h: number, color: string) {
   fill(x, '#101112', w, h);
   x.strokeStyle = x.fillStyle = color;
@@ -412,11 +420,7 @@ function figure(x: Ctx, w: number, h: number, color: string) {
     for (let i = 2; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]);
     x.stroke();
   };
-  limb(11, 35, 28, 35, 40);
-  limb(6, 32, 42, 32, 61);
-  limb(6, 38, 42, 38, 61);
-  limb(5, 28, 27, 26, 42);
-  limb(5, 42, 27, 44, 42);
+  for (const [width, ...path] of signalStrokes) limb(width, ...path);
 }
 
 function lens(x: Ctx, w: number, h: number, heart: string, rim: string) {
