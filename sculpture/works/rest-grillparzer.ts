@@ -5,8 +5,8 @@ import { spline } from '../lib/head.ts';
 import type { Sculpt } from '../lib/sculpt.ts';
 import { works } from '../lib/work.ts';
 import { boss, cable, festoon, leaf, moulding, net, plate, scroll, type P2 } from '../ornament.ts';
-import { SIDES, D2R, buttons, coat, comb, crease, face, headOf, man, mass, pose, ribbonWall, say, shoe, sleeve, stud, tress, trousers, veil, vest, type Pose, type Posed, type V2 } from './park-lib.ts';
-import { onlyNear, archLine, column, pressedAt, relief, ribbon, strip, sweep } from './rest-lib.ts';
+import { SIDES, D2R, buttons, coat, comb, crease, face, man, mass, ribbonWall, say, shoe, sleeve, stud, tress, trousers, vest, type V2 } from './park-lib.ts';
+import { onlyNear, archLine, column, pressedAt, ribbon, strip, sweep } from './rest-lib.ts';
 
 /** Grillparzer monument in the Volksgarten: temple front with the seated poet (Kundmann), curved walls with six reliefs (Weyr), architecture by Hasenauer. */
 const G = '#b9b6b0', L = '#c9c6bf', M = 'marble', X0 = 2.3, R = 4.1, CZ = 4.1;
@@ -239,83 +239,6 @@ function monument(s: Sculpt) {
 }
 
 export const AT = { x: -696.4, z: -129.8, facing: 10 };
-// ------------------------------------------------------------------ Weyr's reliefs
-type Fig = Pose & { c?: (q: Posed) => void };
-/** scene on panel i of wing q: x -0.87 .. 0.87, y 0 .. 1.71; `low` lies flat behind, `high` stands out */
-function scene(s: Sculpt, q: 1 | -1, i: number, low: (t: Sculpt) => void, high: (t: Sculpt) => void) {
-  const [a, b] = PANELS[i], t = (a + b) / 2, [x, z] = on(q, t, R - 0.012);
-relief(s, [-0.87, 0.87, 0, 1.71], [{ fn: (u) => { u.tone = M; low(u); }, deep: 0.05, soft: 0.07 }, { fn: (u) => { u.tone = M; high(u); }, deep: 0.17, soft: 0.28, z0: -0.02 }], { p: [x, 1.75, z], ry: -q * t, R, cell: 0.0095, m: M });
-}
-const fig = (t: Sculpt, o: Fig) => pose(t, { tone: M, cell: 0.03, hair: 'short', face: true, ...o }, o.c);
-const cl = (t: Sculpt, rows: V3[][], o: Parameters<typeof veil>[2] = {}, cell = 0.015) => veil(t, rows, { thick: 0.024, folds: 5, hem: 0.012, ...o, amp: (o.amp ?? 0.022) * 1.35 }, cell);
-/** wall lines, steps and mouldings of the background */
-const lines = (t: Sculpt, L: V2[][], r = 0.012) => t.piece(() => { for (const l of L) t.tube(l.map(([x, y]): V3 => [x, y, 0]), r, { k: 0.003 }); }, 0.014);
-const slab = (t: Sculpt, x: number, y: number, w: number, h: number, d: number, z = 0, rz = 0) => t.slab([x, y, z], [w, h, d], 0.006, { k: 0.003, rz });
-const bow = (x: number, y: number, r: number, a0 = 0, a1 = 180, n = 12): V2[] => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + ((a1 - a0) * i) / n) * D2R; return [x + Math.cos(a) * r, y + Math.sin(a) * r]; });
-const bush = (s: Sculpt, q: 1 | -1, i: number, P: [number, number, number][]) => { const [a, b] = PANELS[i], t = (a + b) / 2, [x, z] = on(q, t, R - 0.03); s.at({ pos: [x, 1.75, z], ry: -q * t }, () => P.forEach(([u, v, an], k) => { const d: V3 = norm([Math.cos(an * D2R), Math.sin(an * D2R), 0.25]), zz = R - Math.sqrt(R * R - u * u); cable(s, [[u, v, zz], add([u, v, zz], mul(d, 0.17))], 0.006, { m: M, n: 4 }); for (let j = 0; j < 6; j++) { const e = j % 2 ? 1 : -1, w = 0.2 + j * 0.14; leaf(s, add([u, v, zz], mul(d, 0.17 * w)), norm(add(d, [-d[1] * e * (0.9 + 0.1 * (k % 3)), d[0] * e, 0.15])), [0, 0, 1], 0.075, 0.017, { m: M }); } })); };
-
-// The other three plays are in the two measured meshes.
-/** Ottokar kneels to Rudolf, the falling curtain of the tent uncovers him */
-function ottokar(s: Sculpt) {
-  scene(s, -1, 0, (t) => {
-    lines(t, [[[-0.86, 1.62], [-0.55, 1.35], [-0.5, 1.05]], [[-0.8, 1.05], [-0.8, 0.45]], [[0.62, 1.25], [0.86, 1.25]], [[0.62, 1.18], [0.86, 1.18]], [[-0.86, 0.38], [0.86, 0.38]], [[-0.86, 0.3], [0.86, 0.3]]]);
-    for (const [x, y, k] of [[-0.72, 0.74, 0.4], [-0.52, 0.72, 0.38], [-0.34, 0.76, 0.38]]) fig(t, { p: [x, y, 0], k, dress: 'tunic', hat: 'helmet', look: [1, 0, 0.5], handL: [x + 0.12, y + 0.12, 0.1], handR: [x - 0.08, y + 0.16, 0.1], footL: [x + 0.05, y - 0.35, 0], footR: [x - 0.05, y - 0.35, 0] });
-    t.piece(() => { for (const x of [-0.8, -0.62, -0.43]) t.limb([x, 0.5, 0.03], [x + 0.03, 1.42, 0.03], 0.011, 0.011, {}); }, 0.013);
-  }, (t) => {
-    // curtain drawn up on both sides
-    cl(t, [[[-0.24, 1.68, 0.1], [0.1, 1.7, 0.14], [0.8, 1.68, 0.1]], [[-0.24, 1.52, 0.12], [0.16, 1.5, 0.2], [0.8, 1.58, 0.12]], [[-0.22, 1.4, 0.1], [0.2, 1.34, 0.18], [0.78, 1.52, 0.1]]], { folds: 7, amp: 0.035 });
-    cl(t, [[[-0.24, 1.62, 0.06], [-0.05, 1.6, 0.08]], [[-0.22, 1.2, 0.05], [-0.08, 1.18, 0.07]], [[-0.24, 0.7, 0.05], [-0.02, 0.75, 0.06]]], { folds: 4, amp: 0.03 });
-    // throne
-    t.piece(() => { slab(t, 0.74, 0.6, 0.2, 0.52, 0.24); slab(t, 0.74, 1.0, 0.18, 0.4, 0.08); t.ball([0.66, 1.23, 0.04], 0.03, {}); t.ball([0.82, 1.23, 0.04], 0.03, {}); slab(t, 0.3, 0.25, 1.1, 0.07, 0.3); slab(t, 0.25, 0.17, 1.3, 0.07, 0.4); }, 0.018);
-    // Rudolf
-    fig(t, { p: [0.36, 0.77, 0.12], front: [-0.6, 0, 1], k: 0.61, dress: 'robe', hair: 'bob', beard: undefined, hat: 'crown', look: [-0.7, -0.25, 0.7], traits: { nose: 1.3, hook: 0.6 }, handR: [0.16, 0.92, 0.28], elbowR: [-0.7, -0.3, 0], handL: [0.42, 0.86, 0.3], elbowL: [1, 0, 0], footL: [0.43, 0.3, 0.12], footR: [0.28, 0.3, 0.18] });
-    cl(t, [[[0.46, 1.18, 0.05], [0.54, 1.12, 0.05]], [[0.5, 0.8, 0.04], [0.64, 0.76, 0.03]], [[0.5, 0.36, 0.04], [0.72, 0.36, 0.03]]], { folds: 5, amp: 0.03 });
-    t.piece(() => { t.limb([0.14, 0.94, 0.3], [0.1, 1.34, 0.28], 0.012, 0.006, { k: 0.002 }); t.limb([0.1, 0.99, 0.3], [0.18, 1.0, 0.3], 0.012, 0.012, { k: 0.003 }); }, 0.011);
-    // Ottokar on his knees
-    fig(t, { p: [-0.12, 0.51, 0.18], up: [0.12, 1, 0], front: [0.8, 0, 0.7], k: 0.62, dress: 'tunic', hair: 'wavy', beard: 'full', look: [0.8, -0.15, 0.7], handR: [0.06, 0.74, 0.32], elbowR: [-0.5, -0.8, 0.4], handL: [0.1, 0.78, 0.2], elbowL: [0.3, -0.8, 0], footL: [0.12, 0.24, 0.08], kneeL: [1, 0.6, 0.3], footR: [-0.4, 0.21, 0.2], kneeR: [0.7, -1, 0.3] });
-    cl(t, [[[-0.2, 0.88, 0.08], [-0.05, 0.86, 0.2]], [[-0.32, 0.62, 0.1], [-0.1, 0.55, 0.3]], [[-0.46, 0.36, 0.1], [-0.16, 0.3, 0.32]], [[-0.68, 0.18, 0.1], [-0.3, 0.16, 0.32]]], { folds: 6, amp: 0.03 });
-    t.piece(() => { t.ring([-0.5, 0.14, 0.3], 0.06, 0.016, [0.2, 1, 0.5], { k: 0.004 }); for (let i = 0; i < 6; i++) t.ball([-0.5 + Math.cos(i) * 0.06, 0.17, 0.3 + Math.sin(i) * 0.05], 0.014, { k: 0.003 }); }, 0.011);
-  });
-}
-/** Sappho finds Phaon with Melitta */
-function sappho(s: Sculpt) {
-  scene(s, 1, 0, (t) => {
-    lines(t, [[[-0.62, 1.4], [-0.62, 0.3]], [[-0.5, 1.4], [-0.5, 0.3]], [[-0.66, 1.42], [-0.46, 1.42]], [[0.42, 1.55], [0.42, 0.4]], [[0.56, 1.55], [0.56, 0.4]], [[0.38, 1.57], [0.86, 1.57]], [[-0.86, 0.3], [0.86, 0.3]], [[0.3, 0.74], [0.86, 0.74]]]);
-    fig(t, { p: [-0.42, 0.76, 0], k: 0.42, female: true, dress: 'gown', hair: 'bun', look: [1, 0, 0.5], handL: [-0.28, 0.88, 0.1], footL: [-0.37, 0.4, 0], footR: [-0.47, 0.4, 0] });
-    fig(t, { p: [0.72, 0.72, 0], k: 0.4, dress: 'tunic', look: [-1, 0, 0.5], handR: [0.58, 0.84, 0.1], footL: [0.77, 0.37, 0], footR: [0.67, 0.37, 0] });
-  }, (t) => {
-    // Phaon holds Melitta
-    fig(t, { p: [0.0, 0.76, 0.08], front: [0.5, 0, 1], k: 0.6, dress: 'tunic', hair: 'curly', look: [0.9, -0.2, 0.5], handL: [0.2, 0.95, 0.26], elbowL: [0.4, -0.4, 0.4], handR: [-0.14, 0.82, 0.2], elbowR: [-1, 0, 0], footL: [0.1, 0.27, 0.06], footR: [-0.18, 0.27, 0.08], kneeR: [-0.2, 0, 1] });
-    cl(t, [[[-0.1, 1.12, 0.03], [-0.18, 1.02, 0.03]], [[-0.16, 0.85, 0.02], [-0.32, 0.8, 0.02]], [[-0.18, 0.5, 0.01], [-0.36, 0.56, 0]]], { folds: 4 });
-    fig(t, { p: [0.18, 0.72, 0.2], up: [-0.12, 1, 0], front: [-0.6, 0, 1], k: 0.55, female: true, dress: 'gown', hair: 'bun', look: [-0.6, 0.1, 0.8], handR: [0.0, 1.05, 0.28], elbowR: [-0.4, -0.6, 0.6], handL: [0.3, 0.72, 0.28], elbowL: [1, 0, 0], footL: [0.3, 0.28, 0.1], footR: [0.18, 0.26, 0.22] });
-    cl(t, [[[0.08, 0.76, 0.34], [0.22, 0.74, 0.36], [0.32, 0.72, 0.24]], [[0.1, 0.5, 0.34], [0.26, 0.48, 0.38], [0.38, 0.5, 0.24]], [[0.1, 0.26, 0.32], [0.3, 0.24, 0.36], [0.48, 0.28, 0.22]]], { folds: 7, amp: 0.028 });
-    // Sappho steps in with raised hand
-    fig(t, { p: [0.5, 0.72, 0.1], up: [0.08, 1, 0], front: [-0.8, 0, 0.8], k: 0.58, female: true, dress: 'gown', hair: 'bun', hat: 'laurel', look: [-1, 0, 0.6], handR: [0.34, 1.12, 0.2], elbowR: [-0.4, -1, 0], palmR: { palm: [-1, 0, 0.3], dir: [0, 1, 0], curl: 0.2 }, handL: [0.66, 0.78, 0.16], elbowL: [1, 0, 0], footL: [0.58, 0.26, 0.06], footR: [0.42, 0.24, 0.16] });
-    cl(t, [[[0.42, 0.78, 0.24], [0.62, 0.78, 0.16]], [[0.4, 0.5, 0.26], [0.68, 0.52, 0.16]], [[0.4, 0.24, 0.24], [0.74, 0.26, 0.14]]], { folds: 6, amp: 0.026 });
-    // girl crouching in front, lyre and altar at the left
-    fig(t, { p: [0.62, 0.24, 0.32], up: [-0.3, 1, 0.1], front: [-0.6, 0, 1], k: 0.42, female: true, dress: 'tunic', hair: 'long', look: [-0.8, 0.3, 0.6], handR: [0.4, 0.34, 0.42], handL: [0.72, 0.1, 0.42], footL: [0.76, 0.05, 0.4], footR: [0.42, 0.05, 0.42], kneeL: [0.5, 0.6, 1], kneeR: [-0.8, 0.8, 0.6] });
-    t.piece(() => { slab(t, -0.6, 0.32, 0.24, 0.4, 0.22); slab(t, -0.6, 0.54, 0.3, 0.05, 0.28); slab(t, -0.6, 0.13, 0.3, 0.06, 0.28); for (const e of SIDES) t.tube([[-0.6 + e * 0.03, 0.58, 0.16], [-0.6 + e * 0.1, 0.66, 0.16], [-0.6 + e * 0.07, 0.8, 0.16], [-0.6 + e * 0.12, 0.88, 0.16]], 0.015, { k: 0.004 }); t.limb([-0.7, 0.83, 0.17], [-0.5, 0.83, 0.17], 0.01, 0.01, {}); for (let i = -1; i < 2; i++) t.limb([-0.6 + i * 0.025, 0.6, 0.17], [-0.6 + i * 0.025, 0.83, 0.17], 0.005, 0.005, {}); }, 0.012);
-  });
-  bush(s, 1, 0, [[-0.4, 0.06, 80], [-0.42, 0.1, 120], [-0.36, 0.08, 50], [-0.42, 0.24, 95], [-0.4, 0.26, 60], [-0.42, 0.4, 90]]);
-}
-/** Medea stands apart, Jason and Kreusa with the children turn from her */
-function medea(s: Sculpt) {
-  scene(s, 1, 1, (t) => {
-    lines(t, [[[-0.1, 1.5], [-0.1, 0.36]], [[0.0, 1.5], [0.0, 0.36]], [[0.62, 1.5], [0.62, 0.36]], [[0.72, 1.5], [0.72, 0.36]], [[-0.16, 1.53], [0.86, 1.53]], [[-0.16, 1.6], [0.86, 1.6]], [[-0.86, 0.34], [0.86, 0.34]], [[-0.86, 0.26], [0.86, 0.26]]]);
-    fig(t, { p: [0.75, 0.72, 0], k: 0.42, female: true, dress: 'gown', hair: 'bun', look: [-1, 0, 0.5], handR: [0.62, 0.86, 0.1], footL: [0.8, 0.36, 0], footR: [0.7, 0.36, 0] });
-  }, (t) => {
-    fig(t, { p: [-0.4, 0.73, 0.12], front: [-0.2, 0, 1], k: 0.62, female: true, dress: 'gown', hair: 'long', look: [-0.5, -0.05, 1], handR: [-0.55, 1.2, 0.16], elbowR: [-1, 0.5, 0.1], handL: [-0.24, 1.18, 0.16], elbowL: [1, 0.4, 0.1], footL: [-0.3, 0.24, 0.06], footR: [-0.46, 0.22, 0.18] });
-    cl(t, [[[-0.68, 1.26, 0.04], [-0.42, 1.34, 0.0], [-0.12, 1.24, 0.04]], [[-0.74, 0.96, 0.03], [-0.42, 1.0, -0.02], [-0.08, 0.96, 0.03]], [[-0.68, 0.6, 0.02], [-0.42, 0.6, -0.02], [-0.12, 0.62, 0.02]]], { folds: 6, amp: 0.034 });
-    cl(t, [[[-0.52, 0.8, 0.24], [-0.4, 0.8, 0.28], [-0.27, 0.8, 0.22]], [[-0.54, 0.5, 0.25], [-0.4, 0.48, 0.3], [-0.24, 0.5, 0.22]], [[-0.58, 0.22, 0.24], [-0.4, 0.2, 0.3], [-0.2, 0.22, 0.2]]], { folds: 7, amp: 0.028 });
-    // Jason in helmet and cloak
-    fig(t, { p: [0.2, 0.74, 0.1], front: [-0.4, 0, 1], k: 0.6, dress: 'cuirass', hat: 'helmet', beard: 'short', look: [-1, 0, 0.6], handR: [0.0, 1.0, 0.24], elbowR: [-0.6, -0.8, 0], palmR: { palm: [-1, 0, 0.2], dir: [-0.3, 1, 0], curl: 0.15 }, handL: [0.4, 0.94, 0.2], elbowL: [1, -0.3, 0], footL: [0.3, 0.26, 0.04], footR: [0.1, 0.24, 0.16] });
-    cl(t, [[[0.3, 1.14, 0.0], [0.38, 1.08, 0.03]], [[0.34, 0.8, 0], [0.44, 0.76, 0.02]], [[0.34, 0.34, 0], [0.46, 0.36, 0.02]]], { folds: 4 });
-    // Kreusa with a child at her skirt
-    fig(t, { p: [0.5, 0.69, 0.16], front: [-0.4, 0, 1], k: 0.56, female: true, dress: 'gown', hair: 'bun', look: [-0.7, -0.4, 0.8], handR: [0.4, 0.62, 0.32], elbowR: [-0.7, -0.4, 0.2], handL: [0.36, 0.95, 0.26], elbowL: [0.8, -0.6, 0.3], footL: [0.56, 0.24, 0.08], footR: [0.45, 0.22, 0.2] });
-    cl(t, [[[0.4, 0.74, 0.28], [0.62, 0.74, 0.2]], [[0.42, 0.48, 0.3], [0.66, 0.48, 0.2]], [[0.42, 0.22, 0.28], [0.7, 0.24, 0.18]]], { folds: 6, amp: 0.026 });
-    for (const [x, y, k, l] of [[0.34, 0.42, 0.4, -0.5], [0.66, 0.4, 0.38, 0.4]]) fig(t, { p: [x, y, 0.3], k, child: true, hair: 'curly', look: [l, 0.5, 0.7], handL: [x + 0.12, y + 0.14, 0.36], handR: [x - 0.1, y + 0.16, 0.38], footL: [x + 0.05, y - 0.2, 0.3], footR: [x - 0.06, y - 0.2, 0.34] });
-  });
-}
 export default works({
   id: 'grillparzer', name: 'Grillparzer-Denkmal', place: 'Volksgarten', artist: 'Carl Kundmann, Rudolf Weyr, Carl von Hasenauer', year: '1889',
   about: 'The dramatist Franz Grillparzer sits in a niche, a half-open book in his hand. The curved walls show scenes from six of his plays.',
@@ -323,7 +246,7 @@ export default works({
 }, {
   id: 'grillparzer-architektur', name: 'Architektur des Grillparzer-Denkmals', place: 'Volksgarten', artist: 'Carl von Hasenauer, Rudolf Weyr', year: '1889', about: 'Temple front with the name between four putti, curved walls with benches.',
   ...AT, photo: 'grillparzer', fixed: true, build: monument,
-}, ...([['links', 'Die Ahnfrau, Der Traum ein Leben, König Ottokars Glück und Ende', [ottokar]], ['rechts', 'Sappho, Medea, Des Meeres und der Liebe Wellen', [sappho, medea]]] as const).map(([k, plays, f]) => ({
+}, ...([['links', 'Die Ahnfrau, Der Traum ein Leben, König Ottokars Glück und Ende'], ['rechts', 'Sappho, Medea, Des Meeres und der Liebe Wellen']] as const).map(([k, plays]) => ({
   id: `grillparzer-reliefs-${k}`, name: 'Reliefs am Grillparzer-Denkmal', place: 'Volksgarten', artist: 'Rudolf Weyr', year: '1889', about: `Scenes from ${plays}.`,
-  ...AT, photo: 'grillparzer', fixed: true, build: (s: Sculpt) => { s.reliefScan = true; s.nearTris = 25000 * f.length; f.forEach((g) => g(s)); },
+  ...AT, photo: 'grillparzer', fixed: true, build: (s: Sculpt) => { s.reliefScan = true; },
 })));

@@ -23,7 +23,7 @@ export function statueReliefs(id: string, mesh: THREE.Mesh, redraw: () => void):
     file: id, center: 0, area: door ? 332 * 1176 : 924 * 422, width: door ? 0.72 : 1.75,
     height: door ? 2.55 : 0.8, top: door ? 2.55 : 0.8, sign: 1,
   }] : wing ? [{
-    file: id, center: 0, area: 864 * 848 * (wing < 0 ? 2 : 1), width: 1.74, height: 1.71, top: 3.46, sign: 1,
+    file: id, center: 0, area: 864 * 848 * 3, width: 1.74, height: 1.71, top: 3.46, sign: 1,
   }] : undefined;
   if (!panels) return 0;
   const g = mesh.geometry, p = g.getAttribute('position'), cover = g.getAttribute('aCover');
@@ -41,10 +41,11 @@ export function statueReliefs(id: string, mesh: THREE.Mesh, redraw: () => void):
       // The curved wings share a 4.1 m radius. Recover arc length from the
       // panel centre, independent of the depth of the carving.
       const angle = Math.atan2(x - wing * 2.3, 4.1 - mesh.position.z - p.getZ(i) * mesh.scale.z);
-      const inner = Math.abs(angle) < Math.PI / 3;
-      const offset = angle - wing * THREE.MathUtils.degToRad(inner ? 44.65 : 72.7);
+      const degrees = Math.abs(THREE.MathUtils.radToDeg(angle));
+      const panel = degrees < 30 ? 0 : degrees < 60 ? 1 : 2;
+      const offset = angle - wing * THREE.MathUtils.degToRad(panel === 0 ? 16.75 : panel === 1 ? 44.65 : 72.7);
       const u = THREE.MathUtils.clamp(0.5 + 4.1 * offset / width, 0, 1);
-      uv[2 * i] = unit(wing < 0 ? (Number(inner) + u) / 2 : u);
+      uv[2 * i] = unit(((wing < 0 ? 2 - panel : panel) + u) / 3);
     } else {
       uv[2 * i] = unit(0.5 + sign * (x - center) / width);
     }
