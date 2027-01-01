@@ -20,6 +20,7 @@ const PLACES = {
   neueBurg: { record: 'w1105055548', top: 3 },
   // Drive under the Johannesgasse porch and the two ramps, including their walls.
   kursalon: { top: 2.4, crop: { x0: 556, z0: 308, x1: 599, z1: 342 } },
+  rathaus: { record: 'context-1190', top: 0.7, crop: { x0: -894, z0: -568, x1: -848, z1: -460 } },
   parlament: {}, universitaet: {}, khm: {}, nhm: {}, justizpalast: {}, burgtheater: {}, boerse: {},
   // the bastion behind it has a level of its own
   dominikanerkirche: { west: 670 },

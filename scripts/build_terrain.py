@@ -191,6 +191,20 @@ def second_difference(nx):
     return coo_matrix((vals, (rows, cols)), shape=(n, nx * nx)).tocsr()
 
 
+def clear_rathaus(grid):
+    # The DGM includes the steps and the high arcade floor. The fitted
+    # street must run *under* both. Use the same park frame as rathaus.ts.
+    # Through unobstructed bays the walk is at 8.24 m and the foot at 6.5 m
+    # (2015 DOM and 2026 DGM). The pavement is 0.20 m above this grid.
+    at = np.arange(grid.shape[0]) * STEP - HALF
+    x, z = at + 871, at[:, None] + 514
+    across = 0.19219 * x - 0.98136 * z
+    depth = 0.98136 * x + 0.19219 * z
+    keep = (np.abs(across + 0.35) < 46) & (depth > -15) & (depth < 14)
+    under = 8.24 - 0.20 - 0.09 - np.clip((depth - 1.4) / 5.4, 0, 1) * 1.76
+    grid[keep] = np.minimum(grid[keep], np.round(1000 * under[keep])).astype("<i2")
+
+
 def main():
     to_gk = grid_to_gk()
     c = np.arange(Raster.n) - HALF
@@ -224,6 +238,7 @@ def main():
         s = r[street]
         print(f"step {step:.0f}: street error median {np.median(s):.3f}, 95 % {np.percentile(s, 95):.3f}, max {s.max():.2f} m", flush=True)
     grid = np.round(h * 1000).astype("<i2")
+    clear_rathaus(grid)
     path = os.path.join(DATA, "terrain.bin")
     if "--only" in sys.argv:
         x0, z0, x1, z1 = (float(v) for v in sys.argv[sys.argv.index("--only") + 1].split(","))

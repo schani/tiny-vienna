@@ -47,6 +47,7 @@ export function stepSurvey(ways, ss, M, trace, list, ground) {
   // Several OSM lines lead over the railings between arches. Follow the
   // surveyed approaches in check_flights.mjs and test the vertical change.
   const burg = (x, z) => [-379.86 + x * 0.74571 + z * 0.66628, 72.92 - x * 0.66628 + z * 0.74571];
+  const rathaus = (x, z) => [-871 + x * 0.19219 + z * 0.98136, -514 - x * 0.98136 + z * 0.19219];
   const paths = [
     // Between the handrail and the quay wall. The OSM line itself hits
     // the wall where the last treads turn onto the landing.
@@ -65,6 +66,7 @@ export function stepSurvey(ways, ss, M, trace, list, ground) {
       ['west', -40.3, 50],
       ['east', 41.3, 50],
     ].map(([name, x, z]) => ['Neue Burg ' + name, 1.8, [burg(x, z + Math.sign(z) * 1.5), burg(x, z - Math.sign(z) * 5.5)]]),
+    ...[-13, 13].map((x) => ['Rathaus park stair ' + x, 0.8, [rathaus(x, 8), rathaus(x, 1.6)]]),
     ['Neue Burg square', 1.8, [burg(0, -27.8), burg(0, -18)]],
     ...[-1, 1].map((side) => [
       'Palmenhaus ' + side,

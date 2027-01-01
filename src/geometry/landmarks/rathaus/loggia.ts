@@ -201,16 +201,35 @@ function open(len: number): Part {
   return p;
 }
 
-/** iron candelabra are part of the city's lamps; here only the steps, terrace and their cheeks */
+// Park side, 2015 DOM and 2026 ground profiles through the open bays.
+// The level walk ends at the lamp line and the bottom course at -1.68.
+const WALK = 0.12;
+const POSTS = [-42.1, -36.03, -23.71, -18.05, 17.05, 22.8, 35.24, 41.01];
+
+function candelabrum(p: Part, x: number) {
+  const z = 2.43;
+  p.lathe(IRON, [[0.26, WALK], [0.26, 0.26], [0.21, 0.31], [0.18, 0.87], [0.23, 0.92], [0.1, 1.13], [0.065, 4.12], [0.13, 4.17]], x, z, 12);
+  for (const s of [-1, 0, 1]) {
+    const u = x + s * 0.53, y = s ? 3.63 : 4.17;
+    if (s) {
+      p.limb(IRON, [x, 3.02, z], [u, y, z], 0.04, 0.03, 6);
+      p.limb(IRON, [x, 3.52, z], [u, y, z], 0.035, 0.035, 6);
+    }
+    p.lathe(IRON, [[0.075, y], [0.16, y + 0.1], [0.14, y + 0.14]], u, z, 8);
+    p.lathe('lamp#fff1cf', [[0.14, y + 0.14], [0.21, y + 0.55]], u, z, 8);
+    p.lathe(IRON, [[0.23, y + 0.55], [0.23, y + 0.6], [0.045, y + 0.76], [0.01, y + 0.88]], u, z, 8);
+  }
+}
+
 export function terrace(): Part {
   const p = new Part();
-  const [w, z0, z1] = [46, 2.7, 6.6];
+  const [w, z0, z1] = [43.7, 2.7, 6.85];
   const stone = 'slab#c6c0b4';
-  p.quad(stone, [-w, 0.65, z0], [w, 0.65, z0], [w, 0.65, -8.3], [-w, 0.65, -8.3]);
+  p.quad(stone, [-w, WALK, z0], [w, WALK, z0], [w, WALK, -8.3], [-w, WALK, -8.3]);
   const n = 12;
   for (let i = 0; i < n; i++) {
-    const [y, za, zb] = [0.65 - ((i + 1) * 1.8) / n, z0 + (i * (z1 - z0)) / n, z0 + ((i + 1) * (z1 - z0)) / n];
-    const [u, v] = [w + i * 0.33, w + (i + 1) * 0.33];
+    const [y, za, zb] = [WALK - ((i + 1) * 1.8) / n, z0 + (i * (z1 - z0)) / n, z0 + ((i + 1) * (z1 - z0)) / n];
+    const [u, v] = [w + i * 0.35, w + (i + 1) * 0.35];
     p.quad(PALE, [-u, y, za], [u, y, za], [u, y + 0.15, za], [-u, y + 0.15, za], 0.9);
     p.quad(stone, [-v, y, zb], [v, y, zb], [v, y, za], [-v, y, za]);
     // the flight turns round the corners of the terrace
@@ -220,6 +239,7 @@ export function terrace(): Part {
       p.up(stone, [s * u, y, za], [s * v, y, za], [s * v, y, -8.3]); p.up(stone, [s * u, y, za], [s * v, y, -8.3], [s * u, y, -8.3]);
     }
   }
+  for (const x of POSTS) candelabrum(p, x - AXIS);
   return p;
 }
 
@@ -248,10 +268,11 @@ export function steps(w: Part) {
   for (const s of [-1, 1]) w.add(foot, AXIS + s * 7.6, 0, 4.4);
 }
 
-export function park(w: Part) {
+export function park(outer: Part, low: Part) {
+  const w = new Part();
   mainTower(w);
   // side arcades
-  for (const s of [1, -1]) w.add(arcade(23, 6, s < 0), s > 0 ? AXIS + 42.4 : AXIS - 65.4, 0, -8.4);
+  for (const s of [1, -1]) outer.add(arcade(23, 6, s < 0), s > 0 ? AXIS + 42.4 : AXIS - 65.4, 0, -8.4);
   // loggias: next to the great tower and between the small ones
   const [a, b] = [open(11), open(11.9)];
   for (const s of [1, -1]) {
@@ -295,4 +316,11 @@ export function park(w: Part) {
     // the joint between tower and wing
     if (u > 30) w.flat(STONE, AXIS + (s > 0 ? 41.7 : -42.5), AXIS + (s > 0 ? 42.5 : -41.7), 0.2, 28.8, -8.41);
   }
+  // The floor, thresholds and bases must meet the terrace even where
+  // the ground drops. Absorb the difference in the tall ground storey.
+  const v = w.pos;
+  for (let i = 1; i < v.length; i += 3) {
+    if (v[i] < 8) v[i] -= (0.65 - WALK) * Math.min(1, (8 - v[i]) / 6);
+  }
+  low.add(w, 0, 0, 0);
 }

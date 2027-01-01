@@ -20,10 +20,10 @@ export default (data: CityData): HeroModuleResult => {
   const own = new Part();
   outer(own);
   roofs(own);
-  park(own);
   mids(own);
   courts(own);
   const [low, world, under] = [new Part(), new Part(), new Part()];
+  park(own, low);
   steps(low);
   world.add(own, OX, 0, OZ, TURN);
   under.add(low, OX, 0, OZ, TURN);

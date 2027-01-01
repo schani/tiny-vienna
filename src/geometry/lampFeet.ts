@@ -34,6 +34,11 @@ export const lampFoot: Record<string, number> = {
 // Survey points in this strip belong to two levels. The Albertina model
 // carries their lanterns, including those on the parapet above the stairs.
 export function landmarkLamp(x: number, z: number): boolean {
+  // Rathaus candelabra sit on the terrace, above the street mesh.
+  if (x > -878 && x < -860 && z > -555 && z < -471) {
+    const depth = 0.98136 * (x + 871) + 0.19219 * (z + 514);
+    if (depth > 2.3 && depth < 2.7) return true;
+  }
   // The Universität portico has stone lamp columns built into the stair.
   if (Math.hypot(x + 670.45, z + 761.55) < 0.3 || Math.hypot(x + 667.9, z + 774.27) < 0.3) return true;
   // The two Heldenplatz candelabra each have two survey points, one
