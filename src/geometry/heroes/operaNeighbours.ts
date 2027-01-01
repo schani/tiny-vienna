@@ -4,6 +4,7 @@ import earcut from 'earcut';
 import type { CityData, Pt2 } from '../../types';
 import { Part, area, meshes, offset, sides, type Mat, type V3, type Win } from './iconicKit';
 import { capitals } from './hofburgLetters';
+import { TURN as PALMENHAUS_TURN } from '../terrace';
 import { shrub } from './palaceKit';
 import { courtWall } from './looshaus';
 import { palmette, relief, scrollCapital, vase } from './ringOrnament';
@@ -1011,6 +1012,79 @@ function portals(p: Part, len: number) {
   p.text('#2b2a28', 'ALBERTINA', len / 2, 6.25, 0.6, 0.3, 0.05);
 }
 
+/** Hanuschgasse between the Palmenhaus rear wall and the Augustinerbastei.
+ * In the frame of the Palmenhaus, x downhill from the NW corner of the
+ * bastion. The 2015 DOM and 2026 DGM both give 6.5, 4.5, 2.9 and 1.3 m
+ * at 20, 45, 65 and 85 m. Keep the rooms below the ramp off the terrain.
+ * Plan and kerbs from the Vienna 2025 orthophoto and Wien 01 Hanuschgasse a. */
+function hanuschgasse(p: Part) {
+  const road = 'rub#918d84', kerb = '#bcb5a6';
+  const edge = 5.08, rear = 15.1;
+  const height = (x: number) => Math.min(DECK, 8.08 - x * 0.08);
+  // Crown of the carriageway, granite channels, two raised footways.
+  const section: Pt2[] = [[edge - 0.25, 0.1], [5.94, 0.1], [6.1, 0.09], [6.13, 0], [6.4, 0], [9.96, 0.07], [13.54, 0], [13.8, 0], [13.83, 0.09], [14, 0.1], [rear, 0.1]];
+  const paving = ['slab#b4ad9e', kerb, kerb, '#827c72', road, road, '#827c72', kerb, kerb, 'slab#b7afa0'];
+  const sectionAt = (x: number): V3[] => section.map(([z, h]) =>
+    [x, height(x) + h * Math.max(0, Math.min(1, (x - 1) / 4, (91 - x) / 4)), z]);
+  const stations = [1, 5, 87, 91, 93];
+  for (let i = 1; i < stations.length; i++) {
+    const a = sectionAt(stations[i - 1]), b = sectionAt(stations[i]);
+    for (let j = 0; j + 1 < a.length; j++) {
+      p.up(paving[j], a[j], a[j + 1], b[j]);
+      p.up(paving[j], b[j], a[j + 1], b[j + 1]);
+    }
+    // Close the footway at the end of the rear facade.
+    const j = section.length - 1;
+    p.quad(ASHLAR, [a[j][0], -2, rear], [b[j][0], -2, rear], b[j], a[j]);
+  }
+  // The brackets are fixed to the Palmenhaus back, under its cornice.
+  // At the top the ramp almost reaches the cornice itself.
+  for (const x of [33.1, 44.95, 56.85, 69.85]) {
+    const h = Math.min(8.3, height(x) + 4.35);
+    p.limb('#343738', [x, h, rear], [x, h, rear - 0.9], 0.04, 0.038, 6);
+    p.limb('#343738', [x, h - 0.48, rear], [x, h, rear - 0.62], 0.035, 0.035, 6);
+    p.lathe('glow#efe6c8', [[0.05, h - 0.32], [0.19, h - 0.12]], x, rear - 0.9, 8);
+    p.lathe('#343738', [[0.24, h - 0.12], [0.07, h + 0.02]], x, rear - 0.9, 8);
+  }
+  // OSM way 256823928, 50 concrete steps with two landings and handrails.
+  const flight = 4.97, rest = 1.08, rise = (DECK - 0.9) / 50;
+  let x = 73.65, y = DECK;
+  for (const count of [17, 16, 17]) {
+    const end = x + flight, low = y - rise * count;
+    for (let i = 0; i < count; i++) {
+      const a = x + flight * i / count, b = x + flight * (i + 1) / count;
+      const h = y - rise * (i + 1);
+      p.box('#c0b9ac', a, b, h - 0.24, h, 1.68, edge, true);
+    }
+    const rail = (a: number, b: number, h: number, k: number) => {
+      for (const z of [2.43, 4.61]) {
+        p.limb('#393d39', [a, h + 0.91, z], [b, k + 0.91, z], 0.033, 0.033, 7);
+        const n = Math.ceil((b - a) / 1.5);
+        for (let i = 0; i <= n; i++) {
+          const u = a + (b - a) * i / n, v = h + (k - h) * i / n;
+          p.limb('#393d39', [u, v - 0.18, z], [u, v + 0.91, z], 0.025, 0.025, 6);
+        }
+      }
+    };
+    rail(x, end, y, low);
+    // Retaining cheek towards the road. Its cap follows the fall of the stairs.
+    const cheek = new Part();
+    cheek.box(ASHLAR, 0, flight, -1, y + 0.82, edge - 0.27, edge, true);
+    cheek.box(STONE, 0, flight, y + 0.82, y + 0.95, edge - 0.31, edge + 0.04, true);
+    for (let i = 0; i < cheek.pos.length; i += 3) if (cheek.pos[i + 1] > 0) cheek.pos[i + 1] += (low - y) * cheek.pos[i] / flight;
+    p.add(cheek, x, 0, 0);
+    x = end;
+    y = low;
+    if (x < 89) {
+      p.box('slab#c0b9ac', x, x + rest, y - 0.24, y, 1.68, edge, true);
+      p.box(ASHLAR, x, x + rest, -1, y + 0.82, edge - 0.27, edge, true);
+      p.box(STONE, x, x + rest, y + 0.82, y + 0.95, edge - 0.31, edge + 0.04, true);
+      rail(x, x + rest, y, y);
+      x += rest;
+    }
+  }
+}
+
 function albertina(): { palace: Part; bastion: Part; deck: Part; stairs: Part; wing: Part } {
   const [palace, bastion, deck, stairs, wing] = Array.from({ length: 5 }, () => new Part());
   const NW: Pt2 = [-204.47, 89.7];
@@ -1114,8 +1188,18 @@ function albertina(): { palace: Part; bastion: Part; deck: Part; stairs: Part; w
   // ---------------------------------------------------------------- terrace and bastion wall
   const N0: Pt2 = [-216.07, 98.4];
   const edge: Pt2[] = [[-146.4, 191.49], [-133.36, 206.03], [-132.38, 205.02], [-127.75, 209.96], [-126.31, 208.92], [-113.86, 209.3], [-113.15, 210.39], [-110.21, 208.35], [-108.66, 210.58], [-107.79, 209.94], [-104.05, 207.2], [-103.02, 206.49], [-104.39, 204.59], [-101.49, 202.71], [-102.41, 201.45], [-98.45, 189.06], [-96.92, 188.65], [-98.52, 184.41], [-102.73, 173.36]];
-  const ramp: Pt2[] = [N0, [-190.4, 138.3], [-176, 156], [-172.73, 156.72], [-158.32, 177.83], edge[0]];
-  deck.volume([...ramp, ...edge.slice(1), [-109.21, 175.81], SE, SW, K, B, A, NW], DECK - 0.1, DECK, 'slab#c6beae', null);
+  const drivePoint = (x: number, z: number): Pt2 => [
+    N0[0] + x * Math.cos(PALMENHAUS_TURN) + z * Math.sin(PALMENHAUS_TURN),
+    N0[1] - x * Math.sin(PALMENHAUS_TURN) + z * Math.cos(PALMENHAUS_TURN),
+  ];
+  const drive = new Part();
+  hanuschgasse(drive);
+  stairs.add(drive, N0[0], 0, N0[1], PALMENHAUS_TURN);
+  // Leave the head of the stair open. The second retaining wall runs
+  // back to the garden gate alongside the first flight.
+  const ramp: Pt2[] = [drivePoint(-9.45, 15.1), drivePoint(1, 15.1), drivePoint(1, 5.08),
+    drivePoint(73.65, 5.08), drivePoint(73.65, 1.68), drivePoint(95, 1.68), edge[0]];
+  deck.volume([...ramp, ...edge.slice(1), [-109.21, 175.81], SE, SW, K, B, A, NW, drivePoint(-9.45, -14.45)], DECK - 0.1, DECK, 'slab#c6beae', null);
   const wall = (p: Part, pts: Pt2[], draw: (q: Part, len: number, i: number) => void) => {
     for (let i = 0; i + 1 < pts.length; i++) p.on(pts[i], pts[i + 1], (q, len) => draw(q, len, i));
   };
@@ -1125,18 +1209,24 @@ function albertina(): { palace: Part; bastion: Part; deck: Part; stairs: Part; w
     if (len < 2) p.box(STONE, 0, len, DECK, DECK + 1.15, -0.4, 0.1, true);
     else parapet(p, STONE, 0, len, DECK + 0.08, 1, -0.15, Array.from({ length: n + 1 }, (_, i) => Math.min(len - 0.4, Math.max(0.4, (i * len) / n))), 0.8);
   };
-  wall(deck, ramp, (q, len) => {
+  const promenade = ramp.slice(2, 4), stairWall = ramp.slice(4);
+  wall(deck, promenade, (q, len) => {
     ashlar(q, len, spread(0, len, Math.max(1, Math.round(len / 7))));
     crown(q, len);
-    // clipped hedge along the promenade
-    q.box('#2f4025', 0.75, len - 0.75, DECK, DECK + 1.0, -1.42, -0.88, true);
-    for (let x = 1; x < len - 0.8; x += 0.62) shrub(q, '#54703f', [x, DECK + 0.62, -1.15], [0.52, 0.66, 0.48]);
+    for (const i of [2, 5, 8, 12, 15, 20]) lantern(q, Math.min(len - 0.4, len * i / 20), DECK + 1.2, -0.15, 1.9);
+    // Keep the turning space at the top of the flight clear.
+    q.box('#2f4025', 0.75, len - 4.4, DECK, DECK + 1.0, -1.42, -0.88, true);
+    for (let x = 1; x < len - 4.6; x += 0.62) shrub(q, '#54703f', [x, DECK + 0.62, -1.15], [0.52, 0.66, 0.48]);
   });
-  deck.on(NW, N0, (q, len) => {
-    ashlar(q, len, []);
+  wall(deck, stairWall, (q, len) => {
+    ashlar(q, len, spread(0, len, Math.max(1, Math.round(len / 7))));
     crown(q, len);
+    lantern(q, 0.4, DECK + 1.2, -0.15, 1.9);
   });
-  deck.run([NW, ...ramp], top, STONE);
+  deck.run(promenade, top, STONE);
+  deck.run(stairWall, top, STONE);
+  deck.on(drivePoint(-9.45, -14.45), ramp[0], (q, len) => q.box(ASHLAR, 0, len, -3, DECK, -0.3, 0));
+  deck.on(ramp[3], ramp[4], (q, len) => q.flat(STONE, 0, len, DECK - 0.3, DECK, 0));
   wall(bastion, edge, (q, len, i) => {
     if (i === 4 || i === 14) niches(q, len, i === 4 ? ['MUR', 'SALZACH', 'MARCH'] : ['RAAB', 'ENNS', 'TRAUN']);
     else if (i !== 16 && i !== 17) ashlar(q, len, i === 0 ? [1, len * 0.27, len * 0.5, len * 0.73, len - 1] : []);

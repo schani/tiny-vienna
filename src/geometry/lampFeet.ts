@@ -30,3 +30,12 @@ export const lampFoot: Record<string, number> = {
   ped1: 0.27,
   ped2: 0.27,
 };
+
+// Survey points in this strip belong to two levels. The Albertina model
+// carries their lanterns, including those on the parapet above the stairs.
+export function hanuschLamp(x: number, z: number): boolean {
+  if (x < -230 || x > -156 || z < 98 || z > 182) return false;
+  const dx = x + 216.07, dz = z - 98.4;
+  const along = 0.62647 * dx + 0.77944 * dz, across = 0.62647 * dz - 0.77944 * dx;
+  return along > 1 && along < 93 && across > 1.6 && across < 15.25;
+}

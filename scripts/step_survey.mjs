@@ -110,6 +110,12 @@ export function stepSurvey(ways, ss, M, trace, list, ground) {
       ],
     ],
     [
+      'Hanuschgasse (256823928)', 6.8, [[-161.3, 173.2], [-174.52, 156.7]],
+    ],
+    [
+      'Hanuschgasse drive', 6.8, [[-166.15, 176.8], [-225.9, 102.1]],
+    ],
+    [
       'Albertina (29065324)',
       8,
       [

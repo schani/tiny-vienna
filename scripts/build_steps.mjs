@@ -16,7 +16,7 @@ import { openModels } from './walk_models.mjs';
 
 /** Landmarks; `record`: whose base they stand on, if not that of the first they replace; `shut`: circles [x, z, r] nobody gets into, as doors of a hollow model; `top`: highest floor; `west`: only what lies west of this x. */
 const PLACES = {
-  staatsoper: { record: 'w1039289518', top: 8.12, crop: { x0: -220, z0: 136, x1: -86, z1: 215 } },
+  staatsoper: { record: 'w1039289518', top: 8.12, crop: { x0: -240, z0: 76, x1: -86, z1: 215 } },
   neueBurg: { record: 'w1105055548', top: 3 },
   // Drive under the Johannesgasse porch and the two ramps, including their walls.
   kursalon: { top: 2.4, crop: { x0: 556, z0: 308, x1: 599, z1: 342 } },
