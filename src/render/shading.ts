@@ -1,3 +1,4 @@
+import { TWILIGHT } from './twilight';
 import { opticalDepth } from './extinction';
 import { timeShader } from '../geometry/clockHands';
 import { WINDOW_ROOMS } from './windowRooms';
@@ -51,6 +52,7 @@ export const G = {
   gHorizon: { value: new THREE.Color('#e9e3d2') },
   gEarth: { value: new THREE.Color('#8d8272') },
   /** how the light of the sky is spread, against an even one: on upright walls, and at the bottom of a deep yard that sees only what is overhead */
+  gSolar: { value: new THREE.Vector4(0, 1, 0, 0) },
   gDome: { value: new THREE.Vector4(1, 1, 1, 1) },
   gSkyPower: { value: 1 },
   gTime: { value: 0 },
@@ -162,7 +164,7 @@ uniform sampler2D gGrain;
 uniform vec4 gBox, gVeil;
 uniform vec3 gRoomSun, gSunLight, gZenith, gHorizon, gEarth;
 uniform vec2 gMist;
-uniform vec4 gDome;
+uniform vec4 gDome, gSolar;
 #ifdef G_MIRROR
 uniform sampler2D gMirror;
 uniform vec4 gMirrorAt;
@@ -172,6 +174,7 @@ uniform sampler2D uHeaps;
 uniform vec2 uHeapsGone;
 uniform float uHeapsHere, gCoverSky;
 ${FOLD}
+${TWILIGHT}
 #endif
 uniform float gOn, gLampOn, gLampMix, gSunMix, gOpen, gSkyPower, gTime, gClouds, gSnow, gWet, gClose, gFlood, gBlades;
 /** what the sun itself adds to the colour */
@@ -222,6 +225,15 @@ vec3 gIndirect( vec3 w, vec3 n, vec4 sky, vec3 skyColor, vec3 groundColor, float
   skyColor *= gDome.w;
   groundColor *= gDome.w;
   leaves = 0.0;
+#endif
+#ifndef G_PANES
+  // First directional moment of the clear dusk sky. Horizontal surfaces
+  // see mostly blue overhead, west-facing walls receive the low warm band.
+  if ( gSolar.w > 0.0 ) {
+    float facing = max( 0.0, dot( n.xz, gSolar.xz ) );
+    vec3 tint = mix( vec3( 0.96, 0.89, 1.06 ), vec3( 0.74, 0.84, 1.12 ), max( n.y, 0.0 ) );
+    skyColor *= mix( vec3( 1.0 ), tint + vec3( 0.32, 0.04, -0.18 ) * facing, gSolar.w );
+  }
 #endif
   float seen = gSeen( sky, n );
   vec3 plain = mix( groundColor, skyColor, 0.5 * n.y + 0.5 );
@@ -283,11 +295,18 @@ vec3 gSkyImage( vec3 r, float rough ) {
 // Same moving field and lighting as heaven.ts, one tap through the glass.
 vec3 gGlassSky( vec3 r ) {
   vec3 sky = gSkyImage( r, 0.0 );
+  float side = 0.0;
+  vec3 afterglow = vec3( 0.0 );
+  if ( gSolar.w > 0.0 && r.y > -0.05 ) {
+    side = 0.5 + 0.5 * dot( normalize( r.xz + 1e-5 ), normalize( gSolar.xz + 1e-5 ) );
+    sky = twilightSky( sky / gSkyPower, max( r.y, 0.0 ), side, gSolar.y, gSolar.w * smoothstep( -0.05, 0.05, r.y ), afterglow ) * gSkyPower;
+  }
   float fair = uHeapsHere * ( 1. - smoothstep( 0.2, 0.7, gCoverSky ) );
   if ( r.y > 0.003 && fair > 0.0 ) {
     vec4 h = textureLod( uHeaps, skyFold( skyBefore( r, uHeapsGone ) ), 0.0 );
     vec3 dome = mix( 0.12 * gHorizon + 0.95 * gZenith, 0.55 * gHorizon + 0.45 * gZenith, 0.8 );
     vec3 cloud = ( gSunLight * 0.8 * h.r * h.r + dome * 2.4 * h.g * h.g ) * gSkyPower;
+    if ( gSolar.w > 0.0 ) cloud = twilightCloud( cloud, afterglow * gSkyPower, side, gSolar.y, gSolar.w, h.r, h.a );
     float distance_ = 15300. * h.b * h.b / max( h.a, 0.05 );
     sky += fair * smoothstep( 0.003, 0.05, r.y ) * exp( -0.00006 * distance_ ) * ( cloud - sky * h.a );
   }

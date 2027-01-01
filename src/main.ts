@@ -417,7 +417,7 @@ async function init() {
   const painter = (stage = new Stage(
     renderer,
     scene,
-    { sun, sky: skyLight, fill, direction: atmosphere.light },
+    { sun, sky: skyLight, fill, direction: atmosphere.light, solar: atmosphere.sunDir },
     { still: [masses, paving, statues.group, trees.litter, seasonal, living.parked], grove: trees.group, moving: [living.group, scenes.group, highlights, indoors.doors.group, blades], beyond: beyond.group },
     controller,
     () => pipeline.grid,

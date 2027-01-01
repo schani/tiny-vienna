@@ -1,3 +1,4 @@
+import { TWILIGHT } from './twilight';
 import * as THREE from 'three';
 import { drift } from './breeze';
 import { cumulus, FOLD } from './cumulus';
@@ -22,6 +23,7 @@ export const heaven = () =>
       /** 0 clear .. 1 overcast */
       uCover: { value: 0.4 },
       uNight: { value: 0 },
+      twilight: { value: 0 },
       ...cumulus,
     },
     vertexShader: /* glsl */ `
@@ -34,10 +36,11 @@ in vec2 vAt;
 uniform mat4 uWorld;
 uniform vec3 uEye, uTowards, uSunColor, gZenith, gHorizon;
 uniform vec2 gDrift;
-uniform float uPower, uTime, uCover, uNight, uHeapsHere;
+uniform float uPower, uTime, uCover, uNight, uHeapsHere, twilight;
 uniform sampler2D uHeaps;
 uniform vec2 uHeapsGone;
 ${FOLD}
+${TWILIGHT}
 float hash( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
 float noise( vec2 p ) {
   vec2 i = floor( p ), f = fract( p );
@@ -80,6 +83,9 @@ void main() {
   vec3 pale_ = mix( vec3( bright ), gZenith * bright / max( dot( gZenith, LIGHT ), 1e-4 ), 0.6 );
   vec3 rim = mix( gHorizon, pale_, low * ( 1.0 - exp( - up * mix( 11.0, 5.0, side ) ) * ( 0.45 + 0.55 * side * side ) ) );
   vec3 c = mix( rim, gZenith, pow( up, mix( mix( 0.5, 0.42, low ), 0.36, blue ) ) );
+  float solar = uTowards.y;
+  vec3 afterglow;
+  c = twilightSky( c, up, side, solar, twilight, afterglow );
   float day = 1.0 - uNight;
   c += uSunColor * ( 0.05 * pow( near, 8.0 ) + 0.16 * pow( near, 90.0 ) ) * day * ( 1.0 - 0.8 * uCover );
   if ( uNight > 0.66 && up > 0.02 ) {
@@ -102,11 +108,14 @@ void main() {
   if ( fair > 0.0 && d.y > 0.003 ) {
     float ice = cirrus( d ), halo = pow( near, 6.0 );
     vec3 all = mix( c, 0.62 * gHorizon + uSunColor * ( 0.1 + 0.1 * halo ), ice * ( 0.5 + 0.35 * halo ) * mix( 1.0, 0.35, uNight ) );
+    // High ice still sees the sun after the lower water clouds go dark.
+    all += afterglow * ( twilight * ice * ( 0.09 + 0.24 * side ) );
     vec4 s = heaps( skyFold( skyBefore( d, uHeapsGone ) ) );
     if ( s.a > 0.003 ) {
       // towards evening the shade is lit by the blue overhead alone
       vec3 dome = mix( 0.12 * gHorizon + 0.95 * gZenith, 0.55 * gHorizon + 0.45 * gZenith, smoothstep( 0.05, 0.4, uTowards.y ) );
       vec3 lit = uSunColor * 0.2 * 4.0 * s.r * s.r + dome * 1.6 * 1.5 * s.g * s.g;
+      lit = twilightCloud( lit, afterglow, side, solar, twilight, s.r, s.a );
       // the air between makes far ones pale and blue
       float d1 = 34000.0 * s.b * s.b / max( s.a, 0.05 ) * 0.45, clear_ = exp( - d1 * ( 3.3e-5 + 5.5e-5 * exp( - d1 * d.y / 3000.0 ) ) );
       vec3 heap_ = mix( c * s.a, lit, clear_ );
@@ -124,6 +133,7 @@ void main() {
     float lit = clamp( ( thick - heap( p + uTowards.xz * 0.09 ) ) * 3.2 + 0.62, 0.0, 1.0 );
     vec3 pale = mix( gHorizon * 0.95 + 0.06 * uSunColor, 0.75 * gHorizon + 0.21 * uSunColor, lit );
     pale = mix( pale, vec3( dot( pale, vec3( 0.33 ) ) ), 0.55 ) * mix( 1.0, 0.8, uCover );
+    pale = twilightCloud( pale, afterglow, side, solar, twilight, 0.65 * lit, 0.55 );
     // a closed cover has no sunlit heaps, only thinner and thicker places
     pale = mix( pale, c * ( 0.78 + 0.4 * lit ), smoothstep( 0.6, 1.0, uCover ) );
     c = mix( c, pale, body * smoothstep( 0.015, 0.14, d.y ) * mix( 0.88, 0.7, uNight ) );

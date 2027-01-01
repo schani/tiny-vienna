@@ -1,3 +1,4 @@
+import { twilightAt } from './twilight';
 import * as THREE from 'three';
 import type { Pipeline } from '../postprocess/pipeline';
 import type { LightGrid } from './lightGrid';
@@ -29,7 +30,8 @@ export class Atmosphere {
   look: Look;
   time = 0;
   private readonly now = { rain: 0, snow: 0, fog: 0, wet: 0, cover: 0 };
-  private readonly sunDir = new THREE.Vector3();
+  /** Actual solar direction, including below the horizon. */
+  readonly sunDir = new THREE.Vector3();
   private readonly viewSun = new THREE.Vector3();
   private readonly mist = new THREE.Color();
 
@@ -92,6 +94,7 @@ export class Atmosphere {
     G.gEarth.value.copy(l.groundLight).multiplyScalar(0.55);
     // Blue sky is brightest down at the horizon. A closed cover is so overhead, but less than the books have it: walls under it are 1.6 to 2.2 times as bright as paving
     const grey = Math.max(now.rain, now.snow, now.fog), day = THREE.MathUtils.smoothstep(deg, 0, 12);
+    G.gSolar.value.set(this.sunDir.x, this.sunDir.y, this.sunDir.z, twilightAt(this.sunDir.y, grey));
     // Canopy follows the trees' leaf-out. Preserve the lighting used to bake shop windows.
     const leaves = this.season === 'winter' ? 0.15 : this.season === 'spring' ? 0.7 : 1;
     G.gDome.value.set(1 + THREE.MathUtils.lerp(0.1, -0.04, grey) * day, 1 + THREE.MathUtils.lerp(-0.35, 0.12, grey) * day, leaves, (l.skyPower + l.shopFill) / sky.intensity);
@@ -111,7 +114,9 @@ export class Atmosphere {
     G.gClose.value = THREE.MathUtils.smoothstep(zoom, 2.5, 6);
     G.gOpen.value += ((flattened ? 1 : 0) - G.gOpen.value) * Math.min(1, dt * 6);
 
-    this.viewSun.copy(this.light).transformDirection(camera.matrixWorldInverse);
+    // The celestial direction must not jump to the shadow rig at −4°.
+    // Only the night edge lighting fades over to it after twilight.
+    this.viewSun.copy(this.sunDir).lerp(this.light, THREE.MathUtils.smoothstep(-deg, 8, 11)).normalize().transformDirection(camera.matrixWorldInverse);
     this.pipeline.setMood({ night: l.night, sun: this.viewSun, rain: now.rain, snow: now.snow, wet: now.wet, horizon: G.gHorizon.value, fog: now.fog, mist: this.mist.copy(l.horizon).multiplyScalar(G.gSkyPower.value), lift: l.lift, gain: l.gain, contrast: l.contrast, saturation: l.saturation });
     this.onLook(l, this);
   }

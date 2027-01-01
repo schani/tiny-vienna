@@ -57,6 +57,8 @@ export interface StageLights {
   fill: THREE.DirectionalLight;
   /** towards the sun or moon */
   direction: THREE.Vector3;
+  /** Sun before the shadow camera clamps its elevation. */
+  solar: THREE.Vector3;
 }
 
 interface Sun {
@@ -1365,7 +1367,8 @@ export class Stage {
     const s = this.heaven.uniforms;
     s.uWorld.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
     s.uEye.value.copy(eye);
-    s.uTowards.value.copy(lights.direction);
+    s.uTowards.value.copy(lights.solar);
+    s.twilight.value = G.gSolar.value.w;
     s.uSunColor.value.copy(G.gSunLight.value);
     s.gZenith.value.copy(G.gZenith.value);
     s.gHorizon.value.copy(G.gHorizon.value);
@@ -1377,7 +1380,7 @@ export class Stage {
     s.uNight.value = night;
     this.clouds ??= new Cumulus(renderer, './data/');
     const now = performance.now();
-    this.clouds.step(lights.direction, (now - this.cloudsAt) / 1000, eye);
+    this.clouds.step(lights.solar, (now - this.cloudsAt) / 1000, eye);
     this.cloudsAt = now;
     // under a closed cover, or while they are not here yet, the sun is as it was
     const fair = s.uHeapsHere.value * (1 - THREE.MathUtils.smoothstep(s.uCover.value, 0.2, 0.7)), v = 0.35 + 0.65 * veil.x;
