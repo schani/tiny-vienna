@@ -20,6 +20,7 @@ import { partOf } from './nave';
 import type { Picture } from './pictures';
 import type { Welded } from './weld';
 import { breath } from './breath';
+import { StreetTiles } from './streetTiles';
 import { Courier } from './courier';
 import { depthOnlyTarget } from './depthTarget';
 import { request, requestBothSides } from './programs';
@@ -120,6 +121,7 @@ const DOM = { x: 205, z: -285 };
 const ALL: Area = () => true;
 
 export class Stage {
+  private readonly tiles = new StreetTiles(NEAR);
   private readonly detail;
   private readonly grove;
   /** two take turns close up, so that one can be redrawn while the other is in use; the third covers the whole map */
@@ -201,7 +203,7 @@ export class Stage {
     this.rooms = new RoomView(renderer);
     this.water.findPools(parts.moving);
     const small = Math.min(window.innerWidth, window.innerHeight) < 600;
-    this.detail = createDetail(parts.still, coarseness(), shaper);
+    this.detail = createDetail(parts.still, coarseness(), shaper, root => this.tiles.changed(root));
     this.grove = createGrove(parts.grove);
     const size = small ? 2048 : 4096;
     const newSun = (light: THREE.DirectionalLight): Sun => {
@@ -254,6 +256,7 @@ export class Stage {
   /** Another part of the city, already in place among what stands still; `instead` goes. Its number: it is to be seen once `shown` has come that far. */
   join(part: THREE.Object3D, instead?: THREE.Mesh): number {
     this.detail.take(part);
+    this.tiles.add(part);
     const list: THREE.Mesh[] = [];
     part.traverse((o) => (o as THREE.Mesh).isMesh && list.push(o as THREE.Mesh));
     void this.courier.send(list);
@@ -953,6 +956,7 @@ export class Stage {
 
   /** Paints the map anew after a walk. */
   leaveStreet(): void {
+    this.tiles.drop();
     this.water.drop();
     this.onFoot.water = [];
     this.mirror.drop();
@@ -1149,7 +1153,7 @@ export class Stage {
     for (const m of swaying) m.visible = false;
 
     // the cathedral by its finer shapes, in the shade of what stands round it
-    const carved = (m: THREE.Mesh) => [m.material].flat().some((q) => q.userData.carved);
+    const carved = (m: THREE.Mesh) => Array.isArray(m.material) ? m.material.some(q => q.userData.carved) : m.material.userData.carved;
     if (finer) {
       let ran = false;
       facade.castSun(lights.direction, () => {
@@ -1186,7 +1190,8 @@ export class Stage {
         this.settle({ zoom: 7.9, azimuth: Math.atan2(e[8], e[10]), elevation: 0.3, target: spot }, finer);
         detail.select({ zoom: 12, sharpness: 60, key, inside, withTop: true, street: true });
         // gather static near meshes (360° cheap sphere filter; horizon occlusion is tested lazily per turn) and all reachable instanced meshes
-        const glows = (m: THREE.Mesh) => [m.material].flat().some((q) => (q as THREE.MeshStandardMaterial).emissive?.getHex() || (q as THREE.Material).blending !== THREE.NormalBlending || !(q as THREE.MeshStandardMaterial).isMeshStandardMaterial);
+        const lit = (q: THREE.Material) => !!(q as THREE.MeshStandardMaterial).emissive?.getHex() || q.blending !== THREE.NormalBlending || !(q as THREE.MeshStandardMaterial).isMeshStandardMaterial;
+        const glows = (m: THREE.Mesh) => Array.isArray(m.material) ? m.material.some(lit) : lit(m.material);
         const spotInst: typeof me.spotInst = [];
         const spotNear: typeof me.spotNear = [];
         const walkNear = (o: THREE.Object3D) => {
@@ -1195,6 +1200,14 @@ export class Stage {
             return;
           }
           if (!o.visible) return;
+          const tile = this.tiles.at(o, spot.x, spot.z);
+          if (tile) {
+            for (const m of tile.instances) spotInst.push({ m, clear: isClear(m), glow: glows(m) });
+            for (const { m, cx, cz, y, r, d } of tile.here.near) {
+              if (m.visible && !(finer && carved(m)) && through(cx, cz, r)) spotNear.push({ m, cx, cz, dy: y - eye.y, r, d, clear: isClear(m), hidden: 0 });
+            }
+            return;
+          }
           if ((o as THREE.Mesh).isMesh) {
             const m = o as THREE.Mesh;
             if (!(finer && carved(m))) {
@@ -1211,18 +1224,35 @@ export class Stage {
         spotNear.sort((a, b) => a.d - b.d);
         detail.select({ zoom: 1, sharpness: 9, key: spotKey, inside: ALL, massesOnly: true, street: true });
         const spotFar: typeof me.spotFar = [];
-        for (const m of this.gather(20, null)) {
-          if ((m as THREE.InstancedMesh).isInstancedMesh || isClear(m)) continue;
-          if (finer && carved(m)) continue;
-          if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
-          ball.copy(m.geometry.boundingSphere!).applyMatrix4(m.matrixWorld);
-          const cx = ball.center.x, cz = ball.center.z, r = ball.radius;
-          const d = Math.hypot(cx - spot.x, cz - spot.z);
-          // roofs hide what is low and far
-          if (!beyondPlane(d, ball.center.y - eye.y, r) || (d - r >= 480 && ball.center.y + r <= 95) || !reach360(cx, cz, r) || !through(cx, cz, r)) continue;
-          if (!closeShape(d, r) && d - r < corners) spotNear.push({ m, cx, cz, dy: ball.center.y - eye.y, r, d, clear: false, hidden: 0 });
-          spotFar.push({ m, cx, cz, dy: ball.center.y - eye.y, r, hidden: 0 });
-        }
+        const addFar = (m: THREE.Mesh, cx: number, cz: number, y: number, r: number, d: number) => {
+          const dy = y - eye.y;
+          if (!beyondPlane(d, dy, r) || !through(cx, cz, r)) return;
+          if (!closeShape(d, r) && d - r < corners) spotNear.push({ m, cx, cz, dy, r, d, clear: false, hidden: 0 });
+          spotFar.push({ m, cx, cz, dy, r, hidden: 0 });
+        };
+        const walkFar = (o: THREE.Object3D) => {
+          if (!o.visible) return;
+          const tile = this.tiles.at(o, spot.x, spot.z);
+          if (tile) {
+            for (const { m, cx, cz, y, r, d } of tile.here.far) {
+              if (m.visible && !isLive(m, 20) && !isClear(m) && !(finer && carved(m))) addFar(m, cx, cz, y, r, d);
+            }
+            return;
+          }
+          if ((o as THREE.Mesh).isMesh) {
+            if (isLive(o, 20)) return;
+            const m = o as THREE.Mesh;
+            if (!(m as THREE.InstancedMesh).isInstancedMesh && !isClear(m) && !(finer && carved(m))) {
+              if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+              ball.copy(m.geometry.boundingSphere!).applyMatrix4(m.matrixWorld);
+              const cx = ball.center.x, cz = ball.center.z, r = ball.radius;
+              const d = Math.hypot(cx - spot.x, cz - spot.z);
+              if ((d - r < 480 || ball.center.y + r > 95) && reach360(cx, cz, r)) addFar(m, cx, cz, ball.center.y, r, d);
+            }
+          }
+          for (const c of o.children) walkFar(c);
+        };
+        for (const r of this.parts.still) walkFar(r);
         // so that what is drawn next finds everything visible
         for (const s of spotNear) s.m.visible = true;
         me.spotNear = spotNear;
@@ -1285,6 +1315,7 @@ export class Stage {
       grove.shades.select({ zoom: 20, sharpness: 60, key: `${key} near`, inside: nearby(38, true) });
     }
 
+    this.tiles.ahead(eye.x, eye.z, step);
     const { near: n, far: f } = camera;
     // from within the church the city begins at the door
     const start = within ? Math.min(NEAR * 0.9, Math.max(n, indoors.reach(camera) - 0.02)) : n;

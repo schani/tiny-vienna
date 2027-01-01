@@ -386,7 +386,7 @@ export function createGrove(root: THREE.Object3D): Grove {
 }
 
 /** `roots`: everything that never moves, already in place, some with their `userData.shape` or a promise of it; `cell`: metres that coarse twins may leave out. */
-export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shaper): Detail {
+export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shaper, changed?: (root: THREE.Object3D | null) => void): Detail {
   let splits: Split[] = [];
   const flock: Swarm[] = [];
   /** the view the instances were chosen for last, and what `lend` found */
@@ -424,6 +424,7 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
   };
   const show = (s: Split, [first, ...more]: THREE.BufferGeometry[]) => {
     if (!first) return;
+    changed?.(s.mesh.parent);
     s.mesh.geometry = first;
     s.near = [s.mesh, ...more.map((g) => twin(s.mesh, g))];
   };
@@ -517,6 +518,7 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
         const [first, ...more] = s.near.map((m) => m.geometry);
         trash.push(first, ...more);
         had.push(...s.near);
+        changed?.(s.mesh.parent);
         const none = sketch(s.plan!);
         for (const [name, a] of Object.entries(first.attributes)) if (isConstant(a)) none.setAttribute(name, a);
         // a finished picture may still have them on its list of what moves
@@ -529,6 +531,7 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
       return had;
     },
     discard(mesh) {
+      changed?.(mesh.parent);
       mesh.removeFromParent();
       trash.push(mesh.geometry);
     },
