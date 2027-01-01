@@ -563,6 +563,9 @@ ${glsl.surfaces}
   float nv = clamp( dot( n, V ), 0.0, 1.0 );
   vec3 F = f0 + ( max( vec3( 1.0 - s.rough ), f0 ) - f0 ) * pow( 1.0 - nv, 5.0 );
   float occl = clamp( pow( nv + ao, exp2( - 16.0 * s.rough - 1.0 ) ) - 1.0 + ao, 0.0, 1.0 );
+  // Guests write material 250. Tell the gather pass not to retain them
+  // or their reflections as permanent fine detail of the room.
+  bool live = stuff == 250;
   // the mirror image must not come from under the surface
   occl *= clamp( 1.0 + 1.4 * dot( r, even ), 0.0, 1.0 );
 #ifndef MIRROR
@@ -570,7 +573,9 @@ ${glsl.surfaces}
   if ( s.under > 0.0 ) {
     vec2 at = vAt + ( n.xz - even.xz ) * 0.9 * min( 1.0, 6.0 / away );
     float lod = clamp( s.rough * 7.0 - 0.6, 0.0, 4.5 );
-    seen = textureLod( uUnder, at, lod ).rgb;
+    vec4 reflection = textureLod( uUnder, at, lod );
+    seen = reflection.rgb;
+    live = live || reflection.a > 1.001;
     occl = mix( occl, 1.0, 0.6 );
   } else seen = room( P, r, s.rough );
   shine += seen * F * occl;
@@ -594,5 +599,5 @@ ${glsl.surfaces}
   }
 #endif
   if ( any( isnan( c ) ) || any( isinf( c ) ) ) c = vec3( 0.0 );
-  outColor = vec4( clamp( c, 0.0, 400.0 ), 1.0 );
+  outColor = vec4( clamp( c, 0.0, 400.0 ), live ? 3.0 : 1.0 );
 }`;
