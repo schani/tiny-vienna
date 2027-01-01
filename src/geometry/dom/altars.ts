@@ -37,10 +37,12 @@ export function candlestick(k: InKit, x: number, y: number, z: number, h: number
   });
 }
 const TAU = Math.PI * 2;
-/** roses, open and in bud, with their leaves in a blown vase, h high in all */
+/** Roses, lilies and chrysanthemums with their leaves in a blown vase, h high in all */
 export function flowers(k: InKit, x: number, y: number, z: number, h: number, bloom: Tint = 'cloth:#eee6d8', pot: Tint = 'glass:#8fa79a', n = 13) {
   k.one('flowers', () => {
     k.at(x, y, z, 0, () => {
+      // Use the same finish as the leaves. Linen's warp and weft gave every petal a visible grid up close.
+      const petal = bloom.replace(/^cloth:/, 'plain:');
       const POT = pot.startsWith('glass') ? 'marble:#5c6f66' : pot, STEM: Tint = 'plain:#3d5a2c', LEAVES: Tint[] = ['plain:#46682f', 'plain:#3c5c2a', 'plain:#54733a'];
       k.lathe(POT, ([[0.075, 0], [0.085, 0.008], [0.08, 0.025], [0.05, 0.045], [0.046, 0.06], [0.07, 0.09], [0.105, 0.15], [0.118, 0.21], [0.108, 0.28], [0.08, 0.34], [0.074, 0.365], [0.09, 0.392], [0.1, 0.4], [0.094, 0.403], [0.066, 0.37], [0.001, 0.36]] as V2[]).map(([r, v]): V2 => [r * h, v * h]), 0, 0, 28);
       const turned = (to: V3, draw: (at: (p: V3) => V3) => void) => {
@@ -74,7 +76,7 @@ export function flowers(k: InKit, x: number, y: number, z: number, h: number, bl
             const lean = open * (lily ? .78 + .25 * layer : .18 + .82 * layer);
             const curl = .82 + .32 * vary(), twist = (vary() - .5) * .38;
             const n = mum ? 4 : 6, m = mum ? 4 : lily ? 9 : 7;
-            k.net(bloom, n, m, (i, j) => {
+            k.net(petal, n, m, (i, j) => {
               const u = 2 * i / n - 1, t = Math.sin(j / m * Math.PI / 2);
               const v = t * (1 - (lily ? .065 : mum ? .08 : .095) * u * u + .04 * twist * u);
               const arc = Math.sin(Math.PI * v);

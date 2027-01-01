@@ -2,7 +2,10 @@
 // node scripts/check_still.mjs http://localhost:5593 output [audit|probe|full]
 // Default: reference pictures, then the same views with alternating 14/41 ms frames.
 // audit: 30 small views, with time stopped after settling, so movers don't count.
-// full: both sets, sharing the same browser and assets.
+// full: both sets, sharing the same browser and assets. For a partial rerun
+// set STILL_VIEWS=door,flowers,night,rain. This only filters the audit.
+// streaming=true flags a change of geometry or an unfinished sample sequence.
+// Revisit these views after loading before attributing variance to the shader.
 // probe: instrument an unminified baseline city bundle in a scratch copy. Replace
 // "jitter = new Vector2(halton" with "jitter = window.center ? new Vector2() : new Vector2(halton",
 // "uFrame.value = this.frame % 64" with "uFrame.value = window.quiet ? 0 : this.frame % 64"
@@ -77,7 +80,9 @@ try {
     };
   });
   const results = [];
-  for (const view of mode==='full' ? [...main,...views] : small ? views : main) {
+  const subset=process.env.STILL_VIEWS?.split(',');
+  const route=views.filter(([name])=>!subset || subset.includes(name));
+  for (const view of mode==='full' ? [...main,...route] : small ? route : main) {
     const audit = small || (mode==='full' && results.length>=6);
     if (audit && mode==='full' && results.length===6) {
       await page.setViewportSize({width:256,height:160});
@@ -87,8 +92,8 @@ try {
     await page.evaluate(([name,x,z,a,pitch,zoom=1,h])=>{
       window.stopTime = window.variable = window.quiet = window.center = window.direct = false;
       const T = __tinyWien, w = T.walk;
-      if (name==='night') T.setClock(22);
-      if (name==='rain') { T.setWeather('rain'); Object.assign(T.atmosphere.air,{rain:1,wet:1}); }
+      if (/^(night|rain)/.test(name) && !window.nightSet) { window.nightSet=true; T.setClock(22); }
+      if (name.startsWith('rain') && !window.rainSet) { window.rainSet=true; T.setWeather('rain'); Object.assign(T.atmosphere.air,{rain:1,wet:1}); }
       w.at.set(x, h===1 ? 8.9 + T.indoors.halls[1].place.elements[13] : .24, z);
       w.azimuth = a*Math.PI/180; w.pitch = pitch*Math.PI/180; w.camera.zoom = zoom;
     },view);
@@ -103,7 +108,7 @@ try {
       const T=__tinyWien, w=T.walk;
       w.at.y=w.ground(w.at.x,w.at.z,T.living.grid());
     });
-    await page.waitForTimeout(audit ? name==='door'||name==='library0' ? 1900 : hall!=null ? 500 : 160 : name==='door' ? 4200 : 3300);
+    await page.waitForTimeout(audit ? name==='door'||name==='library0' ? 1900 : hall!=null ? 500 : name.startsWith('night') ? 1100 : 160 : name==='door' ? 5500 : 6500);
     for (const variant of audit ? ['fixed'] : probe ? ['live','variable','fixed','noiseOff','center','both','direct','noLamps'] : ['live','variable','fixed']) {
       const { first, map, ...stats } = await page.evaluate(async ({variant,audit,name})=>{
         const T=__tinyWien, gl=T.renderer.getContext(), nave=T.indoors.halls[0].nave;
@@ -119,9 +124,11 @@ try {
         const w=T.walk;
         w.at.y=w.ground(w.at.x,w.at.z,T.living.grid());
         for(let j=0;j<(audit?3:variant==='live'?20:18);j++) await frame();
-        if(audit) for(let j=0;j<18;j++){
+        for(let j=0;j<(audit?24:variant==='live'?60:0);j++){
           const n=T.indoors.halls.find(h=>h.ready)?.nave;
-          if(!n?.samples || n.samples.age>=18 || n.samples.age<0) break;
+          const age=T.facade.self?.samples?.age;
+          if(age>=0 && age<18) { await frame(); continue; }
+          if(!n || n.samples?.age<0 || (!n.list.missing && (!n.samples || n.samples.age>=18))) break;
           await frame();
         }
         gpu.length=0;
@@ -130,11 +137,16 @@ try {
         let first, start, end, pose, drift=0, sharp=0;
         const active=T.indoors.halls.find(h=>h.ready)?.nave;
         const firstTriangles=active?.count.triangles, firstAge=active?.samples?.age;
+        let streaming=false;
+        const firstTight=active?.clusters.tight;
         const size=24;
         for(let k=0;k<size;k++){
           const t=await frame();
           if(!k){start=t;pose=w.camera.matrixWorld.clone();}
           end=t;
+          const facadeAge=T.facade.self?.samples?.age;
+          if(facadeAge>=0 && facadeAge<18) streaming=true;
+          if(active && (firstTriangles!==active.count.triangles || (active.samples?.age>=0 && active.samples.age<18))) streaming=true;
           drift=Math.max(drift,...pose.elements.map((e,i)=>Math.abs(e-w.camera.matrixWorld.elements[i])));
           gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,px);
           if(!k) first=px.slice();
@@ -160,12 +172,13 @@ try {
           return canvas.toDataURL().split(',')[1];
         }
         gpu.sort((a,b)=>a-b);
-        return {name,variant,audit,W,H,drift,firstTriangles,firstAge,age:active?.samples?.age,facade:T.facade.self?.samples?.age,triangles:active?.count.triangles,gpu:gpu[gpu.length>>1],rms:Math.sqrt(energy/N),strong:strong/N,changed:changed/N,sharp:sharp/N,ms:(end-start)/(size-1),heap:performance.memory.usedJSHeapSize/1e6,gl:gl.getError(),fat:window.__fat,grid:T.pipeline.grid,fine:active?.fine,first:png(first),map:png(img)};
+        return {name,variant,audit,W,H,drift,firstTight,tight:active?.clusters.tight,streaming,missing:active?.list.missing,firstTriangles,firstAge,age:active?.samples?.age,facade:T.facade.self?.samples?.age,triangles:active?.count.triangles,gpu:gpu[gpu.length>>1],rms:Math.sqrt(energy/N),strong:strong/N,changed:changed/N,sharp:sharp/N,ms:(end-start)/(size-1),heap:performance.memory.usedJSHeapSize/1e6,gl:gl.getError(),fat:window.__fat,grid:T.pipeline.grid,fine:active?.fine,first:png(first),map:png(img)};
       },{variant,audit,name});
       const prefix=out+'/'+(audit?'audit-':'')+name+'-'+variant;
       writeFileSync(prefix+'.png',Buffer.from(first,'base64'));
       writeFileSync(prefix+'-sd.png',Buffer.from(map,'base64'));
       console.log(JSON.stringify(stats)); results.push(stats);
+      writeFileSync(out+'/worst.json',JSON.stringify([...results].sort((a,b)=>b.rms-a.rms),null,2));
       if(stats.drift>1e-7 || stats.gl || stats.fat?.length || !stats.sharp) process.exitCode=1;
     }
     if(!audit&&!probe){
@@ -186,5 +199,4 @@ try {
       if(fresh!==1) { console.error('History retained on first moving frame at '+name); process.exitCode=1; }
     }
   }
-  writeFileSync(out+'/worst.json',JSON.stringify(results.sort((a,b)=>b.rms-a.rms),null,2));
 } finally { await browser.close(); }
