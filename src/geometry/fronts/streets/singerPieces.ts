@@ -13,42 +13,20 @@ import { even, house, pipe, same, shops, type Side } from './viertelKit';
 
 /** Singerstraße: the two palaces and the old houses round them. */
 
-const IRON: Mat = 'iron#26282b', WHITE: Mat = 'sash#dfddd6', GILT: Mat = 'metal#c39d42';
+const IRON: Mat = 'iron#26282b', WHITE: Mat = 'sash#dfddd6';
 type Both = [number, number];
 /** moulding along points, for hoods and frames that swing */
 export const rope = (q: Part, m: Mat, o: Pt2[], z: number, r: number): void => { for (let i = 0; i + 1 < o.length; i++) q.limb(m, [...o[i], z], [...o[i + 1], z], r, r, 5); };
-const ring = (x: number, y: number, a: number, b: number, n = 20): Pt2[] => Array.from({ length: n + 1 }, (_, i): Pt2 => { const t = (i * Math.PI * 2) / n; return [x + Math.cos(t) * a, y + Math.sin(t) * b]; });
-
 // ---------------------------------------------------------------- no. 16, Palais Neupauer-Breuner: four giants on tapering piers, on them globes and two groups, a gilt balcony
 
-const PEARL: Mat = '#d2cdc3', PEARL2: Mat = '#cbc5b9', X16m = [1.5, 4.0, 6.45, 8.95, 11.45, 13.9, 16.4], C16 = 8.95, PIERS16 = [-3.95, -1.75, 1.75, 3.95];
+const PEARL: Mat = '#d2cdc3', PEARL2: Mat = '#cbc5b9', X16m = [1.5, 4.0, 6.45, 8.95, 11.45, 13.9, 16.4], C16 = 8.95;
 /** hood of the first storey: a shell between two broken curves on small consoles */
 const hood16 = (q: Part, x: number, y: number): void => stamp(q, 'si hood16', x, y, 0, (p) => {
   const o: Pt2[] = [[-0.98, 0.42], [-0.6, 0.45], [-0.42, 0.78], [0, 1.0], [0.42, 0.78], [0.6, 0.45], [0.98, 0.42]]; p.prism(PEARL2, [[-0.78, 0], [0.78, 0], [0.78, 0.42], [0.4, 0.72], [0, 0.92], [-0.4, 0.72], [-0.78, 0.42]], 0, 0.09); rope(p, PEARL2, o, 0.22, 0.09); for (const s of [-1, 1]) bracket(p, PEARL2, s * 0.72, -0.15, 0.4, 0, 0.24, 0.16);
   p.detail(0.1, () => { p.ball(PEARL2, [0, 0.4, 0.14], [0.2, 0.28, 0.1], 8); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) p.ball(PEARL2, [s * (0.2 + i * 0.1), 0.62 - i * 0.14, 0.12], [0.1, 0.09, 0.06], 6); });
 });
-function portal16(q: Part, c: number): void {
-  const S = PEARL2, top = 6.35;
-  hem(q, S, { x: c, w: 2.7, lo: 0, hi: 5.2, rise: 1.35 }, 0, 0.24, 0.14); mask(q, S, c, 5.55, 0.2, 0.55);
-  for (const d of PIERS16) {
-    const x = c + d, near = Math.abs(d) < 2; q.lathe(S, [[0.6, -0.5], [0.58, 0.35], [0.46, 0.5], [0.42, 0.6]], x, 0.42, 4, Math.PI / 4, Math.PI * 2.25); q.lathe(S, [[0.38, 0.6], [0.52, 3.2], [0.56, 3.3], [0.5, 3.5]], x, 0.42, 4, Math.PI / 4, Math.PI * 2.25);
-    sitting(q, 'giant', S, x, 3.25, 0.5, 1.5, 0, d > 0); q.box(S, x - 0.5, x + 0.5, 5.55, 5.85, 0, 1.0, true); q.box(S, x - 0.42, x + 0.42, 5.85, top, 0, 0.92, true);
-    // pedestal over the cornice, a globe that children carry on the outer ones, groups on the inner
-    q.box(S, x - 0.52, x + 0.52, 7.0, 7.95, 0, 0.95, true); q.box(S, x - 0.6, x + 0.6, 7.9, 8.08, 0, 1.04, true);
-    if (near) { sitting(q, d < 0 ? 'hygieia' : 'duke', S, x, 8.05, 0.5, 1.12, 0, d > 0); sitting(q, d < 0 ? 'childTurned' : 'child', S, x + (d < 0 ? 0.32 : -0.3), 9.1, 0.55, 0.85); }
-    else { for (const s of [-1, 1]) sitting(q, s < 0 ? 'child' : 'childTurned', S, x + s * 0.2, 8.2, 0.55, 0.55); q.ball(S, [x, 9.15, 0.52], [0.54, 0.48, 0.5], 14); q.box(S, x - 0.5, x + 0.5, 9.0, 9.08, 0.1, 1.0, true); sitting(q, d < 0 ? 'childTurned' : 'child', S, x, 9.72, 0.5, 0.8); }
-  }
-  // entablature that steps forward over every pier
-  const f: Pt2[] = [[c - 4.6, 0]]; for (const d of PIERS16) f.push([c + d - 0.62, 0.28], [c + d - 0.62, 0.98], [c + d + 0.62, 0.98], [c + d + 0.62, 0.28]); f.push([c + 4.6, 0]); q.run(f, [[0, top - 0.05], [0.06, top], [0.06, top + 0.2], [0.2, top + 0.34], [0.3, top + 0.55], [0.3, top + 0.65], [-0.2, top + 0.7]], S);
-  q.box(S, c - 1.3, c + 1.3, 6.6, 7.0, 0, 1.25, true);
-  // side doors with oval windows over them
-  for (const s of [-1, 1]) { const x = c + s * 2.85, o = ring(x, 4.35, 0.52, 0.72); q.prism('glass#2f373b', o.slice(0, 20), 0.01, 0.03); rope(q, S, o, 0.06, 0.09); q.detail(0.05, () => { for (let k = -2; k <= 2; k++) q.limb(IRON, [x + k * 0.18, 4.35 - 0.62 + Math.abs(k) * 0.12, 0.05], [x + k * 0.18, 4.35 + 0.62 - Math.abs(k) * 0.12, 0.05], 0.012, 0.012, 3); }); mask(q, S, x, 5.35, 0.08, 0.3); q.box(S, x - 0.62, x + 0.62, 2.95, 3.12, 0, 0.12); }
-  // balcony of black iron with gilt leaves
-  const b: Pt2[] = [[c - 1.3, 0.3], [c - 1.3, 1.1], [c - 0.9, 1.35], [c + 0.9, 1.35], [c + 1.3, 1.1], [c + 1.3, 0.3]]; for (let i = 0; i < 5; i++) q.on(b[i], b[i + 1], (p, l) => { for (const y of [7.05, 7.25, 7.85, 8.0]) p.box(IRON, 0, l, y - 0.015, y + 0.015, -0.02, 0.02); const n = Math.max(1, Math.round(l / 0.3)); for (let k = 0; k <= n; k++) p.box(IRON, (k * l) / n - 0.012, (k * l) / n + 0.012, 7.0, 8.0, -0.012, 0.012); p.detail(0.05, () => { for (let k = 0; k < n; k++) { const u = ((k + 0.5) * l) / n; p.arc(k % 2 ? GILT : IRON, u, 7.55, 0.09, 0.13, -0.01, 0.02, k, k + Math.PI * 1.6, 8); if (k % 2 === 0) p.ball(GILT, [u, 7.62, 0.04], [0.05, 0.12, 0.04], 6); } }); });
-  // window over the gate and the arms with their gold and black squares
-  for (const s of [-1, 1]) { q.pilaster(S, c + s * 0.92, 0.3, 8.0, 10.6, 0, 0.2); q.box(S, c + s * 1.05 - 0.4, c + s * 1.05 + 0.4, 10.6, 11.0, 0, 0.42); sitting(q, s < 0 ? 'child' : 'childTurned', S, c + s * 1.15, 11.05, 0.28, 0.95); const v = Array.from({ length: 9 }, (_, i): Pt2 => { const a = i * 0.7; return [c + s * (0.62 - Math.cos(a) * (0.3 - i * 0.026)), 11.6 + Math.sin(a) * (0.3 - i * 0.026)]; }); rope(q, S, v, 0.3, 0.07); }
-  q.prism(S, ring(c, 11.55, 0.52, 0.95).slice(0, 20), 0.02, 0.24); q.box('#d6d2c9', c - 0.2, c + 0.2, 10.95, 12.15, 0.24, 0.26); for (let i = 0; i < 8; i++) for (const s of [0, 1]) q.box((i + s) % 2 ? '#1d1d1c' : GILT, c - 0.16 + s * 0.16, c + s * 0.16, 11.0 + i * 0.14, 11.14 + i * 0.14, 0.26, 0.275); mask(q, S, c, 12.55, 0.2, 0.36); q.detail(0.1, () => { for (const s of [-1, 1]) for (let i = 0; i < 5; i++) q.ball(S, [c + s * (0.4 + (i % 2) * 0.16), 10.9 + i * 0.32, 0.24], [0.14, 0.13, 0.1], 6); });
-}
+// The projecting portal, its sculpture and the folded doors belong to
+// buildNeupauerPortal. The three passages here continue behind its reveals.
 const low16 = (xs: number[]): Hole[] => xs.flatMap((x): Hole[] => [{ x, w: 1.35, lo: 0.75, hi: 2.35, as: 'sash', m: WHITE, ring: 0.08, out: 0.05, bars: true, sill: true }]);
 const mezz16 = (q: Part, xs: number[]): void => { for (const x of xs) { const o = { x, w: 1.35, lo: 4.1, hi: 5.45 }; q.pane(o, 0.03, WHITE, 2, 2, 0.06); q.surround(PEARL2, o, 0, 0.14, 0.07, 0.14); q.detail(0.1, () => { q.ball(PEARL2, [x, 5.72, 0.08], [0.2, 0.16, 0.08], 7); for (const s of [-1, 1]) q.ball(PEARL2, [x + s * 0.32, 5.66, 0.06], [0.16, 0.08, 0.05], 6); }); } };
 const wing16 = (edge: number, L: number, rise?: Side['rise']): Side => { const x = even(1.6, L - 1.6, 3); return { edges: [edge], L, x, rise, holes: low16(x), draw: (q: Part): void => { mezz16(q, x); for (const v of x) { hood16(q, v, 10.75); shellHood(q, PEARL2, v, 15.75, 0.85); } } }; };
@@ -57,7 +35,7 @@ export const S16 = house({
   top: 21.35, foot: 6.95, wall: PEARL, trim: PEARL2, rough: PEARL, sashes: WHITE, ground: { course: 0.55, len: 1.5, deep: 0.035, from: 0.7, to: 6.3, foot: [0.65, 0.09, '#bab3a5'] },
   sides: [
     wing16(0, 8.62), { edges: [1], L: 0.81, x: [] },
-    { edges: [2], names: [[16.1, 'WOKA LAMPS VIENNA', 'home']], L: 17.9, x: X16m, holes: [{ x: C16, w: 2.7, lo: -1, hi: 5.2, arch: true, as: 'way', deep: 9, m: '#bdb5a6', ring: 0 }, ...same<Hole>([C16 - 2.85, C16 + 2.85], { w: 1.05, lo: -1, hi: 2.9, as: 'door', m: 'sash#5a3524', ring: 0.08 }), ...low16([X16m[0], X16m[6]])], draw: (q) => { mezz16(q, [X16m[0], X16m[6]]); portal16(q, C16); for (const v of X16m) { if (v !== C16) hood16(q, v, 10.75); shellHood(q, PEARL2, v, 15.75, 0.85); } } },
+    { edges: [2], names: [[16.1, 'WOKA LAMPS VIENNA', 'home']], L: 17.9, x: X16m, holes: [{ x: C16, w: 2.7, lo: -1, hi: 5.2, arch: true, as: 'way', deep: 9, m: '#bdb5a6', ring: 0 }, ...same<Hole>([C16 - 3.3, C16 + 3.3], { w: 1.3, lo: -1, hi: 3.25, as: 'way', deep: 4.8, rise: 0.32, ring: 0 }), ...low16([X16m[0], X16m[6]])], draw: (q) => { mezz16(q, [X16m[0], X16m[6]]); for (const v of X16m) { if (v !== C16) hood16(q, v, 10.75); shellHood(q, PEARL2, v, 15.75, 0.85); } } },
     { edges: [3], L: 0.7, x: [] }, wing16(4, 8.9),
   ],
   rows: [

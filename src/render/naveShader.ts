@@ -118,7 +118,8 @@ precision highp int;
 in vec3 vN;
 in vec2 vUv;
 in vec2 vWhat;
-uniform sampler2D uSheet, uPrint, uChoir, uAisles, uChapel;
+uniform sampler2D uSheet, uPrint, uChoir, uAisles, uChapel, uIcon;
+uniform float uIconBlend;
 uniform vec4 uDetail;
 in vec3 vDetail;
 layout( location = 0 ) out vec4 oBase;
@@ -126,7 +127,9 @@ layout( location = 1 ) out uvec4 oNor;
 ${FROM_CORNER}
 void main() {
   vec3 color;
-  if (vUv.x > 2.0) {
+  if (vUv.x >= 3.0) {
+    color = mix(vec3(0.13, 0.067, 0.033), texture(uIcon, vUv - vec2(3,0)).rgb, uIconBlend);
+  } else if (vUv.x > 2.0) {
     color = mix(vec3(0.17, 0.12, 0.085), texture(uChapel, vUv - vec2(2,0)).rgb, uDetail.w);
   } else if (vUv.x > 1.0) {
     color = mix(vec3(0.84, 0.77, 0.64), texture(uPrint, vUv - vec2(1,0)).rgb, uDetail.x);

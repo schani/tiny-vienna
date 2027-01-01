@@ -189,9 +189,24 @@ export class Part {
       if (back) this.quad(m, [x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], light);
     });
   }
-  /** convex outline in x, y, counter-clockwise seen from the front */
+  /** Simple outline in x,y. Orient the sides and cap together, even on a mirrored ornament. */
   prism(m: Mat, o: Pt2[], z0: number, z1: number) {
-    for (let i = 1; i + 1 < o.length; i++) this.tri(m, [...o[0], z1], [...o[i], z1], [...o[i + 1], z1]);
+    // area() is positive looking down on x,z, negative facing x,y.
+    if (o.length < 3) return;
+    if (area(o) > 0) o = [...o].reverse();
+    // Keep the fast fan when every diagonal stays inside the outline.
+    const [x, y] = o[0];
+    let fan = true;
+    for (let i = 1; i + 1 < o.length; i++) {
+      const a = o[i], b = o[i + 1];
+      if ((a[0]-x)*(b[1]-y) - (a[1]-y)*(b[0]-x) < -1e-9) { fan = false; break; }
+    }
+    if (fan) {
+      for (let i = 1; i + 1 < o.length; i++) this.tri(m, [...o[0], z1], [...o[i], z1], [...o[i + 1], z1]);
+    } else {
+      const t = earcut(o.flat());
+      for (let i = 0; i < t.length; i += 3) this.tri(m, [...o[t[i]], z1], [...o[t[i+1]], z1], [...o[t[i+2]], z1]);
+    }
     o.forEach((p, i) => {
       const q = o[(i + 1) % o.length];
       this.quad(m, [...p, z1], [...p, z0], [...q, z0], [...q, z1]);
@@ -983,6 +998,20 @@ function panes(): THREE.CanvasTexture {
 
 /** metres one repeat covers, and the drawing in greys that the colour multiplies */
 const TEXTURES: Record<string, [number, () => THREE.CanvasTexture]> = {
+  // Quarter-sawn oak. Annual rings turn slowly around knots. The texture
+  // repeats on both axes and is allocated only by models that use oak.
+  oak: [1.4, () => texture(256, (c, n) => {
+    const img = c.createImageData(n, n);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const u = x / n, v = y / n;
+      const wave = blur(7 * u, 2 * v, 7, 2);
+      const rings = Math.sin(2 * Math.PI * (54 * u + 2.4 * wave));
+      const pores = blur(124 * u, 12 * v, 124, 12);
+      const t = 221 + 24 * wave - 26 * Math.max(0, rings) ** 4 + 27 * (pores - 0.5);
+      img.data.set([t, t, t, 255], 4 * (y * n + x));
+    }
+    c.putImageData(img, 0, 0);
+  })],
   // clouds and thin pale and dark veins that wander steeply across the slab
   marble: [2.6, () => texture(256, (c, n) => {
     const img = c.createImageData(n, n);

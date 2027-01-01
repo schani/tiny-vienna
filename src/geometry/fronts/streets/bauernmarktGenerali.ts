@@ -113,7 +113,15 @@ pieces.bgLow2 = (p) => {
   const n = 7, a = 0.5, b = S2.long - 2.9, w = (b - a) / n, STEEL = 'metal#7d8c88'; p.wall(CREAM, 0, S2.long, 0, 8.0, [{ x: (a + b) / 2, w: b - a, lo: 0.25, hi: 7.3 }, { x: S2.long - 1.45, w: 1.5, lo: 0, hi: 3.1 }], 0, 0.4); p.box('#8d897d', 0, a, 0, 0.35, 0, 0.06); p.box('#6f716d', a, b, 0, 0.25, -0.3, 0.05, true);
   for (let k = 0; k < n; k++) { const [u, v] = [a + k * w, a + (k + 1) * w], unit: [number, number] = [k < 4 ? a : a + 4 * w, k < 4 ? a + 4 * w : b], kind = k < 4 ? 'fashion' : 'home'; p.shop(kind, u + 0.03, v - 0.03, 0.25, 3.75, -0.2, { frame: STEEL, unit, seed: 0.3, door: k === 2 || k === 5 }); p.shop(kind, u + 0.03, v - 0.03, 3.9, 7.3, -0.2, { frame: STEEL, unit, seed: 0.6 }); p.box(STEEL, u - 0.03, u + 0.03, 0.25, 7.3, -0.22, -0.08); }
   p.box(STEEL, b - 0.03, b + 0.03, 0.25, 7.3, -0.22, -0.08); p.box('#8fa19a', a, b, 3.72, 3.92, -0.22, -0.12); p.box(CREAM, 0.1, S2.long, 7.4, 7.6, 0, 0.1, true);
-  const x = S2.long - 1.45; p.flat(BROWN, x - 0.75, x + 0.75, 0.04, 2.5, -0.35, 0.86); p.box(BROWN, x - 0.04, x + 0.04, 0.04, 2.5, -0.35, -0.29); p.box(BROWN, x - 0.75, x + 0.75, 2.5, 2.62, -0.35, -0.25, true); p.pane({ x, w: 1.46, lo: 2.62, hi: 3.08 }, -0.35, BROWN, 2, 1, 0.06); for (const s of [-1, 1]) for (const [y0, y1] of [[0.25, 1.0], [1.15, 2.35]]) p.box(BROWN, x + s * 0.4 - 0.26, x + s * 0.4 + 0.26, y0, y1, -0.35, -0.31);
+  const x = S2.long - 1.45; p.flat(BROWN, x - 0.75, x + 0.75, 0.04, 2.5, -0.35, 0.86); p.box(BROWN, x - 0.04, x + 0.04, 0.04, 2.5, -0.35, -0.29); p.box(BROWN, x - 0.75, x + 0.75, 2.5, 2.62, -0.35, -0.25, true);
+  p.box('#8a877f', x - 0.75, x + 0.75, 0, 0.065, -0.37, 0.025);
+  for (const side of [-1, 1]) {
+    const c = x + side * 0.093;
+    p.box('metal#735334', c - 0.029, c + 0.029, 0.95, 1.23, -0.35, -0.325);
+    p.box('metal#9f7c47', c - 0.016, c + 0.016, 1.05, 1.09, -0.325, -0.240);
+    p.box('metal#bd9858', c - 0.055, c + 0.055, 1.05, 1.09, -0.240, -0.215);
+  }
+  p.pane({ x, w: 1.46, lo: 2.62, hi: 3.08 }, -0.35, BROWN, 2, 1, 0.06); for (const s of [-1, 1]) for (const [y0, y1] of [[0.25, 1.0], [1.15, 2.35]]) p.box(BROWN, x + s * 0.4 - 0.26, x + s * 0.4 + 0.26, y0, y1, -0.35, -0.31);
 };
 
 const AWAY = Object.fromEntries([1, 2, 3, 4].map((k) => [k, { y: [-1, -0.9] as [number, number], at: [] as number[] }]));

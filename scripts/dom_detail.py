@@ -1,6 +1,6 @@
 """python -I scripts/dom_detail.py <originals folder> <basisu>
 Use original Commons files named as in reference/photos/dom-inside/credits.json,
-including hoch3.jpg and bwag.jpg (full size) and dom.jpg (1920 px). The small sheet remains the fallback.
+including sun.jpg and joseph.jpg (Commons 1920 px), hoch3.jpg and bwag.jpg (full size) and dom.jpg (1920 px). The small sheet remains the fallback.
 Needs Pillow, numpy and OpenCV. Keep the texture rectangles in domDetail.ts in sync.
 """
 from pathlib import Path
@@ -149,4 +149,30 @@ side('frauen',430,570,.845,[(97,60),(372,97),(382,500),(50,444)],816,1152,1080,1
     ([(283,259),(329,197),(308,148),(433,43),(556,151),(493,258)],-12,-246),
     ([(0,203),(46,213),(54,273),(0,260)],151,-20),
     ([(49,141),(80,139),(101,265),(44,269)],90,48)])
-encode(aisles,'aisles')
+# Register the two close views to the earlier, more evenly lit photographs.
+# Use the latter at the veiled cross at the foot and near the furniture.
+fine = Image.new('RGB',(2400,2688))
+fine.paste(aisles.crop((0,0,2304,1184)))
+fine.paste(aisles.crop((0,1040,410,1620)),(0,1040))
+fine.paste(aisles.crop((1280,1184,1940,1216)),(1280,1184))
+
+def register(name, points, old, size, xy):
+    w,h = size
+    base = aisles.crop(old).resize(size, Image.Resampling.LANCZOS)
+    close = crop(name, points, size, 480)
+    flow = cv2.calcOpticalFlowFarneback(gray(base),gray(close),None,.5,5,53,5,7,1.5,0)
+    grid = np.indices((h,w),dtype=np.float32)[::-1].transpose(1,2,0)
+    other = cv2.remap(np.asarray(close),grid+flow,None,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)
+    a,b = np.float32(base), np.float32(other)
+    # Match low frequencies to the reference to suppress uneven glare.
+    diff = b-blur(b)-(a-blur(a))
+    weight = np.clip(1-blur(np.abs(diff).mean(axis=2))/28,0,1)
+    x,y = grid[:,:,0]/w, grid[:,:,1]/h
+    edge = np.clip(np.minimum.reduce([x,1-x,y,.76-y])/.065,0,1)
+    delta = .85*diff + .12*(blur(b)-blur(a))
+    rgb = np.clip(a + (edge * weight)[:,:,None]*delta,0,255)
+    paste(fine,xy,Image.fromarray(np.uint8(rgb)))
+
+register('joseph',[(126,176),(351,157),(364,518),(115,528)],(420,1192,1060,2136),(896,1320),(420,1232))
+register('sun',[(109,71),(357,102),(400,481),(101,463)],(1080,1232,1896,2384),(1032,1440),(1336,1232))
+encode(fine,'aisles')

@@ -319,13 +319,27 @@ function shape(w: number, h: number, kind: 'round' | 'flat' | 'neck' | 'oval', n
   return [[-w / 2, 0], [w / 2, 0], [w / 2, f], [w * 0.47, f + h * 0.012], ...Array.from({ length: 5 }, (_, i): V2 => { const t = (i / 4) * (Math.PI / 2); return [w * 0.47 - (w * 0.47 - a) * Math.sin(t), f + h * 0.012 + (s - f - h * 0.012) * (1 - Math.cos(t))]; }),
     ...Array.from({ length: 21 }, (_, i): V2 => { const t = (i / 20) * Math.PI; return [Math.cos(t) * a, s + Math.sin(t) * a]; }), ...Array.from({ length: 5 }, (_, i): V2 => { const t = (1 - i / 4) * (Math.PI / 2); return [-w * 0.47 + (w * 0.47 - a) * Math.sin(t), f + h * 0.012 + (s - f - h * 0.012) * (1 - Math.cos(t))]; }), [-w * 0.47, f + h * 0.012], [-w / 2, f]];
 }
+// Pixel rectangles, top down, on the separate dom-icons.webp sheet.
+const icons = {
+  poetsch: [8, 8, 680, 964], januar: [704, 8, 476, 976],
+  nepomuk: [1196, 8, 384, 752], angels: [1196, 780, 248, 224],
+};
+type Work = Sheet | keyof typeof icons;
+function artwork(work: Work): [number, number, number, number] {
+  if (work in SHEET) return SHEET[work as Sheet];
+  const [x, y, w, h] = icons[work as keyof typeof icons];
+  return [3 + x / 1600, 1 - (y + h) / 1024, 3 + (x + w) / 1600, 1 - y / 1024];
+}
 /** painting in a gilt frame with its foot at y */
-export function painting(k: InKit, pic: Sheet, y: number, w: number, kind: 'round' | 'flat' | 'neck' | 'oval', z: number, o: { neck?: number; frame?: Tint; band?: Tint } = {}): number {
+export function painting(k: InKit, pic: Sheet | 'poetsch', y: number, w: number, kind: 'round' | 'flat' | 'neck' | 'oval', z: number, o: { neck?: number; frame?: Tint; band?: Tint; work?: Work } = {}): number {
   return k.one('painting', () => {
-    const cut = SHEET[pic], h = (w * (cut[3] - cut[1]) * RATIO) / (cut[2] - cut[0]);
+    // Keep the existing frame dimensions when rehanging a different work.
+    const icon = pic === 'poetsch';
+    const cut: [number, number, number, number] = icon ? [3, 0, 4, 1] : SHEET[pic];
+    const h = icon ? w * 17 / 12 : (w * (cut[3] - cut[1]) * RATIO) / (cut[2] - cut[0]);
     k.at(0, y, z, 0, () => {
       const p = shape(w, h, kind, o.neck);
-      k.picture('paint:#ffffff', -w / 2, w / 2, 0, h, 0.01, cut, p);
+      k.picture('paint:#ffffff', -w / 2, w / 2, 0, h, 0.01, artwork(o.work ?? pic), p);
       const ring = [...p, p[0]], s = w * 0.045 + 0.02;
       const out = (b: number) => ring.map(([x, v]): V2 => [x * (1 + (2 * b) / w), h / 2 + (v - h / 2) * (1 + (2 * b) / h)]);
       if (pic === 'stephanus' || pic === 'kroenung') {
@@ -351,7 +365,7 @@ export function painting(k: InKit, pic: Sheet, y: number, w: number, kind: 'roun
 }
 const ENTABLATURE = (y: number, h: number, o = 1): V2[] => [[0, y], [0.04 * o, y], [0.04 * o, y + h * 0.16], [0.06 * o, y + h * 0.18], [0.06 * o, y + h * 0.3], [0.02 * o, y + h * 0.34], [0.02 * o, y + h * 0.58], [0.08 * o, y + h * 0.64], [0.1 * o, y + h * 0.72], [0.22 * o, y + h * 0.78], [0.22 * o, y + h * 0.88], [0.27 * o, y + h * 0.95], [0.27 * o, y + h], [0, y + h]];
 
-export interface Altar { pic?: Sheet; kind?: 'round' | 'flat' | 'neck'; w?: number; neck?: number; t: Tint; body: Tint; shafts: Tint; top: 'glory' | 'picture' | 'oval' | 'niche'; saints: string[]; attic?: string[]; crown?: string; star?: boolean; lean?: number; low?: boolean }
+export interface Altar { pic?: Sheet; work?: Work; upper?: Work; kind?: 'round' | 'flat' | 'neck'; w?: number; neck?: number; t: Tint; body: Tint; shafts: Tint; top: 'glory' | 'picture' | 'oval' | 'niche'; saints: string[]; attic?: string[]; crown?: string; star?: boolean; lean?: number; low?: boolean }
 /** tall altar of the seventeenth or eighteenth century: table, columns, a painting, a smaller storey over it */
 export function altar(k: InKit, a: Altar) {
   k.one('altar', () => {
@@ -377,7 +391,7 @@ export function altar(k: InKit, a: Altar) {
     // back wall
     k.slab(a.body, [[-B, foot - 0.12], [B, foot - 0.12], [B, cap + 0.1], [-B, cap + 0.1]], -0.3, 0.3);
     for (const s of [-1, 1]) behind(k, a.t, a.t, Math.min(s * 0.14, s * (B - 0.14)), Math.max(s * 0.14, s * (B - 0.14)), foot + 0.16, cap - 0.08, -0.3);
-    if (a.pic) painting(k, a.pic, foot + 0.1, w, a.kind ?? 'round', 0.3, { neck: a.neck, band: a.t });
+    if (a.pic) painting(k, a.pic, foot + 0.1, w, a.kind ?? 'round', 0.3, { neck: a.neck, band: a.t, work: a.work });
     else {
       // niche with a figure in rays
       k.slab(a.t, outline({ x: 0, y: foot + 0.05, w: w * 0.98, h: h, top: 'round' }), 0.3, 0.36);
@@ -414,8 +428,8 @@ export function altar(k: InKit, a: Altar) {
     const arch: V2[] = Array.from({ length: 13 }, (_, i): V2 => { const x = -m - 0.12 + (i * (2 * m + 0.24)) / 12; return [x, t0 + T + 0.42 * Math.cos((x / (m + 0.12)) * 1.35)]; });
     k.slab(a.body, [[-m - 0.1, t0 + T - 0.1], [m + 0.1, t0 + T - 0.1], ...[...arch].reverse()], -0.2, 0.4);
     k.bars(a.t, [{ p: arch, w: 0.2, d: 0.34 }], 0, 0.06, 0.3);
-    if (a.top === 'picture') painting(k, 'maria', t0 + 0.28, 0.98, 'flat', 0.34, { band: a.t });
-    else if (a.top === 'oval') painting(k, 'putten', t0 + 0.24, 1.08, 'oval', 0.34, { band: a.t });
+    if (a.top === 'picture') painting(k, 'maria', t0 + 0.28, 0.98, 'flat', 0.34, { band: a.t, work: a.upper });
+    else if (a.top === 'oval') painting(k, 'putten', t0 + 0.24, 1.08, 'oval', 0.34, { band: a.t, work: a.upper });
     else if (a.top === 'niche') { k.sheet('marble:#40343a', outline({ x: 0, y: t0 + 0.2, w: 0.95, h: 1.6, top: 'round' }), [], 0.33); k.lathe(WHITE, [[0.05, t0 - 0.12], [0.2, t0], [0.3, t0 + 0.1], [0.3, t0 + 0.16], [0.01, t0 + 0.17]], 0, 0.6, 16); k.stand(a.crown ?? 'schotten-madonna', 0, t0 + 0.16, 0.56, 1.5, 0, WHITE, 0, { back: 0.19 }); }
     else glory(k, 0, t0 + 1, 0.4, 0.95);
     if (a.top !== 'glory') {

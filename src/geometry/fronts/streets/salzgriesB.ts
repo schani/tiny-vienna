@@ -27,7 +27,14 @@ const lower = (L: number, list: readonly Low[], clad: number, seed: number) => b
   list.forEach(({ x, as, way }, i) => {
     const w = B[as] / 2, u = W[as] / 2, z = -0.26, dark = x > clad;
     // ground floor: shops with a bar and coloured glass over it, gates
-    if (way === 'gate') { q.box(M.dark, x - w, x + w, -0.8, 3.98, z - 0.1, z); at(q, x, z, (t) => { t.box(M.dark, -w, w, 2.9, 3.05, 0, 0.1); t.box(M.dark, -0.05, 0.05, 0, 2.9, 0, 0.08); for (const s of [-1, 1]) for (const [a, b] of [[0.12, 0.8], [0.95, 2.75]]) panel(t, M.dark, s * w * 0.5 - w * 0.4, s * w * 0.5 + w * 0.4, a, b, 0, 0.07, 0.05); t.pane({ x: 0, w: 2 * w - 0.2, lo: 3.15, hi: 3.9 }, 0.02, M.dark, 2, 1, 0.07, '#39403f'); }); q.box(M.foot, x - w, x + w, -1.2, 0.02, z - 0.1, 0.05); }
+    if (way === 'gate') { q.box(M.dark, x - w, x + w, -0.8, 3.98, z - 0.1, z); at(q, x, z, (t) => { t.box(M.dark, -w, w, 2.9, 3.05, 0, 0.1); t.box(M.dark, -0.05, 0.05, 0, 2.9, 0, 0.08); for (const s of [-1, 1]) for (const [a, b] of [[0.12, 0.8], [0.95, 2.75]]) panel(t, M.dark, s * w * 0.5 - w * 0.4, s * w * 0.5 + w * 0.4, a, b, 0, 0.07, 0.05);
+      for (const side of [-1, 1]) {
+        const c = side * 0.093;
+        t.box('metal#735334', c - 0.029, c + 0.029, 0.95, 1.23, -0.26, -0.235);
+        t.box('metal#9f7c47', c - 0.016, c + 0.016, 1.05, 1.09, -0.235, -0.150);
+        t.box('metal#bd9858', c - 0.055, c + 0.055, 1.05, 1.09, -0.150, -0.125);
+      }
+      t.pane({ x: 0, w: 2 * w - 0.2, lo: 3.15, hi: 3.9 }, 0.02, M.dark, 2, 1, 0.07, '#39403f'); }); q.box(M.foot, x - w, x + w, -1.2, 0.02, z - 0.1, 0.05); }
     else { const door = way === 'door', y0 = door ? 0.03 : 0.5; q.box(M.foot, x - w, x + w, -1.2, y0 - 0.02, z - 0.1, door ? 0.02 : 0.06); q.shop('home', x - w, x + w, y0, 2.22, z, { frame: M.dark, seed: seed + i, door }); q.box(M.dark, x - w, x + w, 2.22, 2.3, z - 0.05, z + 0.08); q.box(dark ? '#38393a' : M.teal, x - w, x + w, 2.3, 2.7, z - 0.02, z + 0.03); q.box(M.dark, x - w, x + w, 2.7, 2.8, z - 0.05, z + 0.1); q.pane({ x, w: 2 * w, lo: 2.8, hi: 3.98 }, z, M.dark, as === 'wide' ? 4 : 3, 1, 0.07, dark ? '#39403f' : '#3d5b58'); if (as === 'wide') for (const s of [-1, 1]) q.box(M.dark, x + s * w * 0.42 - 0.04, x + s * w * 0.42 + 0.04, y0, 2.25, z - 0.02, z + 0.07); }
     if (as !== 'gate') {
       if (!dark) for (const s of [-1, 1]) { const o: Pt2[] = [[s * w, 3.62], [s * w, 4.0], [s * (w - 0.24), 4.0], [s * (w - 0.18), 3.76]]; at(q, x, 0, (t) => t.prism(m, s < 0 ? o : o.reverse(), -0.2, 0.04)); }

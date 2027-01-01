@@ -4,13 +4,13 @@ import { need } from '../need';
 
 // Pixel rectangles on the two detail sheets, measured down from the top.
 // A vertex still carries its place in the small sheet so it can be drawn immediately.
-const choir = [960, 1920], aisles = [2304, 2400];
-const cuts: [Sheet, number[], number, number, number, number][] = [
+const choir = [960, 1920], aisles = [2400, 2688];
+export const cuts: [Sheet, number[], number, number, number, number][] = [
   ['stephanus', choir, 16, 8, 928, 1536], ['kroenung', choir, 16, 1560, 512, 336],
   ['katharina', aisles, 8, 8, 588, 1020], ['karl', aisles, 612, 8, 660, 1160],
   ['geburt', aisles, 1288, 8, 644, 1200], ['maria', aisles, 1952, 8, 272, 384],
-  ['putten', aisles, 8, 1044, 392, 544], ['josef', aisles, 420, 1192, 640, 944],
-  ['frauen', aisles, 1080, 1232, 816, 1152],
+  ['putten', aisles, 8, 1044, 392, 544], ['josef', aisles, 420, 1232, 896, 1320],
+  ['frauen', aisles, 1336, 1232, 1032, 1440],
 ];
 
 export const DETAIL_UV = /* glsl */ `
@@ -31,7 +31,7 @@ vec3 detailUv(vec2 uv) {
 export class DomDetail {
   private readonly textures: THREE.Texture[] = [];
   private readonly started = new Set<number>();
-  private readonly blend = new Float32Array(4);
+  private readonly blend = new Float32Array(5);
   private worker?: Worker;
   private gone = false;
 
@@ -46,6 +46,7 @@ export class DomDetail {
     if ((Math.abs(x + 21) < 10 && Math.abs(z) < 12) || (Math.abs(x - 28) < 10 && Math.abs(z) < 10) ||
         Math.hypot(x - 2.6, z + 1.95) < 9 || Math.hypot(x - 50.6, z - 14.2) < 9) this.image(0, 'dom-print');
     if (x < -4 && Math.abs(z) > 4) this.image(3, 'dom-chapel');
+    if ((Math.abs(x + 16) < 13 && Math.abs(z - 11) < 13) || (Math.abs(x - 9) < 13 && z > -5) || (x > 44 && z < 7)) this.image(4, 'dom-icons');
     if (this.worker) return;
     const i = x > 45 && Math.abs(z) < 13 && !this.started.has(1) ? 1 :
       ((x > -24 && x < 44) || x > 48) && !this.started.has(2) ? 2 : 0;
@@ -89,13 +90,14 @@ export class DomDetail {
   }
 
   bind(gl: WebGL2RenderingContext, p: { of(name: string): WebGLUniformLocation | null }) {
-    gl.uniform4fv(p.of('uDetail'), this.blend);
+    gl.uniform4fv(p.of('uDetail'), this.blend, 0, 4);
+    gl.uniform1f(p.of('uIconBlend'), this.blend[4]);
     for (let i = 0; i < this.blend.length; i++) {
       const t = this.textures[i];
       if (!t) continue;
       gl.activeTexture(gl.TEXTURE1 + i);
       gl.bindTexture(gl.TEXTURE_2D, (this.renderer.properties.get(t) as { __webglTexture: WebGLTexture }).__webglTexture);
-      gl.uniform1i(p.of(['uPrint', 'uChoir', 'uAisles', 'uChapel'][i]), i + 1);
+      gl.uniform1i(p.of(['uPrint', 'uChoir', 'uAisles', 'uChapel', 'uIcon'][i]), i + 1);
     }
     gl.activeTexture(gl.TEXTURE0);
   }

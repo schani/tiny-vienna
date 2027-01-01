@@ -1,4 +1,7 @@
 import { markKerbs, type Markings } from './kerbs';
+import khm from '../landmarks/khm.json';
+import nhm from '../landmarks/nhm.json';
+import { stairwell } from '../stairwell';
 import { NEUE_BURG_STEPS } from '../heroes/neueBurgSite';
 import { gateLeaves, passable, RUNS } from '../railings';
 import { OUTLINE, OUTLINE_BOX } from '../../outline';
@@ -34,6 +37,7 @@ export interface StreetscapeLite {
   schanigarten?: StreetscapeData['schanigarten'];
   umbrellas?: StreetscapeData['umbrellas'];
   tables?: StreetscapeData['tables'];
+  pavilions?: Array<[string, number, number[]]>;
   stairwells?: Array<{ x: number; z: number; r: number; len: number; w: number }>;
   planters?: Array<Array<[number, number]>>;
   bikeRacks?: Array<[number, number, number, number]>;
@@ -166,6 +170,7 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
   }
   for (const { raised } of walks) if (raised) grid.fillRings(raised, (i) => (grid.cells[i] |= BLOCK));
   for (const ring of NEUE_BURG_STEPS) solid(ring);
+  for (const well of [...khm.cuts, ...nhm.cuts]) solid(well as Pt2[]);
   for (const t of data.tramLines) grid.stampLine(t, 2.8, TRACK);
   for (const t of data.trees) grid.stampCircle(t.x, t.z, 0.45, BLOCK);
   for (const [x, z] of MASTS) grid.stampCircle(x, z, 0.6, BLOCK);
@@ -224,7 +229,10 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
         for (const line of [[a, d], [b, c], [e, f]]) grid.stampLine(line, glass ? 0.7 : 0.94, GARDEN);
       }
     }
-    for (const s of ss.stairwells ?? []) rect(s.x, s.z, s.r, s.w + 0.4, s.len + 0.4);
+    for (const s of ss.stairwells ?? []) {
+      const { at, len, w } = stairwell(s, ss.pavilions);
+      rect(...at((len + 0.8) / 2), s.r, w + 0.3, len + 1);
+    }
     for (const p of ss.planters ?? []) solid(p);
     // Ordinary racks are survey locations only. The furniture worker emits
     // no hoop instances, and only the WienMobil docks are drawn.
