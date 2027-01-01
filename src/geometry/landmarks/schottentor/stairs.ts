@@ -4,7 +4,7 @@ import { CEILING, DECK, lanesOf, LINTEL, PASSAGE, PLATFORM, STEPS, STREET, TOP, 
 
 /** Stairs and escalators from the street to the hall, each under a glass house. */
 
-const STEEL = 'metal#8f8e89', BRONZE = 'metal#5e5346', STONE = ['#94866c', '#8b7d64', '#9b8d73', '#857860'];
+const STEEL = 'metal#8f8e89', BRONZE = 'metal#5e5346', STONE = ['conglomerate#94866c', 'conglomerate#8b7d64', 'conglomerate#9b8d73', 'conglomerate#857860'];
 
 function treads(p: Part, x0: number, x1: number, m: Mat, riser: Mat, metal: boolean) {
   const [dz, dy] = TREAD;
