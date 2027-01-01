@@ -63,6 +63,7 @@ interface Agent {
   mask: number;
   /** out at any hour, or while the share of the crowd is above `share` */
   night: boolean;
+  atStop?: boolean;
   share: number;
   /** at a café table: at home when it rains and in winter */
   guest: boolean;
@@ -696,7 +697,8 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
       const p = findFree(st.x, st.z, 4, 0.4);
       if (!p || taken.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.7)) continue;
       taken.push(p);
-      stay(adult(), 'street', p[0], p[1], R() * 6.28, k < 2);
+      const passenger = stay(adult(), 'street', p[0], p[1], R() * 6.28);
+      if (passenger) passenger.atStop = true;
     }
   }
 
@@ -800,6 +802,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     if (ag.party) return season !== 'winter' || ag.share >= Math.min(busy, time.shopping) * 1.7;
     if (ag.guest && cafesClosed()) return true;
     if (ag.w.seat && !ag.guest && (rain || snow)) return true;
+    if (ag.atStop) return ag.share >= Math.min(busy, time.transit);
     if (ag.night) return false;
     const park = ag.zone >= firstOuting && /garten|park/.test(zones[ag.zone].name);
     const leisure = park || ag.w.seat;

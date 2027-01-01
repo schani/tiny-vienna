@@ -10,6 +10,8 @@ const gates = [
 const early = [.08,.04,.02,.01,.01,.02,.06,.13,.18];
 const late = [.84,.57,.46,.32,.17,.08];
 const sights = [.03,.01,0,0,0,0,.03,.09,.26,.54,.86,.96,.94,.9,.97,1,1,.92,.78,.6,.43,.32,.21,.1];
+// Commuters wait at transit stops before most shops open.
+const stops = [.16,.05,.03,.02,.03,.23,.53,.88,1,.83,.7,.68,.8,.76,.76,.84,.95,1,.91,.76,.58,.54,.48,.32];
 const paths = [0,0,0,0,0,0,.1,.26,.39,.61,.77,.86,.96,.93,.94,1,1,.96,.8,.63,.41,.18,.05,0];
 
 export function attendance(hour: number) {
@@ -19,7 +21,7 @@ export function attendance(hour: number) {
   const here = (j: number) => j < 0 ? early[8] : j >= gates.length ? late[0] : gates[j] / 2697;
   const shopping = h >= 8 && h < 19 ? here(k) + (here(k + 1) - here(k)) * (sample - k) : h < 8 ? at(early) : late[i-19] + (late[i-18] - late[i-19]) * (h-i);
   const tours = Math.max(0, Math.min(1, (h - 8.5) / 1.5, (21 - h) / 3));
-  return { shopping, tours, visiting: at(sights), walking: at(paths) };
+  return { shopping, tours, transit: at(stops), visiting: at(sights), walking: at(paths) };
 }
 
 // Catchments around the actual monument positions in statues.json,
