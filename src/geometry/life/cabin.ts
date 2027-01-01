@@ -291,7 +291,7 @@ Cabin bLook( vec3 p, vec3 d, float nose, float front, float full, float night, v
       c.far = t;
       c.open = 0.0;
       c.tone = vec3( 0.028 ) * ( 0.7 + 0.6 * bHash( floor( h.xz * 40.0 ) ) );
-      float lamp = step( 0.985, bHash( floor( h.xz * 26.0 ) + 3.0 ) );
+      float lamp = nose < 1.5 ? step( 0.985, bHash( floor( h.xz * 26.0 ) + 3.0 ) ) : 0.0;
       c.glow = lamp * mix( vec3( 0.1, 0.7, 0.2 ), vec3( 0.9, 0.3, 0.05 ), step( 0.5, bHash( floor( h.xz * 26.0 ) + 7.0 ) ) ) * 0.5;
     }
     // the wheel leans towards who holds it: rim, hub and three spokes
@@ -306,7 +306,20 @@ Cabin bLook( vec3 p, vec3 d, float nose, float front, float full, float night, v
         if ( t > 0.0 && t < c.far && ( abs( ring - 0.225 ) < 0.016 || ring < 0.065 || spoke ) ) { c.far = t; c.open = 0.0; c.glow = vec3( 0.0 ); c.tone = vec3( k == 0 ? 0.04 : 0.015 ); }
       }
     }
-    bPerson( c, p, d, l, vec3( at, fl + 1.02, front - 1.26 ), 0.31, 2 );
+    if ( detail < 1.0 ) bPerson( silhouettes, p, d, l, vec3( at, fl + 1.02, front - 1.26 ), 0.31, 2 );
+    if ( nose > 1.5 ) {
+      // Back shells of the two displays, with indicator lights at
+      // their edges. The screens face the driver.
+      t = ( front - 0.70 - p.z ) / d.z;
+      h = p + t * d;
+      vec2 panel = abs( vec2( abs( h.x ) - 0.24, h.y - 1.31 ) );
+      if ( t > 0.0 && t < c.far && panel.x < 0.135 && panel.y < 0.092 ) {
+        c.far = t;
+        c.open = 0.0;
+        c.tone = vec3( 0.027, 0.033, 0.04 ) * ( 1.0 - 0.45 * step( 0.62, fract( h.x * 95.0 ) ) );
+        c.glow = vec3( 0.008, 0.1, 0.12 ) * step( 0.126, panel.x ) * step( panel.y, 0.016 );
+      }
+    }
     // the wall behind the cab, with its glass
     t = ( front - 1.75 - p.z ) / d.z;
     h = p + d * t;
@@ -333,6 +346,25 @@ Cabin bLook( vec3 p, vec3 d, float nose, float front, float full, float night, v
     c.far = mix( c.far, rider.a, detail );
     c.glow *= 1.0 - detail;
     c.open *= 1.0 - detail;
+  }
+  if ( nose > 1.5 && !above ) {
+    // The cab is unlit at night. The tinted sliding door and its
+    // fixed sidelights attenuate only what lies beyond the partition.
+    float t = ( front - 1.75 - p.z ) / d.z;
+    vec3 door = p + t * d;
+    float lit = mix( 0.83, 0.30, night );
+    if ( t > 0.0 && t < c.far ) {
+      float jamb = abs( abs( door.x + 0.33 ) - 0.37 );
+      float pane = smoothstep( 0.033, 0.043, jamb ) * smoothstep( 1.22, 1.27, door.y );
+      pane *= 1.0 - smoothstep( 2.16, 2.21, door.y );
+      float pass = pane * mix( 0.42, 0.19, night );
+      c.tone = vec3( 0.019, 0.025, 0.033 ) + pass * c.tone;
+      c.glow *= pass;
+      c.open *= pass;
+    }
+    c.tone *= lit;
+    if ( p.y > 2.5 || p.y + d.y * c.far > 2.5 ) c.glow *= 0.025;
+    c.open *= lit;
   }
   return c;
 }

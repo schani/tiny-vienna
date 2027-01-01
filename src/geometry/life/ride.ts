@@ -224,11 +224,16 @@ float rPixel = max( length( dFdx( vViewPosition ) ), length( dFdy( vViewPosition
     rRough = mix( 0.75, mix( 0.06, 0.3, paint ), shine );
     float lamp = smoothstep( 0.82, 0.96, m.g ), sign = smoothstep( 0.55, 0.68, m.g ) * ( 1.0 - lamp );
     // between gloss and pane the picture is a ramp: cut where it is half way, however close one stands
-    float edge = fwidth( m.g ) * 0.7 + 0.004, pane = smoothstep( 0.41 - edge, 0.41 + edge, m.g ) * ( 1.0 - smoothstep( 0.56 - edge, 0.56 + edge, m.g ) );
+    // A filtered lamp rim can have the same material value as
+    // glazing. Keep the ramp inside its own interval and reject
+    // luminous texels before tracing a view into the saloon.
+    float edge = min( 0.056, fwidth( m.g ) * 0.7 + 0.004 );
+    float pane = smoothstep( 0.41 - edge, 0.41 + edge, m.g ) * ( 1.0 - smoothstep( 0.56 - edge, 0.56 + edge, m.g ) );
+    pane *= 1.0 - smoothstep( 0.042, 0.095, max( c.r, max( c.g, c.b ) ) );
     if ( vTint.g < -0.5 ) pane = 0.0;
     rPane = pane;
     // screens are drawn in a colour that says who sits behind
-    rNose = c.r > 0.02 && c.b < 0.01 ? 1.0 : c.b > 0.02 && c.r < 0.01 ? 2.0 : 0.0;
+    rNose = c.r > max( c.g, c.b ) + 0.008 ? 1.0 : c.b > max( c.r, c.g ) + 0.008 ? 2.0 : 0.0;
     rBase *= 1.0 - pane;
     rRough = mix( rRough, 0.02, pane );
     // spray and dust, low down above all
@@ -261,10 +266,11 @@ if ( rPane > 0.01 ) {
   float other = 1.52 * floor( vIn.w * 57.0 );
   p.z += other;
   float travel = length( vViewPosition );
-  float detail = vTint.r < -0.5 && uRiderScale.x > 0.0 ? 1.0 - smoothstep( 22.0, 26.0, travel ) : 0.0;
+  bool tramWindow = vTint.r < -0.5 || rNose > 1.5;
+  float detail = tramWindow ? 1.0 - smoothstep( 25.0, 29.0, travel ) : 0.0;
   float cover = 0.0;
   vec4 rider = vec4( 0.0 );
-  if ( detail > 0.0 ) {
+  if ( detail > 0.0 && uRiderScale.x > 0.0 ) {
     // Interpolate coverage, never the packed IDs, normals or depth.
     ivec2 size = textureSize( uRiders, 0 );
     vec2 sampleAt = gl_FragCoord.xy * uRiderScale * vec2( size ) - 0.5;
@@ -286,7 +292,7 @@ if ( rPane > 0.01 ) {
   vec3 light = gIndirect( gW, normalize( gN + vec3( 0.0, 0.3, 0.0 ) ), gS, up, down ) * 0.3 * ( 0.35 + 0.65 * exp( - c.far * 0.35 ) ) + vec3( 1.0, 0.93, 0.8 ) * 1.5 * uNight;
   // Daylight enters from both sides, not just from the dark side we
   // are looking through. Ceiling strips also light the seats by day.
-  float tram = step( vTint.r, -0.5 );
+  float tram = tramWindow ? 1.0 : 0.0;
   light += tram * ( ( up + down ) * 0.215 + vec3( 0.52, 0.5, 0.47 ) );
   vec3 seen = c.tone * light * RECIPROCAL_PI + c.glow;
   if ( c.open > 0.0 ) {

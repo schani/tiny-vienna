@@ -127,6 +127,7 @@ const material = new THREE.ShaderMaterial({
       vec3 world = anchor.xyz + right * point.x + vec3( 0., point.y, 0. ) - facing * point.z;
       gl_Position = projectionMatrix * viewMatrix * vec4( world, 1. );
       aperture = opening;
+      if ( anchor.w < 0. ) aperture.y = pose.y;
       tag = anchor.w;
       coord = mod( uv, 65536. ) / 65535.;
     }`,
@@ -144,6 +145,11 @@ const material = new THREE.ShaderMaterial({
       if ( tag >= 0. && ( any( lessThan( pane, aperture.xy ) ) || any( greaterThan( pane, aperture.zw ) ) ) ) discard;
       vec4 c = texture( atlas, vec3( fract( coord.x * 2. ), coord.y, floor( coord.x * 2. ) ) );
       if ( c.a < .42 ) discard;
+      if ( tag < 0. && aperture.x > .5 && point.y < 1.225 && ( point.z - aperture.y < .267 || abs( point.x ) > .18 ) ) {
+        float value = dot( c.rgb, vec3( .27, .6, .13 ) );
+        float collar = smoothstep( 1.095, 1.155, point.y ) * ( 1.0 - smoothstep( .052, .089, abs( point.x ) ) );
+        c.rgb = mix( vec3( .039, .075, .125 ) + value * vec3( .16, .24, .34 ), c.rgb, collar );
+      }
       vec3 n = faceforward( normalize( slope ), ray, slope );
       n /= dot( abs( n ), vec3( 1. ) );
       vec2 f = n.z >= 0. ? n.xy : ( 1. - abs( n.yx ) ) * mix( vec2( -1. ), vec2( 1. ), step( 0., n.xy ) );
@@ -201,11 +207,12 @@ export const drawCast = {
   begin() {
     for (const g of cast) g.instanceCount = 0;
   },
-  passenger(slot: number, m: ArrayLike<number>, x: number, z: number, yaw: number, tag: number) {
+  passenger(slot: number, m: ArrayLike<number>, x: number, z: number, yaw: number, tag: number, driver = false) {
     const g = cast[slot], i = g.instanceCount;
     if (i >= capacity) return;
     const a = g.attributes;
-    a.anchor.setXYZW(i, m[12], m[13] + .36, m[14], -tag - 1);
+    a.anchor.setXYZW(i, m[12], m[13] + (driver ? .49 : .36), m[14], -tag - 1);
+    a.opening.setX(i, driver ? 1 : 0);
     a.facing.setXYZ(i, -m[8], 0, -m[10]);
     a.pose.setXYZW(i, -x, z, -Math.cos(yaw), Math.sin(yaw));
     g.instanceCount++;

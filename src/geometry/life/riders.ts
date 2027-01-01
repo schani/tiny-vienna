@@ -38,7 +38,7 @@ export function drawRiders(renderer: THREE.WebGLRenderer, camera: THREE.Perspect
       car.getMatrixAt(i, matrix);
       matrix.premultiply(car.matrixWorld);
       sphere.copy(g.boundingSphere!).applyMatrix4(matrix);
-      if (sphere.distanceToPoint(eye) > 28 || !frustum.intersectsSphere(sphere)) continue;
+      if (sphere.distanceToPoint(eye) > 31 || !frustum.intersectsSphere(sphere)) continue;
       const seed = g.getAttribute('iA').getW(i);
       const m = matrix.elements;
       if (!active) {
@@ -49,6 +49,9 @@ export function drawRiders(renderer: THREE.WebGLRenderer, camera: THREE.Perspect
         drawCast.begin();
       }
       const cab = car.name.endsWith('-0');
+      // Slot 3 has both hands extended at desk height. Raise the
+      // driving seat to meet the controller and keep that pose unique.
+      if (cab) drawCast.passenger(3, m, 0, box.max.z - 1.16, 0, Math.floor(seed * 32), true);
       const first = Math.ceil((box.min.z + .32) / .76);
       const end = box.max.z - (cab ? 2.0 : .54);
       let seated = 0, standingCount = 0;
@@ -64,10 +67,11 @@ export function drawRiders(renderer: THREE.WebGLRenderer, camera: THREE.Perspect
           if (standing && side === -1) continue; // One place in the aisle per row.
           if (standing ? standingCount >= 2 : seated >= 6) continue;
           const slot = standing ? 6 + (start + standingCount++) % 4 : (start + 5 * seated++) % 6;
+          if (cab && slot === 3) continue;
           const x = standing ? .09 : side * (pick % 3 < 1.2 ? .51 : .87);
           sphere.center.set(x, 1.24, z).applyMatrix4(matrix);
           sphere.radius = 1.08;
-          if (!frustum.intersectsSphere(sphere) || sphere.distanceToPoint(eye) > 28) continue;
+          if (!frustum.intersectsSphere(sphere) || sphere.distanceToPoint(eye) > 31) continue;
           drawCast.passenger(slot, m, x, z, standing ? side * 1.4 : (pick % 1 - .28) * .55, Math.floor(seed * 32));
         }
       }
