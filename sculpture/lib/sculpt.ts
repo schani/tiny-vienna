@@ -108,6 +108,7 @@ export class Sculpt {
   private hard = emptyMesh();
   /** masonry left out of the far mesh */
   private hardFine = emptyMesh();
+  private hardFar = emptyMesh();
   private group = 0;
   private inGroup = false;
   /** rods, hilts, reins and cords sculpted outside bodies (world space), for hands to close round */
@@ -550,6 +551,34 @@ export class Sculpt {
   }
   private P = (p: V3) => applyXf(this.xf, p);
 
+  /** A turned stone with a continuous highlight around each ring. The coarse
+   * profile replaces it at distance, where the mouldings are subpixel. */
+  turned(profile: V3[], distant: V3[], m = this.tone, segments = 16) {
+    // Each row gives radius, height and slope of the normal in degrees
+    // above the horizontal. Repeat a row with a different slope for a crease.
+    const spin = (rows: V3[], count: number, mesh: MeshData) => {
+      let last = 0;
+      rows.forEach(([r, y, slope], j) => {
+        const start = mesh.pos.length / 3;
+        const a = slope * Math.PI / 180;
+        for (let i = 0; i < count; i++) {
+          const t = i * 2 * Math.PI / count, x = Math.sin(t), z = Math.cos(t);
+          const n = applyR(this.xf.r, [x * Math.cos(a), Math.sin(a), z * Math.cos(a)]);
+          mesh.pos.push(...this.P([x * r, y, z * r]));
+          mesh.nrm.push(...n);
+          mesh.col.push(...shade(m, 0.95, n[1]));
+          if (!j || (rows[j - 1][0] === r && rows[j - 1][1] === y)) continue;
+          const next = (i + 1) % count;
+          if (rows[j - 1][0]) mesh.idx.push(last + i, last + next, start + next);
+          if (r) mesh.idx.push(last + i, start + next, start + i);
+        }
+        last = start;
+      });
+    };
+    spin(profile, segments, this.hardFine);
+    spin(distant, 8, this.hardFar);
+  }
+
   /** Vertical prism between two same-length outlines [x,z] (counter-clockwise or clockwise, either works). */
   frustum(lo: Array<[number, number]>, hi: Array<[number, number]>, y0: number, y1: number, m = this.tone, caps = true) {
     let A = 0;
@@ -662,7 +691,7 @@ export class Sculpt {
       for (const v of m.idx) out.idx.push(v + off);
     };
     push(this.hard);
-    if (coarse <= 1) push(this.hardFine);
+    push(coarse <= 1 ? this.hardFine : this.hardFar);
     for (const fn of this.pending.splice(0)) fn();
     // surfaces buried inside a related piece (skull under hair, legs under a skirt) are dropped
     const root = (p: Piece): Piece => (p.parent ? root(p.parent) : p);
@@ -699,7 +728,7 @@ export class Sculpt {
         const fine = polygonise(skins.map((p) => ({ ...p, swell: cell * 0.06 })), cell * 0.42, 1, [], f);
         skin = join(within(skin, f.c, f.r - cell * 1.5, false), within(fine, f.c, f.r, true));
       }
-      push(simplify(skin, cell, this.farTris - this.hard.idx.length / 3, 1e3, this.foci));
+      push(simplify(skin, cell, this.farTris - out.idx.length / 3, 1e3, this.foci));
       return out;
     }
     for (const p of solid) {

@@ -1649,7 +1649,23 @@ export default works(
         for (let k = 0; k < count; k++) {
           const t = straight ? (k + (k < 7 ? 1 : 2)) / 16 : 0.5;
           if (!straight && [1, 6, 7, 12].includes(i % 13)) continue;
-          s.lathe([[0, 0.65], [0.11, 0.65], [0.11, 0.78], [0.07, 0.82], [0.13, 0.98], [0.08, 1.1], [0.055, 1.24], [0.11, 1.32], [0.11, 1.46], [0, 1.46]], ST, 8, ax + t * (bx - ax), az + t * (bz - az));
+          // A square plinth and abacus enclose each vase. The bulb sits
+          // below the midpoint, with a projecting lip above the long neck.
+          s.at({ pos: [ax + t * (bx - ax), 0, az + t * (bz - az)], ry: angle }, () => {
+            for (const y of [0.713, 1.397]) s.block([0, y, 0], [0.228, 0.134, 0.228], ST);
+            s.turned([
+              [0.112, 0.777, -20], [0.115, 0.798, 20], [0.075, 0.818, 55],
+              [0.064, 0.84, 0], [0.075, 0.859, -44], [0.114, 0.898, -39],
+              [0.127, 0.939, 0], [0.121, 0.974, 25], [0.082, 1.041, 23],
+              [0.061, 1.112, 8], [0.056, 1.179, -5], [0.067, 1.214, -36],
+              [0.102, 1.237, -60], [0.108, 1.25, 0], [0.102, 1.263, 60],
+              [0.083, 1.269, 50], [0.082, 1.282, -32], [0.113, 1.307, -38],
+              [0.115, 1.335, 0],
+            ], [
+              [0.09, 0.777, 0], [0.066, 0.84, 0], [0.126, 0.938, 0],
+              [0.065, 1.086, 18], [0.057, 1.19, -8], [0.107, 1.25, -22], [0.11, 1.334, 0],
+            ]);
+          });
         }
       }
       const posts: P2[] = [];
@@ -1660,7 +1676,24 @@ export default works(
         }
       }
       posts.forEach(([x, z], i) => {
-        s.lathe([[0.15, 0], [0.15, 0.62], [0.19, 0.66], [0.19, 0.72], [0.09, 0.75], [0.14, 0.82], [0.15, 0.92], [0.11, 1.02], [0, 1.1]], ST, 8, x, z);
+        s.at({ pos: [x, 0, z], ry: CORNERS[Math.floor(i / 6)] }, () => {
+          const section = (w: number, c: number): P2[] => [
+            [-w, -c], [-c, -w], [c, -w], [w, -c], [w, c], [c, w], [-c, w], [-w, c],
+          ];
+          const foot = section(0.158, 0.132), stem = section(0.146, 0.088);
+          s.frustum(foot, foot, 0, 0.32, ST2);
+          s.frustum(foot, stem, 0.32, 0.378, ST2);
+          s.frustum(stem, stem, 0.378, 0.706, ST);
+          s.turned([
+            [0.11, 0.697, -70], [0.171, 0.706, -70], [0.181, 0.727, 0],
+            [0.173, 0.743, 52], [0.104, 0.758, 60], [0.09, 0.777, 0],
+            [0.107, 0.796, -55], [0.157, 0.835, -41], [0.185, 0.903, -8],
+            [0.183, 0.982, 12], [0.144, 1.075, 33], [0.087, 1.136, 53], [0, 1.163, 90],
+          ], [
+            [0.171, 0.697, 0], [0.171, 0.737, 35], [0.097, 0.78, 0], [0.183, 0.9, -11],
+            [0.159, 1.05, 24], [0.09, 1.135, 54], [0, 1.16, 90],
+          ], ST, 20);
+        });
         const [nx, nz] = posts[(i + 1) % posts.length];
         let prev: V3 = [x, 0.6, z];
         for (let k = 1; k <= 6; k++) {
@@ -1729,21 +1762,28 @@ export default works(
           }
         }, 0.026);
       };
+      // Three votive inscriptions. Lowercase makes the smaller capitals.
+      // The taller numerals in the last four lines of the petition total 1679.
       const LINES: string[][] = [
         ['Tibi Regi Soeculorum Immortali:', 'Uni In Essentia Et Trino In Personis,', 'DEO:', 'Infinite Bono, Aeterno Et Immenso,', 'Cuius Dexterae Omnia Sunt Possibilia,', 'Cuius Sapientiae Nihil Est Absconditum,', 'Cuius Providentia In Sua Dispositione', 'Non Fallitur,', 'Cuius Maiestate Impletur Universum,', 'Cuius Misericordia Supra Omnia Opera.'],
-        ['Suscipe', 'Clementissime Deus,', 'Servi Tui', 'Demisse Te Adorantis', 'Vota.', 'Et Me.', 'Coniugem Liberos,', 'Domumque Meam:', 'Populos Et Exercitus', 'Meos:', 'Regna Ac Provincias:', 'Continua', 'Misericordiae Tuae', 'Protectione Guberna', 'Custodi, Defende!', 'Ita Vovi:', 'Anno Domini', 'Salvatoris Nostri', 'Iesu Christi'],
-        // line breaks of this face are not shown by any photograph found
-        ['Tibi, inquam,', 'Sanctissimae ac', 'Individuae Trinitati:', 'Ego Leopoldus', 'Humilis Servus Tuus', 'Gratias ago,', 'Quas Possum, Maximas', 'Pro Aversa Anno', 'MDCLXXIX.', 'Per Summam', 'Benignitatem Tuam', 'Ab Hac Vrbe', 'Et Avstriae Provincia', 'Dirae Pestis Lue:', 'Atque in Perpetuam', 'Debitae Gratitudinis', 'tesseram, Praesens', 'Monumentum', 'Demississime Consecro'],
+        ['Suscipe', 'Clementissime Deus,', 'Servi Tui', 'Demisse Te Adorantis', 'Vota:', 'Et Me,', 'Coniugem, Liberos,', 'Domumque Meam:', 'Populos Et Exercitus', 'Meos:', 'Regna Ac Provincias:', 'Continua', 'Misericordiae Tuae', 'Protectione Guberna', 'Custodi, Defende!', 'Ita VoVI:', 'anno DoMInI', 'saLVatorIs nostrI', 'IesU ChrIstI.'],
+        ['Tibi, Inquam,', 'Sanctissimae ac Individuae', 'Trinitati:', 'Ego Leopoldus', 'Humilis Servus Tuus', 'Gratias ago,', 'Quas Possum, Maximas', 'Pro Aversa', 'Anno. MDCLXXIX.', 'Per Summam Benignitatem', 'Tuam', 'Ab Hac Vrbe', 'Et Avstriae Provincia,', 'Dirae Pestis Lue:', 'Atque In Perpetuam', 'Debitae Gratitudinis', 'Tesseram,', 'Praesens Monumentum', 'Demississime Consecro'],
       ];
       FACES.forEach((fa, fi) => {
         s.at({ ry: fa }, () => {
-          const z = lower[2];
-          s.block([0, 3.05, z + 0.04], [1.14, 2.36, 0.1], ST);
-          // black cloth hung from the cornice, its lines in gold
-          const zc = z + (fi ? 0.11 : 0.17), yt = fi ? 4.2 : 4.66;
-          s.piece(() => drape(s, [yt, 3.6, 2.7, 1.9].map((y, i): V3[] => [-0.55, -0.29, 0, 0.29, 0.55].map((x, e): V3 => [x * (1 - 0.02 * i), y + (i === 3 ? 0.05 * Math.sin(e * 2) : 0), zc - (i ? 0 : 0.02)])), { m: DARK, folds: 7, amp: 0.014, thick: 0.045, top: 0.4, hem: 0.05 }), 0.045);
-          if (!fi) s.block([0, 4.62, z + 0.12], [1.15, 0.06, 0.16], DARK);
-          inscribe(s, spread(LINES[fi].map((l) => [l, l === 'DEO:' ? 1.6 : 1, -1.01]), yt - 0.16, fi ? 1.96 : 2.42, 1.01), zc + 0.052, G, { small: 0.78, fat: 0.02 });
+          const z = lower[2], w = fi ? 0.55 : 0.7, top = fi ? 4.13 : 4.68;
+          // Dark tablets, tucked over at the cornice, with just the gilded
+          // underside showing at the two turned corners and along the foot.
+          const face = z + (fi ? 0.12 : 0.19);
+          s.block([0, (top + 1.89) / 2, (face + z) / 2], [2 * w, top - 1.89, face - z], DARK);
+          for (const side of [-1, 1]) {
+            s.piece(() => {
+              s.sheet([0, 0.3, 0.65, 1].map((t) => [0, 0.5, 1].map((a): V3 => [
+                side * (w - 0.35 * t), top - (1 - t) * (0.04 + 0.1 * a), face + Math.sin(a * Math.PI) * (1 - t) * 0.07,
+              ])), 0.012, { m: G, k: 0.003 });
+            }, 0.009);
+          }
+          inscribe(s, spread(LINES[fi].map((l) => [l, l === 'DEO:' ? 1.45 : 1, 0.05 - w * 2]), top - (fi ? 0.15 : 0.19), fi ? 2.04 : 3.23, 1.14), face + 0.004, G, { small: 0.77, fat: 0.014 });
           for (const sx of [-1, 1]) {
             const { p, ry } = wallAt(...lower, 0.5 + sx * 0.305);
             s.at({ pos: [p[0], 0, p[1]], ry }, () => scene(0, 3.04, 0, 1, 2, fi * 10 + sx + 5, fi === 0 ? (sx < 0 ? 3 : 0) : (fi + (sx < 0 ? 0 : 1)) % 4));
