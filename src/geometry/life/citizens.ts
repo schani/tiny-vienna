@@ -2,6 +2,7 @@ import { sharedFile } from '../../sharedFile';
 import { need } from '../../need';
 import * as THREE from 'three';
 import { mark } from '../../render/shading';
+import { air } from '../../render/breeze';
 import type { BodyKind } from './figures';
 import type { Answer, Ask } from './squeeze.worker';
 
@@ -75,9 +76,12 @@ const pick = (tall: number) => `neck.y > 1.45 ? ${list('man', tall)} : neck.y > 
 export const WHO = /* glsl */ `
 uniform highp usampler2D uFolk;
 vec4 aChain, aBone;
+uniform vec3 uClothAir;
 flat varying vec4 vWho;
 flat varying vec4 vDye;
 varying vec2 vSkin;
+varying vec2 vWeave;
+flat varying float vStripe;
 uvec4 folk( int i ) { return texelFetch( uFolk, ivec2( i % ${WIDE}, i / ${WIDE} ), 0 ); }
 /** hair and head fit under the hat */
 vec3 underHat( vec3 p, vec3 neck ) {
@@ -123,6 +127,17 @@ bool folkCorner( out vec3 p, out vec3 n ) {
   else if ( part <= 4 ) { aChain = vec4( part == 3 ? - b.x : b.x, b.y, b.w, c.x ); aBone.w = b.z; }
   else { aChain = vec4( a.x, c.y, 0.0, 0.0 ); aBone.w = c.z; }
   vWho = vec4( float( h0.y >> 8 ), float( layer ), float( h0.y & 255u ), wig ? 1.0 : 0.0 );
+  // Pattern in rest space so it moves with the garment. The same point
+  // must have identical coordinates on either side of a UV seam.
+  vWeave = vec2( p.y + .009 * sin( p.x * 21.0 + p.z * 13.0 ), p.x + .35 * p.z ) * 17.0;
+  vStripe = zone == 1 && !wig ? float( ( iLookB.x >> 7 ) & 7u ) : 0.0;
+  // Give at the waist between the belt and the ribcage, taper at both
+  // ends. The same world wind moves the trees, and the shadow pass uses
+  // this same deformation. No offset at the head, shoes or hands.
+  float hem = max( 0.0, 1.0 - abs( p.y - a.x - .095 ) * 6.0 );
+  hem *= 1.0 - smoothstep( .16, .235, abs( p.x ) );
+  vec2 breeze = vec2( dot( uClothAir.xy, vec2( iTurn.y, -iTurn.x ) ), dot( uClothAir.xy, iTurn.xy ) );
+  p.xz += breeze * hem * (.004 + .002 * sin( 31.0 * p.x + 23.0 * p.z + p.y * 38.0 ));
   // which clothes are dyed, and which are as they were bought
   uint dye = iLookA.w >> 24;
   bool dyed = ( zone == 1 && ( dye & 1u ) == 1u ) || ( zone == 2 && ( dye & 2u ) == 2u );
@@ -137,6 +152,8 @@ const LOOKS = /* glsl */ `
 flat varying vec4 vWho;
 flat varying vec4 vDye;
 varying vec2 vSkin;
+varying vec2 vWeave;
+flat varying float vStripe;
 uniform highp sampler2DArray uFolkSkin, uFolkHair;
 `;
 const DRESSED = /* glsl */ `
@@ -148,9 +165,16 @@ const DRESSED = /* glsl */ `
     if ( c.a < 0.42 ) discard;
   // one size finer than usual: in the small ones a face is a few squeezed blocks, all red spots
   } else c = texture( uFolkSkin, vec3( vSkin, vWho.x * 2.0 + vWho.y ), -1.0 - 0.6 * vWho.y );
+  vec2 span = fwidth( vWeave );
   if ( vDye.a > 0.0 ) {
     float l = dot( c.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) / vDye.a;
     c.rgb = mix( c.rgb * dot( vDye.rgb, vec3( 0.333 ) ) / vDye.a, vDye.rgb * clamp( l, 0.0, 2.6 ), 0.88 );
+    // Let rows merge into their mean colour at a distance.
+    if ( vStripe > 5.5 ) {
+      vec2 line = (1.0 - smoothstep( vec2(.055), vec2(.15), abs( fract( vWeave ) - .5 ) ) - .205)
+          * (1.0 - smoothstep( vec2(.12), vec2(.48), span ));
+      c.rgb *= 1.0 - .42 * line.x - ( vStripe > 6.5 ? .28 * line.y : 0.0 );
+    }
     // the shirt under the coat stays white
     if ( vWho.w > 0.5 ) c.rgb = mix( c.rgb, vec3( min( l * vDye.a * 1.3, 0.75 ) ), smoothstep( 5.0, 10.0, l ) );
   }
@@ -163,7 +187,7 @@ let made: Looks | null = null;
 /** what they are made of; `bones` moves a corner as it moves those of the plain figures */
 export function citizenLooks(bones: string, uNow: THREE.IUniform, shade: (name: string, pose: string, call: string, own: Record<string, THREE.IUniform>) => THREE.Material): Looks {
   return (made ??= (() => {
-    const own = { ...uniforms, uNow }, pose = `${bones}`;
+    const own = { ...uniforms, uNow, uClothAir: air }, pose = `${bones}`;
     // strands float over the head and would throw blocks of shade on the hair below; the head throws that of the hair as well
     const cast = `#define NO_STRANDS\n${pose}`;
     const call = 'vec3 bP, objectNormal;\nif ( folkCorner( bP, objectNormal ) ) bPose( bP, objectNormal ); else bP = vec3( 0.0, -1e4, 0.0 );';
