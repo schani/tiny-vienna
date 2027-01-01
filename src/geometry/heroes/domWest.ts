@@ -356,7 +356,7 @@ function northSlabs(k: DomKit) {
   k.box(SLAB, -11.85, -10.15, 5.0, 5.14, 0, 0.3);
   k.box(SLAB, -11.8, -10.2, 2.45, 2.65, 0, 0.26);
   // lunette over an oblong field; the figures in them are a work of the sculpture kit
-  k.pierced(SLAB, -11.6, -10.4, 2.75, 4.95, 0.17, [{ x: -11, y: 3.2, w: 0.86, h: 1.62, top: 'round', fill: '#8d8068', splay: 0.07, deep: 0.14, lights: 1, hood: false }]);
+  k.pierced(SLAB, -11.6, -10.4, 2.75, 4.95, 0.17, [{ x: -11, y: 3.2, w: 0.86, h: 1.62, top: 'round', fill: null, splay: 0.07, deep: 0.14, lights: 1, hood: false }]);
   k.box('#8d8068', -11.6, -10.4, 2.75, 4.95, 0, 0.045);
   k.box(SLAB, -11.43, -10.57, 4.18, 4.28, 0.04, 0.2);
   k.slab(SLAB, [[-11.7, 2.45], [-11.45, 2.25], [-10.55, 2.25], [-10.3, 2.45]], 0, 0.2);

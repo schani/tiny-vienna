@@ -1,3 +1,4 @@
+import { letter } from '../letters.ts';
 import { works } from '../lib/work.ts';
 
 /** Reliefs on the outside walls; places on the cathedral's own axes as in stephansdom.ts. */
@@ -17,8 +18,10 @@ export default works(
   },
 },
 {
-  id: 'dom-epitaph-nord', name: 'Epitaph an der Westfassade', place: 'Stephansdom', photo: 'dom-epitaph-nord', fixed: true, artist: '', year: '16th century',
-  about: 'The Crucifixion beneath God the Father, with two kneeling donors below.', ...at(-32.05, -10.2), y: 3.2, facing: 305, scale: 0.5,
-  build: () => {},
+  id: 'dom-epitaph-nord', name: 'Epitaph für Augustin Holdt', place: 'Stephansdom', photo: 'dom-epitaph-nord', fixed: true, artist: '', year: '1512',
+  about: 'The Crucifixion beneath God the Father on the west front of St. Stephen’s.', ...at(-32.05, -10.2), y: 3.2, facing: 305, scale: 0.5,
+  build: (s) => {
+    letter(s, 'IESUS NAZARENUS REX IUDEORUM 1512', [0, 2.065, 0.307], 0.082, 1.62, '#624f3f');
+  },
 },
 );
