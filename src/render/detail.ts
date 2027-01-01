@@ -4,7 +4,7 @@ import { breath, due } from './breath';
 import { compact, countUses, release } from './compact';
 import { onGrid } from './streetGrid';
 import { free } from './free';
-import { isDense, pool, poolStatic, shapesOf, sketch, type Shaper } from './shapes';
+import { disposeScan, isDense, pool, poolStatic, retainScan, shapesOf, sketch, type Shaper } from './shapes';
 import type { Result, Welded } from './weld';
 import { isConstant, reshape } from './programs';
 
@@ -63,7 +63,7 @@ export interface Detail {
   /** Gives back the memory of what was let go; not while a picture is being painted. */
   sweep: () => void;
   /** A late mesh: instanced ones join the rest, others are shown and hidden by their owner and get a coarse twin from afar. */
-  adopt: (mesh: THREE.Mesh) => void;
+  adopt: (meshes: THREE.Mesh[]) => void;
   /** how many shapes have come from the workers so far */
   arrived: () => number;
   /** the city can be drawn */
@@ -428,6 +428,7 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
   /** the meshes of a piece, by their number in it */
   const pieces = new Map<string, Split[]>();
   const trash: THREE.BufferGeometry[] = [];
+  const scans = new WeakSet<THREE.BufferGeometry>();
   const size = ({ mesh }: Split) => mesh.geometry.getAttribute('position').count;
   const ready = Promise.all(
     splits.sort((a, b) => size(b) - size(a)).map(async (s) => {
@@ -525,19 +526,41 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
       for (const g of trash.splice(0)) {
         // the constants belong to others as well
         for (const [name, a] of Object.entries(g.attributes)) if (isConstant(a)) g.deleteAttribute(name);
-        g.dispose();
+        if (scans.has(g)) disposeScan(g);
+        else g.dispose();
       }
     },
-    adopt(mesh) {
-      if ((mesh as THREE.InstancedMesh).isInstancedMesh) return void flock.push(new Swarm(mesh as THREE.InstancedMesh));
-      const s = { mesh, near: [], far: [], guest: true };
-      splits.push(s);
-      void shaper.shape(mesh, Math.min(cell, STATUE), 'keep').then((r) => {
-        if (!splits.includes(s)) return;
-        arrive(s, r);
-        const col = mesh.geometry.getAttribute('color');
-        if (col) release(col);
+    adopt(meshes) {
+      const guests = meshes.filter(mesh => {
+        if (!(mesh as THREE.InstancedMesh).isInstancedMesh) return true;
+        flock.push(new Swarm(mesh as THREE.InstancedMesh));
+        return false;
       });
+      // Small batches bound both the lifetime of a shared page and the wait
+      // for its last coarse shape. The original remains available throughout.
+      for (let i = 0; i < guests.length; i += 24) {
+        const batch = guests.slice(i, i + 24);
+        poolStatic(batch, true);
+        const jobs = batch.map(mesh => {
+          scans.add(mesh.geometry);
+          const s: Split = { mesh, near: [], far: [], guest: true };
+          splits.push(s);
+          return shaper.shape(mesh, Math.min(cell, STATUE), 'keep').then(r => ({ s, r }));
+        });
+        void Promise.all(jobs).then(done => {
+          const active = done.filter(({ s }) => splits.includes(s));
+          pool(active.map(({ r }) => r.coarse), active.map(({ r }) => r));
+          for (const { s, r } of active) {
+            arrive(s, r);
+            for (const m of s.far) {
+              scans.add(m.geometry);
+              retainScan(m.geometry);
+            }
+            const col = s.mesh.geometry.getAttribute('color');
+            if (col) release(col);
+          }
+        });
+      }
     },
     release(meshes) {
       const gone = new Set(meshes);

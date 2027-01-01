@@ -43,7 +43,7 @@ async function check() {
   assert.deepEqual(a.data, picture);
   assert.deepEqual(b.data, picture);
   assert.notEqual(a.data.buffer, b.data.buffer);
-  const { poolStatic, pool, shapesOf } = await load('src/render/shapes.ts');
+  const { poolStatic, pool, shapesOf, disposeScan, taskFor } = await load('src/render/shapes.ts');
   const { onGrid } = await load('src/render/streetGrid.ts');
   const layout = [{ name: 'position', at: 0, size: 3, stride: 3, offset: 0, normalized: false }];
   const plan = { layout, constants: [] };
@@ -79,6 +79,33 @@ async function check() {
   poolStatic(pair);
   assert.equal(pair[0].geometry.index, pair[1].geometry.index);
   assert.deepEqual(pair.map(m => m.geometry.drawRange), [{ start: 0, count: 6000 }, { start: 6000, count: 7500 }]);
+  // Two separately evicted scans, with the same interleaving and picker
+  // as the far statues. The worker must only see its own three corners.
+  const scans = [1, 4].map(x => {
+    const g = new THREE.BufferGeometry();
+    const b = new THREE.InterleavedBuffer(new Int16Array([x, 0, 0, 8, x + 1, 0, 0, 9, x, 1, 0, 10]), 4);
+    g.setAttribute('position', new THREE.InterleavedBufferAttribute(b, 3, 0));
+    g.setAttribute('aCover', new THREE.InterleavedBufferAttribute(b, 1, 3));
+    g.setIndex([0, 1, 2]);
+    return new THREE.Mesh(g);
+  });
+  poolStatic(scans, true);
+  const [left, right] = scans;
+  assert.equal(left.geometry.index, right.geometry.index);
+  const ray = new THREE.Raycaster(new THREE.Vector3(4.2, 0.2, 1), new THREE.Vector3(0, 0, -1));
+  assert.deepEqual(ray.intersectObjects(scans).map(hit => hit.object), [right]);
+  for (const [i, m] of scans.entries()) {
+    m.geometry.addEventListener('dispose', () => {
+      assert.equal(!!m.geometry.index, i === 1);
+      assert.equal(!!m.geometry.attributes.aCover, i === 1);
+    });
+    disposeScan(m.geometry);
+    const job = taskFor(m, 1, 1, 'keep');
+    assert.deepEqual([...job.index], [0, 1, 2]);
+    assert.equal(job.parts[0].array.length, 12);
+    assert.equal(job.parts[0].array[0], 1 + i * 3);
+    assert.equal(job.parts[1].offset, 3);
+  }
   const { depthOnlyTarget } = await load('src/render/depthTarget.ts');
   const textures = new Set(), frames = new Set(), props = new Map();
   const alloc = (set) => { const handle = {}; set.add(handle); return handle; };

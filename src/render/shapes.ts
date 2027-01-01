@@ -39,15 +39,18 @@ export function taskFor(mesh: THREE.Mesh, id: number, cell: number, rights: Righ
   const { lod } = mesh.userData;
   const arrays = new Map<THREE.TypedArray, THREE.TypedArray>();
   const parts: Part[] = [];
+  const corners = scanCorners.get(g);
   for (const [name, a] of Object.entries(g.attributes).sort(([n], [m]) => Number(m === 'position') - Number(n === 'position'))) {
     if (isConstant(a)) continue;
     const b = bufferOf(a);
-    if (!arrays.has(b.array)) arrays.set(b.array, rights === 'sole' ? b.array : rights === 'keep' ? b.array.slice() : handOver(b.array));
-    parts.push({ name, array: arrays.get(b.array)!, size: a.itemSize, stride: strideOf(b), offset: (a as THREE.InterleavedBufferAttribute).offset ?? 0, normalized: a.normalized });
+    const stride = strideOf(b), offset = (a as THREE.InterleavedBufferAttribute).offset ?? 0;
+    const start = corners ? offset - offset % stride : 0;
+    if (!arrays.has(b.array)) arrays.set(b.array, corners ? b.array.slice(start, start + corners * stride) : rights === 'sole' ? b.array : rights === 'keep' ? b.array.slice() : handOver(b.array));
+    parts.push({ name, array: arrays.get(b.array)!, size: a.itemSize, stride, offset: offset - start, normalized: a.normalized });
   }
   return {
     id,
-    index: (g.index?.array.slice() ?? null) as Task['index'],
+    index: (corners ? g.index!.array.slice(g.drawRange.start, g.drawRange.start + g.drawRange.count) : g.index?.array.slice() ?? null) as Task['index'],
     parts,
     near: rights === 'keep' ? null : { tile: lod ? Infinity : TILE },
     coarse: lod?.upTo ? null : { cell: cell / mesh.matrixWorld.getMaxScaleOnAxis(), tile: TILE * 2 },
@@ -92,8 +95,38 @@ export function pool(list: Array<Welded | null>, layouts: Result[]): void {
   }
 }
 
+// Statues sharing an upload can leave separately. Three drops every attribute
+// on dispose, so leave each shared buffer attached only to its last owner.
+const scanCorners = new WeakMap<THREE.BufferGeometry, number>();
+const owners = new WeakMap<object, number>();
+export function retainScan(g: THREE.BufferGeometry): void {
+  const buffers = new Set<object>(Object.values(g.attributes).filter(a => !isConstant(a)).map(bufferOf));
+  if (g.index) buffers.add(g.index);
+  for (const b of buffers) owners.set(b, (owners.get(b) ?? 0) + 1);
+}
+
+export function disposeScan(g: THREE.BufferGeometry): void {
+  // A shaper waiting for a worker may still need the original views.
+  const attributes = g.attributes, index = g.index;
+  g.attributes = { ...attributes };
+  const shared = new Set<object>();
+  const last = (b: object) => {
+    if (shared.has(b)) return false;
+    const n = owners.get(b) ?? 1;
+    if (n <= 1) return true;
+    owners.set(b, n - 1);
+    shared.add(b);
+    return false;
+  };
+  for (const [name, a] of Object.entries(g.attributes)) if (!last(bufferOf(a))) g.deleteAttribute(name);
+  if (g.index && !last(g.index)) g.setIndex(null);
+  g.dispose();
+  g.attributes = attributes;
+  g.setIndex(index);
+}
+
 /** Puts small arrays of non-dense static meshes arriving together into shared buffers, and frees CPU copies once uploaded. */
-export function poolStatic(meshes: THREE.Mesh[]): void {
+export function poolStatic(meshes: THREE.Mesh[], scans = false): void {
   const seenGeo = new Map<THREE.BufferGeometry, number>();
   const seenArray = new Map<THREE.TypedArray, number>();
   for (const m of meshes) seenGeo.set(m.geometry, (seenGeo.get(m.geometry) ?? 0) + 1);
@@ -155,6 +188,7 @@ export function poolStatic(meshes: THREE.Mesh[]): void {
       list.push({ g, name, attr: a });
       byBuf.set(b, list);
     }
+    if (scans) scanCorners.set(g, pos.count);
     const vertCount = Math.min(g.drawRange.count, pos.count);
     let pooledAnyAttr = false;
     for (const [b, refs] of byBuf) {
@@ -225,7 +259,10 @@ export function poolStatic(meshes: THREE.Mesh[]): void {
     toRelease.push(sharedIdx);
   }
 
-  for (const a of toRelease) release(a);
+  // The scan picker needs the original points, normals and indices. Its
+  // colour is released after the shaper has taken its own slice.
+  if (scans) for (const g of handledGeo) retainScan(g);
+  else for (const a of toRelease) release(a);
 }
 
 /** One geometry for each chunk; they share their buffers. `last`: the page lets go of those once the graphics card has them. */
