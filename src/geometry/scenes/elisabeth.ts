@@ -108,7 +108,6 @@ export function elisabethGarden(data: CityData) {
       const v = 16.13 + 3.5 * i;
       bush(sideAt(side, v) - side * 0.37, v, 0.355 + random() * 0.04, 0.63 + random() * 0.06);
     }
-    for (let i = 0; i < 3; i++) bush(side * 4.9, 11.6 + i * 1.4, 0.46, 0.49, 1.39, true);
     for (let i = 0; i < 44; i++) bush(side * 9.1 + 1.45 + 0.011 * i, 15.85 + i * 0.69, 0.53, 0.95 + random() * 0.1);
   }
   for (const { x, z } of data.trees.filter(isYew)) {
