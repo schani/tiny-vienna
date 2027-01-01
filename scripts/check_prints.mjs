@@ -15,10 +15,14 @@ try {
   await build({
     stdin: {
       contents: `
+    import './src/render/shading';
     export { cellOf, SHEET } from './src/geometry/prints';
     export { scaleOf, panels } from './src/geometry/press';
     export { bins } from './src/geometry/litterBin';
-    export { Group, Raycaster, Vector3 } from 'three';
+    export { Group, Raycaster, Vector3, Mesh, PlaneGeometry, MeshStandardMaterial } from 'three';
+    export { lettered } from './src/geometry/shopLetters';
+    export { patch } from './src/geometry/cutaway';
+    export { unify } from './src/render/programs';
   `,
       resolveDir: process.cwd(),
     },
@@ -27,7 +31,7 @@ try {
     outfile,
     bundle: true,
   });
-  const { cellOf, SHEET, scaleOf, panels, bins, Group, Raycaster, Vector3 } = await import(pathToFileURL(outfile));
+  const { cellOf, SHEET, scaleOf, panels, bins, Group, Raycaster, Vector3, Mesh, PlaneGeometry, MeshStandardMaterial, lettered, patch, unify } = await import(pathToFileURL(outfile));
   const ad = [1.293, 2.5],
     band = [0.687, 0.103, 0.95],
     toilet = [0.5, 0.42, 3.47],
@@ -114,6 +118,15 @@ try {
   const hits = new Raycaster(origin, axis.negate()).intersectObject(group, true);
   assert(hits.length && hits[0].distance > 0.7, 'blocked basket mouth or missing interior');
   console.log('Throat clear, first surface at', hits[0].distance.toFixed(3), 'm');
+  // City materials get their bend in two passes, sometimes in different
+  // frames. Ink and its backing must be attached to the same building.
+  group.add(new Mesh(new PlaneGeometry(), lettered(new MeshStandardMaterial())));
+  for (const early of [true, false]) unify(group, patch, () => null, early);
+  group.traverse((o) => {
+    if (!o.isMesh) return;
+    assert(o.material.customProgramCacheKey().endsWith('|squash'), 'surface escaped the street bend');
+    assert.equal(o.geometry.getAttribute('aBld').getX(0), 0);
+  });
 } finally {
   rmSync(tmp, { recursive: true, force: true });
   await stop();
