@@ -19,7 +19,7 @@ export class Mirror {
   private readonly view = new THREE.Frustum();
   private readonly matrix = new THREE.Matrix4();
   private readonly box = new THREE.Box3();
-  readonly pack = new THREE.ShaderMaterial({
+  private readonly pack = new THREE.ShaderMaterial({
     depthTest: false, depthWrite: false,
     uniforms: { clip: { value: NEAR }, picture: { value: null as THREE.Texture | null }, depth: { value: null as THREE.Texture | null } },
     vertexShader: 'varying vec2 at; void main(){ at = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy,0.,1.); }',

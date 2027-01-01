@@ -360,9 +360,7 @@ async function init() {
   const lawns = roadsDetail?.surfaces.filter(([t, m, y]) => (m === 'WI' && t !== 'BL') || gardenPath(m, y)) ?? [];
   let turf: Turf | null | undefined;
   const mow = (gaze: Omit<Gaze, 'season'> | null) => {
-    // Turf starts with zero instances. Even that empty draw can block
-    // on a shader before compiled() has heard back from the driver.
-    blades.visible = !!gaze && !!turf;
+    blades.visible = !!gaze;
     const ways = gaze && living.grid();
     if (!ways) return;
     if (turf === undefined) {
@@ -1081,12 +1079,6 @@ async function init() {
     await breath();
     setLifeView(painter.liveArea(), controller.zoom < FAR_ZOOM, controller.zoom);
     await painter.rehearse(pipeline.sceneTarget);
-    // A close link has no poster. seenAll never enters its cover loop, so
-    // use the remaining wait for fine geometry to prepare the first step.
-    if (!early) {
-      pipeline.prepareControls();
-      await painter.prepareStreet(pipeline.sceneTarget);
-    }
   };
   let rehearsal: Promise<void> | null = null, idle = 0, calm = 0, looks = 0;
   await new Promise<void>((done) => {
@@ -1154,7 +1146,8 @@ async function init() {
       // all is built and the view is painted for a last time: now the first step of a walk can get ready without taking the machine from anybody
       if (whole && !striding) {
         striding = true;
-        void painter.prepareStreet(pipeline.sceneTarget);
+        painter.prepareStreet(pipeline.sceneTarget);
+        void compiled(renderer);
       }
       loading.clear(whole ? Infinity : clearAround(from, sections.missing(painted)));
       await new Promise((r) => setTimeout(r, 150));
@@ -1279,7 +1272,7 @@ async function init() {
   const settled = () => {
     if (++frameCount === 3) {
       document.body.dataset.open = '1';
-      if (early || !rehearsal) pipeline.prepareControls();
+      pipeline.prepareControls();
       grid.prepareLamps();
       // the surfaces as they were photographed, what covers most first
       if (!params.has('plain')) void fetchScans(renderer, 'data/surfaces/', ['asphalt', 'granite', 'guss', 'plaster', 'aged', 'mossy', 'flaking', 'runs', 'stone', 'lawn', 'soil'], () => painter.touch('look'));
