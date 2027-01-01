@@ -1,4 +1,5 @@
 import { spanMasts, lampFoot } from '../lampFeet';
+import { clippedCrown, lawnShrubs } from '../lawnShrubs';
 import { BOOKSHOP_FOOTPRINT } from '../context';
 import { outlines, raised, rimSeat } from '../michaelerplatzPlan';
 import { markKerbs, type Markings } from './kerbs';
@@ -213,7 +214,8 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
   for (const ring of PAVILION_WALLS) solid(ring);
   for (const well of [...khm.cuts, ...nhm.cuts]) solid(well as Pt2[]);
   for (const t of data.tramLines) grid.stampLine(t, 2.8, TRACK);
-  for (const t of data.trees) grid.stampCircle(t.x, t.z, 0.45, BLOCK);
+  for (const t of data.trees) if (!clippedCrown(t.x, t.z)) grid.stampCircle(t.x, t.z, 0.45, BLOCK);
+  for (const { x, z, r } of lawnShrubs) grid.stampCircle(x, z, r * 0.9, BLOCK);
   for (const [x, z] of MASTS) grid.stampCircle(x, z, 0.6, BLOCK);
   outlines.forEach((ring, i) => { if (raised(i)) solid(ring); });
   for (const s of statues) {

@@ -179,17 +179,28 @@ export function bush(leaf: Leaf, color: string, seed: number, sprigs = 90, size 
 
 /** Boxwood pruned to a sphere. Each twig ends near the shears' surface,
  * with a second, darker layer behind the gaps between the tips. */
-export function boxwood(count: number): THREE.BufferGeometry {
+export function boxwood(count: number, tapered = false): THREE.BufferGeometry {
   const R = random(1962), s = soup(), tint = new THREE.Color('#5e7936');
-  const width = Math.sqrt(39 / count);
+  const width = Math.sqrt((tapered ? 57 : 39) / count);
   const root = new THREE.Vector3(0, -1, 0), wood = soup();
   for (let i = 0; i < count; i++) {
     const h = 1 - 2 * (i + 0.5) / count, d = Math.sqrt(1 - h * h), a = i * 2.399963;
     const normal = new THREE.Vector3(d * Math.cos(a), h, d * Math.sin(a));
+    // At the museums the shears leave a gently tapered side with rounded
+    // shoulders and an almost level top. Project onto that profile before
+    // placing the leaf sprays so their width stays uniform at the corners.
+    const point = normal.clone();
+    if (tapered) {
+      point.multiplyScalar((d ** 10 + h ** 10) ** -0.1);
+      const taper = 0.92 - 0.08 * point.y;
+      point.x *= taper;
+      point.z *= taper;
+      normal.set(d ** 9 * Math.cos(a), h ** 9 + 0.08 * d ** 9, d ** 9 * Math.sin(a)).normalize();
+    }
     const up = new THREE.Vector3(R() - 0.5, R() - 0.5, R() - 0.5).normalize();
     const face = normal.clone().addScaledVector(up, R() - 0.5).normalize();
     const r = (i % 4 ? 0.95 : 0.78) - width * width * 0.17 + 0.038 * R();
-    const tip = normal.clone().multiplyScalar(r);
+    const tip = point.multiplyScalar(r);
     if (count > 100) twig(wood, root, tip, 0.009);
     sprig(s, tip, face, up, normal, width, width, 'small',
       (i % 4 ? 0.8 : 0.42) + 0.34 * R(), (R() - 0.5) * 0.16);

@@ -35,6 +35,19 @@ detail.surfaces = detail.surfaces.filter(([, m, , , ...rings], id) => {
 for (const k of Object.keys(detail)) if (k !== 'surfaces' && Array.isArray(detail[k])) detail[k] = [];
 detail.features = {};
 const streets = await mod.exports.buildStreets(detail, { roads: [], trees: [], buildings: [] }, [-5000, -5000, 5000, 5000]);
+const shrubs = streets.children.filter(m => m.name === 'shrubs');
+const inventory = JSON.parse(readFileSync('src/geometry/lawnShrubs.json'));
+assert.equal(shrubs.reduce((sum, mesh) => sum + mesh.count, 0), inventory.plants.length);
+for (const mesh of shrubs) {
+  assert(mesh.castShadow && mesh.receiveShadow);
+  mesh.geometry.computeBoundingBox();
+  for (let n = 0; n < mesh.count; n++) {
+    const a = mesh.instanceMatrix.array, i = n * 16;
+    const [x, y, z] = a.slice(i + 12, i + 15);
+    assert(inventory.plants.some(([u, v]) => Math.hypot(x - u, z - v) < 0.01));
+    assert(y + a[i + 5] * mesh.geometry.boundingBox.min.y <= 0.35, 'floating shrub');
+  }
+}
 const grass = streets.getObjectByName('surface-grass');
 mod.exports.colourLawn(grass);
 const { position: p, color: c } = grass.geometry.attributes;

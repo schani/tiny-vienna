@@ -110,6 +110,8 @@ for (const [kind,door,flat] of ss.pavilions) {
 }
 for (const ring of outlines.slice(3)) for (const [x, z] of ring) assert(grid.get(x, z) & 1, 'rim outside walk block');
 for (const row of trunks.slice(3)) for (const [x, z] of row) assert(grid.get(x, z) & 1, 'walkable trunk');
+for (const [x, z] of JSON.parse(readFileSync('src/geometry/lawnShrubs.json')).plants)
+  assert(grid.get(x, z) & 1, 'walkable shrub');
 const plants = buildFlowerBeds(beds, new T.Texture());
 const all = new T.Group();
 for (const m of plants.children.slice()) if (m.isInstancedMesh) all.add(m);
