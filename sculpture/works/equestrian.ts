@@ -5,7 +5,7 @@ import { sculptHead, spline } from '../lib/head.ts';
 import { Sculpt } from '../lib/sculpt.ts';
 import { works } from '../lib/work.ts';
 import { inscribe, letter, spread } from '../letters.ts';
-import { boss, cable, closedCrown, cloth, curve, ellipse, festoon, field, flat, foils, leaf, moulding, net, plate, scroll, strew, turned, twin, type P2 } from '../ornament.ts';
+import { boss, cable, closedCrown, cloth, curve, ellipse, festoon, flat, foils, leaf, moulding, net, plate, scroll, strew, turned, twin, type P2 } from '../ornament.ts';
 
 type O2 = Array<[number, number]>;
 type Side = 1 | -1;
@@ -824,86 +824,6 @@ function battle(s: Sculpt, corner: boolean, lines: Array<[string, number, number
     boss(s, [q * 0.395, 0.23, 0.24], X1, Y1, norm([q * 0.3, 0, 1]), [0.03, 0.036, 0.03]);
   }
 }
-/** bronze shield of arms between lions, crown above */
-function lionArms(s: Sculpt) {
-  strapwork(s);
-  closedCrown(s, [0, 0.76, 0.16], 0.17);
-  for (let i = -4; i <= 4; i++) leaf(s, [0, 0.5, 0.1], [Math.sin(i * 0.28), Math.cos(i * 0.28), 0.12], Z1, 0.22, 0.03, { fine: true });
-  festoon(s, curve([[-0.19, 0.6, 0.12], [0, 0.49, 0.16], [0.19, 0.6, 0.12]], 8), 0.036, { cuffs: true, ribbon: 3 });
-  for (const q of [-1, 1]) {
-    const L = (x: number, y: number, z: number): V3 => [q * x, y, z];
-    s.piece(() => {
-      s.tube([L(0.37, 0.46, 0.17), L(0.41, 0.28, 0.17), L(0.4, 0.1, 0.16), L(0.42, -0.07, 0.15)], [0.075, 0.1, 0.07, 0.085], { k: 0.03 });
-      // head, muzzle, jaw, crown
-      s.ball(L(0.35, 0.53, 0.2), 0.062, { k: 0.02 });
-      s.limb(L(0.32, 0.525, 0.21), L(0.28, 0.515, 0.215), 0.04, 0.032, { k: 0.012 });
-      s.limb(L(0.32, 0.49, 0.2), L(0.285, 0.475, 0.205), 0.025, 0.018, { k: 0.008 });
-      s.ball(L(0.262, 0.53, 0.215), 0.013, { k: 0.006 });
-      for (const z of [0.18, 0.245]) s.ball(L(0.31, 0.56, z), 0.014, { k: 0.006 });
-      // forelegs on the shield
-      s.tube([L(0.39, 0.34, 0.2), L(0.3, 0.38, 0.22), L(0.22, 0.44, 0.22), L(0.17, 0.46, 0.215)], [0.06, 0.045, 0.032, 0.036], { k: 0.02 });
-      s.tube([L(0.4, 0.27, 0.22), L(0.32, 0.24, 0.25), L(0.23, 0.19, 0.25), L(0.17, 0.17, 0.235)], [0.065, 0.048, 0.034, 0.038], { k: 0.02 });
-      // hind legs
-      s.tube([L(0.43, -0.08, 0.18), L(0.49, -0.17, 0.21), L(0.45, -0.28, 0.18), L(0.48, -0.38, 0.17), L(0.45, -0.405, 0.19)], [0.09, 0.065, 0.035, 0.032, 0.036], { k: 0.025 });
-      s.tube([L(0.4, -0.08, 0.13), L(0.32, -0.16, 0.16), L(0.32, -0.26, 0.13), L(0.24, -0.33, 0.13), L(0.19, -0.325, 0.15)], [0.08, 0.06, 0.036, 0.032, 0.036], { k: 0.025 });
-      for (const [x, y, z] of [[0.155, 0.45, 0.23], [0.15, 0.155, 0.25], [0.43, -0.41, 0.2], [0.17, -0.33, 0.165]]) for (const u of [-0.022, 0, 0.022]) s.ell(L(x, y, z + u * 0.6), [0.018, 0.013, 0.012], { k: 0.004, rz: u * 900 });
-    }, 0.0125);
-    // mane, tail with its tuft
-    for (let i = 0; i < 26; i++) {
-      const a = i * 2.4, u = i / 26, p = L(0.385 + 0.055 * Math.cos(a) + 0.02 * u, 0.6 - 0.3 * u + 0.02 * Math.sin(a), 0.2 + 0.055 * Math.sin(a) * (1 - u * 0.3) + 0.02), w = 0.02 * Math.sin(i * 5);
-      cable(s, curve([p, add(p, L(0.03, -0.03, 0.02)), add(p, L(0.015 + w, -0.08, 0.018)), add(p, L(0.035, -0.13, 0.0))], 3), (t) => 0.017 * (1 - t) + 0.003, { n: 6 });
-    }
-    cable(s, curve([L(0.47, -0.09, 0.1), L(0.58, -0.09, 0.1), L(0.61, 0.02, 0.1), L(0.52, 0.17, 0.1), L(0.545, 0.28, 0.1), L(0.6, 0.26, 0.11), L(0.6, 0.2, 0.12)], 6), 0.013, { n: 7 });
-    for (let i = -2; i <= 2; i++) cable(s, curve([L(0.6, 0.22, 0.12), L(0.6 + i * 0.014, 0.17, 0.135), L(0.6 + i * 0.006, 0.09, 0.12)], 4), (t) => 0.004 + 0.014 * Math.sin(Math.PI * t), { n: 6 });
-    turned(s, L(0.355, 0.59, 0.2), [[0.034, 0], [0.036, 0.01], [0.032, 0.015], [0.042, 0.04], [0.03, 0.055], [0, 0.06]], 12);
-    for (let i = 0; i < 5; i++) leaf(s, [q * 0.03, -0.72, 0.09], norm([q * (0.25 + i * 0.16), 1 - i * 0.1, 0.12]), Z1, 0.3 - i * 0.02, 0.028, { fine: true });
-  }
-  // shield of the empire, the collar round it
-  const rim = twin([[0, 0.45], [-0.2, 0.445], [-0.21, 0.36], ...curve([[-0.21, 0.36, 0], [-0.165, 0.33, 0], [-0.145, 0.25, 0], [-0.17, 0.18, 0], [-0.215, 0.1, 0], [-0.21, 0, 0], [-0.13, -0.11, 0], [0, -0.15, 0]], 4).slice(1).map(([x, y]): P2 => [x, y])]);
-  plate(s, rim, 0.05, 0.19);
-  moulding(s, [...rim, rim[0]], 0.19, [[0, 0], [0.003, 0.008], [-0.004, 0.012], [-0.012, 0.01], [-0.016, 0]]);
-  // The raised quarterings fit inside this rim, under the paws.
-  s.reliefScan = true;
-  collar(s, [[-0.25, 0.42, 0.11], [-0.265, 0.22, 0.12], [-0.27, 0.02, 0.13], [-0.2, -0.14, 0.14], [-0.09, -0.21, 0.15], [0, -0.225, 0.15], [0.09, -0.21, 0.15], [0.2, -0.14, 0.14], [0.27, 0.02, 0.13], [0.265, 0.22, 0.12], [0.25, 0.42, 0.11]]);
-  s.at({ pos: [0, -0.33, 0.16] }, () => fleece(s));
-  // clasp of the palms
-  for (const q of [-1, 1]) { cable(s, [[q * 0.05, -0.62, 0.13], [q * 0.17, -0.58, 0.12]], 0.036, { n: 12, crease: 40 }); scroll(s, [q * 0.05, -0.78, 0.08], X1, Y1, 0.055, q, { w: 0.026, a0: Math.PI / 2 }); }
-  plate(s, twin([[0, -0.72], [0.1, -0.74], [0.09, -0.82], [0, -0.9]]), 0.05, 0.08);
-}
-/** Fernkorn's bronze plate of strapwork, 1.5 m wide, hung with laurel */
-function strapwork(s: Sculpt) {
-  const rim = twin(curve(([[0, 1.0], [0.3, 1.02], [0.52, 0.98], [0.6, 1.03], [0.75, 1.03], [0.75, 0.84], [0.7, 0.74], [0.75, 0.5], [0.73, 0.32], [0.66, 0.12], [0.7, 0.0], [0.66, -0.12], [0.74, -0.3], [0.7, -0.44], [0.58, -0.6], [0.68, -0.78], [0.6, -0.94], [0.44, -0.92], [0.3, -1.0], [0, -1.03]] as P2[]).map(([x, y]): V3 => [x, y, 0]), 3).map(([x, y]): P2 => [x, y]));
-  plate(s, rim, -0.02, 0.05, { far: true });
-  moulding(s, [...rim, rim[0]], 0.05, [[0, 0], [0, 0.014], [-0.012, 0.02], [-0.024, 0.014], [-0.026, 0]]);
-  for (const q of [-1, 1]) {
-    const P = (...p: V3[]) => curve(p.map(([x, y, z]): V3 => [q * x, y, z]), 8);
-    festoon(s, P([0.2, 0.82, 0.1], [0.34, 0.72, 0.13], [0.5, 0.74, 0.13], [0.64, 0.88, 0.1]), (t) => 0.036 + 0.02 * Math.sin(t * Math.PI), { ribbon: 4, cuffs: true, leaf: 0.08 });
-    festoon(s, P([0.66, 0.84, 0.11], [0.68, 0.62, 0.13], [0.73, 0.4, 0.11]), (t) => 0.036 + 0.02 * t, { ribbon: 3, cuffs: true, leaf: 0.08 });
-    festoon(s, P([0.75, -0.36, 0.1], [0.72, -0.58, 0.13], [0.58, -0.78, 0.14], [0.36, -0.9, 0.12]), (t) => 0.04 + 0.022 * Math.sin(t * Math.PI), { ribbon: 5, cuffs: true, leaf: 0.085 });
-    scroll(s, [q * 0.68, 0.94, 0.06], X1, Y1, 0.07, q, { w: 0.032, a0: q > 0 ? 2 : 1.1 });
-    scroll(s, [q * 0.64, 0.2, 0.06], X1, Y1, 0.085, -q, { w: 0.032, a0: q > 0 ? 0 : Math.PI });
-    scroll(s, [q * 0.64, -0.26, 0.06], X1, Y1, 0.085, q, { w: 0.032, a0: q > 0 ? 0 : Math.PI });
-    scroll(s, [q * 0.24, 0.95, 0.07], X1, Y1, 0.055, -q, { w: 0.026, a0: Math.PI / 2, lead: P([0.52, 0.93, 0.06], [0.38, 0.99, 0.07], [0.27, 1.0, 0.07]) });
-    boss(s, [q * 0.66, -0.03, 0.05], X1, Y1, Z1, [0.045, 0.045, 0.02], { n: 14 });
-    for (let i = 0; i < 8; i++) leaf(s, [q * 0.66, -0.03, 0.065], [Math.cos(i * 0.785), Math.sin(i * 0.785), 0], Z1, 0.042, 0.013);
-  }
-}
-/** collar of steels and flints along a path */
-function collar(s: Sculpt, path: V3[]) {
-  const way = curve(path, 6);
-  strew(way, 0.0675).forEach(({ p, t }, i) => s.at({ pos: p, rz: Math.atan2(t[1], t[0]) / D2R }, () => {
-    if (i % 2) { boss(s, [0, 0, 0], X1, Y1, Z1, [0.024, 0.034, 0.03], { n: 8 }); return; }
-    plate(s, [[-0.04, -0.042], [0.04, -0.042], [0.04, 0.042], [-0.04, 0.042]], -0.02, 0.012);
-    for (const a of [-1, 1]) for (const b of [-1, 1]) cable(s, Array.from({ length: 8 }, (_, j): V3 => [a * 0.02 + Math.cos(j * 0.9) * 0.012, b * 0.021 + Math.sin(j * 0.9) * 0.012, 0.014]), 0.004, { n: 4, up: Z1 });
-  }));
-}
-/** its jewel with the ram's fleece */
-function fleece(s: Sculpt) {
-  for (const q of [-1, 1]) scroll(s, [q * 0.055, 0, 0], X1, Y1, 0.05, q, { w: 0.026, a0: q > 0 ? 2.6 : 0.54 });
-  boss(s, [0, -0.08, -0.02], X1, Y1, Z1, [0.05, 0.045, 0.045], { n: 14 });
-  for (const q of [-1, 1]) for (const a of [0.3, -0.2]) leaf(s, [q * 0.03, -0.08, -0.02], norm([q, a, 0.1]), Z1, 0.09, 0.022, { fine: true });
-  for (const q of [-1, 1]) cable(s, curve([[q * -0.01, -0.14, -0.01], [q * 0.045, -0.16, 0], [q * 0.062, -0.22, -0.01], [q * 0.045, -0.28, -0.02], [q * 0.05, -0.32, -0.03]], 8), (t) => 0.012 + 0.03 * Math.sin(Math.PI * t) ** 0.7, { n: 12, ridge: { n: 6, amp: 0.2, turn: 24 }, up: Z1 });
-}
 /** Austria's double eagle holding a ring in its claws */
 function doubleEagle(s: Sculpt) {
   s.piece(() => {
@@ -1073,44 +993,19 @@ export default works(
         for (const q of [-1, 1]) { s.block([0, q * 1.0, 0], [0.86, 0.05, 0.05]); s.block([q * 0.5, 0, 0], [0.05, 1.64, 0.05]); s.block([q * 0.44, 0.85, 0], [0.1, 0.05, 0.05]); s.block([q * 0.44, -0.85, 0], [0.1, 0.05, 0.05]); }
       });
       s.tone = B;
-      // inscription tablets on the flanks: arched field in an egg moulding, laurel hung over it from the crown
-      const D = '#3c4a44';
-      const tablet = (lines: Array<[string, number, number, number?]>) => {
-        s.block([0, 0, 0.03], [1.36, 2.0, 0.07], D);
-        s.tone = D;
-        const arc = (a: number, y: number, b: number, from: number, to: number) => Array.from({ length: 17 }, (_, i): P2 => { const u = (from + ((to - from) * i) / 16) * D2R; return [Math.cos(u) * a, y + Math.sin(u) * b]; });
-        const rim: P2[] = [[0.595, -0.4], [0.595, 0.475], ...arc(0.44, 0.475, 0.29, 0, 180), [-0.595, 0.475], [-0.595, -0.4], ...arc(0.45, -0.4, 0.335, 180, 360), [0.595, -0.4]];
-        moulding(s, rim, 0.065, [[0.05, 0], [0.05, 0.035], [0.04, 0.045], [0.03, 0.04], [0.026, 0.022], [-0.024, 0.022], [-0.028, 0.036], [-0.036, 0.04], [-0.046, 0.03], [-0.052, 0]]);
-        for (const { p, t, n } of strew(flat(rim, 0.087), 0.066)) boss(s, p, n, t, Z1, [0.021, 0.027, 0.02], { n: 9 });
-        for (const q of [-1, 1]) for (const c of [[[0.6, 0.93], [0.24, 0.93], [0.24, 0.86], [0.42, 0.76], [0.52, 0.62], [0.6, 0.58]], [[0.6, -0.93], [0.24, -0.93], [0.24, -0.86], [0.44, -0.72], [0.53, -0.54], [0.6, -0.52]]] as P2[][]) moulding(s, [...c, c[0]].map(([x, y]): P2 => [q * x, y]), 0.065, [[0.012, 0], [0.009, 0.012], [-0.009, 0.012], [-0.012, 0]]);
-        s.tone = B;
-        for (const q of [-1, 1]) {
-          festoon(s, curve(([[0.05, 0.86, 0.1], [0.24, 0.81, 0.13], [0.4, 0.69, 0.14], [0.49, 0.56, 0.14], [0.6, 0.52, 0.14], [0.655, 0.44, 0.13], [0.66, 0.25, 0.12], [0.665, 0.06, 0.11]] as V3[]).map(([x, y, z]): V3 => [q * x, y, z]), 7), (t) => 0.034 + 0.012 * Math.sin(t * Math.PI), { ribbon: 9, leaf: 0.075 });
-          turned(s, [q * 0.665, -0.05, 0.11], [[0, 0], [0.018, 0.015], [0.014, 0.035], [0.04, 0.06], [0.044, 0.09], [0.03, 0.1], [0.03, 0.12]], 14, { m: D });
-        }
-        closedCrown(s, [0, 0.83, 0.12], 0.115);
-        inscribe(s, lines, 0.066, INK, { ...GOTHIC, depth: 0.018 });
-      };
-      s.at({ pos: [2.31, 3.22, 0], ry: 90 }, () => tablet([['Dem', 0.15, 0.355, 0.3], ['weisen Rathgeber', 0.15, 0.05, 1.0], ['dreier Kaiser', 0.15, -0.24, 0.82]]));
-      s.at({ pos: [-2.31, 3.22, 0], ry: -90 }, () => tablet([['Dem', 0.13, 0.44, 0.26], ['ruhmreichen Sieger', 0.13, 0.21, 1.0], ['über', 0.13, -0.015, 0.26], ['Österreichs Feinde', 0.13, -0.24, 1.0]]));
-      // front: dedication on a swelling oval in strapwork; back: arms between lions
-      s.at({ pos: [0, 3.22, 3.61] }, () => {
-        s.tone = D;
-        strapwork(s);
-        const R = 1.33, z = 0.13, slope = 0.19;
-        field(s, ellipse(0.39, 0.54, 56), (x, y) => z + Math.sqrt(R * R - x * x) - R - slope * y * y, { m: B }, 5);
-        moulding(s, ellipse(0.42, 0.57, 64), 0.05, [[0.02, 0], [0.02, 0.05], [0, 0.07], [-0.02, 0.066], [-0.036, 0.03]]);
-        for (const { p, t, n } of strew(flat(ellipse(0.485, 0.64, 64), 0.07), 0.05)) leaf(s, add(p, mul(t, -0.03)), t, n[2] ? n : Z1, 0.075, 0.018);
-        moulding(s, ellipse(0.485, 0.64, 64), 0.05, [[0.045, 0], [0.04, 0.02], [0, 0.026], [-0.04, 0.02], [-0.045, 0]]);
-        cable(s, flat(ellipse(0.555, 0.725, 150), 0.07), 0.028, { up: Z1, n: 8, ridge: { n: 4, amp: 0.2, turn: 200 } });
-        for (const [t, h, y, w] of [['Von', 0.1, 0.335, 0.2], ['Kaiser', 0.1, 0.165, 0.34], ['Franz Joseph I.', 0.1, -0.005, 0.68], ['errichtet', 0.1, -0.165, 0.37], ['1865.', 0.095, -0.33, 0.28]] as Array<[string, number, number, number]>)
-          s.at({ pos: [0, y, z - slope * y * y], rx: (-Math.atan(2 * slope * y) * 180) / Math.PI }, () => letter(s, t, [0, 0, 0], h, w, INK, { ...GOTHIC, bend: R }));
-        for (const q of [-1, 1]) for (const a of [0.5, 0.1, -0.3]) leaf(s, [q * 0.04, -0.75, 0.09], norm([q, a, 0.1]), Z1, 0.17, 0.035, { fine: true });
-        boss(s, [0, -0.75, 0.09], X1, Y1, Z1, [0.05, 0.045, 0.04]);
-        closedCrown(s, [0, 0.67, 0.13], 0.17);
-        s.tone = B;
+      // All four castings are in the relief scan. The two darker
+      // photographs lose their letters in shadow, so cast the text
+      // separately on the flat flank and the swelling dedication oval.
+      s.reliefScan = true;
+      s.at({ pos: [-2.354, 3.22, 0], ry: -90 }, () => {
+        inscribe(s, [['Dem', 0.12, 0.355, 0.26], ['ruhmreichen Sieger', 0.12, 0.15, 0.92],
+          ['über', 0.12, -0.055, 0.26], ['Österreichs Feinde', 0.12, -0.26, 0.91]], -0.004, '#374740', { ...GOTHIC, depth: 0.021 });
       });
-      s.at({ pos: [0, 3.22, -3.61], ry: 180 }, () => { s.tone = D; lionArms(s); s.tone = B; });
+      s.at({ pos: [0, 3.22, 3.6] }, () => {
+        for (const [t, h, y, w] of [['Von', 0.094, 0.35, 0.2], ['Kaiser', 0.094, 0.178, 0.34],
+          ['Franz Joseph I.', 0.094, 0.006, 0.68], ['errichtet', 0.094, -0.166, 0.37], ['1865.', 0.09, -0.338, 0.28]] as const)
+          letter(s, t, [0, y, 0.13], h, w, '#34453f', { ...GOTHIC, depth: 0.02, on: (x, y) => -0.29 * x * x - 0.13 * y * y });
+      });
 
       // bronze socle with hollowed flanks
       const y0 = 5.32;
