@@ -9,11 +9,11 @@ import type { Built, Files, Fine, PieceNote, Site, Work, Workshop } from './work
 export type Ask =
   | { do: 'open'; files: Files; around: number[] | null; landmarks: string[]; /** folder of the typefaces */ fonts: string; /** reads the files at once, not when the first job needs them */ now: boolean }
   | { do: 'site'; site: Site }
-  | { do: 'build'; n: number; work: Work; have: string[]; cover: Cover | null; /** the page has it, only the storage has not */ spare: boolean }
+  | { do: 'build'; n: number; work: Work; have: string[]; cover: Cover | null; /** the page has it, only the storage has not */ spare: boolean; first?: string[] }
   | { do: 'unwrap'; n: number; work: Work; have: string[]; blob: Blob; /** what several parts have in them */ common: Blob | null }
   | { do: 'fine'; n: number; work: string; key: string; blob: Blob | null }
   | { do: 'picture'; n: number; key: string; blob: Blob | null; small: Parameters<Workshop['picture']>[2] };
-export type Answer = { n: number; built: Built | null } | { n: number; fine: Fine | null } | { n: number; picture: Uint8Array | null } | { n: number; kept: Record<string, Blob>; pieces?: PieceNote[] | false } | { n: number; error: string } | 'awake';
+export type Answer = { n: number; first: Array<[string, Fine]> } | { n: number; built: Built | null } | { n: number; fine: Fine | null } | { n: number; picture: Uint8Array | null } | { n: number; kept: Record<string, Blob>; pieces?: PieceNote[] | false } | { n: number; error: string } | 'awake';
 
 /** Half of the cores of many machines are slow, and each worker takes up to half a gigabyte while it builds: with more of them it takes longer, or the browser gives up. */
 const crew = (): number => {
@@ -81,7 +81,7 @@ export class Builders {
       const worker = new Worker(new URL('./builder.worker.ts', import.meta.url), { type: 'module' }), at = new Set<number>(), owes = new Set<number>();
       worker.onmessage = ({ data }: MessageEvent<Answer>) => {
         if (data === 'awake') return;
-        if ('kept' in data || 'error' in data) owes.delete(data.n);
+        if ('first' in data || 'kept' in data || 'error' in data) owes.delete(data.n);
         this.take(at, data);
         this.thin();
       };
@@ -179,7 +179,7 @@ export class Builders {
 
   // A section is either missing from the scene, or already present and
   // only needs to be rebuilt for detail. A camera change can wake either.
-  private first?: { missing: Set<Work>; detail: Map<Work, number> };
+  private first?: { missing: Set<Work>; detail: Map<Work, number>; keys: Map<Work, string[]>; receive: (work: Work, key: string, fine: Fine) => void };
   focus(first?: Builders['first']): void {
     this.first = first;
     if (this.waiting.length && this.list.length) this.hand();
@@ -216,6 +216,7 @@ export class Builders {
       const { ask } = job;
       if (ask.do === 'unwrap') ask.have = [...pictures];
       if (ask.do === 'build') {
+        if (view && ask.spare && !ask.first) ask.first = view.keys.get(ask.work);
         ask.have = [...pictures];
         if (ask.work.kind === 'houses') ask.cover = cutCover(ask.work.box);
       }
@@ -226,7 +227,7 @@ export class Builders {
       if (ask.do !== 'build') continue;
       ask.cover = null;
       // every square has its own
-      if (ask.work.kind === 'houses' && --this.housesLeft <= 0) layCover(null);
+      if (!ask.first?.length && ask.work.kind === 'houses' && --this.housesLeft <= 0) layCover(null);
     }
   }
 
@@ -241,7 +242,16 @@ export class Builders {
     // it had been built, but could not be put away
     if (!job) return void this.kept.get(answer.n)?.(NONE);
     this.under.delete(answer.n);
-    if ('error' in answer) {
+    if ('first' in answer) {
+      if (job.ask.do !== 'build') throw new Error('Unexpected opening geometry');
+      // This job still owes the browser a complete cache entry. A change
+      // of view can bring it forward again before opening.
+      const { work } = job.ask;
+      this.first?.detail.delete(work);
+      for (const [key, fine] of answer.first) this.first?.receive(work, key, fine);
+      job.ask.first = [];
+      this.waiting.push(job);
+    } else if ('error' in answer) {
       job.fail(new Error(answer.error));
       this.kept.get(answer.n)?.(NONE);
       this.kept.delete(answer.n);

@@ -82,6 +82,12 @@ worker.onmessage = ({ data }) => {
         return;
       }
       const shop = await getShop();
+      if (data.first?.length) {
+        const first = await shop.first(work, data.first, cover);
+        const buffers = first.flatMap(([, list]) => list.flatMap((w) => [...[...w.arrays, w.index].map((a) => a.buffer as ArrayBuffer), ...measured(w)]));
+        worker.postMessage({ n, first }, [...new Set(buffers)]);
+        return;
+      }
       const { built, moved, kept } = await shop.build(work, haveSet, cover);
       if (spare) {
         for (const buf of moved) (buf as ArrayBuffer & { transfer?: (n: number) => void }).transfer?.(0);
