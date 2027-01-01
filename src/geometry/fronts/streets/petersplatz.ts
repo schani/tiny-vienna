@@ -337,7 +337,7 @@ pieces.ppDance = (p) => {
   for (const x of [1.55, 11.0]) { const z = -0.55, h = y + 1.75; p.wall('#d0ccc3', x - 0.6, x + 0.6, y + 0.3, h, [{ x, w: 0.72, lo: y + 0.62, hi: y + 1.62 }], z, 0.14); p.pane({ x, w: 0.72, lo: y + 0.62, hi: y + 1.62 }, z - 0.1, WHITE10, 2, 3); p.prism('#d0ccc3', [[x - 0.68, h], [x + 0.68, h], [x, h + 0.52]], z - 0.1, z + 0.04); for (const s of [-1, 1]) { p.quad('#c4bfb5', [x + s * 0.6, y, s > 0 ? z : z - 1.9], [x + s * 0.6, y, s > 0 ? z - 1.9 : z], [x + s * 0.6, h, s > 0 ? z - 1.9 : z], [x + s * 0.6, h, s > 0 ? z : z - 1.9]); const [a, b] = s > 0 ? [[x, h + 0.6], [x + 0.78, h - 0.02]] : [[x - 0.78, h - 0.02], [x, h + 0.6]]; p.quad('#6f5f55', [a[0], a[1], z + 0.12], [b[0], b[1], z + 0.12], [b[0], b[1], z - 1.9], [a[0], a[1], z - 1.9]); p.quad('#cbc7bd', [a[0], a[1] - 0.1, z + 0.12], [b[0], b[1] - 0.1, z + 0.12], [b[0], b[1], z + 0.12], [a[0], a[1], z + 0.12]); } }
 };
 const DANCE: FrontPlan = {
-  house: 'w93793262', photos: ['commons:Wien 01 Petersplatz a.jpg'], shop: -1, open: true, bare: [5, 6], top: EY, base: G10, wall: W10, trim: T10, sashes: WHITE10,
+  house: 'w93793262', atticDepth: { 0: 0.33 }, photos: ['commons:Wien 01 Petersplatz a.jpg'], shop: -1, open: true, bare: [5, 6], top: EY, base: G10, wall: W10, trim: T10, sashes: WHITE10,
   lines: [{ edges: [5, 6], at: F10.at }],
   rows: [
     NONE, { y: [4.0, 7.45], w: 1.18, lo: 4.72, hi: 6.5, frame: 0.16, head: 'none', sill: true, sash: [2, 2] },

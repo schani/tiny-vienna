@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import earcut from 'earcut';
 import { fitBays, straightRuns } from './bays';
+import { aboveFront, frontHeight, recessedAttic } from './fronts/roofJoin';
 import { drawFront, frontMeshes } from './fronts/build';
 import { BASE_PIECES } from './fronts/basePieces';
 import type { LoadedFronts } from './fronts/load';
@@ -2032,7 +2033,8 @@ export function buildBuildings(
     const baseCol = stone ? new THREE.Color(base === facade?.base ? stone : frontPaint(stone)) : wallCol; // without the name of the material before it
     if (facade?.trim) trims.set(idx, new THREE.Color(facade.trim));
     const roofCol = resolveRoofColor(b, archetype, roofs?.colors.get(keys[idx]));
-    const known = roofs?.models.get(keys[idx]);
+    const surveyed = roofs?.models.get(keys[idx]);
+    const known = surveyed && plan?.roof ? plan.roof(surveyed) : surveyed;
     const cut = known && plan?.clear ? without(known, plan.clear) : known, high = plan?.tilted, stray = plan?.stray;
     const model = cut && (high || stray) ? { ...cut, faces: cut.faces.filter((f) => (!high || f.rings[0].every((p) => f.y(p[0], p[1]) < high)) && !(stray && pointInRing(stray[0], stray[1], f.rings[0]))) } : cut;
     const upperStyle: UpperStyle = facade?.win ?? archetype;
@@ -2177,10 +2179,32 @@ export function buildBuildings(
       const blank = wallCol.clone().lerp(new THREE.Color('#b9b3a8'), 0.5);
       const scales = fitStoreys(outer, outline, foot, vScale);
       /** edges whose wall above the shops is built from photographs, and what rises behind it */
-      const planned = new Set(plan?.lines.flatMap((l) => l.edges.map(toRing)));
+      const planned = new Map<number, number>();
+      plan?.lines.forEach((l, i) => {
+        const top = frontHeight(plan, i);
+        for (const e of l.edges) planned.set(toRing(e), top);
+      });
       const hollow = plan?.open && plan.bare ? new Set(plan.bare.flatMap((o) => (typeof o === 'number' ? [toRing(o)] : []))) : undefined;
-      const behind = outline.map((edge, e) => (planned.has(e) ? { ...edge, spans: edge.spans.filter((s) => Math.min(s.ya, s.yb) > plan!.top + 0.5 && Math.max(s.ya, s.yb) < (plan!.clear ?? Infinity)) } : edge));
-      if (plan) fronts.push({ part: drawFront(plan, outer, toRing, facade?.kind, frontPieces), index: idx });
+      const behind = plan ? outline.map((edge, e) => planned.has(e) ? aboveFront(edge, planned.get(e)!, plan.clear) : edge) : outline;
+      // Thin closures behind a cornice need no second projecting cornice or gutter.
+      const verges = plan ? behind.map((edge, e) => planned.has(e) ? { ...edge, spans: edge.spans.filter(s => Math.min(s.ya, s.yb) > planned.get(e)! + 0.5) } : edge) : behind;
+      if (plan) {
+        const part = drawFront(plan, outer, toRing, facade?.kind, frontPieces);
+        for (const line of plan.atticTrim ?? []) {
+          for (const original of plan.lines[line].edges) {
+            const e = toRing(original);
+            verges[e] = { ...verges[e], spans: [] };
+          }
+        }
+        if (plan.atticDepth) for (const [line, depth] of Object.entries(plan.atticDepth)) {
+          for (const original of plan.lines[Number(line)].edges) {
+            const e = toRing(original);
+            recessedAttic(part, outer[e], outer[(e + 1) % nRing], behind[e], planned.get(e)!, depth, plan.wall);
+            behind[e] = verges[e] = { ...behind[e], spans: [] };
+          }
+        }
+        fronts.push({ part, index: idx });
+      }
       outer.forEach((p1, e) => {
         const p2 = outer[(e + 1) % nRing];
         const edge = outline[e];
@@ -2196,7 +2220,7 @@ export function buildBuildings(
           zones.push({ mb: plinthMb, sheet: plinthSheetHere, y0: yMin, y1: gfTop, v0: yMin / PLINTH_TEX_HEIGHT, vScale: PLINTH_TEX_HEIGHT, u: 0, col: baseCol });
         }
         if (planned.has(e)) {
-          if (behind[e].spans.length) addProfiledWall(backMb, p1, p2, plan!.top, behind[e], blank, idx, [0, 0], 8);
+          if (behind[e].spans.length) addProfiledWall(backMb, p1, p2, planned.get(e)!, behind[e], blank, idx, [0, 0], 8);
           return;
         }
         if (!streetEdges.has(e) && !b.isPart && yMin < 1 && !facade?.features?.length) {
@@ -2241,10 +2265,10 @@ export function buildBuildings(
         const [x, z] = [p[0] + (q[0] - p[0]) * m - ((q[1] - p[1]) / L) * 0.3, p[1] + (q[1] - p[1]) * m + ((q[0] - p[0]) / L) * 0.3];
         return model.faces.find((f) => f.pitch > 0.14 && Math.abs(f.y(x, z) - (s.ya + s.yb) / 2) < 0.3 + f.pitch * 0.4 && pointInRing(x, z, f.rings[0]));
       };
-      addEaves(trimQuad, fineQuad, outer, behind, skipped, wallCol, { reach, height: moulded ? 0.62 : 0.3, moulded, gutter: (e, s) => !!slopeAt(e, s) }, bends);
+      addEaves(trimQuad, fineQuad, outer, verges, skipped, wallCol, { reach, height: moulded ? 0.62 : 0.3, moulded, gutter: (e, s) => !!slopeAt(e, s) }, bends);
       const paint = roofs?.ridges?.[keys[idx]];
       const painted = paint && new THREE.Color().setRGB(paint[0] / 255, paint[1] / 255, paint[2] / 255, THREE.SRGBColorSpace);
-      addVerges(trimQuad, outer, behind, skipped, painted ?? VERGE, idx);
+      addVerges(trimQuad, outer, verges, skipped, painted ?? VERGE, idx);
       addRidges(trimQuad, findRidges(model.faces), painted);
       for (const e of streetEdges.keys()) {
         const [p, q] = [outer[e], outer[(e + 1) % nRing]];

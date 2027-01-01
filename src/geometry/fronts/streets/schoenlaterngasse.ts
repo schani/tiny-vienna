@@ -124,7 +124,7 @@ pieces.slGround4b = side4(S4, Y4, 2); pieces.slGround4c = side4(R4, Z4, -1);
 // ---------------------------------------------------------------- 6, Zur schönen Laterne
 const L6 = 11.46, X6 = [1.75, 2.95, 6.05, 8.3, 9.65], DOVE = '#a9abab', DOVED = '#9c9e9e', BONE = '#d3cfc0', PURE = 'sash#dfe0dd', at6 = placed(shares(L6, X6), L6);
 const N6: FrontPlan = {
-  house: 'context-955', photos: ['commons:Schönlaterngasse 8.jpg', 'commons:Haus-Schönlaterngasse 6-01.jpg', 'commons:Wien-Schönlaterngasse-1.jpg'],
+  house: 'context-955', atticDepth: { 0: 0.21 }, photos: ['commons:Schönlaterngasse 8.jpg', 'commons:Haus-Schönlaterngasse 6-01.jpg', 'commons:Wien-Schönlaterngasse-1.jpg'],
   shop: -1, open: true, bare: [10], top: 13.35, wall: DOVE, trim: DOVED, sashes: PURE,
   lines: [{ edges: [10], at: shares(L6, X6) }],
   rows: [
@@ -215,7 +215,7 @@ pieces.slPipe7 = (p, { x0: x }) => { p.limb('metal#8b8f8a', [x, 0.3, 0.1], [x, 1
 // ---------------------------------------------------------------- 7a, the red house with the gable
 const LA = 9.79, XA = [1.6, 5.0, 8.35], RUBY = '#a5524e', RUBYD = '#8c4640', PLASTER = '#c9c4b9', atA = placed(shares(LA, XA), LA);
 const N7A: FrontPlan = {
-  house: 'context-923', photos: ['commons:Schönlaterngasse 7A, Vienna.jpg', 'commons:Schönlaterngasse, Vienna.jpg'],
+  house: 'context-923', atticDepth: { 0: 0.24 }, photos: ['commons:Schönlaterngasse 7A, Vienna.jpg', 'commons:Schönlaterngasse, Vienna.jpg'],
   shop: -1, open: true, bare: [3], top: 14.2, wall: RUBY, trim: PLASTER, sashes: 'sash#e3e1da',
   lines: [{ edges: [3], at: shares(LA, XA) }],
   rows: [

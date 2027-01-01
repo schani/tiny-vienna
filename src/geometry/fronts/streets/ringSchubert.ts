@@ -158,7 +158,7 @@ const side14 = (q: Part, L: number, xs: number[], ends: [boolean, boolean], tall
 };
 const bank14 = (x: number, w: number, more: object = {}) => ({ x, w, hi: 4.0, lo: 0.35, kind: 'bank' as const, n: Math.max(1, Math.round(w / 1.3)), m: 'sash#51352a', ...more });
 export const Sch14 = house({
-  key: 'rs14', house: 'r121006', photos: ['commons:Schubertring14.jpg', 'commons:Kärntner Ring 17 Cafe Schwarzenberg, Schubertring 14 Österreichische Vereinigung für das Gas- und Wasserfach, Wien.JPG'],
+  key: 'rs14', house: 'r121006', atticTrim: [0, 1, 2, 3, 4, 5], photos: ['commons:Schubertring14.jpg', 'commons:Kärntner Ring 17 Cafe Schwarzenberg, Schubertring 14 Österreichische Vereinigung für das Gas- und Wasserfach, Wien.JPG'],
   top: 25.0, foot: 6.35, wall: IVORY, trim: IVORY2, rough: IVORY, base: TAWNY, sashes: BR14, ground: { course: 0.5, len: 60, deep: 0.03, from: 0.9, to: 5.0, foot: [0.9, 0.08, '#aea48f'] },
   sides: [
     { edges: [15], L: 24.6, x: even(1.75, 22.85, 9), names: [[17.3, 'BOCONCEPT', 'home']], bays: [bank14(2.6, 3.6), bank14(7.2, 3.2), bank14(11.2, 2.8), bank14(16.4, 4.4, { kind: 'home', doors: [1] })], holes: [{ x: 20.0, w: 1.7, lo: -1, hi: 4.3, arch: true, as: 'door', m: OAK, light: 'glass', ring: 0.2, deep: 0.4 }, { x: 22.6, w: 1.5, lo: 0.8, hi: 4.0, as: 'sash', m: BR14, ring: 0.12 }], draw: (q, L) => { side14(q, L, even(1.75, 22.85, 9), [true, true]); for (const x of [0.5, 4.8, 9.3, 13.5, 18.7, 21.4, L - 0.4]) pil(q, TAWNY2, x, 0.5, -0.6, 5.1, 0.1); steps(q, TAWNY2, 0, L, 5.1, [[0.14, 0.14], [0.12, 0.24]]); } },

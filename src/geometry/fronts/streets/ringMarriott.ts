@@ -51,7 +51,7 @@ const long = (edges: number[], L: number, first: number, seed: number): Side => 
 const pavilion = (edges: number[], L: number, top: number): Side => ({ edges, L, x: even(1.3, L - 1.3, Math.max(2, Math.round(L / 2.4))), rows: finRows, holes: [open(L / 2, L - 1.6, false, 8.2)], draw: (q, l) => { crown(q, l, [[0.8, l - 0.8]]); tall(q, l / 2, l - 1.6, { hi: 8.2, kind: 'hotel', door: 2 }); const n = Math.max(2, Math.round(l / 1.3)); for (let k = 0; k < n; k++) q.pane({ x: ((k + 0.5) * l) / n, w: l / n - 0.05, lo: TOP + 0.05, hi: top }, 0.05, CAGE, 1, 2, 0.08, '#33414c'); q.box('metal#8b8f90', 0, l, top, top + 0.16, -0.5, 0.2, true); } });
 const plain = (edges: number[], L: number): Side => ({ edges, L, x: [], draw: (q, l) => { crown(q, l); slabs(q, l, [11.6, 13.2, 14.8, 16.4, 18, 21.2, 22.6, 24], FOOT, TOP, 40); } });
 export const M911 = house({
-  ...look, key: 'mrt', house: 'context-911', rows: wideRows,
+  ...look, key: 'mrt', house: 'context-911', atticTrim: [11, 12, 13], atticDepth: { 27: 0.72 }, rows: wideRows,
   sides: [
     plain([2], 2.6), plain([4], 2.55), long([7, 8], 16.58, 1, 0), long([12], 18.3, 0, 2), long([13], 8.4, 1, 3), { ...long([14], 8.48, 0, 4), draw: (q: Part, l: number): void => { long([14], 8.48, 0, 4).draw?.(q, l); letters(q, '#e8dcc0', 'GARTEN CAFE', 2.7, 3.55, 0.3, 0.24, 2.6, 0.04, false); } },
     plain([15], 0.42), plain([16], 1.3), plain([17], 1.3), plain([18], 0.44), long([19], 35.92, 2, 1), pavilion([23], 7.77, 28.2), pavilion([27, 28], 5.48, 28.4), pavilion([32], 7.78, 28.2),

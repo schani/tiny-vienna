@@ -125,7 +125,7 @@ const glazed = (long: number): number[] => { const n = Math.round(long / 2.5); r
 const french = { lo: 16.15, hi: 18.75, rail: true, sill: false };
 /** Rotenturmstraße 13, Ertl'sches Stiftungshaus: beige slabs between grooved strips, vases of fruit in relief, a cornice on blocks under the top floor, two storeys of glass below */
 const R13: FrontPlan = {
-  house: 'w109126976', photos: ["commons:Wien 01 Ertl'sches Stiftungshaus a.jpg", 'commons:Wien-Innenstadt, Ecke Rotenturmstraße - Ertlgasse.JPG'],
+  house: 'w109126976', atticTrim: [1], photos: ["commons:Wien 01 Ertl'sches Stiftungshaus a.jpg", 'commons:Wien-Innenstadt, Ecke Rotenturmstraße - Ertlgasse.JPG'],
   shop: 4.6, top: 25.6, base: '#a3a6a4', wall: '#cbc2b5', trim: '#c2b8a9', rough: '#a49b8d', sashes: 'sash#ecebe6',
   lines: [
     { edges: [15], at: E, out: [[kE(4.9), kE(15.7), 0.14]], rows: { 0: null, 1: { at: glazed(LE) }, 3: { bays: midE(french) } } },

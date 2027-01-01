@@ -128,7 +128,7 @@ const AT11a = part(L11a, [1.45, 5.7, 9.95, 14.2, 18.45, 22.7, 26.95]), AT11b = p
 const PIERS11a = metres(AT11a, L11a, [0.24, 3.02, 8.38, 11.52, 16.88, 20.02, 25.38, 27.9]), PIERS11b = metres(AT11b, L11b, [0.42, 3.54, 9.36, 12.55]);
 const WIDE11 = (o: object) => ({ 1: o, 3: o, 5: o });
 const N11: FrontPlan = {
-  house: 'w108559406', photos: ['commons:Weihburggasse 2-IMG 1867a.jpg', 'commons:Haus-Weihburggasse 2-01.jpg', 'commons:Kärntner Straße Wien 2022-08-08 01.jpg'],
+  house: 'w108559406', atticTrim: [0, 1, 2], photos: ['commons:Weihburggasse 2-IMG 1867a.jpg', 'commons:Haus-Weihburggasse 2-01.jpg', 'commons:Kärntner Straße Wien 2022-08-08 01.jpg'],
   shop: 4.2, top: 25.0, wall: '#d3cec5', trim: '#dad5cc', base: '#8f9294', sashes: 'sash#26282a',
   lines: [{ edges: [7, 6], at: AT11a }, { edges: [5, 4, 3, 2, 1, 0], at: [0.5], rows: { 1: null, 2: null, 3: null, 4: null } }, { edges: [15], at: AT11b }],
   rows: [
@@ -226,7 +226,7 @@ const N25: FrontPlan = {
 
 /** numbers 27 to 33: an old house of offices on the corner, round it the stone front of Peek & Cloppenburg by David Chipperfield */
 const N27: FrontPlan = {
-  house: 'w35286118', photos: ['commons:Kärntnerstraße 27-IMG 1670a.jpg', 'commons:Weltstadthauswien1.jpg', 'commons:Kärntner Straße 29, Wien 2.JPG', 'commons:Wien, Kärntner Straße, Peek & Cloppenburg -- 2018 -- 3074.jpg'],
+  house: 'w35286118', atticTrim: [0, 1], photos: ['commons:Kärntnerstraße 27-IMG 1670a.jpg', 'commons:Weltstadthauswien1.jpg', 'commons:Kärntner Straße 29, Wien 2.JPG', 'commons:Wien, Kärntner Straße, Peek & Cloppenburg -- 2018 -- 3074.jpg'],
   shop: 4.4, top: 26.3, wall: '#d3cec4', trim: '#d5cec1', base: '#d3cec4', sashes: 'sash#3d3a36',
   lines: [{ edges: [17] }, { edges: [18] }, { edges: [19] }],
   // the walls are pieces: openings are a yard deep, and two houses share an edge
@@ -280,7 +280,7 @@ const N37: FrontPlan = {
 /** number 39: white, a bay in the middle under loggia and gable, heads over the first floor */
 const A39 = part(21.6, [1.7, 4.4, 7.4, 10.8, 14.2, 17.2, 19.9]);
 const N39: FrontPlan = {
-  house: 'r2013468', photos: ['commons:Kaerntnerstrasse39-IMG 2617.JPG', 'commons:Kärntnerstraße 39.JPG', 'commons:Vienna 135.JPG'],
+  house: 'r2013468', atticTrim: [1], atticDepth: { 0: 0.16 }, photos: ['commons:Kaerntnerstrasse39-IMG 2617.JPG', 'commons:Kärntnerstraße 39.JPG', 'commons:Vienna 135.JPG'],
   shop: 4.6, open: true, bare: [0, 1, 2], top: 26.2, wall: '#dfdedb', trim: '#e3e2df', rough: '#e1e0dd', sashes: 'sash#dedbd2',
   lines: [{ edges: [0], at: A39 }, { edges: [1, 2], n: 7, pad: [1.6, 1.6], rows: { 2: { bays: {} } } }],
   rows: [
@@ -307,7 +307,7 @@ const N39: FrontPlan = {
 /** number 41, Palais Esterházy: cream plaster and pale blue windows, gables and flat arches in turn */
 const A41 = part(29, [2.6, 6.55, 10.4, 14.5, 18.6, 22.45, 26.4]);
 const N41: FrontPlan = {
-  house: 'w177923880', photos: ['commons:Wien Innere Stadt Kärntner Straße Palais Esterházy 871.jpg', 'commons:Wien, Haus Kärntner Straße 41.jpg', 'commons:Kärntner Straße Palais Esterhazy.JPG', 'commons:Kärntnerstraße 41-IMG 3460.JPG'],
+  house: 'w177923880', atticTrim: [0], photos: ['commons:Wien Innere Stadt Kärntner Straße Palais Esterházy 871.jpg', 'commons:Wien, Haus Kärntner Straße 41.jpg', 'commons:Kärntner Straße Palais Esterhazy.JPG', 'commons:Kärntnerstraße 41-IMG 3460.JPG'],
   shop: -1, open: true, top: 12.8, wall: '#d9d6cc', trim: '#dedbd2', base: '#cfccc2', sashes: 'sash#93a7b3',
   lines: [{ edges: [1, 0], at: part(44.25, own.SIDE41), rows: { 1: { bays: Object.fromEntries(range(14).map((i) => [i, { head: i % 2 ? 'gable' : 'segment' }])) } } }, { edges: [15, 14, 13, 12, 11, 10], at: A41 }],
   rows: [
@@ -349,7 +349,7 @@ const N43: FrontPlan = {
 const GRUND45 = { face: 'stripes', course: 0.46, frame: 0, sill: false, sashes: 'sash#4d3835' } as const;
 const K45 = [2.1, 4.75, 7.35, 9.8, 14.09].map((x) => x / 16.8);
 const N45: FrontPlan = {
-  house: 'w185316436', photos: ['commons:Kärtner Str 45.jpg', 'commons:Kärntnerstraße 45-IMG 1684a.jpg', 'commons:Haus-Kärntner Straße 45-01.jpg', 'commons:Kärntnerstraße 45-IMG 3471.JPG'],
+  house: 'w185316436', atticTrim: [0, 1], photos: ['commons:Kärtner Str 45.jpg', 'commons:Kärntnerstraße 45-IMG 1684a.jpg', 'commons:Haus-Kärntner Straße 45-01.jpg', 'commons:Kärntnerstraße 45-IMG 3471.JPG'],
   shop: 4.4, top: 26.1, wall: '#d9d9d7', trim: '#dedddb', rough: '#c6c5c2', base: '#c9c8c5', sashes: 'sash#4d3835',
   lines: [
     { edges: [5, 4], at: K45, rows: {
@@ -551,7 +551,7 @@ const N20: FrontPlan = {
 /** number 22, Hotel Ambassador: grey-white, the five axes in the middle stand out; to Neuer Markt a storey of limestone with a terrace, the first nine metres above it stand back */
 const X22 = [2.4, 5.65, 9.9, 13.35, 16.8, 20.25, 23.7, 27.35, 30.5];
 const N22: FrontPlan = {
-  house: 'w108559384', photos: ['commons:Kärntnerstr4.JPG', 'commons:2004 10 17 Wien 019 (51111845655).jpg', 'commons:Hotel Ambassador, Vienna.jpg'],
+  house: 'w108559384', atticTrim: [0, 2], photos: ['commons:Kärntnerstr4.JPG', 'commons:2004 10 17 Wien 019 (51111845655).jpg', 'commons:Hotel Ambassador, Vienna.jpg'],
   bare: [8, 9], shop: 4.4, top: 26.4, wall: '#cbc6bb', trim: '#d0cbc1', rough: '#c6c1b6', base: '#beb8ab', sashes: 'sash#dcdad5',
   lines: [
     { edges: [22, 21, 20, 19, 18], at: part(32.48, X22), out: [[1.7, 6.5, 0.3]] }, { edges: [10], at: [] },
@@ -630,7 +630,7 @@ const N18: FrontPlan = {
 
 /** number 28: white like 26 and of the same kind, broad windows between consoles over grey piers */
 const N28: FrontPlan = {
-  house: 'r2498393', photos: ['commons:Kärntner Straße 28 Wien, H&M.JPG', 'commons:Kärntner Straße 26, Vienna.jpg', "commons:Marco d'Aviano gasse.jpg"],
+  house: 'r2498393', atticTrim: [0], photos: ['commons:Kärntner Straße 28 Wien, H&M.JPG', 'commons:Kärntner Straße 26, Vienna.jpg', "commons:Marco d'Aviano gasse.jpg"],
   shop: -1, open: true, top: 24.7, wall: '#d9d7d1', trim: '#dedcd6', base: '#8f8a84', sashes: 'sash#4b3a34',
   lines: [{ edges: [3], at: part(19.2, [2.1, 5.35, 9.7, 14.05, 17.3]) }],
   rows: [

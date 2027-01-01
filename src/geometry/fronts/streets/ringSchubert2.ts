@@ -137,7 +137,7 @@ export const Sch7 = house({
 
 const LIME: Mat = '#d3cab1', LIME2: Mat = '#ddd6c2', X10 = even(1.5, 46.76, 16), BLK: Mat = 'metal#26272a';
 export const Sch10 = house({
-  key: 'rs10', house: 'w186463788', photos: ['commons:Grandferdinand.jpg', 'commons:Schubertring10.jpg'],
+  key: 'rs10', house: 'w186463788', atticTrim: [0], photos: ['commons:Grandferdinand.jpg', 'commons:Schubertring10.jpg'],
   top: 22.4, foot: 5.35, wall: LIME, trim: '#dcdad3', rough: LIME, base: BLK, sashes: WHITE, ground: {},
   sides: [{
     edges: [1], L: 48.26, x: X10, names: [[19.6, 'MEISSL & SCHADN', 'restaurant'], [35.0, 'GALERIE REIMANN', 'art'], [40.9, 'GULASCH & SOEHNE', 'restaurant']],
