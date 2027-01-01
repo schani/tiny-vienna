@@ -79,7 +79,38 @@ export function heed(renderer: THREE.WebGLRenderer, name: string, m: THREE.Mater
   if (pictures > 16) throw new Error(`the pass "${name}" looks at ${pictures} pictures, and 16 are allowed`);
 }
 
-export const halton = (i: number, b: number) => { let f = 1, r = 0; for (; i > 0; i = Math.floor(i / b)) { f /= b; r += f * (i % b); } return r; };
+const halton = (i: number, b: number) => { let f = 1, r = 0; for (; i > 0; i = Math.floor(i / b)) { f /= b; r += f * (i % b); } return r; };
+
+// Keep the fine detail from a finite set of samples when the eye stops.
+// The two history buffers then hold (1) a correction to a centred sample,
+// (2) the display, redrawn with today's lighting. No extra render target.
+// A mirror only borrows the display buffer, never the correction.
+export class Samples {
+  readonly before = new THREE.Matrix4();
+  private age = -1;
+  private key = '';
+  private frame = 0;
+
+  reset(): void { this.age = -1; }
+
+  next(view: THREE.Matrix4, key: string, mirror = false) {
+    const moved = this.before.elements.some((x, i) => Math.abs(x - view.elements[i]) > 1e-7 * Math.max(1, Math.abs(x)));
+    const reset = this.age < 0 || (!moved && this.key !== key);
+    const age = mirror || moved ? 0 : reset ? 1 : Math.min(this.age + 1, 18);
+    const capture = age === 17, settled = age === 18;
+    const phase = mirror || capture || settled ? 0 : moved ? this.frame % 24 + 1 : age;
+    const jitter = phase ? new THREE.Vector2(halton(phase, 2) - 0.5, halton(phase, 3) - 0.5) : new THREE.Vector2();
+    // Never interpret a signed correction as a colour or carry the last
+    // moving frame into the fixed view.
+    const fresh = mirror || reset || (moved && this.age > 0) ? 1 : moved ? 0.28 : 1 / age;
+    if (!mirror) {
+      this.frame++;
+      this.age = age;
+      this.key = key;
+    }
+    return { jitter, phase, moved, fresh, capture, settled };
+  }
+}
 
 export class Nave {
   readonly uniforms: U;
@@ -113,10 +144,7 @@ export class Nave {
   private readonly inv = new THREE.Matrix4();
   private readonly list = new List();
   private readonly other = new List();
-  private frame = 0;
-  private still = 0;
-  private readonly before = new THREE.Matrix4();
-  private wasDoor = '';
+  private readonly samples = new Samples();
   /** pixels of the finished picture for each one that is lit, along one side */
   fine = 1;
   /** how much the eyes have opened */
@@ -190,7 +218,7 @@ export class Nave {
       blur: pass(BLUR, { tPicture: v(null), tDepth, uWay: vec2(), uReach }),
       dust: pass(dust(hall), { tDepth, uWorld, uShadeAt, uShade, uGlow, uGrain, uBath, uEye, uSun, uSunLight, uDaylight: v(new THREE.Color()), uTime, uFrame, uLamps }),
       settle: pass(SETTLE, { tPicture: v(null), uWay: vec2() }),
-      gather: pass(GATHER, { tNow: v(null), tBefore: v(null), tDepth, uBefore: v(new THREE.Matrix4()), uInner: vec2(), uOuter: vec2(), uJitter: vec2(), uFresh: v(1), uExposure: v(1), uLoose: v(1.2) }),
+      gather: pass(GATHER, { tNow: v(null), tBefore: v(null), tDepth, uBefore: v(new THREE.Matrix4()), uInner: vec2(), uOuter: vec2(), uJitter: vec2(), uFresh: v(1), uCorrection: v(0), uExposure: v(1), uLoose: v(1.2) }),
       bright: pass(BRIGHT, { tPicture: v(null), uPixels: vec2(), uExposure: v(1) }),
       spread: pass(SPREAD, { tPicture: v(null), uWay: vec2() }),
       hand: pass(hall.glsl.white ? HAND.replace('* uMore ) * uGain;', `* uMore ) * uGain * ${vec(hall.glsl.white)};`) : HAND, { tPicture: v(null), tMore: v(null), tDepth, tNor, uLook, uCity: vec2(), uOuter: vec2(), uMore: v(0.16), uGain: u.uGain, uSharp: v(0.3), uExposure: v(1), uReach }, { depthTest: true, depthWrite: true, depthFunc: THREE.LessEqualDepth, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }),
@@ -512,7 +540,7 @@ export class Nave {
     this.release();
     const [a, b] = [Math.ceil(w / 2), Math.ceil(h / 2)], [c, d] = [Math.ceil(w / 4), Math.ceil(h / 4)], [e, f] = [Math.ceil(W / 4), Math.ceil(H / 4)];
     const ao = { type: THREE.UnsignedByteType };
-    this.still = 0;
+    this.samples.reset();
     this.shadeFor ||= '';
     return (this.made = {
       key, g: this.canvases(w, h), lit: this.canvas(w, h),
@@ -602,7 +630,6 @@ export class Nave {
     const m = this.fit(w, h, W, H);
     const auto = renderer.autoClear;
     renderer.autoClear = false;
-    this.frame++;
     clusters.step(2.5);
     renderer.resetState();
     this.castSun();
@@ -615,11 +642,17 @@ export class Nave {
     const p = camera.projectionMatrix.elements;
     const lens = new THREE.Vector2(1 / p[0], 1 / p[5]);
     const straight = new THREE.Matrix4().set(p[0], 0, 0, 0, 0, p[5], 0, 0, 0, 0, -(FAR + NEAR) / (FAR - NEAR), (-2 * FAR * NEAR) / (FAR - NEAR), 0, 0, -1, 0).multiply(view);
-    const step = this.frame % 24 + 1, jitter = new THREE.Vector2(halton(step, 2) - 0.5, halton(step, 3) - 0.5), shift = new THREE.Vector2((2 * jitter.x) / w, (2 * jitter.y) / h);
+    const pixels = h / 2 / lens.y;
+    // Select from the true frustum. Neither subpixel offsets nor pages arriving
+    // for a lamp or mirror should restart a settled picture.
+    const frustum = door ? partOf(door, target.width, target.height).multiply(straight) : straight;
+    clusters.select(this.list.clear(), this.everything(eye), { clip: frustum, eye, pixels, slack: 0.9, ask: true });
+    const key = [!!door, this.shadeFor, u.uDay.value, u.uLamps.value, u.uRooms.value, this.list.n, this.list.triangles].join();
+    const { jitter, phase, fresh, moved, capture, settled } = this.samples.next(straight, key);
+    const shift = new THREE.Vector2((2 * jitter.x) / w, (2 * jitter.y) / h);
     const clip = new THREE.Matrix4().set(1, 0, 0, shift.x, 0, 1, 0, shift.y, 0, 0, 1, 0, 0, 0, 0, 1).multiply(straight);
     (u.uLook.value as THREE.Matrix3).setFromMatrix4(view);
-    u.uFrame.value = this.frame % 64;
-    const pixels = h / 2 / lens.y;
+    u.uFrame.value = phase;
 
     // through a door only what lies behind it
     const cut = (t: THREE.WebGLRenderTarget) => {
@@ -646,8 +679,6 @@ export class Nave {
     renderer.setRenderTarget(m.g);
     this.begin();
     this.wipe();
-    const frustum = door ? partOf(door, target.width, target.height).multiply(clip) : clip;
-    clusters.select(this.list.clear(), this.everything(eye), { clip: frustum, eye, pixels, slack: 0.9, ask: true });
     this.shapes(this.list, clip);
     this.count.triangles = this.list.triangles;
     this.count.draws = this.list.n;
@@ -689,28 +720,24 @@ export class Nave {
     renderer.render(this.air, this.eye);
 
     // the pictures before this one help to make it
-    const moved = this.before.elements.some((e, i) => Math.abs(e - straight.elements[i]) > 2e-5 * Math.max(1, Math.abs(e)));
-    const seen = `${!!door}`;
-    this.still = this.wasDoor !== seen || this.still === 0 ? 1 : moved ? Math.min(this.still + 1, 10) : Math.min(this.still + 1, 40);
-    if (this.wasDoor !== seen) this.still = 1;
-    this.wasDoor = seen;
     const G = passes.gather.uniforms, [now, old] = m.past;
     G.tNow.value = m.lit.texture;
     G.tBefore.value = old.texture;
-    G.uBefore.value.copy(straight).invert().premultiply(this.before);
+    G.uBefore.value.copy(straight).invert().premultiply(this.samples.before);
     G.uInner.value.set(w, h);
     G.uOuter.value.set(W, H);
     G.uJitter.value.copy(jitter);
-    G.uFresh.value = Math.max(moved ? 0.1 : 0.045, 1 / this.still);
-    G.uLoose.value = moved ? 1.25 : 2.2;
+    G.uFresh.value = fresh;
+    G.uCorrection.value = capture ? -1 : settled ? 1 : 0;
+    G.uLoose.value = moved ? 1.25 : 0;
     G.uExposure.value = this.exposure;
     this.paint(passes.gather, now);
-    m.past.reverse();
-    this.before.copy(straight);
+    if (!settled) m.past.reverse();
+    this.samples.before.copy(straight);
 
     // the glare of windows and flames
     const [g0, g1] = m.glare;
-    passes.bright.uniforms.tPicture.value = now.texture;
+    passes.bright.uniforms.tPicture.value = capture ? old.texture : now.texture;
     passes.bright.uniforms.uPixels.value.set(W, H);
     passes.bright.uniforms.uExposure.value = this.exposure;
     this.paint(passes.bright, g0);
@@ -718,7 +745,7 @@ export class Nave {
     smooth(passes.spread, g0, g1, px);
     smooth(passes.spread, g0, g1, px * 2.7);
     const hand = passes.hand.uniforms;
-    hand.tPicture.value = now.texture;
+    hand.tPicture.value = capture ? old.texture : now.texture;
     hand.tMore.value = g0.texture;
     hand.uCity.value.set(camera.near, camera.far);
     hand.uOuter.value.set(W, H);
