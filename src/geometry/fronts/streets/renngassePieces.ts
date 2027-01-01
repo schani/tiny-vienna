@@ -63,7 +63,11 @@ const N1: FrontPlan = {
   house: 'context-895', photos: ['commons:Renngasse1.jpg', 'commons:Renngasse 1 Vienna.JPG', 'commons:Renngasse 1 Vienna b.JPG', 'commons:Wien 01 Renngasse a.jpg'], shop: -1, open: true, top: 21.33, wall: W1.wall, trim: T1, sashes: W1.sash,
   lines: [{ edges: [1], at: share(X1[0], L1[0]) }, { edges: [2], at: share(X1[1], L1[1]), out: [[-1, 3.52, 0.12]] }, { edges: [3], at: share(X1[2], L1[2]) }, { edges: [4], at: share(X1[3], L1[3]) }, { edges: [6] }],
   rows: [none, ...plainRows([[[5.14, 8.0], 5.2, 6.97, 1.09], [[8.0, 13.4], 9.1, 11.44, 1.04], [[13.4, 17.2], 13.74, 15.73, 1.04], [[17.2, 21.33], 17.6, 19.48, 1.06]])],
-  members: [...placed(S, [['No1A', 0], ['No1B', 1], ['No1C', 2], ['No1D', 3]]), { is: 'belt', y: [7.84, 8.14], d: 0.14 }, { is: 'belt', y: [13.3, 13.74], d: 0.18 }, { is: 'belt', y: [16.3, 16.5], d: 0.08 }, { is: 'belt', y: [17.0, 17.5], d: 0.2 }, { is: 'cornice', y: [20.35, 21.33], d: 0.72, under: 'none', roof: 'metal#6b6f70' }],
+  members: [
+    // The blank return continues beyond the passage on line 3.
+    { is: 'wall', line: 4, over: [-1, 1], y: [-1, 0.72], d: 0.05, m: W1.foot },
+    { is: 'wall', line: 4, over: [-1, 1], y: [0.72, 5.14], d: 0, m: W1.wall },
+    ...placed(S, [['No1A', 0], ['No1B', 1], ['No1C', 2], ['No1D', 3]]), { is: 'belt', y: [7.84, 8.14], d: 0.14 }, { is: 'belt', y: [13.3, 13.74], d: 0.18 }, { is: 'belt', y: [16.3, 16.5], d: 0.08 }, { is: 'belt', y: [17.0, 17.5], d: 0.2 }, { is: 'cornice', y: [20.35, 21.33], d: 0.72, under: 'none', roof: 'metal#6b6f70' }],
 };
 
 // ---------------------------------------------------------------- no. 3, Palais Rothschild: ochre house of about 1850 with pilasters beside the windows of the noble storey

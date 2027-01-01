@@ -159,8 +159,8 @@ function faults(plan: FrontPlan, home: string): string[] {
 
 /** ends of the ground floor where nothing at all stands: the city leaves its wall out there, so one would look into the house (in the middle of a front it is a window or a shop, whose room is drawn elsewhere) */
 function gaps(plan: FrontPlan, pos: ArrayLike<number>): string[] {
-  const b = data.buildings.find((q) => q.id === plan.house)!, { ring, toRing } = laid(b.outer as P[]), out: string[] = [], at = 1.2, step = 0.05;
-  if (!plan.open || !plan.bare) return out;
+  const b = data.buildings.find((q) => q.id === plan.house)!, { ring, toRing } = laid(b.outer as P[]), out: string[] = [], at = 1.217, step = 0.05;
+  if (!plan.open) return out;
   // cut through all triangles at that height, seen from above
   const cut: Array<[P, P]> = [];
   for (let i = 0; i < pos.length; i += 9) {
@@ -170,13 +170,32 @@ function gaps(plan: FrontPlan, pos: ArrayLike<number>): string[] {
     if (c.length === 2) cut.push([c[0], c[1]]);
   }
   layLines(plan, ring, toRing).forEach((l, k) => {
-    if (!plan.lines[k].edges.every((e) => plan.bare!.includes(e)) || l.length < 0.15) return;
+    if ((plan.shop > 0 && !plan.lines[k].edges.every((e) => plan.bare?.includes(e))) || l.length < 0.15) return;
     const ux = (l.b[0] - l.a[0]) / l.length, uz = (l.b[1] - l.a[1]) / l.length, full = new Uint8Array(Math.ceil(l.length / step));
     for (const c of cut) {
       const [s, t] = c.map((q) => (q[0] - l.a[0]) * ux + (q[1] - l.a[1]) * uz), [m, n] = c.map((q) => (q[0] - l.a[0]) * uz - (q[1] - l.a[1]) * ux);
-      if (Math.max(Math.abs(m), Math.abs(n)) < 2.5) full.fill(1, Math.max(0, Math.floor(Math.min(s, t) / step)), Math.max(0, Math.ceil(Math.max(s, t) / step)));
+      if (Math.max(Math.abs(m), Math.abs(n)) < 2.5 && Math.max(s, t) > 0 && Math.min(s, t) < l.length) full.fill(1, Math.max(0, Math.floor(Math.min(s, t) / step)), Math.max(0, Math.ceil(Math.max(s, t) / step)));
     }
-    for (let i = 0; i < full.length; i++) if (!full[i]) { let j = i; while (j < full.length && !full[j]) j++; if ((j - i) * step > 0.09 && (i < 2 || j > full.length - 2)) out.push(`? line ${k}: nothing stands on the ground from ${(i * step).toFixed(2)} to ${(j * step).toFixed(2)} m`); i = j; }
+    // A doorway can be open. A blank return with upper storeys and no
+    // ground-floor piece needs its own wall. A neighbouring shop reveal
+    // can hide the last few decimetres at a corner in this projection.
+    const blank = !l.axes.length && plan.rows.some((r, i) => {
+      const row = { ...r, ...l.rows?.[i] };
+      // Custom pieces sometimes span several plots. Only a regular upper
+      // storey actually drawn here establishes a blank wall over the gap.
+      return row.y[0] > 2 && !row.at && (!row.lines || row.lines.includes(k));
+    });
+    for (let i = 0; i < full.length; i++) {
+      if (full[i]) continue;
+      let j = i;
+      while (j < full.length && !full[j]) j++;
+      const width = (j - i) * step;
+      const missing = blank && width > 0.9 && width > l.length - 0.45;
+      if (width > 0.9 || (width > 0.09 && (i < 2 || j > full.length - 2))) {
+        out.push(`${missing ? 'blank return' : '?'} line ${k}: nothing stands on the ground from ${(i * step).toFixed(2)} to ${Math.min(j * step, l.length).toFixed(2)} m`);
+      }
+      i = j;
+    }
   });
   return out;
 }

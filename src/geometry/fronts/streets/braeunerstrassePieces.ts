@@ -138,7 +138,6 @@ const hohenfeld = from((q) => {
   }
   q.detail(0.1, () => { festoon(q, m, C - 1.2, C, 4.92, 0.05, 0.22, 0.09); festoon(q, m, C, C + 1.2, 4.92, 0.05, 0.22, 0.09); for (const s of both) { rosette(q, m, C + s * 1.22, 4.92, 0.05, 0.13); leaf(q, m, [C + s * 1.24, 4.85], [C + s * 1.24, 4.2], 0.22, 0.04, 0.08, 0, true); } }); scroll(q, m, C, 4.45, 5.1, 0.04, 0.24, 0.28);
   for (const s of both) guard(q, C + s * 1.35, 0.2, '#b0aaa0'); number(q, C + 1.9, 4.2, '10', '#2b2d30', 0.07);
-  q.run([[0, 0], [L, 0]], [[0, 4.92], [0.08, 4.95], [0.1, 5.1], [0.24, 5.2], [0.28, 5.34], [0, 5.4]], m);
 });
 const hohWindows = (q: Part): void => {
   const m = HOH.trim, h = 0.7;
