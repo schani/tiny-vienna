@@ -39,8 +39,9 @@ obstacles = {
     'planters': [Polygon(p) for p in ss['planters']],
     'tubs': [Point(x, z).buffer(.55) for x, z, *_ in ss['pots']],
     'huts': [rect(*p) for name in ['hof', 'bar', 'freyung', 'farmers', 'stephansplatz'] for p in rows(name)],
-    'tables': [Point(*p).buffer(.45) for p in rows('TABLES')],
-    'umbrellas': [Point(*p).buffer(.25) for p in rows('UMBRELLAS')],
+    'tables': [Point(*p).buffer(.68) for p in rows('TABLES')],
+    'umbrellas': [Point(*p).buffer(.48) for p in rows('UMBRELLAS')],
+    'customers': [Point(x, z).buffer(.30) for x, z, *_ in rows('PEOPLE')],
 }
 # These surveyed centre lines include desire lines across squares. The walker
 # can move sideways, so an intersection calls for inspection, not deletion.
