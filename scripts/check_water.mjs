@@ -7,16 +7,17 @@ import assert from 'node:assert/strict';
 const require = createRequire(import.meta.url);
 const bundle = buildSync({ stdin: { resolveDir: process.cwd(), contents: `
   export { WaterView } from './src/render/waterView';
+  export { shore } from './src/geometry/landmarks/wienfluss/shore';
   export { margins, boulders } from './src/geometry/landmarks/wienfluss/channel';
   export { streamBed } from './src/render/stream';
   export { waves } from './src/render/waves';
   export { G } from './src/render/shading';
   export { sheet } from './src/geometry/landmarks/water/sheet';
-  export { flat2, waterAt } from './src/geometry/landmarks/water/plan';
+  export { flat2, flat3, waterAt } from './src/geometry/landmarks/water/plan';
 ` }, platform: 'node', bundle: true, format: 'cjs', define: { 'import.meta.url': JSON.stringify(import.meta.url) }, external: ['three'], write: false });
 const mod = { exports: {} };
 new Function('require', 'module', 'exports', bundle.outputFiles[0].text)(require, mod, mod.exports);
-const { margins, boulders, streamBed, WaterView, waves, G, sheet, flat2, waterAt } = mod.exports;
+const { shore, margins, boulders, streamBed, WaterView, waves, G, sheet, flat2, flat3, waterAt } = mod.exports;
 const THREE = require('three');
 const tile = waves().image.data;
 let energy = 0, moment = 0;
@@ -36,7 +37,10 @@ const { data, width, height } = streamBed().image;
 for (const { x, z, r } of boulders) {
   const i = Math.floor((x + 0.893 * r - 801) * width / 46);
   const j = Math.floor((z + 0.45 * r - 92) * height / 80);
-  assert.ok(data[(j * width + i) * 4 + 3] > 16, 'missing bow foam');
+  let bow = 0;
+  for (let x = i - 1; x <= i + 1; x++) for (let y = j - 1; y <= j + 1; y++)
+    bow = Math.max(bow, data[(y * width + x) * 4 + 3]);
+  assert.ok(bow > 100, 'missing bow foam');
 }
 
 for (const name of ['wienfluss', 'donaukanal', 'stadtpark-teich']) {
@@ -44,7 +48,10 @@ for (const name of ['wienfluss', 'donaukanal', 'stadtpark-teich']) {
   const pond = name === 'stadtpark-teich';
   const rings = pond ? [[p.ring, p.island]] : p.water.map(w => w.map(flat2));
   const stream = name === 'wienfluss' && rings.find(([r]) => r.some(([, z]) => z > 300));
-  const sheets = rings.map(r => sheet({ rings: r, margins: r === stream ? margins(r[0]) : undefined, y: pond ? () => 0 : waterAt(p), axis: pond ? undefined : p.axis,
+  const sides = stream && margins(stream[0]);
+  const bank = stream && shore(stream[0], sides, waterAt(p));
+  const sheets = rings.map(r => sheet({ rings: r === stream ? [bank.flood] : r, margins: r === stream ? sides : undefined,
+    y: pond ? () => 0 : waterAt(p), axis: pond ? undefined : p.axis,
     canal: name === 'donaukanal', piers: pond ? undefined : p.decks.flatMap(d => d.piers.map(flat2)), cell: 14 }));
   if (stream) {
     const uv = sheets[rings.indexOf(stream)].geometry.attributes.uv;
@@ -58,6 +65,20 @@ for (const name of ['wienfluss', 'donaukanal', 'stadtpark-teich']) {
       middle = Math.max(middle, Math.min(west, east) / 3);
     }
     assert.ok(middle > 4);
+    // The raised bed must cross the surface on both sides of the
+    // surveyed line, leaving dry tongues and flooded hollows.
+    for (const [kind, ...floor] of p.floors) if (kind === 1) floor.map(flat3).forEach(bank.apron);
+    const shoreMesh = bank.mesh();
+    const { position, uv: grade, normal } = shoreMesh.geometry.attributes;
+    let dry = 0, flooded = 0;
+    for (let i = 0; i < position.count; i++) {
+      if (grade.getY(i) > 1) continue;
+      const d = Math.min(...sides(position.getX(i), position.getZ(i)));
+      if (grade.getX(i) > 0.025 && d > 0.5 && normal.getY(i) > 0.6) dry++;
+      if (grade.getX(i) < -0.025 && d < -0.25) flooded++;
+    }
+    assert.ok(dry > 100 && flooded > 100, 'straight channel or inverted bank');
+    console.log(dry, 'dry bank vertices inside the survey,', flooded, 'submerged outside');
   }
   for (const m of sheets) {
     const { position, uv, color, normal } = m.geometry.attributes;

@@ -56,7 +56,7 @@ export function streamBed(): THREE.DataTexture {
 
 export const STREAM_FLOW = /* glsl */ `
 #ifdef G_STREAM
-  bank = max( 0., min( vUv.x, vUv.y ) );
+  bank = max( 0., min( vUv.x, vUv.y ) + 0.58 );
   vec2 reach = ( p - vec2( ${x0}., ${z0}. ) ) / vec2( ${dx}., ${dz}. );
   vec2 broken = vec2( 0. );
   if ( all( lessThan( abs( reach - 0.5 ), vec2( 0.5 ) ) ) ) broken = textureLod( gStreamBed, reach, 0. ).ba;
