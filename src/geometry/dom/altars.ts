@@ -50,12 +50,19 @@ export function flowers(k: InKit, x: number, y: number, z: number, h: number, bl
       };
       // The hall draws and lights both faces. A second, offset skin used to cut through
       // the first on every fold. Spend those triangles on the margins and midribs.
-      const phase = k.rnd() * TAU;
+      let phase = 0;
       const flower = (c: V3, to: V3, r: number, open: number, kind: number) => turned(to, (at) => {
         const point = (a: number, d: number, y: number, w = 0): V3 => {
           const [X, Y, Z] = at([r * (d * Math.cos(a) - w * Math.sin(a)), r * y, r * (d * Math.sin(a) + w * Math.cos(a))]);
           return [c[0] + X, c[1] + Y, c[2] + Z];
         };
+        // Keep the kit's original two samples per petal in 3, 4, 5 and
+        // 6-petal whorls. Otherwise varying the species here also rearranges
+        // the votive candles later in the same bake. Expand the samples locally.
+        const pairs = open < .52 ? 7 : open < .9 ? 12 : 18;
+        const seeds = Array.from({ length: pairs * 2 }, () => k.rnd());
+        let index = 0;
+        const vary = () => (seeds[index % seeds.length] + .61803398875 * Math.floor(index++ / seeds.length)) % 1;
         const lily = kind === 1, mum = kind === 2;
         // Two alternating whorls of tepals, narrow rays around a disc, or an
         // imbricated rose. The outer petals open first and roll back at their lip.
@@ -63,9 +70,9 @@ export function flowers(k: InKit, x: number, y: number, z: number, h: number, bl
         rows.forEach((count, row) => {
           const layer = row / (rows.length - 1);
           for (let q = 0; q < count; q++) {
-            const a = phase + q * TAU / count + row * (lily ? Math.PI / 3 : 2.4) + .16 * (k.rnd() - .5);
+            const a = phase + q * TAU / count + row * (lily ? Math.PI / 3 : 2.4) + .16 * (vary() - .5);
             const lean = open * (lily ? .78 + .25 * layer : .18 + .82 * layer);
-            const curl = .82 + .32 * k.rnd(), twist = (k.rnd() - .5) * .38;
+            const curl = .82 + .32 * vary(), twist = (vary() - .5) * .38;
             const n = mum ? 4 : 6, m = mum ? 4 : lily ? 9 : 7;
             k.net(bloom, n, m, (i, j) => {
               const u = 2 * i / n - 1, t = Math.sin(j / m * Math.PI / 2);
@@ -80,11 +87,11 @@ export function flowers(k: InKit, x: number, y: number, z: number, h: number, bl
               // Cup the sides around the centre, keeping the narrow tip round.
               const wrap = lily || mum ? 0 : u * width / (radius + .1);
               return point(a + wrap + twist * v, radius, height, lily || mum ? u * width : 0);
-            }, false, .84 + .1 * layer + .06 * k.rnd());
+            }, false, .84 + .1 * layer + .06 * vary());
           }
         });
         if (lily) for (let i = 0; i < 6; i++) {
-          const a = phase + i * TAU / 6, tip = point(a, .24, .81 + .14 * k.rnd());
+          const a = phase + i * TAU / 6, tip = point(a, .24, .81 + .14 * vary());
           k.tube('plain:#c3b667', [c, point(a, .08, .49), tip], .018 * r, 4);
           k.tube('plain:#a26328', [tip, point(a, .29, 1, .09)], .037 * r, 5);
         }
@@ -106,14 +113,15 @@ export function flowers(k: InKit, x: number, y: number, z: number, h: number, bl
         return [c[0] + X, c[1] + Y, c[2] + Z];
       }));
       k.either(() => {
-        const r = h * 0.095;
+        const r = h * 0.095, first = k.rnd();
+        phase = first * TAU;
         for (let i = 0; i < n; i++) {
-          const a = phase + i * 2.4, u = Math.sqrt((i + 0.4) / n), top: V3 = [Math.cos(a) * u * h * 0.32, h * (0.91 - u * u * 0.23 + k.rnd() * 0.036), Math.sin(a) * u * h * 0.32];
+          const a = phase + i * 2.4, u = Math.sqrt((i + 0.4) / n), top: V3 = [Math.cos(a) * u * h * 0.32, h * (0.91 - u * u * 0.23 + (i ? k.rnd() : first) * 0.036), Math.sin(a) * u * h * 0.32];
           const mid: V3 = [top[0] * 0.55, h * 0.36 + (top[1] - h * 0.36) * 0.6, top[2] * 0.55], foot_: V3 = [top[0] * 0.14, h * 0.36, top[2] * 0.14];
           k.tube(STEM, [foot_, mid, top], h * 0.0065, 6);
           const to: V3 = [top[0] - mid[0] * 0.8, (top[1] - mid[1]) + h * 0.06, top[2] - mid[2] * 0.8];
           const kind = i % 5 === 1 ? 1 : i % 5 === 2 ? 2 : 0;
-          flower(top, to, r * (.86 + .25 * k.rnd()), kind === 0 && i % 4 === 3 ? .32 : .78 + .2 * k.rnd(), kind);
+          flower(top, to, r * (.86 + .25 * k.rnd()), i % 4 === 3 ? .35 : .75 + .3 * k.rnd(), kind);
           // Attach each leaf to a segment of the actual stem. The lowest
           // ones arch over the lip of the vase, at different heights.
           for (let q = 0; q < (i < 9 ? 4 : 3); q++) {
