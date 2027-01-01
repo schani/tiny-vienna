@@ -123,9 +123,18 @@ function ground(p: Part, len: number, bay: Bay) {
       }
     } else if (bay.door === 'passage') {
       // open way into the arcade between red banners
-      p.flat('#231d19', w.x - 1.2, w.x + 1.2, 0.2, 6.6, -0.62);
-      p.lathe('glow#f1e6c4', [[0, 4.2], [0.16, 4.3], [0.2, 4.55], [0.12, 4.8], [0, 4.82]], w.x, -0.3, 10);
-      p.limb(IRON, [w.x, 4.8, -0.3], [w.x, 6.4, -0.3], 0.015, 0.015, 4);
+      // The pendant belongs inside the vaulted passage. Recess the glazed
+      // doors beyond two bays, leaving the lamp and the reveals in front.
+      passage(p, [w.x, -0.65], [w.x, -7.2], w.w, w.hi, '#d6c6ac', 'slab#968c7d');
+      for (const z of [-2.8, -5.6]) {
+        p.arc(TRIM, w.x, top, 0.85, 0.95, z-0.18, z, 0, Math.PI, 16);
+        for (const s of [-1,1]) p.pilaster(TRIM, w.x+s*0.9, 0.1, 0.23, top, z-0.18, 0.18);
+      }
+      p.pane(w, -7.19, 'metal#594837', 2, 2, 0.075, '#536360');
+      p.box(TRIM, w.x-0.95, w.x+0.95, 0.18, 0.25, -7.2, -6.94);
+      for (const s of [-1,1]) p.limb('metal#a88449', [w.x+s*0.13,1.1,-7.06], [w.x+s*0.13,1.48,-7.06], 0.019, 0.019, 6);
+      p.lathe('glow#f1e6c4', [[0, 4.2], [0.16, 4.3], [0.2, 4.55], [0.12, 4.8], [0, 4.82]], w.x, -1.6, 10);
+      p.limb(IRON, [w.x, 4.8, -1.6], [w.x, 6.6, -1.6], 0.015, 0.015, 4);
       for (const s of [-1, 1]) p.box(BANNER, w.x + s * (bay.step / 2) - 0.2, w.x + s * (bay.step / 2) + 0.2, 2.1, 4.8, 0.12, 0.14);
     } else {
       p.pane({ ...w, lo: 0.75 }, -0.62, '#7a5c43', 2, 3, 0.1, '#241f1b');

@@ -64,7 +64,15 @@ const ground = (s: Side) => (q: Part): void => {
     q.wall(M.low, g.a, g.b, -1.4, 5.2, all, g.z, 0.34);
     for (let i = 0; i < cut.length; i += 2) if (cut[i + 1] > cut[i] + 0.1) { q.box(M.foot, cut[i], cut[i + 1], -1.4, 0.95, g.z, g.z + 0.09); blocks(q, M.low, cut[i] + 0.12, cut[i + 1] - 0.12, 0.98, 4.02, 0.38, g.z, 0.045, { len: 9 }); }
     for (const h of hs) at(q, h.x, g.z, (t) => { const e = h.w / 2; for (const v of [-1, 1]) t.box(M.lowT, v * (e + 0.05) - 0.05, v * (e + 0.05) + 0.05, 0.95, h.hi, 0, 0.06); t.box(M.lowT, -e - 0.1, e + 0.1, h.hi, h.hi + 0.1, 0, 0.06); t.box(M.lowT, -e - 0.2, e + 0.2, h.hi + 0.1, h.hi + 0.22, 0, 0.14); const z = h.x === SLANT ? -0.06 : -0.24, f = h.x === SLANT ? 0.1 : 0; if (f) t.box(M.lowT, e - f, e, -0.6, h.hi, -0.08, 0.01); t.box(M.black, -e, e - f, -0.6, 0.36, -0.3, z + 0.05); t.shop('home', -e, e - f, 0.36, h.hi, z, { frame: M.black, seed: s.seed + Math.round(h.x) }); });
-    if (gate) at(q, gate.x, g.z, (t) => { const y = 3.0, m = M.lowT; t.arc(m, 0, y, 1.1, 1.24, 0, 0.12, 0, Math.PI, 18); t.arc(m, 0, y, 1.24, 1.44, 0, 0.07, 0, Math.PI, 18); for (const v of [-1, 1]) { t.box(m, v * 1.27 - 0.17, v * 1.27 + 0.17, 0.95, y, 0, 0.1); t.box(m, v * 1.27 - 0.21, v * 1.27 + 0.21, y - 0.12, y, 0, 0.15); t.box(M.foot, v * 1.27 - 0.2, v * 1.27 + 0.2, -1.4, 0.95, 0, 0.14); scroll(t, m, v * 1.3, 4.05, 4.8, 0, 0.36, 0.3); } const d = '#2f2b29'; t.box(d, -1.1, 1.1, -0.6, 3.0, -0.45, -0.4); t.box(d, -0.05, 0.05, -0.2, 3.0, -0.4, -0.33); t.box(d, -1.1, 1.1, 2.94, 3.08, -0.4, -0.3); for (const v of [-1, 1]) for (const [a, b] of [[0.15, 1.0], [1.15, 2.8]]) panel(t, d, v * 0.56 - 0.42, v * 0.56 + 0.42, a, b, -0.4, 0.09, 0.05); t.pane({ x: 0, w: 2.2, lo: 3.08, hi: 4.1, arch: true }, -0.4, d, 2, 1, 0.07, M.glass); });
+    if (gate) at(q, gate.x, g.z, (t) => { const y = 3.0, m = M.lowT; t.arc(m, 0, y, 1.1, 1.24, 0, 0.12, 0, Math.PI, 18); t.arc(m, 0, y, 1.24, 1.44, 0, 0.07, 0, Math.PI, 18); for (const v of [-1, 1]) { t.box(m, v * 1.27 - 0.17, v * 1.27 + 0.17, 0.95, y, 0, 0.1); t.box(m, v * 1.27 - 0.21, v * 1.27 + 0.21, y - 0.12, y, 0, 0.15); t.box(M.foot, v * 1.27 - 0.2, v * 1.27 + 0.2, -1.4, 0.95, 0, 0.14); scroll(t, m, v * 1.3, 4.05, 4.8, 0, 0.36, 0.3); } const d = '#2f2b29'; t.box(d, -1.1, 1.1, -0.6, 3.0, -0.45, -0.4); t.box(d, -0.05, 0.05, -0.2, 3.0, -0.4, -0.33); t.box(d, -1.1, 1.1, 2.94, 3.08, -0.4, -0.3); for (const v of [-1, 1]) for (const [a, b] of [[0.15, 1.0], [1.15, 2.8]]) panel(t, d, v * 0.56 - 0.42, v * 0.56 + 0.42, a, b, -0.4, 0.09, 0.05);
+      t.box(M.foot, -1.1, 1.1, -0.6, 0.04, -0.42, 0.03);
+      for (const side of [-1, 1]) {
+        const c = side * 0.093;
+        t.box('metal#735334', c - 0.029, c + 0.029, 0.95, 1.23, -0.4, -0.375);
+        t.box('metal#9f7c47', c - 0.016, c + 0.016, 1.05, 1.09, -0.375, -0.290);
+        t.box('metal#bd9858', c - 0.055, c + 0.055, 1.05, 1.09, -0.290, -0.265);
+      }
+      t.pane({ x: 0, w: 2.2, lo: 3.08, hi: 4.1, arch: true }, -0.4, d, 2, 1, 0.07, M.glass); });
   }
 };
 /** black box of the shop, standing out from the wall, lettered on both sides */

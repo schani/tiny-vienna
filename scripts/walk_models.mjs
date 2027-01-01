@@ -25,14 +25,14 @@ export function mockCanvas() {
   globalThis.OffscreenCanvas ??= function () { return any(); };
 }
 
-export async function openModels(root) {
+export async function openModels(root, plugins = []) {
   mockCanvas();
   const json = async (n) => JSON.parse(await readFile(join(root, 'public/data', n), 'utf8'));
   const [data, roads, meta] = await Promise.all(['innere-stadt.json', 'roads-detail.json', 'context-meta.json'].map(json));
   const tmp = await mkdtemp(join(tmpdir(), 'walks-'));
   const load = async (name, contents) => {
     const outfile = join(tmp, `${name.replace(/\W+/g, '_')}.mjs`);
-    await build({ stdin: { resolveDir: join(root, 'src/geometry'), contents }, bundle: true, format: 'esm', platform: 'node', outfile, logLevel: 'error' });
+    await build({ plugins, stdin: { resolveDir: join(root, 'src/geometry'), contents }, bundle: true, format: 'esm', platform: 'node', outfile, logLevel: 'error' });
     return import(outfile);
   };
   const { contextRecords } = await load('context', `export { contextRecords } from './context';`);
@@ -130,7 +130,7 @@ export async function openModels(root) {
     for (let k = 0; k < n; k++) if (wall[k]) reach[k] = 0;
     return { w, h, x0, z0, RES, wall, cover, floor, reach, stand: seen, others, tris };
   }
-  return { model, raw, city };
+  return { tmp, load, model, raw, city };
 }
 
 const mul = (a, b) => Array.from({ length: 16 }, (_, k) => { const [c, r] = [k >> 2, k & 3]; return a[r] * b[c * 4] + a[r + 4] * b[c * 4 + 1] + a[r + 8] * b[c * 4 + 2] + a[r + 12] * b[c * 4 + 3]; });
