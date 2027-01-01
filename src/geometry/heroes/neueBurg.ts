@@ -71,7 +71,10 @@ const TINT_RGB = TINT_LIST.map((k) => RGB[k]);
 const LIMESTONE: Partial<Record<Tint, string>> = {
   rustic: '#b7ae9b', trim: '#c7bfaf', wall: '#beb6a4', white: '#c8c3b8',
 };
-const BURG_RGB = TINT_LIST.map((k) => LIMESTONE[k] ? new THREE.Color(LIMESTONE[k]).toArray() : RGB[k]);
+// The samples above are cleaned stone. The in-place Heldenplatz facing
+// measures L*81 in sun. The clean palette overexposed the relief. A
+// replay with the daylight meter and 75% reflectance gives L*81 at Q3.
+const BURG_RGB = TINT_LIST.map((k) => LIMESTONE[k] ? new THREE.Color(LIMESTONE[k]).multiplyScalar(0.75).toArray() : RGB[k]);
 
 const grow = <T extends Float32Array | Uint8Array | Int8Array>(a: T, need: number, min: number): T => {
   if (need <= a.length) return a;
