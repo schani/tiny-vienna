@@ -70,7 +70,7 @@ vec3 open( vec2 f ) {
 }
 /**
  * own: radius of the crown, mean width of a shoot, 1: stands bare in winter; paint: colour, picture and leaves that are gone;
- * bark: first point, picture, tone; girth against the model; candles: 1 white, 2 red; raise: lowest limbs of the model, of this tree, height
+ * bark: first point, picture, tone; girth against the model; candles: 1 white, 2 red, -1 yew arils; raise: lowest limbs of the model, of this tree, height
  */
 struct Tree { mat4 m; vec3 scale, own, bark, raise; vec4 paint, list; float girth, candles; int id, slot, joints, part; };
 /** piece: which shoot or piece of a branch, or -1 */
@@ -79,10 +79,10 @@ Tree tree( out int piece, out vec2 corner ) {
   int w = int( PATTERN.y ) + 1, each = w * ( int( PATTERN.z ) + 1 ), mine = gl_VertexID % each;
   vec4 lot = texelFetch( uList, spot( gl_InstanceID + int( PATTERN.x ) ), 0 );
   piece = gl_VertexID / each;
-  if ( piece >= int( lot.z ) ) { piece = - 1; return t; }
+  if ( piece >= int( abs( lot.z ) ) ) { piece = - 1; return t; }
   piece += int( lot.y );
   // close by every shoot is some sprigs
-  int kids = max( 1, int( modelMatrix[ 1 ][ 2 ] ) );
+  int kids = lot.z < 0.0 ? 3 : max( 1, int( modelMatrix[ 1 ][ 2 ] ) );
   t.part = kids > 1 ? piece % kids : - 1;
   piece /= kids;
   t.slot = int( lot.w );
@@ -188,6 +188,10 @@ Shoot shoot() {
   vec2 kind = uLeafKind[ int( layer + 0.5 ) ];
   float dense = denseAt( s.root ), room = ( scale.x + scale.z ) * 0.5, mine = kind.x * size * 2.0 * clamp( sqrt( room ), 0.85, 1.25 );
   if ( candle ) mine *= 0.5;
+  // The 30 cm pine cell includes transparent margins around the brush.
+  // A small bough spans twice the width of an individual spray.
+  bool needles = kind.y < 0.0, pine = kind.y == -1.0, yew = kind.y == -3.0;
+  if ( needles ) mine = ( yew ? 0.75 : 0.59 ) * kind.x * ( 0.94 + 0.12 * fract( luck * 0.43 ) );
   float few = modelMatrix[ 1 ][ 0 ], off_ = distance( m[ 3 ].xz, cameraPosition.xz ) - t.own.x * room;
   if ( modelMatrix[ 1 ][ 1 ] <= 0.0 && projectionMatrix[ 2 ][ 3 ] != 0.0 ) few *= ${COARSE};
   float want = few / ( t.own.y * room * dense ), most = max( 1.0, ${HUGE} * t.own.x / t.own.y ), more = clamp( want, 1.0, most );
@@ -218,8 +222,13 @@ Shoot shoot() {
   float gust = bent_.weight * gAir.z;
   s.root = bent_.p;
   s.along = bent_.x;
+  if ( pine ) s.along = normalize( s.along + vec3( 0.0, 0.7 + 0.25 * fract( luck * 0.45 ), 0.0 ) );
+  if ( yew ) s.along = normalize( s.along - vec3( 0.0, 0.39 + 0.26 * fract( luck * 0.45 ), 0.0 ) );
   s.face = bent_.y;
   if ( bent_.weight < 1.0 ) s.root += ( 1.0 - bent_.weight ) * sway( at * scale );
+  // Yew needles grow in two ranks, facing the sky on either side
+  // of a hanging twig. A vertical card reads as one pointed leaf.
+  if ( yew ) s.face += vec3( 0.0, 0.49, 0.0 );
   s.face = normalize( s.face - s.along * dot( s.face, s.along ) );
   s.luck = fract( luck * 0.618 + float( max( 0, t.part ) ) * 0.381 );
   s.tint = t.paint.rgb;
@@ -233,17 +242,22 @@ Shoot shoot() {
   // one that stands for others stays where its middle was
   s.root -= s.along * mine * ( more - 1.0 ) * 0.5;
   if ( t.part >= 0 && ! candle ) {
-    // its sprigs: one at the tip, the others to all sides
-    float k = float( t.part ), a = k * 2.4 + luck, lean = k < 0.5 ? 0.12 : 0.62 + 0.4 * fract( luck * 0.17 + k * 0.37 );
-    vec3 side = cross( s.along, s.face ), to = side * cos( a ) + s.face * sin( a ) * 0.75;
-    s.root += s.along * mine * ( k < 0.5 ? 0.42 : 0.1 + 0.11 * k );
-    vec3 along = normalize( s.along * cos( lean ) + to * sin( lean ) );
-    // their upper sides look to where the light comes from, each a little otherwise
-    s.face = normalize( s.face + to * 0.5 * sin( luck * 3.1 + k * 1.9 ) + side * 0.6 * cos( luck * 1.7 + k * 2.3 ) );
-    s.face = normalize( s.face - along * dot( s.face, along ) );
-    s.along = along;
-    mine *= 0.5 * ( 0.86 + 0.3 * s.luck );
-    s.wide *= 0.5 * ( 0.86 + 0.3 * s.luck );
+    float k = float( t.part );
+    if ( pine ) {
+      // Three narrow strips at sixty degrees around the same woody stem.
+      float turn = k * 1.04719755;
+      s.face = s.face * cos( turn ) + cross( s.along, s.face ) * sin( turn );
+    } else {
+      float a = k * 2.4 + luck, lean = k < 0.5 ? 0.12 : 0.62 + 0.4 * fract( luck * 0.17 + k * 0.37 );
+      vec3 side = cross( s.along, s.face ), to = side * cos( a ) + s.face * sin( a ) * 0.75;
+      if ( ! needles ) s.root += s.along * mine * ( k < 0.5 ? 0.42 : 0.1 + 0.11 * k );
+      s.along = normalize( s.along * cos( lean ) + to * sin( lean ) );
+      s.face = normalize( s.face + to * 0.5 * sin( luck * 3.1 + k * 1.9 ) + side * 0.6 * cos( luck * 1.7 + k * 2.3 ) );
+      s.face = normalize( s.face - s.along * dot( s.face, s.along ) );
+    }
+    float factor = pine ? 0.5 : 0.5 * ( 0.86 + 0.3 * s.luck );
+    mine *= factor;
+    s.wide *= factor;
   }
   if ( gust > 0.0 && ! candle ) {
     // the leaves stream away from the wind and flutter, the harder it blows the faster, and show their pale undersides
@@ -264,6 +278,8 @@ Shoot shoot() {
 #endif
   if ( s.wide <= 0.0 ) return s;
   float x = corner.x / PATTERN.y, y = corner.y / PATTERN.z;
+  // Crop the empty margins of the single shoot, in both geometry and UV.
+  if ( needles && t.part >= 0 ) x = 0.5 + ( x - 0.5 ) * ( pine ? 0.65 : 0.83 );
   s.across = cross( s.along, s.face );
   vec3 wideways = s.across, upwards = s.along, bent = vec3( 0.0 );
 #ifdef FACES
@@ -280,6 +296,8 @@ Shoot shoot() {
     s.across = cross( s.along, s.face );
   }
 #endif
+  // Yew sprays hang even when represented by a single flat bough.
+  if ( yew ) bent.y -= ( 0.12 + 0.18 * s.luck ) * y * y;
   // the tip of a shoot trembles
   vec3 tremble = bent_.weight < 1.0 ? s.face * ( 1.0 - bent_.weight ) * gAir.z * 0.05 * sin( when * ( 3.1 + s.luck ) + s.luck * 40.0 ) * y : vec3( 0.0 );
   s.p = s.root + ( wideways * ( x - 0.5 ) + upwards * ( y - 0.03 ) + bent + tremble ) * s.wide;
@@ -287,7 +305,12 @@ Shoot shoot() {
   // where one stands for many it shows a bough, with leaves of their true size
   float boughs = more * ( 0.8 + 0.4 * fract( luck * 0.37 ) );
   bool afar = ! candle && t.part < 0;
-  float cell = afar ? ( boughs > 1.42 ? 1.0 : 0.0 ) + ( bare ? 2.0 : 0.0 ) : bare ? 3.0 : mod( luck, kind.y > 0.5 ? 3.0 : 4.0 ), flip = mod( floor( luck / 3.0 ), 2.0 );
+  float cell = afar ? ( boughs > 1.42 ? 1.0 : 0.0 ) + ( bare ? 2.0 : 0.0 ) : bare ? 3.0 : mod( luck + ( needles ? float( t.part ) : 0.0 ), kind.y > 0.5 ? 3.0 : 4.0 ), flip = mod( floor( luck / 3.0 ), 2.0 );
+  if ( yew ) {
+    bool fruit = t.candles < -0.5 && mod( luck, 5.0 ) < 1.0;
+    if ( afar ) cell += fruit ? 2.0 : 0.0;
+    else cell = fruit && t.part == 0 ? 3.0 : mod( luck + float( t.part ), 3.0 );
+  } else if ( needles && afar ) cell += mod( luck, 2.0 ) * 2.0;
   s.uv = vec3( ( vec2( mod( cell, 2.0 ), floor( cell * 0.5 ) ) + mix( vec2( 0.006 ), vec2( 0.994 ), vec2( flip > 0.5 ? 1.0 - x : x, 1.0 - y ) ) ) * 0.5, layer + ( afar ? AFAR : 0.0 ) );
   if ( flip > 0.5 ) s.across = - s.across;
   return s;
@@ -373,11 +396,43 @@ float gFlakes( vec3 w, float open, float up, float from, float to ) {
 }
 const vec3 WHITE = vec3( 0.86, 0.9, 0.97 );`;
 
+// Hashed alpha testing (Wyman and McGuire, 2017). Both adjacent grids are
+// anchored in the atlas. Restore a uniform distribution after interpolation.
+const FRINGE = /* glsl */ `
+float hashTwig( vec2 cell ) {
+  vec3 a = fract( vec3( cell.xyx ) * vec3( 0.1031, 0.1030, 0.0973 ) );
+  a += dot( a, a.yzx + 33.33 );
+  return fract( ( a.x + a.y ) * a.z );
+}
+float leafCut( vec3 coord, float a, float usual ) {
+  float layer = mod( floor( coord.z + 0.5 ), ${catalogue.leaves.length}.0 );
+  if ( ${needleLayers.flatMap((yes, i) => yes ? [`layer != ${i}.0`] : []).join(' && ')} ) return usual;
+  vec2 pix = coord.xy * vec2( textureSize( uLeafLook, 0 ).xy );
+  vec2 dx = dFdx( pix ), dy = dFdy( pix );
+  // On an edge-on bough, a square based on the longest derivative
+  // stretches across many pixels. Limit the grid by the projected area.
+  float area = abs( dx.x * dy.y - dx.y * dy.x );
+  float level = 0.5 * log2( max( 1.0, area ) );
+  // Avoid exposing the adjacent cell when the footprint spans a
+  // substantial part of this one on nearly edge-on boughs.
+  vec2 border = 0.5 - abs( fract( coord.xy * 2.0 ) - 0.5 );
+  if ( any( lessThan( border * vec2( textureSize( uLeafLook, 0 ).xy ), abs( dx ) + abs( dy ) ) ) ) return 1.1;
+  if ( a <= 0.06 || a >= 0.84 ) return usual;
+  vec2 pos = pix * exp2( - floor( level ) );
+  float t = fract( level ), h = mix( hashTwig( floor( pos ) ), hashTwig( floor( pos * 0.5 ) ), t );
+  float b = max( min( t, 1.0 - t ), 0.0001 ), tail = min( h, 1.0 - h );
+  float cdf = tail < b ? tail * tail / ( 2.0 * b * ( 1.0 - b ) ) : ( tail - 0.5 * b ) / ( 1.0 - b );
+  float r = h < 0.5 ? cdf : 1.0 - cdf;
+  return mix( usual, 0.1 + 0.74 * r, smoothstep( 0.45, 1.85, level ) );
+}
+`;
+
 const LEAF_FRAGMENT = /* glsl */ `
 varying vec2 vSpeed;
 varying vec3 vUvw, vAcross, vAlong, vTint, vFromUp, vFromDown;
 varying vec4 vLit, vShadow;
 uniform highp sampler2DArray uLeafLook, uLeafForm;
+${FRINGE}
 uniform float uBare, uBloom;
 #include <common>
 #include <packing>
@@ -390,7 +445,8 @@ ${SNOW}
 #include <shadowmap_pars_fragment>
 #ifdef VEIL
 void main() {
-  if ( texture( uLeafLook, vUvw ).a < 0.5 ) discard;
+  float a = texture( uLeafLook, vUvw ).a;
+  if ( a < leafCut( vUvw, a, 0.5 ) ) discard;
   gl_FragColor = vec4( 0.0 );
 }
 #else
@@ -400,7 +456,7 @@ void main() {
 #if defined( HAZE )
   if ( look.a < 0.04 ) discard;
 #elif defined( CUTS )
-  if ( look.a < 0.5 ) discard;
+  if ( look.a < leafCut( vUvw, look.a, 0.5 ) ) discard;
 #endif
   float kind = mod( vUvw.z + 0.5, ${catalogue.leaves.length}.0 ) - 0.5;
   float mirrored = step( 1.5, vShadow.w ), vCoarse = vShadow.w - 2.0 * mirrored;
@@ -413,6 +469,7 @@ void main() {
   if ( dot( vFace, viewDir ) < 0.0 != under ) normal = normalize( normal - 1.6 * dot( normal, viewDir ) * viewDir ), under = dot( vFace, viewDir ) < 0.0;
   if ( under ) normal = - normal;
   vec3 nonPerturbedNormal = normal;
+  bool needles = ${needleLayers.flatMap((yes, i) => yes ? [`abs( kind - ${i}.0 ) < 0.5`] : []).join(' || ')};
   float grey = dot( look.rgb, vec3( 0.3, 0.6, 0.1 ) ), wood = smoothstep( 0.05, 0.02, form.r ) ;
   vec3 green = look.rgb * mix( vTint, vec3( 1.0 ), vLit.z );
   vec3 leaf = mix( green, vTint * ( 0.34 + grey * 5.2 ), smoothstep( 0.0, 1.0, vLit.z * 1.5 - 0.5 * fract( vLit.w * 7.0 + grey * 3.0 ) ) );
@@ -425,10 +482,17 @@ void main() {
   leaf *= mix( mix( vec3( 0.63, 0.79, 0.66 ), vec3( 0.89, 0.96, 0.84 ), smoothstep( 0.0, 0.5, vLit.y ) ), vec3( 1.22, 1.08, 0.66 ), smoothstep( 0.45, 0.95, vLit.y ) * smoothstep( 0.55, 0.95, vLit.w ) * ( 1.0 - max( vLit.z, red ) ) );
   // in photographs of crowns red is 0.5 to 0.8 of green and blue 0.15 to 0.3
   leaf = mix( vec3( dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) ) * mix( vec3( 0.93, 1.01, 0.75 ), vec3( 0.96, 0.52, 0.6 ), red ), leaf, 0.42 - 0.27 * red ) * mix( 0.88, 1.0, vCoarse );
+  // Warm the tips of exposed needles. Only broad leaves get
+  // the warm grey mix and the vein contrast of the herbarium scans.
+  if ( needles ) {
+    // The register tint is for broad leaves. A yew stays blue-green
+    // even when the autumn sun catches the ends of its shoots.
+    leaf = look.rgb * mix( vec3( 1.0 ), vTint, 0.28 ) * ( 0.66 + 0.23 * own );
+  }
   leaf = mix( leaf, look.rgb, wood );
   // veins that are pale in the light are dark against it
   float petal = step( abs( kind - uBloom - 0.5 ), 1.0 ), vein = mix( pow( clamp( grey / 0.105, 0.5, 2.0 ), - 1.5 ), 1.0, petal );
-  vec3 through = leaf * vein * mix( mix( mix( vec3( 1.55, 1.56, 0.82 ), vec3( 1.1, 0.6, 0.62 ), red ), vec3( 1.3, 1.2, 0.55 ), vLit.z ), vec3( 0.8, 0.75, 0.75 ), petal ) * ( form.r * form.r ) * 2.0 * ( 1.0 - wood );
+  vec3 through = leaf * ( needles ? 1.0 : vein ) * mix( mix( mix( vec3( 1.55, 1.56, 0.82 ), vec3( 1.1, 0.6, 0.62 ), red ), vec3( 1.3, 1.2, 0.55 ), vLit.z ), vec3( 0.8, 0.75, 0.75 ), petal ) * ( form.r * form.r ) * 2.0 * ( 1.0 - wood );
   if ( under && petal < 0.5 ) leaf = mix( leaf, dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) * vec3( 1.08, 1.12, 0.92 ), 0.4 * ( 1.0 - wood ) ) * mix( 1.15, 1.0, wood );
   vec4 diffuseColor = vec4( leaf, 1.0 );
   vec3 totalEmissiveRadiance = vec3( 0.0 );
@@ -439,8 +503,7 @@ void main() {
   // each needle. The back of a single flat leaf misses this diffuse light.
   // A filtered needle and a dark twig can both have near-zero transmission.
   // Keep some scattered light on both, attenuating it inside the crown.
-  bool needles = ${needleLayers.flatMap((yes, i) => yes ? [`abs( kind - ${i}.0 ) < 0.5`] : []).join(' || ')};
-  float exposed = needles ? ( 0.5 + 1.05 * vLit.y + 0.58 * gSnow ) * ( under ? 0.8 : 1.0 ) : 1.0;
+  float exposed = needles ? ( 0.2 + 0.8 * vLit.y + 0.58 * gSnow ) * ( under ? 0.8 : 1.0 ) : 1.0;
   vec3 tuft = leaf * clamp( 1.25 - 2.5 * form.r, 0.0, 1.0 ) * ( 1.0 - ( needles ? 0.35 : 1.0 ) * wood ) * ( 1.0 - red ) * exposed;
   if ( gSnow > 0.0 ) {
     // on needles in cushions, on bare twigs all along
@@ -466,12 +529,20 @@ void main() {
   float deep = form.b;
   vec3 sun = directionalLights[ 0 ].color * shade;
   float facing = dot( normal, toSun );
+  if ( needles ) {
+    // Crossed strips have unrelated normals. Use the shoot axis and the
+    // open sky above this tier for the tuft, keeping some needle relief.
+    vec3 up = viewMatrix[ 1 ].xyz;
+    vec3 tip = normalize( up + 0.9 * vAlong );
+    facing = mix( facing, dot( tip, toSun ), 0.63 );
+  }
   gSunPart = RECIPROCAL_PI * sun * ( leaf * max( facing, 0.0 ) * mix( 0.6, 1.0, deep ) + through * max( - facing, 0.0 ) );
   // a waxed skin throws the sun and the pale sky back
   vec3 nW = normal * mat3( viewMatrix ), half_ = normalize( toSun + viewDir );
   float dull = under ? 0.25 : 1.0, graze = 0.03 + 0.16 * pow( 1.0 - max( 0.0, dot( normal, viewDir ) ), 5.0 );
-  gSunPart += sun * dull * 0.075 * mix( 1.0, 0.5, vCoarse ) * pow( max( 0.0, dot( normal, half_ ) ), 22.0 ) * step( 0.0, facing ) * ( 1.0 - wood );
+  gSunPart += sun * dull * ( needles ? 0.004 : 0.075 ) * mix( 1.0, 0.5, vCoarse ) * pow( max( 0.0, dot( normal, half_ ) ), 22.0 ) * step( 0.0, facing ) * ( 1.0 - wood );
   float rise = 0.5 + 0.5 * nW.y;
+  if ( needles ) rise = mix( rise, 0.74, 0.7 );
   vec3 seen = mix( vFromDown, vFromUp, rise ), behind = mix( vFromUp, vFromDown, rise );
   vec3 light = gSunPart + RECIPROCAL_PI * deep * ( leaf * seen + through * behind );
   // Overcast daylight still reaches the gaps between needles.
@@ -483,7 +554,7 @@ void main() {
 #endif
 
   // hair and wax are rough: of the sky they show no picture, only its light from that side
-  light += RECIPROCAL_PI * dull * graze * deep * ( 1.0 - wood ) * mix( vFromDown, vFromUp, 0.5 + 0.5 * ( reflect( - viewDir, normal ) * mat3( viewMatrix ) ).y );
+  light += RECIPROCAL_PI * ( needles ? 0.02 : 1.0 ) * dull * graze * deep * ( 1.0 - wood ) * mix( vFromDown, vFromUp, 0.5 + 0.5 * ( reflect( - viewDir, normal ) * mat3( viewMatrix ) ).y );
 #if NUM_DIR_LIGHTS > 1
   light += RECIPROCAL_PI * directionalLights[ 1 ].color * leaf * max( 0.0, dot( normal, directionalLights[ 1 ].direction ) ) * vLit.y;
 #endif
@@ -515,13 +586,14 @@ void main() {
 const LEAF_SHADOW_FRAGMENT = /* glsl */ `
 varying vec3 vUvw;
 uniform highp sampler2DArray uLeafLook;
+${FRINGE}
 uniform float uBare;
 #include <common>
 #include <packing>
 void main() {
   float a = texture( uLeafLook, vUvw ).a;
   // bare twigs are thinner than the dots of the map
-  if ( a < mix( 0.5, 0.22, uBare ) ) discard;
+  if ( a < leafCut( vUvw, a, mix( 0.5, 0.22, uBare ) ) ) discard;
   gl_FragColor = packDepthToRGBA( gl_FragCoord.z );
 }`;
 
@@ -675,7 +747,9 @@ void main() {
   vFront = eye * b.front;
   vRound = b.round_;
   vSolid = b.solid;
-  vTone = b.bark.x;
+  // The yew also uses the cherry scan. Carry the evergreen flag with
+  // the tint so the dark, red underbark stays confined to these trees.
+  vTone = b.own.z < 0.5 ? -b.bark.x : b.bark.x;
   vLayer = b.bark.y;
   vec2 size = uBarkSize[ int( vLayer + 0.5 ) ];
   // the pattern closes round every bough; young ones have a finer one
@@ -723,10 +797,16 @@ void main() {
     vec2 lean = texture( uBarkForm, uvw ).ag * 2.0 - 1.0;
     normal = normalize( normal + ( t * s * lean.x - u * s * lean.y ) * mix( 1.15, 0.3, young ) );
   }
-  vec3 bark = look.rgb * vTone;
+  vec3 bark = look.rgb * abs( vTone );
   bark = mix( bark, vec3( dot( bark, vec3( 0.4, 0.5, 0.1 ) ) ) * vec3( 1.0, 0.91, 0.8 ), 0.6 * young );
   // old bark in the city is grey more than brown
   bark = mix( bark, vec3( dot( bark, vec3( 0.35, 0.55, 0.1 ) ) ) * vec3( 1.06, 1.03, 0.97 ), 0.8 - 0.35 * young );
+  if ( vTone < 0.0 ) {
+    bool yew = abs( vLayer - ${catalogue.barks.findIndex((b) => b.name === 'cherry')}.0 ) < 0.5;
+    // The height scan gives the deep grooves between plates of bark.
+    float fissure = mix( 0.28, 1.0, smoothstep( 0.17, 0.66, look.a ) );
+    bark = look.rgb * abs( vTone ) * fissure * ( yew ? vec3( 0.32, 0.16, 0.13 ) : vec3( 0.17, 0.137, 0.115 ) );
+  }
   vec3 nW0 = nonPerturbedNormal * mat3( viewMatrix );
   // algae on the side away from the sun and low down, a stain from the wet foot
   float damp = smoothstep( 0.1, 0.9, - nW0.z * 0.7 - nW0.x * 0.3 + 0.35 * ( look.a - 0.4 ) ) * smoothstep( 7.0, 0.5, vSkin.w ) * ( 1.0 - young );

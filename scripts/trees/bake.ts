@@ -88,7 +88,7 @@ if (doing('leaves'))
     const s = { ...spray, scans: found(spray) };
     const W = SIDE * 2.5, d = new Uint8Array(W * SIDE * 3), H = SIDE / 2, Q = H / 2;
     for (let i = 0; i < 4; i++) {
-      const { look, form } = drawSpray(s, H, 7 + i * 13, i === 3 && !!LAYERS.find((l) => l.name === name)!.bare), cx = (i % 2) * H, cy = (i >> 1) * H;
+      const { look, form } = drawSpray(name === 'taxus' && i === 3 ? { ...s, arils: true } : s, H, 7 + i * 13, i === 3 && !!LAYERS.find((l) => l.name === name)!.bare), cx = (i % 2) * H, cy = (i >> 1) * H;
       // under the gaps the colour goes on, so that no edge gets a rim
       const rgb = spread(look, H), rest = spread(form.map((v, k) => (k % 4 === 3 ? v : v)), H, look);
       for (let y = 0; y < H; y++)
@@ -117,7 +117,7 @@ if (doing('boughs')) {
     const s = { ...SPRAYS[name], scans: found(SPRAYS[name]) };
     for (let i = 0; i < 4; i++) {
       // drawn finer, then made smaller
-      const F = 1, { look, form } = drawSpray(s, N * F, 107 + i * 13, i > 1 && !!bare, 0, 0, name === 'candle' ? 1 : i % 2 ? 4 : 2), rgb = spread(look, N * F), rest = spread(form, N * F, look);
+      const F = 1, { look, form } = drawSpray(name === 'taxus' && i >= 2 ? { ...s, arils: true } : s, N * F, 107 + i * 13, i > 1 && !!bare, 0, 0, name === 'candle' ? 1 : i % 2 ? 4 : 2), rgb = spread(look, N * F), rest = spread(form, N * F, look);
       for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
         const mean = (a: Uint8Array, k: number) => { let m = 0; for (let v = 0; v < F; v++) for (let u = 0; u < F; u++) m += a[((y * F + v) * N * F + x * F + u) * 4 + k]; return m / F ** 2; };
         const put = (part: number, v: number[]) => d.set(v, ((row * N + y) * W + (part * 4 + i) * N + x) * 3);

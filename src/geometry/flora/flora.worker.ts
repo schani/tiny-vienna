@@ -5,7 +5,7 @@ import { fold, JOINT, LONGEST, packJoints, POINT, REACH, SHOOT, THICKEST, WIDE, 
 
 /** Unpacks the grown trees into lists that the shaders read, and their pictures into blocks for the graphics card. */
 
-export type Ask = { trees: string; models: Model[] } | { leaf: string; bare: boolean; side: number; blocks: boolean } | { bark: string; side: number; blocks: boolean } | { boughs: string; kinds: Array<{ bare: number }>; blocks: boolean };
+export type Ask = { trees: string; models: Model[] } | { leaf: string; bare: boolean; needle: boolean; side: number; blocks: boolean } | { bark: string; side: number; blocks: boolean } | { boughs: string; kinds: Array<{ bare: number; needle: boolean }>; blocks: boolean };
 /** Where a model lies in the lists of all, and how much of it is needed. */
 export interface Grown {
   shoots: { from: number; count: number };
@@ -132,12 +132,24 @@ function mean(a: Uint8ClampedArray, n: number): Uint8ClampedArray {
 }
 
 /** `full`: for each quarter whether it keeps its share of leaf, or its twigs their share of the dot */
-function sizes(a: Uint8ClampedArray, side: number, blocks: boolean, full: boolean[] | null = null): Uint8Array[] {
+function sizes(a: Uint8ClampedArray, side: number, blocks: boolean, full: boolean[] | null = null, needle = false): Uint8Array[] {
   const out: Uint8Array[] = [], want = full ? coverage(a, side).map((v, q) => (full[q] ? v : null)) : [];
   let true_ = a;
   for (let n = side; ; n >>= 1) {
     if (full && n < side) {
       a = true_.slice();
+      // A small low-pass filter rounds the groups of needles before the
+      // coverage correction. Never borrow from another atlas quadrant.
+      if (needle && n >= 8 && n <= 128) {
+        const stride = 4 * n, half = n / 2;
+        for (let y = 1; y < n - 1; y++) for (let x = 1; x < n - 1; x++) {
+          if (x === half || y === half || x === half - 1 || y === half - 1) continue;
+          const i = (y * n + x) * 4 + 3;
+          const sides = true_[i - stride] + true_[i + stride] + true_[i - 4] + true_[i + 4];
+          const corners = true_[i - stride - 4] + true_[i - stride + 4] + true_[i + stride - 4] + true_[i + stride + 4];
+          a[i] = (4 * true_[i] + 2 * sides + corners) / 16;
+        }
+      }
       keepFull(a, n, want);
     } else a = true_;
     out.push(blocks ? squeeze(a, n, true) : new Uint8Array(a));
@@ -193,11 +205,11 @@ self.onmessage = async ({ data: q }: MessageEvent<Ask>) => {
         }
         return all;
       };
-      const boughs = q.kinds.map(({ bare }, row) => {
+      const boughs = q.kinds.map(({ bare, needle }, row) => {
         const a = two(0, row, N * 2), gaps = two(1, row, N * 2), f = two(2, row, N), deep = two(3, row, N);
         for (let i = 0; i < a.length; i += 4) a[i + 3] = gaps[i + 1];
         for (let i = 0; i < f.length; i += 4) [f[i + 2], f[i + 3]] = [deep[i + 1], f[i + 2]];
-        return { look: sizes(a, N * 2, q.blocks, [true, true, !bare, !bare]), form: sizes(f, N, q.blocks) };
+        return { look: sizes(a, N * 2, q.blocks, [true, true, !bare, !bare], needle), form: sizes(f, N, q.blocks) };
       });
       map.close();
       return post({ boughs, bytes }, boughs.flatMap((b) => [...b.look, ...b.form].map((a) => a.buffer)));
@@ -208,7 +220,7 @@ self.onmessage = async ({ data: q }: MessageEvent<Ask>) => {
       for (let i = 0; i < a.length; i += 4) a[i + 3] = gaps[i + 1];
       // light through, y, depth; x where it is kept best
       for (let i = 0; i < f.length; i += 4) [f[i + 2], f[i + 3]] = [deep[i + 1], f[i + 2]];
-      [look, form] = [sizes(a, q.side, q.blocks, [true, true, true, !q.bare]), sizes(f, q.side / 2, q.blocks)];
+      [look, form] = [sizes(a, q.side, q.blocks, [true, true, true, !q.bare], q.needle), sizes(f, q.side / 2, q.blocks)];
     } else {
       const W = map.width, a = cut(0, 0, W, q.side), f = cut(0, W, W, q.side);
       // height goes with the colour, the slopes by themselves

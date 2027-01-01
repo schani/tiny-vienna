@@ -6,6 +6,8 @@
 export type V3 = [number, number, number];
 
 export interface Habit {
+  /** Pine whorls from the foot of the crown up, relative reach of each tier and drift of the leader. */
+  tiers?: { widths: number[]; lean: number };
   /** height, radius of the crown, height of the lowest limbs, radius of the trunk at breast height */
   h: number;
   r: number;
@@ -190,6 +192,11 @@ export function grow(h: Habit, seed: number): Grown {
   while (nodes[last].p[1] < trunkTop) {
     const y = nodes[last].p[1], loose = y < h.clear ? 0.1 : 1;
     way = unit([way[0] * 0.93 + spread() * 0.09 * h.wander * loose, 1, way[2] * 0.93 + spread() * 0.09 * h.wander * loose]);
+    if (h.tiers) {
+      // The lower stem bows, the leader leans out towards the light.
+      const fork = clamp((y - h.clear) / h.r, 0, 1);
+      way = unit([h.tiers.lean + 0.11 * Math.sin(y * 1.35), 1, 0.12 * Math.sin(y * 1.24) + 0.16 * fork]);
+    }
     last = put(add(nodes[last].p, way, step), last, true);
     stem.push(last);
   }
@@ -215,7 +222,34 @@ export function grow(h: Habit, seed: number): Grown {
     }
   }
   const turn = R() * 6.283;
-  for (let k = 0; k < h.limbs; k++) {
+  if (h.tiers) {
+    // Old inner needles have fallen. Only the lifted ends of the forks
+    // carry cushions. Keep the spaces between whorls open to the sky.
+    const { widths } = h.tiers;
+    for (const [tier, width] of widths.entries()) {
+      const t = tier / (widths.length - 1), count = tier === 0 ? 2 : 3 + Math.floor(R() * 2);
+      const y = mix(h.clear + 0.36, h.h - 0.58, t);
+      for (let k = 0; k < count; k++) {
+        const a = tier ? turn + tier * 2.4 + (k * 6.283) / count + spread() * 0.28 : -1.53 + k * 1.08 + spread() * 0.2;
+        const root = from[Math.round(clamp(t + spread() * 0.055, 0, 1) * (from.length - 1))];
+        const p = nodes[root].p, span = h.r * width * (tier ? 0.58 + 0.26 * R() : 0.89 - k * 0.14);
+        const tip: V3 = [p[0] * 0.6 + Math.cos(a) * span, y + spread() * 0.24, p[2] * 0.6 + Math.sin(a) * span];
+        const steps = Math.max(4, Math.ceil(len(sub(tip, p)) / step));
+        let at = root;
+        for (let j = 1; j <= steps; j++) {
+          const u = j / steps, q = add(p, sub(tip, p), u);
+          q[1] -= span * 0.083 * Math.sin(Math.PI * u);
+          at = put(add(q, ball(), 0.035), at, true);
+          if (j !== steps && j !== Math.round(steps * 0.62)) continue;
+          const end = j === steps, b = a + (k % 2 ? 1 : -1) * 1.1;
+          const c = end ? nodes[at].p : add(nodes[at].p, [Math.cos(b), 0.4, Math.sin(b)], span * 0.31);
+          if (!end) put(c, at, true);
+          const r = h.r * (end ? 0.26 : 0.19) * (0.82 + 0.35 * R());
+          lobes.push({ c, r: [r, r * 0.29, r] });
+        }
+      }
+    }
+  } else for (let k = 0; k < h.limbs; k++) {
     const t = Math.pow((k + 0.3 + R() * 0.4) / h.limbs, 1.15);
     const root = from[Math.min(from.length - 1, Math.floor(t * from.length))];
     let a = turn + k * 2.399963 + spread() * 0.45;
@@ -271,7 +305,7 @@ export function grow(h: Habit, seed: number): Grown {
       }
     }
   }
-  if (h.clouds) {
+  if (h.clouds && !h.tiers) {
     cloudsOn(stem.slice(Math.floor(stem.length * 0.62)).map((i) => nodes[i].p), -1);
     // where the crown still lacks its outline something has grown into the light, though not everywhere
     const { size, flat, full = 0.7 } = h.clouds, many = 90;
@@ -489,6 +523,12 @@ export function grow(h: Habit, seed: number): Grown {
   for (let i = 1; i < nodes.length; i++) if (!bears[i] && bears[nodes[i].up] && R() < 0.12) bears[i] = 1;
   alive = bears;
   thick();
+  if (h.tiers) {
+    // The pipe estimate counts tips but every link adds some area too.
+    // Match the measured radius at breast height without thinning the twigs.
+    const breast = nodes[stem.find((i) => nodes[i].p[1] >= 1.3)!].r;
+    for (const n of nodes) n.r *= mix(1, h.girth / breast, clamp((n.r - 0.01) / 0.06, 0, 1));
+  }
   const skyOf = light();
 
   // ---- lines from the foot to the tips: the thickest child goes on
