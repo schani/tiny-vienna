@@ -262,6 +262,7 @@ function check(only?: string): boolean {
 }
 
 export async function run(what?: string, name?: string): Promise<boolean> {
+  if (what === 'houses' && name) return houses(name);
   if (what === 'audit-roofs' && name) {
     const args = process.argv.slice(4);
     return audit(name, (id) => {
@@ -269,7 +270,6 @@ export async function run(what?: string, name?: string): Promise<boolean> {
       return { ...laid(data.buildings[i].outer as P[]), kind: facades[id]?.kind, model: roofs.models.get(keys[i])! };
     }, args.find(x => x !== '--sheets'), args.includes('--sheets'));
   }
-  if (what === 'houses' && name) return houses(name);
   if ((what === 'roofs' || what === 'check' || what === 'ground') && name && !STREETS[name]) { console.log(`no such file; there are ${Object.keys(STREETS).join(', ')}`); return false; }
   if (what === 'roofs' && name) return heights(name);
   if (what === 'ground' && name) { await layGround(); return ground(name); }
