@@ -1122,7 +1122,7 @@ function skin(kind: string): THREE.MeshStandardMaterial {
   if (kind === 'glass') m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2, map: (rooms ??= panes()) });
   else if (kind === 'sky') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2 })), 'G_GLAZING');
   else if (kind === 'display') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.09, transparent: true, opacity: 0.105, depthWrite: false, side: THREE.DoubleSide })), 'G_CLEAN', 'G_MIRROR');
-  else if (kind === 'inox') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.32, metalness: 0.46 })), 'G_CLEAN');
+  else if (kind === 'inox') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.32, metalness: 0.46 })), 'G_CLEAN', 'G_INOX');
   else if (kind === 'food') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.45 })), 'G_CLEAN');
   else if (kind === 'clear') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.06, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide })), 'G_CLEAN', 'G_GLAZING');
   else if (kind === 'hall') {
@@ -1222,7 +1222,7 @@ const FINE = [0.065, 0.11, 0.17];
  * Meshes of a part, one per surface, tied to a building for the cutaway; without an id main.ts finds the building by position.
  * `dress`: another material for a kind of surface. `beds`: where the shrubs go, and the number of their building, if the caller plants them.
  */
-export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string, usual: () => THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => usual(), beds?: { greens: Greens; index: number; paint?: (hex: string) => string }): THREE.Mesh[] {
+export function meshes(p: Part, data: Pick<CityData, 'buildings'>, id = '', dress = (_kind: string, usual: () => THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => usual(), beds?: { greens: Greens; index: number; paint?: (hex: string) => string }): THREE.Mesh[] {
   const index = data.buildings.findIndex((b) => b.id === id);
   const rgb = new Map<string, number[]>();
   interface Lot { kind: string; fine: number; pos: Growing; nor: Growing; col: Growing; uv: Growing; room: Growing; shop: Growing }

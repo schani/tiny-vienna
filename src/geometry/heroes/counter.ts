@@ -122,3 +122,18 @@ export function condiments(q: Part, x: number, y: number, z: number) {
   q.box('inox#b8b3a5',x-.19,x-.058,y,y+.124,z-.045,z+.045,true);
   for(let i=0;i<6;i++) q.box('food#efe7d7',x-.18+i*.003,x-.069,y+.124,y+.147+.002*i,z-.024+i*.009,z-.021+i*.009,true);
 }
+/** Folded steel has a rolled edge where the hands rest. The long tangent
+ * edges are shared so a highlight can run all the way round the fold. */
+export function folded(p: Part, m: string, a: number, b: number, y: number, t: number, c: number, d: number, r: number) {
+  const edge = (x: number, i: number): V3 => {
+    const k = Math.floor(i / 4) % 4, theta = Math.PI * (k + (i % 4) / 3) / 2;
+    return [x,(k < 2 ? t-r : y+r) + r*Math.sin(theta), (k===0 || k===3 ? d-r : c+r) + r*Math.cos(theta)];
+  };
+  p.curve(()=>{
+    for(let i=0;i<16;i++) p.quad(m,edge(a,i),edge(b,i),edge(b,i+1),edge(a,i+1));
+  });
+  for(let i=1;i<15;i++){
+    p.tri(m,edge(a,0),edge(a,i),edge(a,i+1));
+    p.tri(m,edge(b,0),edge(b,i+1),edge(b,i));
+  }
+}

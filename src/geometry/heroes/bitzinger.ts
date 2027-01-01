@@ -1,6 +1,6 @@
 import type { BuildingRecord, Pt2 } from '../../types';
 import { Part, type V3 } from './iconicKit';
-import { bottle, condiments, grill, menu, plates, print, sausageMenu } from './counter';
+import { bottle, condiments, folded, grill, menu, plates, print, sausageMenu } from './counter';
 import light from './standLight.json';
 import { rounded } from './ringOrnament';
 
@@ -31,11 +31,16 @@ function base(p: Part, len: number, n: number, slots: number[]) {
   p.flat(JOINT, 0, len, 0.14, 1.08, -0.02);
   for (let i = 0; i < n; i++) {
     const [a, b] = [(i * len) / n + 0.012, ((i + 1) * len) / n - 0.012];
-    p.box(STEEL, a, b, 0.16, 1.07, -0.02, 0);
+    folded(p,STEEL,a,b,.16,1.07,-.02,0,.004);
+    const lock = b-.055;
+    p.limb(DARK,[lock,.996,0],[lock,.996,.008],.017,.014,10);
+    p.flat(JOINT,lock-.002,lock+.002,.986,1.006,.009);
     if (slots.includes(i)) for (const s of [0.28, 0.72]) {
       const c = a + (b - a) * s;
       p.box(LIGHT, c - 0.17, c + 0.17, 0.76, 0.95, 0, 0.012);
-      p.flat('#1d1a18', c - 0.14, c + 0.14, 0.79, 0.92, 0.016);
+      p.flat('food#181615', c - 0.14, c + 0.14, 0.79, 0.92, 0.016);
+      folded(p,LIGHT,c-.15,c+.15,.912,.93,.016,.047,.004);
+      print(p,s<.5?'RESTMÜLL':'FLASCHEN',c,.732,.004,.225,.023);
     }
   }
 }
@@ -60,15 +65,16 @@ function grille(p: Part, x0: number, x1: number, y0: number, y1: number) {
 /** champagne bottle with foil and label, h high */
 function champagne(p: Part, x: number, y: number, z: number, h: number) {
   const at = (l: Pt2[]) => l.map(([r, v]): Pt2 => [r * h, y + v * h]);
-  p.lathe('glass#1f3b26', at([[0.13, 0], [0.142, 0.015], [0.142, 0.42], [0.135, 0.5], [0.11, 0.57], [0.075, 0.64], [0.055, 0.7]]), x, z, 24);
+  p.lathe('inox#1f3b26', at([[0.13, 0], [0.142, 0.015], [0.142, 0.42], [0.135, 0.5], [0.11, 0.57], [0.075, 0.64], [0.055, 0.7]]), x, z, 24);
   p.lathe('inox#b9b4a4', at([[0.06, 0.69], [0.052, 0.8], [0.048, 0.9], [0.058, 0.905], [0.06, 0.94], [0.045, 0.985], [0, 1]]), x, z, 24);
   p.lathe('#ece6d4', at([[0.145, 0.12], [0.145, 0.34]]), x, z, 24);
+  print(p,'BRUT',x,y+.205*h,z,h*.224,h*.061,'#47342a',.148*h);
   p.lathe('inox#c9a24a', at([[0.147, 0.27], [0.147, 0.3]]), x, z, 24);
 }
 
 function table(p: Part, x: number, z: number, ry: number) {
   const q = new Part();
-  q.box(LIGHT, -0.48, 0.48, 1.06, 1.11, -0.32, 0.32, true);
+  folded(q,LIGHT,-.48,.48,1.06,1.11,-.32,.32,.009);
   q.box(DARK, -0.36, 0.36, 0.3, 1, -0.24, 0.24, true);
   for (const s of [-1, 1]) {
     q.box('#262220', s * 0.17 - 0.12, s * 0.17 + 0.12, 0.72, 0.92, 0.24, 0.25);
@@ -105,6 +111,26 @@ function hare(p: Part, x: number, z: number) {
   p.add(h,x,3.8,z,1.91);
 }
 
+// The lettering is perforated into the metal, with amber points of light
+// behind each perforation (shop-3, above the open serving hatch).
+function bulbs(q: Part, word: string, mid: number, width: number) {
+  const rows: Record<string, number[]> = {
+    W:[17,17,17,21,21,21,10], Ü:[10,0,17,17,17,17,14], R:[30,17,17,30,20,18,17],
+    S:[15,16,16,14,1,1,30], T:[31,4,4,4,4,4,4], E:[31,16,16,30,16,16,31],
+    L:[16,16,16,16,16,16,31], B:[30,17,17,30,17,17,30], O:[14,17,17,17,17,17,14],
+    N:[17,25,25,21,19,19,17], A:[14,17,17,31,17,17,17], H:[17,17,17,31,17,17,17],
+    D:[30,17,17,17,17,17,30], G:[14,17,16,23,17,17,14],
+  };
+  const pitch=Math.min(.022,width/(word.length*6));
+  q.detail(.08,()=>[...word].forEach((ch,i)=>rows[ch]?.forEach((mask,j)=>{
+    for(let k=0;k<5;k++) if(mask & (16>>k)){
+      const x=mid+(6*(i-(word.length-1)/2)+k-2)*pitch,y=2.765+(3-j)*.022;
+      q.flat('inox#483426',x-.008,x+.008,y-.008,y+.008,.326);
+      q.flat('glow#ffcf75',x-.0056,x+.0056,y-.0056,y+.0056,.328);
+    }
+  })));
+}
+
 /** The two roll-up shutters are open. Only the outer leaves and the cold case have glass. */
 export function kitchenModel(hx = Math.hypot(4.92,1.14)/2, hz = Math.hypot(.94,4.07)/2) {
   const p = new Part();
@@ -112,8 +138,8 @@ export function kitchenModel(hx = Math.hypot(4.92,1.14)/2, hz = Math.hypot(.94,4
   p.box(DARK,-x,x,2.45,2.52,-z,z,true);
   p.box('food#625148',-x,x,0,.04,-z,z,true);
   for (const a of [-1,1]) {
-    p.box(LIGHT,-x,x,1.068,1.12,a*z-.255,a*z+.255,true);
-    p.box(LIGHT,a*x-.255,a*x+.255,1.068,1.12,-z+.255,z-.255,true);
+    folded(p,LIGHT,-x-.255,x+.255,1.068,1.12,a*z-.255,a*z+.255,.007);
+    p.on([a*x,a*(z-.255)],[a*x,-a*(z-.255)],(q,l)=>folded(q,LIGHT,0,l,1.068,1.12,-.255,.255,.008));
     p.box('lamp#ffedc8',-x+.25,x-.25,2.42,2.45,a*1.08-.048,a*1.08+.048,true);
   }
   p.on([x,z],[x,-z],q=>{
@@ -125,7 +151,7 @@ export function kitchenModel(hx = Math.hypot(4.92,1.14)/2, hz = Math.hypot(.94,4
     for (const [i,w] of ['WÜRSTEL','BOSNA','HOT DOG'].entries()){
       const a=-.13+(s+.18)*i/3,b=a+(s+.18)/3;
       if(i) q.flat(JOINT,a-.004,a+.004,2.42,3.1,.326);
-      print(q,w,(a+b)/2,2.765,.33,b-a-.16,.16,'#ffdd96');
+      bulbs(q,w,(a+b)/2,b-a-.175);
     }
     q.box(DARK,-.1,s,2.398,2.426,.02,.302,true);
     for (const h of [2.39,3.205]) {
@@ -254,7 +280,7 @@ export function buildBitzinger(b: BuildingRecord): Part {
     p.quad(DARK, [a[0], 3.4, a[1]], [u[0], 3.24, u[1]], [v[0], 3.24, v[1]], [e[0], 3.4, e[1]]);
     p.quad(DARK, [a[0], 3.4, a[1]], [e[0], 3.4, e[1]], [v[0], 3.24, v[1]], [u[0], 3.24, u[1]]);
   });
-  p.box(LIGHT, x0, x1, 3.39, 3.47, z0, z1, true);
+  folded(p,LIGHT,x0,x1,3.39,3.47,z0,z1,.012);
   const [tx0, tx1, tz0, tz1] = [x0 + 0.35, hx + 0.55, z0 + 0.35, z1 - 0.5];
   p.box('#5d4736', tx0, tx1, 3.47, 3.72, tz0, tz1, true);
   p.box('#6f9a3c', tx0 - 0.03, tx1 + 0.03, 3.72, 3.8, tz0 - 0.03, tz1 + 0.03, true);

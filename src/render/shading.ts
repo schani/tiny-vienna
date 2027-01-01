@@ -897,6 +897,17 @@ float gAbove = gW.y - gStreet( gW.xz );
 float gGloss = 0.0;
 /** for the ink lines, which follow the shape and not its grain */
 vec3 gEven = normal;
+#ifdef G_INOX
+  // Satin sheet. Polish follows the rolling direction and wears smoother
+  // on the upturned lip. Filter lines narrower than a screen pixel.
+  vec2 plane = vec2( dot( gW.xz, vec2( gN.z, -gN.x ) ), gW.y );
+  plane = mix( plane, gW.xz, abs( gN.y ) );
+  float grain = gNoise( plane * vec2( 4., 390. ) ) - .5;
+  float cut = 1. - smoothstep( .001, .006, fwidth( plane.y ) );
+  float rub = gNoise( plane * vec2( 3.4, 6.1 ) ) - .5;
+  diffuseColor.rgb *= 1. + .14 * grain * cut + .085 * rub;
+  roughnessFactor += .08 * rub + .1 * grain * cut - .06 * abs( gN.y );
+#endif
 {
 #ifndef G_CLEAN
   gPixel = max( length( dFdx( vViewPosition ) ), length( dFdy( vViewPosition ) ) );
@@ -1185,7 +1196,7 @@ THREE.Material.prototype.customProgramCacheKey = function (this: THREE.Material)
 };
 
 /** Paving cleared of snow, things kept clean, and so on. */
-export function mark(mat: THREE.Material, ...flags: Array<'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_GLAZING' | 'G_PANES' | 'G_PANE' | 'G_TIMBER' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE' | 'G_SPRIG' | 'G_LAWN' | 'G_PATH' | 'G_SOIL' | 'G_CONCRETE' | 'G_SHARP' | 'G_STAIN'>): void {
+export function mark(mat: THREE.Material, ...flags: Array<'G_INOX' | 'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_GLAZING' | 'G_PANES' | 'G_PANE' | 'G_TIMBER' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE' | 'G_SPRIG' | 'G_LAWN' | 'G_PATH' | 'G_SOIL' | 'G_CONCRETE' | 'G_SHARP' | 'G_STAIN'>): void {
   if (flags.includes('G_MIRROR') || flags.includes('G_GLAZING')) flags.push('G_PANES');
   if (flags.includes('G_MIRROR')) mat.defines = { ...mat.defines, USE_UV: '' };
   mat.defines = { ...mat.defines, ...Object.fromEntries(flags.map((f) => [f, ''])) };
