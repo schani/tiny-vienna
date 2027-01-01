@@ -1,3 +1,4 @@
+import { stairwell } from '../stairwell';
 import { NEUE_BURG_STEPS } from '../heroes/neueBurgSite';
 import { passable, RUNS } from '../railings';
 import { OUTLINE, OUTLINE_BOX } from '../../outline';
@@ -25,6 +26,7 @@ export interface StreetscapeLite {
   columns?: Array<[number, number, number, string]>;
   shelters?: Array<[number, number, number, number, number]>;
   schanigarten?: Array<{ x: number; z: number; r: number; w: number; d: number }>;
+  pavilions?: Array<[string, number, number[]]>;
   stairwells?: Array<{ x: number; z: number; r: number; len: number; w: number }>;
   planters?: Array<Array<[number, number]>>;
   bikeRacks?: Array<[number, number, number, number]>;
@@ -171,7 +173,10 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
     for (const [x, z] of ss.columns ?? []) grid.stampCircle(x, z, 0.75, BLOCK);
     for (const [x, z, yaw, len, d] of ss.shelters ?? []) rect(x, z, yaw, len, d + 0.2);
     for (const g of ss.schanigarten ?? []) rect(g.x, g.z, g.r, g.w, g.d);
-    for (const s of ss.stairwells ?? []) rect(s.x, s.z, s.r, s.w + 0.4, s.len + 0.4);
+    for (const s of ss.stairwells ?? []) {
+      const { at, len, w } = stairwell(s, ss.pavilions);
+      rect(...at((len + 0.8) / 2), s.r, w + 0.3, len + 1);
+    }
     for (const p of ss.planters ?? []) solid(p);
     for (const [x, z, yaw, n] of ss.bikeRacks ?? []) rect(x, z, yaw, Math.max(1.2, n * 0.8), 1.8);
     for (const [x, z, yaw, n] of ss.citybikes ?? []) rect(x, z, yaw, Math.max(2, n * 0.8), 2);

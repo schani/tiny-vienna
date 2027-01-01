@@ -12,7 +12,7 @@ import { buildFlowerBeds, straussGarden } from './flowerbeds';
 import { buildGrime } from './grime';
 import { isPaving, pavingMaterial } from './paving';
 import { buildRamps, rampAt, type Ramp } from './ramps';
-import { buildRuins, ribbedCover } from './ruins';
+import { buildRuins, excavationPanel, graniteRim, ribbedCover } from './ruins';
 import { getStreetscapeData } from './streetscape';
 import {
   bikeGreenTex,
@@ -72,13 +72,13 @@ const SOFT = new Set(['grass', 'soil']);
 const STEFFL: Pt2 = [222, -262];
 const LIFT: Record<string, number> = { asphalt: 1.08, guss: 1.3, grass: 0.95, soil: 1.1, bikegreen: 1.0, josef: 1.0, gravel: 1.02 };
 
-function unflat(a: number[]): Pt2[] {
+export function unflat(a: number[]): Pt2[] {
   const out: Pt2[] = [];
   for (let i = 0; i < a.length; i += 2) out.push([a[i], a[i + 1]]);
   return out;
 }
 
-function pip(x: number, z: number, ring: Pt2[]): boolean {
+export function pip(x: number, z: number, ring: Pt2[]): boolean {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const [xi, zi] = ring[i];
@@ -249,7 +249,6 @@ async function survey(detail: RoadsDetail, data: CityData, tile: Tile | null) {
     const outer = unflat(outerFlat);
     const cx = (x0 + x1) / 2;
     const cz = (z0 + z1) / 2;
-    if (excavation && pip(cx, cz, excavation)) continue;
     let key = matKey(t, m, cx, cz);
     let a = ang;
     if (t === 'RW' && onRing(cx, cz)) key = 'bikegreen';
@@ -1168,7 +1167,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
 // Michaelerplatz: open Roman and medieval excavation (Hans Hollein, 1991): granite-clad pit with a rounded
 // granite coping, sedum floor, wall remains, a white corrugated half-pipe cover and a railing at the
 // Michaelertor end (photos reference/streets/michaelerplatz/1-5.jpg, orthophoto 2025).
-function buildExcavation(
+export function buildExcavation(
   ring: Pt2[],
   heightAt: (x: number, z: number) => number | null,
   f: RoadsDetail['features']
@@ -1192,53 +1191,21 @@ function buildExcavation(
 
   g.add(buildRuins(ring, floorY));
 
-  // granite-clad pit walls and the rounded coping (knee/hip height)
-  const cladding = new THREE.MeshStandardMaterial({ color: '#c9c3b6', roughness: 0.9, side: THREE.DoubleSide });
-  const coping = new THREE.MeshStandardMaterial({ color: '#ddd8cd', roughness: 0.8 });
   const copeH = 0.6;
-  const wallPos: number[] = [];
-  for (let i = 0; i < ring.length; i++) {
-    const a = ring[i],
-      b = ring[(i + 1) % ring.length];
-    wallPos.push(a[0], rim, a[1], b[0], floorY, b[1], b[0], rim, b[1], a[0], rim, a[1], a[0], floorY, a[1], b[0], floorY, b[1]);
-    const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    if (L < 0.05) continue;
-    const seg = new THREE.Mesh(new THREE.BoxGeometry(L + 0.45, copeH, 0.45), coping);
-    const mx = (a[0] + b[0]) / 2,
-      mz = (a[1] + b[1]) / 2;
-    const nx = -(b[1] - a[1]) / L,
-      nz = (b[0] - a[0]) / L;
-    const out = Math.sign((mx - cx) * nx + (mz - cz) * nz) || 1;
-    seg.position.set(mx + nx * out * 0.22, rim + copeH / 2, mz + nz * out * 0.22);
-    seg.rotation.y = -Math.atan2(b[1] - a[1], b[0] - a[0]);
-    seg.castShadow = true;
-    seg.receiveShadow = true;
-    g.add(seg);
-    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, L + 0.45, 20), coping);
-    top.rotation.z = Math.PI / 2;
-    top.rotation.y = -Math.atan2(b[1] - a[1], b[0] - a[0]);
-    top.position.set(mx + nx * out * 0.22, rim + copeH, mz + nz * out * 0.22);
-    g.add(top);
-  }
-  const wg = new THREE.BufferGeometry();
-  wg.setAttribute('position', new THREE.Float32BufferAttribute(wallPos, 3));
-  wg.computeVertexNormals();
-  const wm = new THREE.Mesh(wg, cladding);
-  wm.receiveShadow = true;
-  g.add(wm);
+  g.add(graniteRim(ring, floorY, rim));
 
   // white corrugated half-pipe spanning the pit
   if (f.pitCover) {
     const [x0, z0, x1, z1] = f.pitCover;
     const L = Math.hypot(x1 - x0, z1 - z0);
     const pipe = new THREE.Mesh(
-      ribbedCover(L),
+      ribbedCover(L + 0.5),
       new THREE.MeshStandardMaterial({ color: '#f1efe9', roughness: 0.6, side: THREE.DoubleSide })
     );
     pipe.rotation.order = 'YXZ';
     pipe.rotation.y = -Math.atan2(z1 - z0, x1 - x0);
     pipe.rotation.z = Math.PI / 2;
-    pipe.position.set((x0 + x1) / 2, floorY + 1.2, (z0 + z1) / 2);
+    pipe.position.set((x0 + x1) / 2, floorY - 0.015, (z0 + z1) / 2);
     pipe.castShadow = true;
     g.add(pipe);
   }
@@ -1252,19 +1219,30 @@ function buildExcavation(
       s1 = ring[(south + 1) % ring.length];
     if (a[1] + b[1] > s0[1] + s1[1]) south = i;
   }
+  const panel = excavationPanel(ring[south - 2], ring[south - 1], rim);
+  g.add(panel);
   const railMat = new THREE.MeshStandardMaterial({ color: '#3b3d3c', roughness: 0.5, metalness: 0.5 });
-  for (const k of [south - 1, south, south + 1]) {
+  for (const offset of [-0.44, 0.44]) {
+    const brace = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.05, 0.225), railMat);
+    const a = panel.rotation.y;
+    brace.rotation.y = a;
+    brace.position.set(panel.position.x + Math.cos(a) * offset - Math.sin(a) * 0.11, rim + 1.10, panel.position.z - Math.sin(a) * offset - Math.cos(a) * 0.11);
+    g.add(brace);
+  }
+  for (const k of [south - 4, south - 3, south - 2, south - 1, south]) {
     const a = ring[(k + ring.length) % ring.length],
       b = ring[(k + 1 + ring.length) % ring.length];
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (L < 0.2) continue;
     const rail = new THREE.Mesh(new THREE.BoxGeometry(L, 0.06, 0.06), railMat);
-    rail.position.set((a[0] + b[0]) / 2, rim + copeH + 0.5, (a[1] + b[1]) / 2);
+    const dx = (b[1] - a[1]) * 0.09 / L, dz = (a[0] - b[0]) * 0.09 / L;
+    rail.position.set((a[0] + b[0]) / 2 + dx, rim + copeH + 0.5, (a[1] + b[1]) / 2 + dz);
     rail.rotation.y = -Math.atan2(b[1] - a[1], b[0] - a[0]);
     g.add(rail);
-    for (let t = 0; t <= 1.001; t += Math.max(0.2, 1.2 / L)) {
+    for (let j = 0, count = Math.ceil(L / 1.2); j < count || (k === south && j === count); j++) {
+      const t = j / count;
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.5, 0.05), railMat);
-      post.position.set(a[0] + (b[0] - a[0]) * t, rim + copeH + 0.25, a[1] + (b[1] - a[1]) * t);
+      post.position.set(a[0] + (b[0] - a[0]) * t + dx, rim + copeH + 0.25, a[1] + (b[1] - a[1]) * t + dz);
       g.add(post);
     }
   }

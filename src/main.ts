@@ -26,7 +26,7 @@ import { eavesMin, freeRoofs, roofKeys, roofTone, type Roofs } from './geometry/
 import { isStand } from './geometry/stands';
 import { createCutaway, depthFor, patch } from './geometry/cutaway';
 import { indexFootprints } from './geometry/footprints';
-import type { RoadsDetail } from './geometry/streets';
+import { pip, unflat, type RoadsDetail } from './geometry/streets';
 import { readRoads } from './geometry/roadsPack';
 import { getStreetscapeData, setStreetscapeData, setStreetscapeSurfaces, type StreetscapeData } from './geometry/streetscape';
 import { setLifeView } from './geometry/life/kit';
@@ -680,6 +680,7 @@ async function init() {
     cutaway.poke(i);
     living.startle(p.x, p.z, /^(Church|Cathedral)/.test(landmarkOf(allBuildings[i])?.kicker ?? '') ? 60 : 12);
   };
+  const excavation = unflat(roadsDetail?.features.michaelerExcavation ?? []);
   controller.onClick = (clientX, clientY) => {
     const hit = pickBuilding(clientX, clientY);
     const statue = statues.pick(raycaster);
@@ -692,6 +693,17 @@ async function init() {
       leaveStatue();
       clearHighlight();
       const p = streetUnder(raycaster.ray);
+      if (p && pip(p.x, p.z, excavation)) {
+        hideStatueParts();
+        inspKicker.textContent = 'Archaeology · Michaelerplatz';
+        inspTitle.textContent = 'Vindobona';
+        inspDesc.textContent = 'Here the Limes road met the road to Scarbantia. The low walls belonged to houses and workshops outside the Roman fortress, the canabae legionis. The thick wall enclosed the Renaissance court garden, the Paradeisgartel. The house foundations are from the early 1800s. Excavators also found footings of the old Burgtheater in the south of the dig.';
+        inspMeta.innerHTML = `
+          <div><dt>Excavated</dt><dd>1990–91</dd></div>
+          <div><dt>Sources</dt><dd><a href="https://www.wienmuseum.at/die_ausgrabungen_am_michaelerplatz" target="_blank" rel="noopener">Wien Museum</a> · <a href="https://www.wienmuseum.at/der_michaelerplatz" target="_blank" rel="noopener">Excavation history</a></dd></div>`;
+        inspectorEl.hidden = false;
+        return;
+      }
       if (p) living.startle(p.x, p.z, 9);
       return;
     }

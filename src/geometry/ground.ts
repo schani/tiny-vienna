@@ -10,7 +10,7 @@ import { LANDMARK_FILES } from './heroes';
 import { buildStreetscape, buildTableFor, getStreetscapeData, type StreetscapeResult } from './streetscape';
 import { liftOf } from './landmarks/water/height';
 import { groundHeight } from './terrain';
-import { surveyed, type RoadsDetail } from './streets';
+import { surveyed, unflat, type RoadsDetail } from './streets';
 import { bikeGreenTex, grassTex, gravelTex, shared, smooth, type SurfaceTex } from './streetTextures';
 import { pavingMaterial } from './paving';
 import { bush, plantMat } from './trees';
@@ -321,7 +321,7 @@ export async function buildGround(data: CityData, detail: RoadsDetail | null = n
   group.name = 'ground';
   const streets = detail ? await surveyed(detail, data) : null;
   // drawn as street surface, or left open for a landmark that brings its own ground: water, quays, pits
-  const open = LANDMARK_FILES.flatMap(([, f]) => f.cuts ?? []).map((ring) => ({ ring, x0: Math.min(...ring.map((p) => p[0])), x1: Math.max(...ring.map((p) => p[0])), z0: Math.min(...ring.map((p) => p[1])), z1: Math.max(...ring.map((p) => p[1])) }));
+  const open = (detail?.features.rampHoles?.map(unflat) ?? LANDMARK_FILES.flatMap(([, f]) => f.cuts ?? [])).map((ring) => ({ ring, x0: Math.min(...ring.map((p) => p[0])), x1: Math.max(...ring.map((p) => p[0])), z0: Math.min(...ring.map((p) => p[1])), z1: Math.max(...ring.map((p) => p[1])) }));
   const dealt = (x: number, z: number) => !!streets?.covered(x, z) || open.some((o) => x > o.x0 && x < o.x1 && z > o.z0 && z < o.z1 && ptInPoly(x, z, o.ring));
   const covered = (pts: Pt2[], frac: number) => {
     if (!streets) return false;

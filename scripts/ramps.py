@@ -68,6 +68,23 @@ def ends_at(walls, cuts, inside=False):
     return out
 
 
+def openings(features):
+    """Leave space under the coping/kerbs for centimetre rounding of the survey."""
+    yield "Michaelerplatz", poly(features["michaelerExcavation"])
+    with open(f"{SRC}/../public/data/streetscape.json", encoding="utf-8") as f:
+        street = json.load(f)
+    roofs = [poly(p) for k, _, p in street["pavilions"] if k == "glass"]
+    for s in street["stairwells"]:
+        # Same local frame and pavilion dimensions as buildStairwells.
+        u, v = math.sin(s["r"]), math.cos(s["r"])
+        def at(a, o):
+            return (s["x"] + u*a + v*o, s["z"] + v*a - u*o)
+        roofed = any(p.contains(Point(at(s["len"]/2, 0))) for p in roofs)
+        end, w = (6.8, 5.2) if roofed else (s["len"], s["w"])
+        r = w/2 - .06
+        yield s["name"], Polygon([at(0, -r), at(0, r), at(end+.78, r), at(end+.78, -r)])
+
+
 def cut_ramps(out):
     """Cut the pits out of the surfaces; list ramps (outline, line inside it) and the holes in the ground."""
     ramps, rings = [], []
@@ -91,6 +108,7 @@ def cut_ramps(out):
     for path in sorted(glob.glob(LANDMARKS)):
         with open(path, encoding="utf-8") as f:
             beds += [Polygon(c).buffer(0) for c in json.load(f).get("cuts", [])]
+    rings += [p for _, p in openings(out["features"])]
     pits = unary_union([r.buffer(0.02) for r in rings] + [Point(x, z).buffer(r) for x, z, r in PITS] + beds)
     beds = unary_union(beds).buffer(0.1)
     shapely.prepare(pits)
