@@ -1387,7 +1387,7 @@ function flight(p: Part, width: number, length: number, foot: number[], flare = 
         const [v, t] = section[k - (s > 0 ? 0 : 1)], [u, l] = section[k - (s > 0 ? 1 : 0)];
         p.tri('grey', [x, bottom, back], [x, t, v], [x, l, u], 0.89);
       }
-      if (bed > bottom) p.tri('shade', [x, bottom, back], [x, s > 0 ? bed : bottom, z], [x, s > 0 ? bottom : bed, z]);
+      if (bed > bottom) p.tri('grey', [x, bottom, back], [x, s > 0 ? bed : bottom, z], [x, s > 0 ? bottom : bed, z], 0.89);
     }
     if (spread) p.quad('grey', [w, bottom, back], [-w, bottom, back], [-w, y, back], [w, y, back]);
   }

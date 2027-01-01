@@ -204,9 +204,13 @@ if (houseMode) {
   for (const f of await readdir('src/geometry/landmarks')) if (f.endsWith('.json')) {
     for (const id of (await json('src/geometry/landmarks/' + f)).replaces ?? []) skip.add(id);
   }
-  const streets = Object.values(M.STREETS), fronts = new Map(), pieces = { ...M.BASE_PIECES };
+  const streets = Object.values(M.STREETS), fronts = new Map(), shared = new Map(), pieces = { ...M.BASE_PIECES };
   for (const s of streets) {
     Object.assign(pieces, s.pieces);
+    // A single hand-drawn frontage can wrap a corner across several
+    // records. Only one of them carries the geometry (e.g. Salzgasse 8).
+    for (const f of s.fronts) if (f.bare?.length && !f.members?.length)
+      shared.set(f.house, s.fronts.filter((o) => o.members?.length).map((o) => o.house));
     for (const f of s.fronts) { fronts.set(f.house, f); for (const id of f.parts ?? []) skip.add(id); }
   }
   const shops = await json('public/data/shops.json'), facades = await json('public/data/facades.json');
@@ -215,12 +219,13 @@ if (houseMode) {
   const meta = await json('public/data/context-meta.json');
   buildings = M.recordsOf(city.data, city.roads.context, meta, roofs).records;
   index = M.indexFootprints(buildings);
-  const names = M.roofKeys(buildings);
+  const names = M.roofKeys(buildings), byId = new Map(buildings.map((b) => [b.id, b]));
   const list = buildings.filter((b, i) => !skip.has(b.id) && !b.name.startsWith('Stephansdom') && !roofs.merged.has(names[i]) && b.minH < 0.4 && b.h >= 3 && !M.isOpen(b));
   const start = +(keys[1] ?? 0), end = Math.min(list.length, start + +(keys[2] ?? list.length));
   console.error('houses', start, end, 'of', list.length);
   for (let i = start; i < end; i += 48) {
     const records = list.slice(i, Math.min(end, i + 48)), set = new Set(records);
+    for (const b of records) for (const id of shared.get(b.id) ?? []) if (byId.has(id)) set.add(byId.get(id));
     const { group } = M.buildBuildings(buildings, (b) => !set.has(b), shops, roofs, facades, { fronts, pieces, brought: skip });
     check('houses-' + i, group, probes(records.filter((b) => !facades[b.id]?.copyOf), 'houses'));
   }
