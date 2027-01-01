@@ -420,9 +420,7 @@ class Outside {
     this.release();
     this.clusters.dispose();
     for (const p of Object.values(this.programs)) this.gl.deleteProgram(p.program);
-    this.shade.depthTexture!.dispose();
     this.shade.dispose();
-    this.lampShade?.depthTexture?.dispose();
     this.lampShade?.dispose();
     (this.uniforms.uGrain.value as THREE.Texture).dispose();
     for (const m of Object.values(this.passes)) m.dispose();

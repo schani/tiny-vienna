@@ -54,6 +54,8 @@ export function depthOnlyTarget(
   Object.assign(renderer.properties.get(target) as object, { __webglFramebuffer: frame, __webglDepthTexture: raw, __boundDepthTexture: depth });
   target.addEventListener('dispose', () => {
     gl.deleteFramebuffer(frame);
+    // The framebuffer is external to Three. Its attachment must follow it on every exit.
+    depth.dispose();
     renderer.properties.remove(target);
   });
   return target;
