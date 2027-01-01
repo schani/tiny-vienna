@@ -573,8 +573,9 @@ export function buildShopfronts(
       box(trimB, F, mid - hw - 0.4, mid + hw + 0.4, 2.85, 3.0, 0, 1.2, R('plain'), steel);
       return;
     }
-    const hw = Math.min(arched ? 1.5 : 1.0, (s1 - s0) / 2 - 0.35);
     const h = arched ? Math.min(job.gfTop - 0.35, 3.95) : 3.0;
+    // On a low ground floor, keep room for the clear height below the fanlight.
+    const hw = Math.min(arched ? Math.min(1.5, h - 2.12) : 1.0, (s1 - s0) / 2 - 0.35);
     const jamb = 0.32;
     const sc = job.archetype === 'palais' ? stone : stone.clone().lerp(darkStone, 0.25);
     const spring = arched ? h - hw : 2.45;
