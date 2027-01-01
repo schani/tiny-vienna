@@ -5,6 +5,7 @@
 // Run with PYTHON set to the interpreter with Shapely and numpy. A new
 // spatial cluster or a failed sidewalk control fails the check. Pass
 // --views report.json directory to inspect the first 40 in Three.js.
+// --review old.json review.tsv repeats the old ranked camera samples after a repair.
 // Compare the ground under the walker with the first surface the eye can see
 // at the foot of the wall. Local datum before draping: the same ground lift
 // applies to both street and river rim. No vertical wall counts as a floor.
@@ -18,12 +19,13 @@ const json = path => JSON.parse(readFileSync(path, 'utf8'));
 const rd = json(process.env.ROADS_PLAN ?? 'public/data/roads-detail.json'), city = json('public/data/innere-stadt.json');
 const ss = json('public/data/streetscape.json');
 const src = await build({ stdin: { resolveDir: process.cwd(), contents: `
+  export { LEVEL,toWorld,TOP } from './src/geometry/terrace';
   export { dryBank } from './src/geometry/landmarks/stadtpark-teich/ground';
-  export { flat2,flat3,waterAt } from './src/geometry/landmarks/water/plan';
+  export { copingRing,flat2,flat3,waterAt } from './src/geometry/landmarks/water/plan';
   export { triangles } from './src/geometry/landmarks/water/floor';
-  export { mend,unwanted } from './src/geometry/landmarks/wienfluss/ground';
+  export { vaultBed,ground,levels,mend,unwanted } from './src/geometry/landmarks/wienfluss/ground';
   export { stairwell } from './src/geometry/stairwell';` }, bundle:true, write:false, format:'esm' });
-const { flat2,flat3,waterAt,dryBank,triangles,mend,unwanted,stairwell } =
+const { copingRing,flat2,flat3,waterAt,LEVEL,toWorld,TOP,dryBank,triangles,vaultBed,ground,levels,mend,unwanted,stairwell } =
   await import('data:text/javascript;base64,' + Buffer.from(src.outputFiles[0].contents).toString('base64'));
 
 const cells = new Map(), cell = x => Math.floor(x/4);
@@ -53,6 +55,7 @@ const render=process.argv[2]==='--views';
 function ring(kind,r,closed=true) {
   for(let i=0;i<r.length-(closed?0:1);i++) lines.push([kind,r[i],r[(i+1)%r.length]]);
 }
+flat([LEVEL.map(toWorld).flat()],TOP,'Palmenhaus');
 for(const rs of rd.features.plate.sheet) flat(rs,-.02,'base');
 for(const [,material,h,,...rs] of rd.surfaces) {
   flat(rs,h,'street');
@@ -84,6 +87,7 @@ for(const key of ['wienfluss','donaukanal','stadtpark-teich']){
   if(p.ring) {
     const shore=dryBank(p.ring);
     const wet=p.ring.map(([x,z])=>[x,level(x,z)+.07,z]), dry=shore.map(([x,z])=>[x,.2,z]);
+    if(render)for(const [x,z,u,v,h] of p.rim??[])verticals.push([[x,z],[u,v],-1.4,h,'soil']);
     ring('pond',p.ring);
     ring('pond',shore);
     for(let i=0;i<wet.length;i++){
@@ -95,6 +99,10 @@ for(const key of ['wienfluss','donaukanal','stadtpark-teich']){
     for(const r of p.decks) flat([r.flat()],.26,'deck');
     continue;
   }
+  if(wien) vaultBed((a,b,c)=>triangle(a,b,c,'vault-bed'));
+  if(wien) ground(levels(p),(a,b,c,d)=>{
+    triangle(a,b,c,'portal'); triangle(a,c,d,'portal');
+  });
   for(const [i,[kind,...rs]] of p.floors.entries()){
     const rings=rs.map(r=>flat3(r).map(([x,y,z])=>[x,wien?mend(x,z,y):y,z]));
     const r=rings[0], avg=k=>r.reduce((a,q)=>a+q[k]/r.length,0);
@@ -117,7 +125,7 @@ for(const key of ['wienfluss','donaukanal','stadtpark-teich']){
     if(wien && unwanted(r[0][0],r[0][2],kind)) continue;
     ring(key,r.map(xz));
     if(render) r.forEach((a,i)=>verticals.push([xz(a),xz(r[(i+1)%r.length]),-15,a[1],'parapet']));
-    add([r],'wall');
+    add([copingRing(r)],'wall');
   }
   for(const q of p.face??[]) {
     const r=flat3(q);
@@ -167,6 +175,16 @@ function cast(x,z,y,dx,dz,dy){
   }
   return y+dy*first;
 }
+if(process.argv[2]==='--review'){
+  const items=['rank\tx\tz\tedge\tfrom\tbefore\tafter\told_ground_y\tnew_ground_y\tnew_foot_y'];
+  for(const [i,{view:[x,z,n,m,d,h,k,u,,,f]}] of json(process.argv[3]).entries()){
+    const now=cast(x+n*d,z+m*d,4,0,0,-1);
+    const foot=cast(x+n*.055,z+m*.055,4,0,0,-1);
+    items.push([i+1,x,z,k,f,u,layer,h,now.toFixed(3),foot.toFixed(3)].join('\t'));
+  }
+  writeFileSync(process.argv[4],items.join('\n')+'\n');
+  process.exit(0);
+}
 const stats={}, rows=['edge\tx\tz\tfrom\tto\tdrop\toffset\tnx\tnz\th\tfoot\tbelow\twidth\tlength'];
 for(const [kind,[x,z],[u,v]] of lines){
   const L=Math.hypot(u-x,v-z), n=Math.ceil(L/.35);
@@ -177,7 +195,7 @@ for(const [kind,[x,z],[u,v]] of lines){
     for(const d of [.2,.5,.8]){
       const px=ax+nx*d,pz=az+nz*d;
       const h=cast(px,pz,4,0,0,-1), from=layer;
-      if(!Number.isFinite(h) || ['wall','tread','water'].includes(from)) continue;
+      if(!Number.isFinite(h) || ['wall','tread','water','vault-bed'].includes(from)) continue;
       s.rays++;
       const y=cast(px,pz,h+1.64,nx*(.055-d),nz*(.055-d),-1.64);
       if(y>=h-.150001) continue;

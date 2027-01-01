@@ -3,7 +3,7 @@ import { Part, type Mat, type V3, type Win } from '../../heroes/iconicKit';
 import type { Vine } from '../water/creepers';
 import type { Shrub } from '../water/shrubs';
 import { noise, type Plan } from '../water/plan';
-import { ground, levels } from './ground';
+import { BED, MOUTH as HEAD, ground, levels, vaultBed } from './ground';
 
 /**
  * Where the Wien leaves its vault: the curved head wall with its arch, the ring of stairs above it, two pavilions, pillars with balls.
@@ -11,11 +11,6 @@ import { ground, levels } from './ground';
  * above the park), forms from the photographs in reference/landmarks/wienfluss.
  */
 const GRANITE: Mat = '#bba995', PALE: Mat = '#d5cfc1', BRONZE: Mat = '#6f9c8b', ROUGH: Mat = '#a89782';
-/** foot of the walls, below the bed */
-const BED = -8.9;
-/** inner edge of the stairs, from the right bank round the head to the left bank */
-const HEAD: Pt2[] = [[663.2, 388.8], [661.6, 389.05], [659.9, 389.1], [658.1, 389], [655.7, 388.5], [653.6, 387.6], [651.4, 386.3], [648.9, 384.3], [647.6, 382.8], [646.6, 381.1], [645.2, 378.3], [644.7, 376.4]];
-
 /** head wall with the arch, its ring of voussoirs, parapet and the vault behind */
 function mouth(p: Part, level: (x: number, z: number) => number, vines: Vine[], green: Shrub[]) {
   const pts: Pt2[] = [];
@@ -291,6 +286,7 @@ const under = (p: Part, level: (x: number, z: number) => number) => ground(level
 export function portal(p: Part, plan: Plan, vines: Vine[], green: Shrub[]) {
   const level = levels(plan);
   mouth(p, level, vines, green);
+  vaultBed((a, b, c) => p.up('#544d44', a, b, c));
   under(p, level);
   // the survey leaves a crack between the bed and the left wall
   const foot: V3[] = [[655.2, -7.99, 362.2], [652.2, -8.01, 365.9], [649.8, -8.11, 369.6], [647.3, -8.07, 373.2], [645.5, -8.8, 379]];

@@ -1,8 +1,7 @@
-import type { Pt2 } from '../../../types';
 import { Part, type Mat, type V3 } from '../../heroes/iconicKit';
 import type { Coat, Surface } from './coat';
 import { triangles } from './floor';
-import { flat2, flat3, flat4, noise, row, waterAt, type Plan } from './plan';
+import { copingRing, flat2, flat3, flat4, noise, row, waterAt, type Plan } from './plan';
 
 export interface Look {
   /** what the survey's asphalt path (0), paving (1) and green (2) are covered with, by their height */
@@ -160,21 +159,13 @@ function wall(p: Part, r: V3[], foot: number[], m: Mat, coping: Mat, cap: number
     foot = [...foot].reverse();
   }
   const n = r.length;
-  // corners moved out by d
-  const out = (d: number): V3[] => r.map((a, i) => {
-    const [q, b] = [r[(i + n - 1) % n], r[(i + 1) % n]];
-    const e: Pt2 = [a[0] - q[0], a[2] - q[2]], f: Pt2 = [b[0] - a[0], b[2] - a[2]];
-    const [k, l] = [Math.hypot(...e) || 1, Math.hypot(...f) || 1];
-    const [u, v]: Pt2[] = [[e[1] / k, -e[0] / k], [f[1] / l, -f[0] / l]];
-    const s = d / Math.max(0.5, 1 + u[0] * v[0] + u[1] * v[1]);
-    return [a[0] + (u[0] + v[0]) * s, a[1], a[2] + (u[1] + v[1]) * s];
-  });
-  const [face, over] = [r, out(0.05)];
+  const face = r, over = copingRing(r);
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n;
     const [a, b, c, d] = [face[i], face[j], over[i], over[j]];
     const light = 0.94 + 0.1 * noise(a[0], a[2]);
     bankFace(p, m, [a[0], a[1] - cap, a[2]], [b[0], b[1] - cap, b[2]], foot[i], foot[j], level, light);
+    p.quad(coping, [a[0], a[1] - cap, a[2]], [b[0], b[1] - cap, b[2]], [d[0], d[1] - cap, d[2]], [c[0], c[1] - cap, c[2]]);
     p.quad(coping, [d[0], d[1] - cap, d[2]], [c[0], c[1] - cap, c[2]], c, d);
   }
   sloped(p, [over], coping);

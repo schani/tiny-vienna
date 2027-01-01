@@ -55,3 +55,22 @@ export function ground(level: (x: number, z: number) => number, draw: (a: V3, b:
 export const BACK: Pt2[] = [[658.35, 353.7], [658.8, 351.8], [659.4, 350.2], [660.1, 348.7], [660.6, 347.7], [661.6, 346.4], [662.7, 345.1], [663.9, 344], [665.3, 343], [667.1, 341.9], [668.6, 341.3]];
 export const SILL: [Pt2, Pt2] = [[659.2, 355.3], [669.9, 342.1]];
 export const POOL = -3.72;
+
+/** foot of the walls, below the bed */
+export const BED = -8.9;
+/** inner edge of the stairs, from the right bank round the head to the left bank */
+export const MOUTH: Pt2[] = [[663.2, 388.8], [661.6, 389.05], [659.9, 389.1], [658.1, 389], [655.7, 388.5], [653.6, 387.6], [651.4, 386.3], [648.9, 384.3], [647.6, 382.8], [646.6, 381.1], [645.2, 378.3], [644.7, 376.4]];
+
+/** Invert of the vaulted reach. The mapped water polygon stops short
+ * of the curved portal, leaving the channel open below the arch. */
+export function vaultBed(up: (a: V3, b: V3, c: V3) => void) {
+  const a = MOUTH[0], b = MOUTH[MOUTH.length - 1];
+  const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const dx = (b[1] - a[1]) / length, dz = (a[0] - b[0]) / length;
+  const at = ([x, z]: Pt2, d: number): V3 => [x + d * dx, BED, z + d * dz];
+  for (let i = 1; i < MOUTH.length; i++) {
+    const u = MOUTH[i - 1], v = MOUTH[i];
+    up(at(u, -1.6), at(v, -1.6), at(v, 16));
+    up(at(u, -1.6), at(v, 16), at(u, 16));
+  }
+}

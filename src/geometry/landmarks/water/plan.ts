@@ -101,6 +101,13 @@ export const moved = (r: Pt2[], d: number, least = 0.3): Pt2[] => {
   });
 };
 
+/** Five-centimetre overhang. moved() follows the left normal, outward
+ * for clockwise rings. The mitre limit matches the cut stone corners. */
+export function copingRing(r: V3[]): V3[] {
+  const points: Pt2[] = r.map(([x, , z]) => [x, z]);
+  return moved(points, turned(points) > 0 ? -0.05 : 0.05, 0.25).map(([x, z], i) => [x, r[i][1], z]);
+}
+
 /** place along the river: number of the point on the axis and the way to the next */
 export function along(axis: Pt2[], x: number, z: number): number {
   let [best, at] = [Infinity, 0];

@@ -47,8 +47,8 @@ export const CORNER: Pt2 = [-78, 0.9];
 /** edge of the level terrace from the garden path round to the gate; a grass bank falls away from it */
 export const BANK: Pt2[] = [[66.4, 28.4], [70, 23.7], [72.4, 19.5], [73.3, 15], [74.2, 12.6]];
 export const BANK_FOOT: Pt2[] = [[68.6, 31.6], [73.4, 26.2], [75.9, 21], [76.7, 15.6], [76.9, 12.7]];
-/** level part, stairs left out */
-export const LEVEL: Pt2[] = [CORNER, [-78, 18.7], [-62, 18.7], [47.2, 18.7], ...EAST.slice(1), ...BANK, [74.3, 6.6], [76.3, 6.2], [77.25, 4.5], [71.7, -1.45], [69.5, -1.1], [69.5, 0.9]];
+/** Level part, stairs left out. Meet the surveyed southeast facade return at the end of the bank. */
+export const LEVEL: Pt2[] = [CORNER, [-78, 18.7], [-62, 18.7], [47.2, 18.7], ...EAST.slice(1), ...BANK, toLocal(-183.68, 190.08), [74.3, 6.6], [76.3, 6.2], [77.25, 4.5], [71.7, -1.45], [69.5, -1.1], [69.5, 0.9]];
 /** garden path up to the terrace, and the way in from the Goethegasse: middle line from the top down, half width */
 export const RAMPS: Array<{ from: Pt2; to: Pt2; half: number }> = [
   { from: [64.4, 27.6], to: [65.8, 45.6], half: 1.6 },

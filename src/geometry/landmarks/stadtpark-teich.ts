@@ -18,7 +18,7 @@ import { sheet } from './water/sheet';
  * Pond of the Stadtpark with its island, and the brook that leaves it to the north under two footbridges. Shore, island and bridges from the
  * city's survey (data.wien.gv.at, CC BY 4.0), the edge of flat stones, grasses, colours and fountains from photographs and the air photograph.
  */
-const PLAN = json as unknown as { axis: Pt2[]; edge: Pt2[][]; level: number[]; ring: Pt2[]; island: Pt2[]; decks: Pt2[][] };
+const PLAN = json as unknown as { axis: Pt2[]; edge: Pt2[][]; level: number[]; ring: Pt2[]; island: Pt2[]; decks: Pt2[][]; rim?: number[][] };
 const [STONE, IRON]: Mat[] = ['#b3ada2', '#6b8a5a'];
 const level = (x: number, z: number) => between(PLAN.level, along(PLAN.axis, x, z));
 const TROUGH: Mat = '#9b968a';
@@ -33,7 +33,10 @@ function shore(p: Part, coat: Coat) {
     const j = (i + 1) % n;
     const [b, c, d, e, f] = [r[j], out[j], out[i], low[i], low[j]];
     const [ya, yb] = [level(...a) + 0.07, level(...b) + 0.07];
-    const m = noise(Math.round(a[0] / 9), Math.round(a[1] / 9)) > 0.42 && a[1] > 55 ? 'soil' : 'grass';
+    // Under the footbridges the bank receives little light. The
+    // unshaded stretches have the same turf as the surrounding park.
+    const shade = PLAN.decks.some((deck) => within((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, deck));
+    const m = shade || (a[1] > 55 && noise(Math.round(a[0] / 9), Math.round(a[1] / 9)) > 0.42) ? 'soil' : 'grass';
     coat.up(m, [a[0], ya, a[1]], [b[0], yb, b[1]], [c[0], 0.2, c[1]]);
     coat.up(m, [a[0], ya, a[1]], [c[0], 0.2, c[1]], [d[0], 0.2, d[1]]);
     // bed, seen as a dark rim through the water's edge
@@ -46,6 +49,13 @@ function shore(p: Part, coat: Coat) {
       const [u, v] = [k(a, d, 0.55), k(b, c, 0.55)];
       p.up(TROUGH, [e[0], ya - 0.3, e[1]], [f[0], yb - 0.3, f[1]], [v[0], 0.18, v[1]]);
       p.up(TROUGH, [e[0], ya - 0.3, e[1]], [v[0], 0.18, v[1]], [u[0], 0.18, u[1]]);
+      // Loose stones embedded in the exposed bank beyond the trough.
+      // Barycentric points on a-c-d keep them seated even at tight turns.
+      for (let t = 0.1 + 0.54 * noise(i, 31); t < l; t += 0.24 + 0.64 * noise(i, t)) {
+        const s = 0.64 + 0.24 * noise(t, i), w = 0.035 + 0.065 * noise(i + t, 32);
+        const [x, z] = k(a, k(d, c, t / l), s);
+        p.ball(noise(i, t) > 0.55 ? '#8d8475' : '#aaa08d', [x, ya + (0.2 - ya) * s, z], [w, w * 0.62, w * 0.78], 5);
+      }
       return;
     }
     // flat stones set side by side, some missing
@@ -116,6 +126,13 @@ export default (data: CityData): HeroModuleResult => {
   const [solid, iron] = [new Part(), new Part()];
   const [stones, coat] = [new Part(), new Coat(lift, PLAN.axis, () => false)];
   shore(solid, coat);
+  // Ground cut by the brook ends above the sloping bank. Close the
+  // exposed soil down past the lowest waterline at every street height.
+  for (const [x, z, u, v, h] of PLAN.rim ?? []) {
+    const a: V3 = [x, h, z], b: V3 = [u, h, v], c: V3 = [u, -1.4, v], d: V3 = [x, -1.4, z];
+    solid.quad('#77624a', a, b, c, d);
+    solid.quad('#77624a', d, c, b, a);
+  }
   const green = island(solid, coat);
   for (const d of PLAN.decks) steg(solid, iron, d);
   const y = PLAN.level[0];

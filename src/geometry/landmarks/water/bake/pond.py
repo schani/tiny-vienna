@@ -22,6 +22,7 @@ def seg(r,st):
         q=r[(i+1)%len(r)]; k=max(1,int(np.ceil(np.hypot(q[0]-p[0],q[1]-p[1])/st))); o+=[[r2(p[0]+(q[0]-p[0])*j/k),r2(p[1]+(q[1]-p[1])*j/k)] for j in range(k)]
     return o
 dk=[unary_union([q['g'] for q in D if q['b']==b]).minimum_rotated_rectangle for b in('5566786','5567375')]
+# After clipping the streets to this cut, run python scripts/pond_rim.py to join the final road elevations to the bank.
 out=dict(axis=ax,edge=edge,level=lv,ring=seg(W_.exterior.coords,2.5),island=seg(isl[0].exterior.coords,2.5),decks=[[[r2(a),r2(b)] for a,b in d.exterior.coords[:-1]] for d in dk])
 L='src/geometry/landmarks/'
 json.dump(out,open(L+'stadtpark-teich/plan.json','w'),separators=(',',':'))
