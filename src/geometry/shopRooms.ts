@@ -850,13 +850,14 @@ float sCeiling( vec3 p ) {
 }
 /** middle of the lamp nearest to a place */
 vec2 sLampGrid() { return sLGrid; }
-vec3 sLampAt( vec3 p ) {
-  vec2 n = sLGrid, c = sLCell;
-  vec2 at = ( clamp( floor( p.xz / c ), vec2( 0.0 ), n - 1.0 ) + 0.5 ) * c;
+vec3 sFixture( vec2 at ) {
   // between the beams, not across them
   if ( sCeil == 1 ) at = ( floor( min( at, sBox.xz - 0.6 ) / 1.15 ) + 0.5 ) * 1.15;
   else if ( sCeil == 3 ) at.x = ( floor( min( at.x, sBox.x - 0.6 ) / 0.95 - 0.25 ) + 0.75 ) * 0.95;
   return vec3( at.x, sLampDropY, at.y );
+}
+vec3 sLampAt( vec3 p ) {
+  return sFixture( ( clamp( floor( p.xz / sLCell ), vec2( 0.0 ), sLGrid - 1.0 ) + 0.5 ) * sLCell );
 }
 void sLight( vec3 p ) {
   vec3 l = sLampAt( p ), q = p - l;
@@ -864,7 +865,7 @@ void sLight( vec3 p ) {
   vec2 n = sLGrid, c = sLCell, in_ = p.xz - ( clamp( floor( p.xz / c ), vec2( 0.0 ), n - 1.0 ) + 0.5 ) * c;
   sSafe = min( sSafe, min( leaves( in_.x, c.x * 0.5, sWay.x ), sLamps == 5 ? leaves( ( fract( p.z / 0.8 ) - 0.5 ) * 0.8, 0.4, sWay.z ) : leaves( in_.y, c.y * 0.5, sWay.z ) ) );
   // the lamp a line of light leads to throws no shadow
-  if ( all( lessThan( abs( ( floor( p.xz / c ) + 0.5 ) * c - sOwn.xz ), vec2( 0.05 ) ) ) ) return;
+  if ( all( lessThan( abs( l.xz - sOwn.xz ), vec2( 0.05 ) ) ) ) return;
   if ( sLamps == 1 ) {
     put( stick( q, vec3( 0.0, 0.06, 0.0 ), vec3( 0.0, 3.0, 0.0 ), 0.004 ), 6.0, vec4( 0.1 ) );
     float r = 0.13 + 0.12 * sB.w;
@@ -1307,11 +1308,10 @@ float sLamplight( vec3 p, vec3 n, out vec4 best ) {
   vec2 many = sLampGrid(), c = sBox.xz / many, mid = clamp( floor( p.xz / c ), vec2( 0.0 ), many - 1.0 );
   float sum = 0.0;
   best = vec4( p + vec3( 0.0, 1.0, 0.0 ), 0.0 );
-  vec3 one = sLampAt( p );
   for ( int k = 0; k < 9; k ++ ) {
     vec2 i = mid + vec2( float( k % 3 ) - 1.0, float( k / 3 ) - 1.0 );
     if ( any( lessThan( i, vec2( 0.0 ) ) ) || any( greaterThanEqual( i, many ) ) ) continue;
-    vec3 l = vec3( ( i.x + 0.5 ) * c.x, one.y, ( i.y + 0.5 ) * c.y ), v = l - p;
+    vec3 l = sFixture( ( i + .5 ) * c ), v = l - p;
     float d2 = dot( v, v );
     v /= sqrt( d2 );
     float e = max( 0.0, dot( n, v ) ) * sBeam( l, - v ) / ( d2 + 0.35 );
@@ -1582,6 +1582,13 @@ if ( follow && share<1. ) {
   if ( sCeil == 2 ) sBox.y = max( sBox.y, 3.5 );
   // hoist per-shop constants out of the 200-step raymarch loop
   sLGrid = max( vec2( 1.0 ), floor( sBox.xz / ( sLamps == 4 ? 3.4 : sLamps == 3 ? 2.4 : sLamps == 0 ? 1.45 : 1.9 ) + 0.35 ) );
+  // Run the lights down the crowns of the crossing barrels. A flat
+  // grid left the spots and some globes embedded in the haunches.
+  // One row per bay, with paired spots along the crown.
+  if ( sCeil == 2 ) {
+    sLGrid = max( vec2( 1.0 ), floor( sBox.xz / 2.9 + 0.5 ) );
+    if ( sLamps == 0 ) sLGrid.x *= 2.0;
+  }
   sLCell = sBox.xz / sLGrid;
   float drop_ = sLamps == 1 ? 1.05 + 0.35 * sA.w : sLamps == 2 ? 0.75 : sLamps == 4 ? 1.0 : 0.06;
   sLampDropY = max( 2.05, sBox.y - drop_ );
