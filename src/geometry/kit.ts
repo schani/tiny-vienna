@@ -60,7 +60,7 @@ export class Kit {
   }
 
   /** `few`: the same shape with fewer faces */
-  add(g: THREE.BufferGeometry, color: string, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1, few: THREE.BufferGeometry | null = g): this {
+  add(g: THREE.BufferGeometry, color: string | null, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1, few: THREE.BufferGeometry | null = g): this {
     M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, 'XYZ')), S.set(sx, sy, sz));
     g.computeBoundingBox();
     const size = g.boundingBox!.getSize(new THREE.Vector3()).multiply(S);
@@ -70,13 +70,16 @@ export class Kit {
     return this;
   }
 
-  private dress(g: THREE.BufferGeometry, color: string): THREE.BufferGeometry {
+  private dress(g: THREE.BufferGeometry, color: string | null): THREE.BufferGeometry {
     const geo = g.index ? g.toNonIndexed() : g.clone();
     geo.applyMatrix4(M);
-    const c = new THREE.Color(color);
-    const cols = new Float32Array(geo.getAttribute('position').count * 3);
-    for (let i = 0; i < cols.length; i += 3) cols.set([c.r, c.g, c.b], i);
-    geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+    // A null tint preserves a pre-painted mesh, e.g. the worn stair treads.
+    if (color !== null) {
+      const c = new THREE.Color(color);
+      const cols = new Float32Array(geo.getAttribute('position').count * 3);
+      for (let i = 0; i < cols.length; i += 3) cols.set([c.r, c.g, c.b], i);
+      geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+    }
     for (const k of Object.keys(geo.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'color') geo.deleteAttribute(k);
     return geo;
   }

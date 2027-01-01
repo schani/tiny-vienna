@@ -53,3 +53,9 @@ From the project root, run `bash interiors/ubahn/bake.sh` with the shop renderer
 | 27 | Hohenstaufengasse | -420.59 | -1040.91 | 3.2 | 14.7 | S | 37  |
 | 28 | Josefstädter Straße | -1065.92 | -358.35 | 2.8 | 9.13 | S | 24  |
 | 29 | Lerchenfelder Straße | -917.25 | 15.39 | 1.8 | 15.05 | S | 39  |
+
+### Surface and lighting references
+
+- In `reference/streets/items/u-bahn-entrance`, furn-1 is the three-escalator bank at Graben. Furn-2 shows the adjoining Stephansplatz stair and suspended grille. The polished grey panel courses, steel, dark joints, comb plates and landing signals follow those two photographs. The red stop and green entry lamps indicate the surveyed directions.
+- [Opernpassage](https://commons.wikimedia.org/wiki/File:Wien_01_Opernpassage_a.jpg) and the [panorama](https://commons.wikimedia.org/wiki/File:Opernpassage_Panorama.jpg) show the luminous circular cove, paired floor inlays and brown marble columns. The shop cases in the Staatsoper bay represent [15 süße Minuten](https://www.15suesseminuten.at/) and [Koffer Kangal](https://www.herold.at/gelbe-seiten/wien/T7HsL/koffer-kangal/). Their contents and precise spacing are illustrative.
+- [Karlsplatz](https://commons.wikimedia.org/wiki/File:Karlsplatz_Karlsplatzpassage_Wien_2019-06-02_a.jpg) shows the inset rectangular lamps and pale side panels. The dark U2 cladding and violet bands use the station interior photographs of [Hohenstaufengasse](https://commons.wikimedia.org/wiki/File:U-Bhf_Schottentor_Ausgang_Hohenstaufengasse.jpeg) and [Lerchenfelder Straße](https://commons.wikimedia.org/wiki/File:Volkstheater_U2_KP_Lerchenfelder_Str.jpg). [Minoritenplatz](https://commons.wikimedia.org/wiki/File:Herrengasse_U3_Aufgang_Minoritenplatz.jpg) shows cream enamel with black joints and orange trim.

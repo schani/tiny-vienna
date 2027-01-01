@@ -1014,6 +1014,7 @@ export function buildStairwells(group: THREE.Group, data: StreetscapeData, glow:
   if (!data.stairwells.length) return;
   const solid = new Kit();
   const glass = new Kit();
+  const polished = new Kit(), steel = new Kit();
   const lit = new Kit();
   const letters = new Kit();
   const scrolls: THREE.Matrix4[] = [];
@@ -1022,24 +1023,25 @@ export function buildStairwells(group: THREE.Group, data: StreetscapeData, glow:
     const G = gy(...W(-0.12));
     const loos = s.t === 'loos';
     const ladies = s === data.stairwells.find((o) => o.t === 'loos');
-    const { opening } = buildFlights(s, data.pavilions, G, solid, lit, letters, glass);
+    const { opening } = buildFlights(s, data.pavilions, G, solid, lit, letters, glass, polished, steel);
     const openBars = s.name === 'Minoritenplatz';
     const granite = stationAt(s) === 'stephansplatz';
     const railH = granite ? .97 : 1.1;
+    const rails = granite ? steel : solid;
     const rail = loos ? '#d9d7cf' : openBars ? '#515959' : s.name === 'Oper' ? '#c9ced1' : '#adb2b3';
     const runs: Array<[[number, number], [number, number]]> = roofed ? [] :
       opening.slice(1).map((p, i) => [opening[i], p]);
     if (s.name === 'Parkring') runs.push([opening[3], W(0, -w/2)]);
     for (const [[ax, az], [cx, cz]] of runs) {
-      solid.bar([ax, G + 0.12 + railH, az], [cx, G + 0.12 + railH, cz], 0.07, rail);
+      rails.bar([ax, G + 0.12 + railH, az], [cx, G + 0.12 + railH, cz], 0.07, rail);
       const L = Math.hypot(cx - ax, cz - az);
-      solid.box(.25, .12, L + .04, loos ? '#8c8478' : '#9b968c', (ax + cx) / 2, G + .06, (az + cz) / 2, Math.atan2(cx - ax, cz - az));
+      solid.box(.25, .12, L + .04, granite ? '#424145' : loos ? '#8c8478' : '#9b968c', (ax + cx) / 2, G + .06, (az + cz) / 2, Math.atan2(cx - ax, cz - az));
       const posts = Math.max(1, Math.round(L / (loos ? 0.6 : 1.6)));
       for (let i = 0; i <= posts; i++) {
         const t = i / posts;
         const qx = ax + (cx - ax) * t,
           qz = az + (cz - az) * t;
-        solid.box(loos ? 0.045 : 0.06, railH, loos ? 0.045 : 0.06, rail, qx, G + 0.12 + railH / 2, qz, s.r);
+        rails.box(loos ? 0.045 : 0.06, railH, loos ? 0.045 : 0.06, rail, qx, G + 0.12 + railH / 2, qz, s.r);
         if (loos) solid.sphere(0.04, rail, qx, G + 0.16 + railH, qz);
         if (loos && i < posts) {
           // whiplash scrolls between the posts (graben/furn-11.jpg)
@@ -1069,10 +1071,10 @@ export function buildStairwells(group: THREE.Group, data: StreetscapeData, glow:
         for (let j = 0; j < panels; j++) {
           const f = (j + .5) / panels;
           const x = ax + (cx-ax)*f, z = az + (cz-az)*f;
-          const tint = granite ? (j % 3 ? '#969087' : '#908b81') : s.t === 'passage' ? '#83888b' : j % 3 ? '#a7a49e' : '#aba8a2';
-          solid.box(.3, .815, L / panels - .009, tint, x, G + .54, z, yaw);
+          const tint = granite ? (j % 3 ? '#59595c' : '#626163') : s.t === 'passage' ? '#83888b' : j % 3 ? '#a7a49e' : '#aba8a2';
+          (granite ? polished : solid).box(.3, .815, L / panels - .009, tint, x, G + .54, z, yaw);
         }
-        solid.pad(.34, .048, L + .32, .014, granite ? '#b2aca0' : '#bdc1bc', (ax + cx) / 2, G + .969, (az + cz) / 2, yaw);
+        (granite ? polished : solid).pad(.34, .048, L + .32, .014, granite ? '#7d7e80' : '#bdc1bc', (ax + cx) / 2, G + .969, (az + cz) / 2, yaw);
       }
     }
     if (loos) {
@@ -1121,6 +1123,8 @@ export function buildStairwells(group: THREE.Group, data: StreetscapeData, glow:
     .tube(curl([[0.06, 0.93], [0.16, 0.7], [0.24, 0.56], [0.5, 0.42], [0.94, 0.37]]), 0.018, '#d9d7cf');
   instancedM(group, scroll, bodyMat, scrolls, false, 'loos-scrolls');
   still(group, solid, bodyMat);
+  still(group, polished, new THREE.MeshStandardMaterial({vertexColors:true,roughness:.28,metalness:.08}));
+  still(group, steel, new THREE.MeshStandardMaterial({vertexColors:true,roughness:.22,metalness:.64}));
   still(group, glass, paneMat, false);
   still(group, lit, glow, false);
   const signs = letters.printed();

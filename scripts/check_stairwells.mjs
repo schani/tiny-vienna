@@ -37,11 +37,31 @@ const up = new Vector3(0, 1, 0), down = new Vector3(0, -1, 0);
 for (const [i, s] of ss.stairwells.entries()) {
   const p = M.approach(s, ss.pavilions), group = new M.Group();
   M.buildStairwells(group, { ...ss, stairwells: [s] }, glow);
+  if (s.t==='ubahn' && s.name==='Graben') {
+    const polished=group.children.filter(m=>m.material?.roughness<.35 && !m.material?.transparent);
+    if (!polished.some(m=>m.material.metalness>.5) || !polished.some(m=>m.material.metalness<.15))
+      throw Error('Graben steel and stone must retain separate highlights');
+  }
+  if (s.name==='Oper') {
+    const labels=group.children.flatMap(m=>m.geometry?.userData.designs?.map(d=>d.name) ?? []);
+    for (const label of ['operCafe','operKangal','opernpassage'])
+      if (!labels.includes(label)) throw Error('Opernpassage missing '+label);
+  }
   if (p.roofed) M.buildPavilions(group, ss, glow);
   if (s.esc) {
     const machines=M.escalators();
     machines.add(p,s.level);
-    machines.update(s.x,s.z,.29);
+    // Check a step away from either comb so the changing length at the
+    // landings cannot be mistaken for a moving chain.
+    const chain=machines.group.children[0];
+    const position=j=>chain.instanceMatrix.array[16*(j*(p.top.steps+1)+3)+14];
+    machines.update(s.x,s.z,.16);
+    const first=Array.from({length:s.esc},(_,j)=>position(j));
+    machines.update(s.x,s.z,.13);
+    first.forEach((z,j)=>{
+      const direction=s.esc>1 && j===0 ? 1 : -1;
+      if ((position(j)-z)*direction<.03) throw Error('Wrong escalator direction at '+s.name);
+    });
     group.add(machines.group);
   }
   group.updateMatrixWorld(true);

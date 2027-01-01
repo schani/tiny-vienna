@@ -94,6 +94,14 @@ export const SHEET = {
   stubentor: station('Stubentor', [3]),
   schottentor: station('Schottentor', [2]),
   rathaus: station('Rathaus', [2]),
+  operCafe: [218, 30, (x,w,h) => {
+    fill(x,'#71272d',w,h);
+    line(x,'15 süße Minuten',w/2,22,`italic 700 21px ${SERIF}`,'#fff1cd',w-12,'center');
+  }],
+  operKangal: [180, 30, (x,w,h) => {
+    fill(x,'#eee5d0',w,h);
+    line(x,'KANGAL',w/2,23,`600 21px ${SANS}`,'#652b24',w-20,'center');
+  }],
   opernpassage: [254, 32, (x, w, h) => {
     fill(x, '#d6d3c5', w,h);
     line(x, 'O P E R N P A S S A G E', w / 2, 24, `400 22px ${SANS}`, '#333835', w-10, 'center');
