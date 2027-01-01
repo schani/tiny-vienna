@@ -71,7 +71,9 @@ const figures: Record<string, (s: Sculpt) => void> = {
     cloth(s, q, 1, [[add(j.shoulderL, [-0.05, 0.05, 0.05]), add(j.shoulderL, [0.02, 0.05, -0.05]), add(j.neck, [0.03, -0.08, -0.13])], [add(j.elbowL, [0.03, 0.05, 0.03]), add(j.elbowL, [0.1, -0.05, -0.05]), [0.1, 1.2, -0.2]], [[0.26, 0.98, 0.1], [0.34, 0.92, -0.02], [0.16, 0.95, -0.2]], [[0.2, 0.92, 0.04], [0.26, 0.8, -0.06], [0.14, 0.8, -0.18]]], { folds: 6, amp: 0.05, top: 0.6, seed: 6, hem: 0.04 });
     cloth(s, q, 1, [[[-0.19, 0.97, 0.05], [-0.06, 0.95, 0.16], [0.08, 0.93, 0.14]], [[-0.24, 0.82, 0.12], [-0.1, 0.8, 0.22], [0.07, 0.78, 0.16]], [[-0.26, 0.68, 0.12], [-0.12, 0.64, 0.23], [0.05, 0.7, 0.14]]], { folds: 6, amp: 0.04, top: 0.7, seed: 4, hem: 0.03 });
     post(s, 0.02, -0.12, 0.62, 0.2, 0.16);
-    post(s, -0.36, 0.16, 0.14, 0.24, 0.24); statuette(s, [-0.36, 0.14, 0.18], 0.98, 0.02, 'venus', 20);
+    post(s, -0.36, 0.16, 0.14, 0.24, 0.24); s.castHeads = true;
+    statuette(s, [-0.36, 0.14, 0.18], 0.98, 0.02, 'venus', 20);
+    s.castHeads = false;
     crisp(s, 0.006, () => {
       const g = j.gripR, hinge = add(g, [-0.026, 0.062, -0.009]);
       s.drum(add(hinge, [0, 0, -0.02]), add(hinge, [0, 0, 0.02]), 0.02, { k: 0.003 });
@@ -181,7 +183,7 @@ export default works(
   k('skopas', '06', 'Skopas', 'The sculptor Scopas wrapped in his cloak, a small figure beside him.', 'Franz Koch', 'khm-praxiteles'),
   k('aristoteles', '07', 'Aristoteles', 'Aristotle teaching, one hand raised.', 'Vincenz Pilz', 'khm-aristoteles'),
   k('pythagoras', '08', 'Pythagoras', 'Pythagoras with a set square.', 'Vincenz Pilz', 'khm-aristoteles'),
-  k('polyklet', '09', 'Polyklet', 'Polyclitus measures a small statue with the dividers.', 'Vincenz Pilz', 'khm-polyklet'),
+  { ...k('polyklet', '09', 'Polyklet', 'Polyclitus measures a small statue with the dividers.', 'Vincenz Pilz', 'khm-polyklet'), preserveFar: true },
   k('phidias', '10', 'Phidias', 'Phidias in thought, his arm on the colossal head of Zeus.', 'Vincenz Pilz', 'khm-polyklet'),
   n('anaxagoras', '01', 'Anaxagoras', 'Anaxagoras of Clazomenae, his hand at his beard.', 'Friedrich Beer', 'nhm-attika-links'),
   n('empedokles', '02', 'Empedokles', 'Empedocles, wrapped in his cloak.', '', 'nhm-attika-links'),

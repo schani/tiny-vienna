@@ -120,6 +120,8 @@ export class Sculpt {
   granite?: [number, number, 'porphyry'?];
   /** The appended scan is a relief cut into a single sheltered slab. */
   reliefScan = false;
+  /** A scan supplies the heads and necks of the figures in this group. */
+  castHeads = false;
   /** upper limit for the near mesh */
   nearTris?: number;
   /** how far heads come before bodies in the far mesh (with farTris) */

@@ -1,4 +1,4 @@
-import { add, lerp, mul, norm, sub, type V3 } from '../lib/math.ts';
+import { add, cross, lerp, mul, norm, sub, type V3 } from '../lib/math.ts';
 import { human, type Joints } from '../lib/figure.ts';
 import type { Sculpt } from '../lib/sculpt.ts';
 import { works, type Work } from '../lib/work.ts';
@@ -72,7 +72,7 @@ function trinity(s: Sculpt) {
   for (const [t, y, w] of [['POTUIT', -3.24, 0.44], ['DECUIT', -3.4, 0.44], ['ERGO FECIT', -3.56, 0.66], ['A.D. 2002', -3.72, 0.3]] as Array<[string, number, number]>) sign(s, t, [0, y, 0.285], w < 0.4 ? 0.06 : 0.1, 0, w);
 }
 /** gilt lily, its stalk from a to b */
-function lily(s: Sculpt, a: V3, b: V3, k = 1) {
+function lily(s: Sculpt, a: V3, b: V3, k = 1, open = false) {
   s.piece(() => {
     const u = norm(sub(b, a)), x = norm([u[1], -u[0], 0] as V3), z: V3 = [0, 0, 1];
     s.tube([a, lerp(a, b, 0.5), b], 0.011 * k, GOLD);
@@ -80,6 +80,24 @@ function lily(s: Sculpt, a: V3, b: V3, k = 1) {
       const q = lerp(a, b, t), c = add(q, add(mul(x, w * 0.09 * k), mul(u, 0.05 * k)));
       s.tube([q, c], (w ? 0.008 : 0.011) * k, GOLD);
       const d = norm(add(u, mul(x, w * 0.8)));
+      if (open) {
+        const across = norm(cross(d, z)), back = cross(across, d);
+        // Two staggered whorls, each petal cupped across the blade and recurved at its tip.
+        for (const i of range(6)) {
+          const angle = i * Math.PI / 3;
+          const radial = add(mul(across, Math.cos(angle)), mul(back, Math.sin(angle)));
+          const tangent = cross(d, radial);
+          const blade = [-1, 0, 1].map(side => [
+            [0, 0, 0.005], [0.028, 0.013, 0.011], [0.061, 0.024, 0.018],
+            [0.086, 0.046, 0.021], [0.094, 0.066, 0.013], [0.087, 0.083, 0.003],
+          ].map(([h, r, w]) => add(c, mul(add(mul(d, h * (i % 2 ? 1 : 0.86)), add(mul(radial, r - side * side * w * 0.32), mul(tangent, side * w))), k))));
+          s.sheet(blade, 0.0045 * k, GOLD);
+          const anther = add(c, mul(add(mul(d, 0.084 + (i % 2) * 0.012), mul(radial, 0.015)), k));
+          s.limb(c, anther, 0.003, 0.0024, GOLD);
+          s.ell(anther, [0.004, 0.007, 0.004], GOLD);
+        }
+        continue;
+      }
       for (const i of range(6)) { const e = add(mul(x, Math.cos(i * 1.047)), mul(z, Math.sin(i * 1.047))); s.tube([c, add(c, add(mul(d, 0.07 * k), mul(e, 0.025 * k))), add(c, add(mul(d, 0.1 * k), mul(e, 0.085 * k)))], [0.008 * k, 0.02 * k, 0.004 * k], GOLD); }
     }
   }, 0.014);
@@ -148,7 +166,7 @@ function anthony(s: Sculpt) {
       habit(s, j);
       // Keep the thin stem and its flowers in one piece even at the scale of the façade.
       const stem = norm([0.065, 0.6, -0.065]);
-      s.detail(() => lily(s, sub(j.gripL, mul(stem, 0.18)), add(j.gripL, mul(stem, 0.5)), 0.9), 0.0065);
+      s.detail(() => lily(s, sub(j.gripL, mul(stem, 0.18)), add(j.gripL, mul(stem, 0.5)), 0.9, true), 0.003);
     }, 0.036);
     // The child reaches up to the saint’s face (Commons, Wien kosciol franciszkanow 1.jpg).
     s.at({ pos: [-0.185, 1.067, 0.264], ry: 54, scale: 0.42 }, () => angel(s, { tone: SAND, pelvis: [0, 0.46, 0], lean: -4, head: { yaw: 20, pitch: -20 }, footL: [0.14, 0.14, 0.3], footR: [-0.12, 0.1, 0.24], kneeL: [0.2, 0.6, 1], kneeR: [-0.2, 0.6, 1], fineHands: true, handL: [0.38, 1.11, 0.16], palmL: { dir: [0.45, 0.9, 0.12], palm: [0.15, 0, 1], curl: 0.22 }, handR: [-0.16, 0.65, 0.31] }));
