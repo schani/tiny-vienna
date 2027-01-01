@@ -1,3 +1,4 @@
+import { erste } from './erste';
 import type { Pt2 } from '../../../types';
 import { bend, pilaster, statue } from '../../heroes/eastKit';
 import { Part, textWidth, type Mat, type V3, type Win } from '../../heroes/iconicKit';
@@ -970,7 +971,7 @@ export function house45(p: Part, { m }: Place): void {
   const [g0, g1] = [12.45, 17.0], steel: Mat = 'metal#4c5553', half = (g1 - g0) / 2;
   p.box('glass#46574f', g0, g1, 0.05, 8.3, 0.02, 0.6); for (const x of [g0 + half / 2, g1 - half / 2]) for (const [lo, hi] of [[0.08, 3.57], [3.63, 5.87], [5.93, 8.26]]) { p.pane({ x, w: half - 0.06, lo, hi }, 0.62, steel, 1, 1, 0.03, '#3f4f49'); p.detail(0.05, () => { for (const u of [-1, 1]) for (const v of [lo + 0.2, hi - 0.2]) { const e = x + u * (half / 2 - 0.16); p.box('metal#b9bdbc', e - 0.03, e + 0.03, v - 0.03, v + 0.03, 0.62, 0.66); } }); } p.box(steel, g0 - 0.03, g1 + 0.03, 8.28, 8.36, 0, 0.66);
   for (const x of [g0, (g0 + g1) / 2, g1]) p.box(steel, x - 0.03, x + 0.03, 0, 8.3, 0.6, 0.67); for (const y of [0.05, 3.6, 5.9]) p.box(steel, g0, g1, y - 0.03, y + 0.03, 0.6, 0.67);
-  p.text('#28489a', 'ERSTE', (g0 + g1) / 2 - 0.3, 4.25, 0.72, 0.68, 0.1, 6.6); p.box('#c8302c', g1 - 0.72, g1 - 0.25, 4.25, 4.9, 0.66, 0.78);
+  erste(p, (g0 + g1) / 2);
   // roof
   mansard45(p, m, L, [0.3, 1.8, 3.4, N[0], 7.0, 10.5, N[1], 14.1, 15.7, L - 0.3], [0.3, N[0], N[1], L - 0.3], [c - 1.7, c + 1.7], 32.9, [4.4, 6.5, 11.0, 13.0]);
   for (const x of [3.0, L - 3.0]) oculus(p, x, 28.6);

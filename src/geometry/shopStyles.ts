@@ -875,7 +875,9 @@ function hashName(s: string): number {
 
 function cleanLabel(name: string): string {
   let t = name.replace(/["„“”«»].*?["„“”«»]/g, '').replace(/\(.*?\)/g, '');
-  if (t.includes(' - ')) t = t.split(' - ').pop()!;
-  t = t.split(',')[0];
+  // The part after a spaced dash is usually the trade or branch address.
+  // Commas also occur inside real firm names such as Krah, Krah.
+  if (t !== 'Pizza - Kebap') t = t.split(' - ')[0];
+  t = t.replace(/, (Restaurant, Bar|Customer Service)$/, '');
   return t.replace(/\s+/g, ' ').trim() || name;
 }
