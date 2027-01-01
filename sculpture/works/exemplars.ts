@@ -84,29 +84,27 @@ export default works(
         s.block([-0.81 + i * 0.065, bt - 0.075, 1.585], [0.055, 0.09, 0.08]);
         if (i % 7 !== 2 && i % 7 !== 6) s.block([-0.778 + i * 0.065, bt - 0.05, 1.6], [0.03, 0.05, 0.09], 'graniteBlack');
       }
-      for (const [x, y, w, h] of [[0, 1.0, 3.1, 0.03], [0, 1.72, 3.1, 0.03], [-1.55, 1.36, 0.03, 0.72], [1.55, 1.36, 0.03, 0.72], [-0.03, 1.36, 0.02, 0.66]]) s.block([x, y, 1.555], [w, h, 0.03]);
-      s.piece(() => {
-        // Don Giovanni in low relief: the banquet scene left, the statue's arrival right
-        const z = 1.55;
-        const man = (x: number, h: number, lean: number, arm: number, skirt: boolean) => {
-          const y = 1.04;
-          const u = h / 0.52;
-          if (skirt) s.limb([x, y + 0.02, z], [x + lean * 0.4, y + 0.26 * u, z], 0.075 * u, 0.03 * u, { k: 0.01, squash: [[0, 0, 1], 0.4] });
-          else for (const q of [-1, 1]) s.limb([x + q * 0.045 * u, y, z], [x + lean * 0.4 + q * 0.012, y + 0.25 * u, z], 0.018 * u, 0.026 * u, { k: 0.008 });
-          s.ell([x + lean * 0.7, y + 0.33 * u, z], [0.042 * u, 0.085 * u, 0.026], { k: 0.012 });
-          s.ball([x + lean, y + 0.465 * u, z + 0.004], 0.03 * u, { k: 0.006 });
-          for (const q of [-1, 1]) s.tube([[x + lean * 0.8 + q * 0.035, y + 0.38 * u, z + 0.006], [x + lean + q * 0.09 * u, y + (0.33 + arm * 0.4) * u, z + 0.008], [x + lean + q * 0.12 * u + arm * 0.1, y + (0.33 + arm * (q > 0 ? 1 : 0.3)) * u, z + 0.006]], 0.014 * u, { k: 0.006 });
-        };
-        for (const [x, h, l, a, k] of [[-1.38, 0.5, 0.02, 0.05, 1], [-1.2, 0.46, -0.03, 0.1, 0], [-0.98, 0.52, 0.05, 0.12, 0], [-0.78, 0.48, -0.04, -0.05, 1], [-0.35, 0.4, 0.02, 0.05, 1], [-0.2, 0.42, -0.02, 0.1, 0], [0.22, 0.46, 0.03, 0.1, 1], [0.48, 0.5, 0.06, 0.18, 0], [0.75, 0.4, 0.0, -0.05, 1], [1.02, 0.56, 0, 0.02, 0], [1.22, 0.54, -0.03, 0.1, 1], [1.4, 0.46, -0.02, 0.05, 0]] as number[][]) man(x, h, l, a, !!k);
-        s.slab([-0.56, 1.2, z], [0.34, 0.025, 0.05], 0.006, { k: 0.004 });
-        for (const x of [-0.68, -0.44]) s.limb([x, 1.04, z], [x, 1.2, z], 0.012, 0.012, { k: 0.003 });
-        for (const x of [-0.62, -0.5]) s.ball([x, 1.24, z], 0.02, { k: 0.004 });
-        for (const x of [0.62, 0.9]) { s.limb([x, 1.04, z], [x, 1.62, z - 0.005], 0.022, 0.02, { k: 0.003 }); s.slab([x, 1.64, z], [0.07, 0.03, 0.04], 0.005, { k: 0.003 }); }
-      }, 0.0165);
+      // A single field with a dropped central lintel under the keyboard.
+      // Both carved surfaces are in scans/mozart.gz.
+      s.reliefScan = true;
+      s.block([0, 0.994, 1.563], [3.18, 0.046, 0.054]);
+      s.block([0, 1.652, 1.563], [1.75, 0.068, 0.054]);
+      for (const side of [-1, 1]) {
+        s.block([side * 1.574, 1.398, 1.563], [0.046, 0.852, 0.054]);
+        s.block([side * 1.214, 1.802, 1.563], [0.72, 0.046, 0.054]);
+        s.block([side * 0.853, 1.732, 1.563], [0.046, 0.184, 0.054]);
+      }
 
       // tapering pier with the framed tablet
       const y0 = bt;
       const pier = s.stack([{ w: 2.4, d: 2.1, h: 0.3 }, { w: 2.2, d: 1.92, w2: 2.12, d2: 1.86, h: 0.14 }, { w: 2.06, d: 1.8, w2: 1.86, d2: 1.64, h: 2.5 }, { w: 1.96, d: 1.74, h: 0.09 }, { w: 1.72, d: 1.54, h: 0.46 }, { w: 1.86, d: 1.68, h: 0.08 }, { w: 1.92, d: 1.74, h: 0.12 }], y0);
+      // Frame of the family concert on the sloping back of the pier.
+      s.at({ pos: [0, 3.62, -0.861], ry: 180, rx: -1.83 }, () => {
+        for (const side of [-1, 1]) {
+          s.block([side * 0.81, 0, 0.015], [0.066, 2.064, 0.081]);
+          s.block([0, side * 0.999, 0.015], [1.56, 0.066, 0.081]);
+        }
+      });
       const y = s.stack([{ w: 1.76, d: 1.5, h: 0.12 }], pier);
       for (const sx of [-1, 1]) for (let i = 0; i < 5; i++) s.block([sx * (0.62 + i * 0.045), pier - 0.42, 0.775], [0.02, 0.22, 0.02], 'marbleGrey');
       s.at({ pos: [0, y0 + 1.72, 0.862], rx: -1.9 }, () => {

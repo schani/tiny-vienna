@@ -99,7 +99,7 @@ const FLOOR = [0.26, 0.24, 0.2].map((v) => v * 65535);
 /** Rain shadow in the unused fourth position short. A column of samples a few
  * centimetres across catches lips, noses and folds missed by the street sky grid.
  * Ignore height changes below 1½ cells. Only the packed result goes to the GPU. */
-function rainShadow(pos: Int16Array, l: StatueLod, fresh: boolean) {
+function rainShadow(pos: Int16Array, rgb: Uint8Array, l: StatueLod, fresh: boolean) {
   const span = Math.max(l.hi[0] - l.lo[0], l.hi[2] - l.lo[2]);
   const cell = Math.max(0.045, span / 192);
   const width = Math.ceil(span / cell) + 3;
@@ -111,6 +111,8 @@ function rainShadow(pos: Int16Array, l: StatueLod, fresh: boolean) {
     top[j] = Math.max(top[j], pos[i + 1]);
   }
   for (let i = 0; i < pos.length; i += 4) {
+    // Inset reliefs use their own material. Plinths appended at runtime have no baked colour byte.
+    if (rgb[i + 3] === 32) { pos[i + 3] = -1; continue; }
     const j = column(i), y = pos[i + 1] + 1.5 / scale;
     const cover = Number(top[j] > y) * 2 + Number(top[j - 1] > y) + Number(top[j + 1] > y)
       + Number(top[j - width] > y) + Number(top[j + width] > y);
@@ -188,7 +190,7 @@ export function statueMesh(bin: ArrayBuffer, l: StatueLod, sink = 0.08, finish: 
   }
   const ix = l.wide ? new Uint32Array(bin, o, l.i) : new Uint16Array(bin, o, l.i);
   const mesh = near ? dressPlinths(pos, nor, rgb, lin, ix, l) : { pos, nor, lin, ix };
-  rainShadow(mesh.pos, l, finish === 'clean');
+  rainShadow(mesh.pos, rgb, l, finish === 'clean');
   const points = inter(mesh.pos, false);
   g.setAttribute('position', points);
   g.setAttribute('aCover', new THREE.InterleavedBufferAttribute(points.data, 1, 3, false));
