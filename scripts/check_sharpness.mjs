@@ -4,12 +4,15 @@
 // Screen px / texture pixel at the centre of the view, 1080 CSS px, DPR 2.
 // Uses the walking camera and probes of walk.ts. Candidate views, not a
 // visibility proof: the raster does not know railings, glass or every wall.
+// SHARP_FIELDS=fields.tsv retains the area and aim point per 3 m cell.
+// SHARP_EDGES=edges.tsv node scripts/check_sharpness.mjs street vehicles
+import { contours } from './silhouette_edges.mjs';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { statueBytes } from '../src/geometry/statueBytes.ts';
 import { plainLimit, projectReliefs } from '../src/geometry/reliefProjection.ts';
 import { execFileSync } from 'node:child_process';
 import { BufferGeometry, InterleavedBuffer, InterleavedBufferAttribute, BufferAttribute, Mesh, Group, Texture } from 'three';
-import { writeFileSync, existsSync, readFileSync, readdirSync, rmSync, mkdtempSync } from 'node:fs';
+import { appendFileSync, writeFileSync, existsSync, readFileSync, readdirSync, rmSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { build, stop } from 'esbuild';
@@ -142,6 +145,10 @@ function record(name, source, dx, dy, ex, ey) {
   if ((metres * metres * Math.abs(det)) / area > 30) name += ' (stretched UV)';
   const key = name + '\t' + source + '\t' + Math.floor(mid.x / 3) + ',' + Math.floor(mid.z / 3);
   const old = seen.get(key);
+  // Accumulate real area before keeping the worst sample in a street cell.
+  // Use the 1.5 m shot as a common scale when comparing different subjects.
+  const surface = (old?.surface ?? 0) + area / 2;
+  if (old) old.surface = surface;
   if (old && old.ratio >= (focal * metres) / 0.12) return;
   const at = view(hit);
   if (!at) return;
@@ -173,7 +180,7 @@ function record(name, source, dx, dy, ex, ey) {
   ) {
     crops.set(name, { ratio, link, at: q.toArray(), target: hit.toArray(), ids: active.map((r) => r.id) });
   }
-  seen.set(key, { ratio, line: [ratio.toFixed(2), (1 / metres).toPrecision(5), distance.toFixed(2), name, source, link].join('\t') });
+  seen.set(key, { ratio, surface, target: hit.toArray().map(x => x.toFixed(3)).join(","), line: [ratio.toFixed(2), (1 / metres).toPrecision(5), distance.toFixed(2), name, source, link].join('\t') });
 }
 function audit(group, label, batch) {
   active = batch;
@@ -448,6 +455,8 @@ async function run() {
       loader: 'ts',
       contents: `
       export ${places}
+      export {shapeFor,refine,onCars} from './life/carModels';
+      export {rng} from './life/kit';
       export {buildWalkMap} from './life/walkmap';
       export {Plan} from './dom/plan';
       export {Rooms} from './prunksaal/ways';
@@ -455,7 +464,9 @@ async function run() {
       export {scaleOf} from './press';
       export {SHEET} from './dom/sheet';
       export {cuts} from '../render/domDetail';
-      export {buildStreetscape} from './streetscape';
+      export {buildStreetscape, standingBikes} from './streetscape';
+      export {streetKiosk} from './kiosk';
+      export {meshes as parts} from './heroes/iconicKit';
       export {buildHeroShopfronts} from './heroShopfronts';
 
       export {buildHero} from './heroWorks';
@@ -518,12 +529,65 @@ async function run() {
   const streets = json('streetscape');
   grid = M.buildWalkMap(city, json('traffic'), json('statues'), streets, roads, Object.values(await landmarkWalks(root)));
   await MeshoptDecoder.ready;
-  special(M, json('traffic'));
+  const traffic = json('traffic');
+  special(M, traffic);
+  const edges = process.env.SHARP_EDGES && contours(process.env.SHARP_EDGES, grid, focal);
+  if (edges && want('vehicles')) {
+    // Surveyed spaces, before the traffic simulation's collision corrections.
+    const cars = new Map();
+    for (const [x,z,yaw,tall=15] of traffic.parkedCars) {
+      const own = M.rng(Math.abs(Math.round(x * 97 + z * 7919)) + 1);
+      const choices = tall >= 21 ? ['van'] : tall >= 19 ? ['bussy'] :
+        tall >= 16 ? ['etron','etron','etron','estate'] :
+        tall >= 14 ? ['hatch','leon','c3','estate','estate','tesla','etron'] :
+        ['hatch','leon','mkz','mkz','coupe','tesla','estate','mini'];
+      const model = choices[Math.floor(own()*choices.length)];
+      if (!cars.has(model)) cars.set(model, []);
+      cars.get(model).push([x,z,yaw]);
+    }
+    for (const [model,spaces] of cars) {
+      await new Promise(resolve => { M.onCars(resolve); M.refine(model); });
+      const g = M.shapeFor(model,0).shape.solid;
+      for (const [x,z,yaw] of spaces)
+        edges.measure(g,new Matrix4().makeRotationY(yaw).setPosition(x,grid.height(x,z),z),
+          'car/'+model,'public/data/vehicles/'+model+'.bin',.0001);
+    }
+  }
   sites.clear();
   if (want('street')) {
     const { group } = await M.buildStreetscape(streets, () => true, new MeshStandardMaterial(), new MeshBasicMaterial());
     presses = Object.keys(M.prints).map((key) => ({ key, rect: M.cellOf(key), scale: M.scaleOf(key) }));
     audit(group, 'street');
+    if (edges) {
+      // Street kiosks are merged by material across town. Recover their
+      // individual bounds before merging. Bicycles are populated by the
+      // street builder but drawn through the vehicle fleet.
+      await new Promise(resolve => { M.onCars(resolve); M.refine('bike'); });
+      const cycle = M.shapeFor('bike',0).shape.solid;
+      for (const {x,z,yaw} of M.standingBikes)
+        edges.measure(cycle,new Matrix4().makeRotationY(yaw).setPosition(x,grid.height(x,z),z),
+          'street/bicycle','public/data/vehicles/bike.bin',.0001);
+      for (const [x,z,yaw,,name] of streets.kiosks) {
+        const part = M.streetKiosk(x,name);
+        if (!part) continue;
+        const matrix = new Matrix4().makeRotationY(yaw).setPosition(x,grid.height(x,z),z);
+        for (const mesh of M.parts(part,{buildings:[]}))
+          edges.measure(mesh.geometry,matrix,'street/kiosk/'+name,'src/geometry/kiosk.ts');
+      }
+      const names = new Set();
+      group.traverse(o => {
+        if (!o.isMesh) return;
+        names.add(o.name);
+        if (!/bench|lamp|bin|bollard|bike|cycle|rack|stall|kiosk|cafe|chair|table|sg-|wienmobil|clock|phone|postbox|trinkbrunnen|ticket|dogbag|cigarette|citylight|litfass|waste|furniture|shelter|stand|stehtisch|lantern|taxi|elevator|signals|info/i.test(o.name)) return;
+        const m = new Matrix4();
+        for (let j=0; j<(o.isInstancedMesh?o.count:1); j++) {
+          if (o.isInstancedMesh) { o.getMatrixAt(j,m); m.premultiply(o.matrixWorld); }
+          else m.copy(o.matrixWorld);
+          edges.measure(o.geometry,m,'street/'+o.name,'src/geometry/'+(o.name.startsWith('bin-')?'litterBin':'streetscape')+'.ts');
+        }
+      });
+      console.error([...names].sort().join(','), edges.count());
+    }
   }
   for (const [name, ids] of tasks) {
     if (!want(name) && !process.argv.includes('--heroes')) continue;
@@ -559,6 +623,11 @@ try {
   if (process.env.SHARP_CROPS) writeFileSync(process.env.SHARP_CROPS, JSON.stringify(Object.fromEntries(crops)));
   const order = process.argv.includes('--priority');
   console.log((order ? 'inspection group\t' : '') + 'px/texel\ttexels/m\tmetres\tplace\tsource\tview');
+  if (process.env.SHARP_FIELDS) {
+    const out = process.env.SHARP_FIELDS;
+    writeFileSync(out, 'px/texel\ttexels/m\tmetres\tplace\tsource\tview\tarea_m2\ttarget\n');
+    for (const r of seen.values()) appendFileSync(out, r.line + '\t' + r.surface.toPrecision(6) + '\t' + r.target + '\n');
+  }
   const rows = [...seen.values()].sort((a, b) => b.ratio - a.ratio).map((r) => r.line);
   for (const line of order ? ranked(rows) : rows) console.log(line);
   await stop();
