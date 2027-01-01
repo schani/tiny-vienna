@@ -11,9 +11,9 @@ const SERIF = '"Hoefler Text", Garamond, "Times New Roman", serif';
 const SLAB = '"Superclarendon", Clarendon, Rockwell, "Roboto Slab", Georgia, serif';
 const JUGEND = '"Arts and Crafts", "Herculanum", "Papyrus", "Skia", Optima, "Gill Sans", sans-serif';
 
-// On a magnified poster, reserve alpha for the type. Leave a little of
-// the substrate in the canvas to retain the unpremultiplied colour.
-export const separateInk = new WeakSet<Ctx>();
+// The near press takes the same text, positions and inks for the vector layer.
+export type PrintLine = (s: string, x: number, y: number, font: string, color: string, max: number | undefined, align: CanvasTextAlign) => void;
+export const separateInk = new WeakMap<Ctx, PrintLine>();
 
 /** a line of text, squeezed to `max` */
 function line(x: Ctx, s: string, px: number, py: number, font: string, color: string, max?: number, align: CanvasTextAlign = 'left') {
@@ -21,13 +21,9 @@ function line(x: Ctx, s: string, px: number, py: number, font: string, color: st
   x.fillStyle = color;
   x.textAlign = align;
   x.textBaseline = 'alphabetic';
-  if (separateInk.has(x)) {
-    x.save();
-    x.globalCompositeOperation = 'destination-out';
-    x.globalAlpha = 0.9;
-    x.fillText(s, px, py, max);
-    x.restore();
-  } else x.fillText(s, px, py, max);
+  const compose = separateInk.get(x);
+  if (compose) compose(s, px, py, font, color, max, align);
+  else x.fillText(s, px, py, max);
 }
 const fill = (x: Ctx, c: string, w: number, h: number) => {
   x.fillStyle = c;

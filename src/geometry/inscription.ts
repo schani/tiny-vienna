@@ -12,15 +12,21 @@ export interface Glyph {
   u: number;
   v: number;
   size: number;
-
 }
 
 const cells: Record<string, number[]> = atlas.cells;
-/** Optical centre of a line. Dimensions in the same units as the surface. */
-export function compose(text: string, face: Hand, width: number, height: number, draw: (g: Glyph) => void) {
-  const chars = Array.from(text, (c) => (/\s/.test(c) ? null : (cells[face + c] ?? cells['old' + c] ?? cells['old?'])));
+export function typeRun(text: string, face: Hand) {
+  const chars = Array.from(text.replaceAll('•', '·'), (c) =>
+    /\s/.test(c) ? null : (cells[face + c] ?? cells['old' + c] ?? cells['old?']),
+  );
   const advance = (c: number[] | null) => (c ? c[6] + 1 : atlas.em * 0.28);
   const span = chars.reduce((n, c) => n + advance(c), 0);
+  return { chars, advance, span, em: atlas.em };
+}
+
+/** Optical centre of a line. Dimensions in the same units as the surface. */
+export function compose(text: string, face: Hand, width: number, height: number, draw: (g: Glyph) => void) {
+  const { chars, advance, span } = typeRun(text, face);
   let top = 0,
     bottom = 0;
   for (const c of chars)
@@ -62,6 +68,17 @@ uniform sampler2D uType;
 // corners. The derivative of the median would jump at colour changes.
 // A centred stencil rounds off the bottom of the cut and its terminals.
 float depthType(vec2 p) { return textureLod(uType,p,0.).b; }
+// The poster shader selects glyphs in nonuniform control flow. Use the
+// explicit UV footprint there, independently of neighbouring fragments.
+float printCoverage(vec2 coord,vec2 dx,vec2 dy,float weight){
+  vec2 dim=vec2(${atlas.width}.,${atlas.height}.);
+  vec2 uv=coord/dim;
+  float pixel=max(length(dx),length(dy));
+  vec3 d=textureLod(uType,uv,0.).rgb;
+  float sd=(max(min(d.r,d.g),min(max(d.r,d.g),d.b))-.5)*6.;
+  float area=textureGrad(uType,uv,dx/dim,dy/dim).a;
+  return mix(clamp(.5+(sd+weight)/max(pixel,.001),0.,1.),area,smoothstep(.45,1.25,pixel));
+}
 vec3 cutLetter(vec2 coord, vec2 dx, vec2 dy, float radius) {
   vec2 dim = vec2(${atlas.width}., ${atlas.height}.);
   vec2 uv = coord / dim;

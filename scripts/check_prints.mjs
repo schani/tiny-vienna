@@ -17,6 +17,7 @@ try {
       contents: `
     import './src/render/shading';
     export { cellOf, SHEET } from './src/geometry/prints';
+    export { posterId, posterLayout } from './src/geometry/posterType';
     export { scaleOf, panels } from './src/geometry/press';
     export { bins } from './src/geometry/litterBin';
     export { Group, Raycaster, Vector3, Mesh, PlaneGeometry, MeshStandardMaterial } from 'three';
@@ -31,7 +32,7 @@ try {
     outfile,
     bundle: true,
   });
-  const { cellOf, SHEET, scaleOf, panels, bins, Group, Raycaster, Vector3, Mesh, PlaneGeometry, MeshStandardMaterial, lettered, patch, unify } = await import(pathToFileURL(outfile));
+  const { cellOf, SHEET, posterId, posterLayout, scaleOf, panels, bins, Group, Raycaster, Vector3, Mesh, PlaneGeometry, MeshStandardMaterial, lettered, patch, unify } = await import(pathToFileURL(outfile));
   const ad = [1.293, 2.5],
     band = [0.687, 0.103, 0.95],
     toilet = [0.5, 0.42, 3.47],
@@ -74,6 +75,8 @@ try {
   };
   const ctx = new Proxy({}, { get: (o, k) => o[k] ?? (() => ({ addColorStop() {} })) });
   globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
+  const layout = posterLayout().image;
+  assert(layout.width === 1024 && layout.height > 4 && layout.data.length*4 < 1024*1024);
   const cells = [];
   console.log('Design         near ≥ m   sheet px/mm   focus px/mm   text lines');
   for (const [name, [w, h, draw]] of Object.entries(SHEET)) {
@@ -94,7 +97,17 @@ try {
     console.log(name.padEnd(16), distance.toFixed(2), '       ', (ppm / 1000).toFixed(2), '       ', (focus / 1000).toFixed(2), '      ', lines);
     if (!['wait', 'red', 'amber', 'green', 'ubahn'].includes(name)) {
       assert(lines > 0, name + ' has no type');
-      assert(focus >= 1100, name + ' falls below the close-up density floor');
+      const id = posterId(name);
+      if (id < 0) assert(focus >= 1100, name + ' falls below the close-up density floor');
+      else {
+        // Here the close-up canvas contains only the paper. Test the
+        // continuous type independently, and require all source pixels.
+        const rows = new Set(layout.data.slice(id*4096, (id+1)*4096));
+        rows.delete(0);
+        assert.equal(rows.size,lines,name+' lost a line');
+        const [minW,minH] = { holbein:[1038,1528], museum:[1550,1557], jubilee:[600,840], concert:[2100,2940] }[name];
+        assert(w*scaleOf(name)>=minW && h*scaleOf(name)>=minH,name+' loses original art');
+      }
     }
   }
   for (const name of ['holbein', 'museum']) {

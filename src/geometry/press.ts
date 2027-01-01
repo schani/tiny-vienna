@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { separateInk, BIN, BIN_W, BIN_H, impressionCell, printSheet, SHEET, type Print } from './prints';
+import { posterId, posterType, POSTER_GLSL, uType, uPoster } from './posterType';
 import { note } from '../render/recipes';
 
 // The small sheet is permanent. Only the two closest designs get their own
@@ -35,7 +36,7 @@ export function panels(group: THREE.Group) {
 const slot = () => ({
   map: { value: null as THREE.Texture | null },
   rect: { value: new THREE.Vector4(-2, -2, 1, 1) },
-  pigment: { value: new THREE.Color() },
+  poster: { value: -1 },
   fade: { value: 0 },
   name: null as Print | null,
   generation: 0,
@@ -46,22 +47,21 @@ export function printed(mat: THREE.MeshStandardMaterial) {
   mat.defines = { ...mat.defines, G_CLEAN: '' };
   mat.customProgramCacheKey = () => 'press';
   mat.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, { uType, uPoster });
+    s.fragmentShader = POSTER_GLSL + s.fragmentShader;
     let code = 'vec3 ink = texture2D(map, vMapUv).rgb;';
-    for (const [i, { map, rect, fade, pigment }] of slots.entries()) {
-      Object.assign(s.uniforms, { ['proof' + i]: map, ['cell' + i]: rect, ['fade' + i]: fade, ['pigment' + i]: pigment });
-      s.fragmentShader = `uniform vec3 pigment${i}; uniform sampler2D proof${i}; uniform vec4 cell${i}; uniform float fade${i};\n` + s.fragmentShader;
+    for (const [i, { map, rect, fade, poster }] of slots.entries()) {
+      Object.assign(s.uniforms, { ['proof' + i]: map, ['cell' + i]: rect, ['fade' + i]: fade, ['poster' + i]: poster });
+      s.fragmentShader =
+        `uniform int poster${i}; uniform sampler2D proof${i}; uniform vec4 cell${i}; uniform float fade${i};\n` + s.fragmentShader;
       code += `{
         vec2 uv = (vMapUv - cell${i}.xy) * cell${i}.zw;
         vec2 dx = dFdx(uv), dy = dFdy(uv);
         float useInk = fade${i} * (1.0 - smoothstep(4.0, 8.0, length(vViewPosition)));
         if (useInk > 0.0 && max(abs(uv.x - 0.5), abs(uv.y - 0.5)) <= 0.5001) {
           vec4 paper = textureGrad(proof${i}, uv, dx, dy);
-          // Reconstruct a screen-pixel transition only when magnified.
-          // Farther out the mip chain already averages the ink coverage.
-          vec2 size = vec2(textureSize(proof${i},0));
-          float span = clamp(max(length(dx*size),length(dy*size)),0.12,1.0);
-          float type = clamp(((1.0-paper.a)/0.9 - 0.5)/span + 0.5,0.,1.);
-          ink = mix(ink, mix(paper.rgb, pigment${i}, type), useInk);
+          if(poster${i}>=0) paper.rgb=setPoster(poster${i},paper.rgb,uv,dx,dy);
+          ink = mix(ink, paper.rgb, useInk);
         }
       }`;
     }
@@ -111,11 +111,11 @@ export function readPanels(camera: THREE.Camera, dt: number) {
     s.name = name;
     const request = ++s.generation;
     void impression(name)
-      .then((texture) => {
+      .then(({ texture, poster }) => {
         if (s.generation !== request) return texture.dispose();
         const [a, b, c, d] = impressionCell(name);
         s.rect.value.set(a, b, 1 / (c - a), 1 / (d - b));
-        s.pigment.value.set(name === 'jubilee' ? '#186f84' : '#fff4dc');
+        s.poster.value = poster;
         s.map.value = texture;
       })
       .catch(() => failed.add(name));
@@ -124,6 +124,11 @@ export function readPanels(camera: THREE.Camera, dt: number) {
 }
 
 export function scaleOf(name: Print) {
+  // With the type separate, cap paper at the source resolution rounded
+  // up to a whole multiple. Jubilee is solid ink and two horizontal rules.
+  if (name === 'holbein') return 4; // 1038 x 1528
+  if (name === 'museum') return 6; // 1550 x 1557
+  if (name === 'jubilee') return 2;
   const [w, h] = SHEET[name];
   return name in BIN ? 6 : Math.min(14, Math.floor(3072 / Math.max(w, h)));
 }
@@ -142,7 +147,16 @@ async function impression(name: Print) {
   c.height = (name in BIN ? BIN_H : h) * scale;
   const x = c.getContext('2d')!;
   x.scale(scale, scale);
-  if (picture || name === 'jubilee' || name === 'concert') separateInk.add(x);
+  let poster = posterId(name);
+  if (poster >= 0) {
+    try {
+      await posterType();
+      separateInk.set(x, () => {});
+    } catch (error) {
+      console.warn('Using printed text', error);
+      poster = -1;
+    }
+  }
   if (name in BIN) {
     for (const [k, [left, top]] of Object.entries(BIN)) {
       const [width, height, paint] = SHEET[k as keyof typeof BIN];
@@ -178,5 +192,5 @@ async function impression(name: Print) {
   tex.addEventListener('dispose', () => {
     c.width = c.height = 0;
   });
-  return tex;
+  return { texture: tex, poster };
 }
