@@ -177,6 +177,45 @@ function draw(s, cases, fine) {
   return result;
 }
 
+// Sample the middle of each occupied hanger cell in 256 generated racks.
+// Read the actual cut, dye and print chosen by the production distance field.
+function wardrobe(s) {
+  const code = `#version 300 es
+precision highp float;
+precision highp int;
+out vec4 result;
+${slice(s, 'int sGoods', 'vec3 sTint')}
+void main() {
+  float slot = floor(gl_FragCoord.x) - 7.;
+  vec4 rack = sHash(vec2(gl_FragCoord.y, 2.));
+  sNear = sSafe = 9.;
+  qBarOff = qBarAlong = 0.;
+  qBar = vec3(.68, 1.45, .11);
+  qPrintSide = 1.;
+  sClothes(vec3((slot + .5) * .096, 1.10, .05), .68, 1.45, rack);
+  float style = -sAt.x - 1.;
+  result = sId == 2. ? vec4(floor(style / 16.) / 255., mod(floor(style),16.) / 255., fract(style), 1.) : vec4(0.);
+}`;
+  const pixels = execFileSync(join(dir, 'probe'), ['14', '256'], {
+    input: code, env: { ...process.env, EGL_PLATFORM: 'surfaceless', LIBGL_ALWAYS_SOFTWARE: '1', LP_NUM_THREADS: '3' },
+  });
+  let pieces = 0, patterned = 0;
+  for (let row = 0; row < 256; row++) {
+    const cuts = new Set(), dyes = new Set();
+    for (let column = 0; column < 14; column++) {
+      const i = (row * 14 + column) * 4;
+      if (!pixels[i+3]) continue;
+      cuts.add(pixels[i]);
+      dyes.add(pixels[i+1]);
+      pieces++;
+      if (pixels[i+2] > 204) patterned++;
+    }
+    if (cuts.size < 2 || dyes.size < 2) throw Error('Uniform rack ' + row);
+  }
+  console.log({ pieces, patterned });
+  if (patterned < .15 * pieces || patterned > .25 * pieces) throw Error('Unexpected pattern frequency');
+}
+
 try {
   const { all, samples } = await district();
   const racks = all.filter(rail);
@@ -190,6 +229,7 @@ try {
   });
   console.log(all.length, 'procedural units,', racks.length, 'overlapping rack layouts,', types.length, 'representative rooms');
   execFileSync('cc', ['scripts/room_probe.c', '-o', join(dir, 'probe'), '-lEGL', '-lGLESv2']);
+  wardrobe(source);
   for (const cases of [types, racks]) {
     if (!cases.length) throw Error('Missing test cases');
     // The shipped marcher accepts a surface within 1.5 mm. At grazing incidence
