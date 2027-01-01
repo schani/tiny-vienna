@@ -539,6 +539,9 @@ async function covers() {
     export { Kit } from './kit';
     export { awning } from './fronts/cloth';
     export { Part } from './heroes/iconicKit';
+    export { streetKiosk } from './kiosk';
+    export { outlying } from './kioskSites';
+    export { buildBitzinger } from './heroes/bitzinger';
     export { buildStands,isStand } from './stands';`);
   const mat=new m.MeshBasicMaterial();
   const cloth=new m.MeshBasicMaterial({side:m.DoubleSide});
@@ -593,7 +596,7 @@ async function covers() {
     survey('Awning '+shape,new m.Mesh(g,mat),points);
     p.free();
   }
-  const {shelters,umbrellas,pavilions}=JSON.parse(await readFile('public/data/streetscape.json','utf8'));
+  const {shelters,umbrellas,pavilions,kiosks}=JSON.parse(await readFile('public/data/streetscape.json','utf8'));
   const pole=m.parasolPole().shape();
   pole.computeBoundingBox();
   let count=0, oldGap=0;
@@ -635,6 +638,44 @@ async function covers() {
     survey('Pavilion '+i+' '+kind,entrances,pts);
   }
   const {buildings}=JSON.parse(await readFile('public/data/innere-stadt.json','utf8'));
+  // Seven individually modelled outlying kiosks and Bitzinger are not
+  // in buildStands. Probe their actual canopies, outside the display cases.
+  const partMesh=p=>new m.Mesh(new m.BufferGeometry().setAttribute('position',new m.BufferAttribute(p.pos,3)),mat);
+  for (const [x,,,,name] of kiosks) {
+    const p=m.streetKiosk(x,name);
+    if (!p) continue;
+    const [id,ring]=m.outlying[x], inner=ring.map(([u,v])=>[u*.92,v*.92]);
+    const xs=ring.map(a=>a[0]), zs=ring.map(a=>a[1]);
+    const points=sample(Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs),1.68,3,.059)
+      .filter(({x,z})=>inside(ring,x,z) && !inside(inner,x,z));
+    if (!points.length) throw Error('No kiosk eave '+id);
+    survey('Outlying '+id,partMesh(p),points);
+    if (points.some(q=>!(q.hit<=2.62))) throw Error('Missing underside '+id);
+    p.free();
+  }
+  const b=buildings.find(b=>b.id==='w202489567');
+  const p=m.buildBitzinger(b);
+  const [a,c,d]=b.outer;
+  const hw=Math.hypot(c[0]-a[0],c[1]-a[1])/2, hd=Math.hypot(c[0]-d[0],c[1]-d[1])/2;
+  const cx=b.outer.reduce((r,v)=>r+v[0],0)/4, cz=b.outer.reduce((r,v)=>r+v[1],0)/4;
+  const co=(c[0]-a[0])/(2*hw), si=(c[1]-a[1])/(2*hw);
+  const eave=sample(-hw-.5,hw+1.3,-hd-.5,hd+.9,1.74,4.2,.07)
+    .filter(({x,z})=>Math.abs(x)>hw+.15 || Math.abs(z)>hd+.15)
+    .map(({x,z,...q})=>({...q,x:cx+co*x-si*z,z:cz+si*x+co*z}));
+  survey('Bitzinger',partMesh(p),eave);
+  p.free();
+  // Reuse the actual wall kit for door niches and shop windows. The
+  // arched head is a set of stone segments all the way back to the sash.
+  for (const arch of [false,true]) for (const lo of [0,.86]) {
+    const wall=new m.Part(), points=[];
+    for (let i=0;i<12;i++) {
+      const w=1.1+.2*i,x=5*i,depth=.1+.035*i;
+      wall.wall('#c6b69e',x-2,x+2,0,4,[{x,w,lo,hi:3.5,arch}],0,depth);
+      points.push(...sample(x-w/2+.012,x+w/2-.012,-depth,-.008,1.7,3.52,.031));
+    }
+    survey((lo?'Window':'Door')+(arch?' arch':' lintel'),partMesh(wall),points);
+    wall.free();
+  }
   const sites=buildings.filter(m.isStand);
   if (!sites.length) throw Error('No mapped stand roofs');
   const stands=m.buildStands(sites,null,()=>[]);

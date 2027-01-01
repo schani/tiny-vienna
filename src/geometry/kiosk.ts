@@ -308,8 +308,10 @@ export function streetKiosk(x: number, name: string): Part | null {
     const [a, b] = roof[(i + 1) % roof.length];
     const m = a * v - b * u > 0;
     const from: Pt2 = m ? [u, v] : [a, b], to: Pt2 = m ? [a, b] : [u, v];
-    q.tri(trim, [0, 2.79, 0], [to[0], 2.79, to[1]], [from[0], 2.79, from[1]]);
-    q.tri(coal, [0, 2.61, 0], [from[0], 2.61, from[1]], [to[0], 2.61, to[1]]);
+    // The fascia follows the clockwise boundary. That winding faces
+    // the sky in XZ. Reverse it on the recessed underside only.
+    q.tri(trim, [0, 2.79, 0], [from[0], 2.79, from[1]], [to[0], 2.79, to[1]]);
+    q.tri(coal, [0, 2.61, 0], [to[0], 2.61, to[1]], [from[0], 2.61, from[1]]);
     q.on(from, to, (side, l) => side.flat(trim, 0, l, 2.61, 2.79, 0));
   });
   return q;
