@@ -26,6 +26,7 @@ async function audit() {
   await build({
     stdin: { resolveDir: join(process.cwd(), 'src/geometry/life'), contents: `
       export * from './fiaker'; export * from './horses'; export * from './ride';
+      export * from './dogs'; export * from './rail'; export { loadCars } from './carModels';
       export * from './vehicles'; export * from './figures'; export * from './bodyMesh';
       export * from './citizens'; export { G as light } from '../../render/shading';
       export { Group, Vector3 } from 'three';` },
@@ -37,6 +38,10 @@ async function audit() {
   await M.loadCitizens('data/');
   await M.shapeCitizens();
   await M.loadHorses();
+  globalThis.createImageBitmap = async () => ({});
+  await M.loadDogs('data/');
+  await M.loadCars();
+  assert.ok(M.breeds().length);
   const kids = new Set();
   for (let k = 0; k < 60; k++) {
     const g = M.guise('child', k / 60, false);
@@ -46,9 +51,31 @@ async function audit() {
   }
   assert.ok(kids.size >= 3);
   const bodies = M.bodyShapes(), group = new M.Group();
+  const dressed = new Set(), { BEANIE, SCARF, BACKPACK, SHIRTFRONT } = M.WEAR;
+  for (const kind of ['man', 'woman', 'child']) {
+    const body = new M.BodyMesh(bodies[kind], 1, kind, undefined, kind);
+    const i = body.alloc();
+    for (const suit of [false, true]) for (let r = 0; r < 64; r++) {
+      const who = r / 64, g = M.guise(kind, who, suit);
+      if (dressed.has(g.person.name)) continue;
+      dressed.add(g.person.name);
+      for (let bits = 0; bits < 8; bits++) {
+        const mask = M.wears(...[BEANIE, SCARF, BACKPACK].filter((_, k) => bits & (1 << k))) | (suit ? 1 << SHIRTFRONT : 0);
+        body.dress(i, { who, mask, girth: 0, wide: 0, skin: 0, shoes: 0, hair: 0, bottom: 0, top: 0, accent: 0, coat: 0 });
+        assert.equal(body.look[2] >>> 24, g.who);
+        const blocked = /^(Male_Adult_1[78]|Wood_Male_01)$/.test(g.person.name);
+        assert.equal(body.look[7] & M.wears(BEANIE, SCARF, BACKPACK), mask & M.wears(BEANIE, SCARF, BACKPACK) & ~(blocked ? 1 << BEANIE : 0), g.person.name);
+      }
+    }
+  }
+  console.log(dressed.size, 'bodies × 8 accessory combinations');
+  assert.ok(dressed.size >= 45);
+  M.keepWarm('winter');
+  for (let i = 0; i < 16; i++) assert.equal(M.guise('child', i / 16, false).person.name, 'Male_Child_01');
+  M.keepWarm('summer');
   M.light.gLampOn.value = 1;
-  for (const [name, shapes] of [...Object.entries(bodies), ['pigeons', M.pigeonShapes()]]) {
-    const body = new M.BodyMesh(shapes, 1, name);
+  for (const [name, shapes, kind] of [...Object.entries(bodies), ['pigeons', M.pigeonShapes()], ...M.breeds().map(d => [d.breed, d.shapes, d.kind])]) {
+    const body = new M.BodyMesh(shapes, 1, name, kind);
     group.add(body.mesh);
     const i = body.alloc();
     body.p[i * M.POSE + M.P.SCALE] = 1;
@@ -67,13 +94,17 @@ async function audit() {
     console.log('coach', lod, g.index.count / 3, 'triangles');
   }
   const fleet = [new M.Herd(2, 'horses'), new M.RideMesh(shapes, 1, 'coaches', undefined, [M.COACH_BASE, 0])];
+  for (const k of Object.keys(M.VEHICLES)) if (!k.endsWith('Parked')) fleet.push(M.fleetOf(k, 1, k));
+  for (const train of [M.ULF, M.WLB500, M.FLEXITY]) {
+    for (const module of new Set(train.modules)) fleet.push(new M.RideMesh(module.shapes(), 1, train.name));
+  }
   for (const f of fleet) {
     f.pose(f.take(), 3, .2, 0, 0, 1, false);
     for (const eye of [null, { x: 0, z: 0 }]) {
       f.commit(30, () => true, eye);
-      const mesh = f.mesh.isInstancedMesh ? f.mesh : f.mesh.children.find(m => m.visible);
+      const mesh = f.mesh.isInstancedMesh ? f.mesh : f.mesh.children.find(m => m.visible && m.castShadow);
       assert.ok(mesh.castShadow && mesh.customDepthMaterial && mesh.count === 1);
-      for (const suffix of ['contact', 'lamp shade']) {
+      for (const suffix of (f === fleet[0] || f === fleet[1]) ? ['contact', 'lamp shade'] : ['lamp shade']) {
         const c = mesh.children.find(m => m.name.endsWith(suffix));
         assert.ok(c?.visible && c.count === mesh.count && c.instanceMatrix === mesh.instanceMatrix, suffix);
         await checkShader(c.material);
