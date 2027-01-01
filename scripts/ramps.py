@@ -122,9 +122,14 @@ def cut_ramps(out):
     surfaces = []
     for s in out["surfaces"]:
         p = Polygon(list(zip(s[4][::2], s[4][1::2])), [list(zip(h[::2], h[1::2])) for h in s[5:]])
-        if not p.is_valid or not p.intersects(pits):
+        # Centimetre rounding can make an otherwise usable survey ring
+        # self-intersect (notably the path network of the Stadtpark).
+        # Repair before clipping, or one bad corner seals the entire bed.
+        if not pits.intersects(p):
             surfaces.append(s)
             continue
+        if not p.is_valid:
+            p = p.buffer(0)
         rest = p.difference(pits)
         if rest.is_empty:
             continue
