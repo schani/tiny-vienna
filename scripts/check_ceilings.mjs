@@ -244,6 +244,39 @@ async function below() {
     street.push({x,z,eye:bridge.low(u,v)+1.7,top:.6});
   }
   survey('Hohe Brücke',(await raw('hohe-bruecke')).group,street);
+  // Check both walls under the arch in the bridge's own coordinates.
+  // The blind arches stand behind the five curved marble piers. A single
+  // olive sheet once looked almost identical in the vertical coverage test.
+  const v=await load('bridge-niches',`
+    export { Part } from './heroes/iconicKit';
+    export { vault } from './landmarks/hohe-bruecke/vault';
+    export { NF,SF,HALF,SPRING } from './landmarks/hohe-bruecke/plan';
+    export { Mesh, MeshBasicMaterial, Raycaster, Vector3, BufferAttribute, BufferGeometry } from 'three';`);
+  const p=new v.Part();
+  v.vault(p,bridge.low(0,0)+.12);
+  // Bound the blue deficit of the crown paint. The old sunlit rail
+  // paint was 29 sRGB steps yellower here, before any scene lighting.
+  const positions=p.pos;
+  const steel=p.tint.filter((_,i)=>positions[i*9+1]>v.SPRING+3 && Math.abs(positions[i*9])<1.8);
+  const yellow=m=>{
+    const rgb=parseInt(m.split('#').at(-1),16);
+    return Math.max(rgb>>16,(rgb>>8)&255)-(rgb&255);
+  };
+  if (!steel.length || steel.some(m=>yellow(m)>15)) throw Error('Check the sheltered steel against Tiefer Graben 08');
+  const wall=new v.Mesh(new v.BufferGeometry().setAttribute('position',new v.BufferAttribute(p.pos,3)),new v.MeshBasicMaterial());
+  const narrow=(v.SF-v.NF-4*1.9)/5;
+  for (const side of [-1,1]) {
+    let z=v.NF;
+    for (let i=0;i<9;i++) {
+      const width=i%2 ? 1.9 : narrow;
+      const ray=new v.Raycaster(new v.Vector3(0,v.SPRING+.52,z+width/2),new v.Vector3(side,0,0));
+      const x=ray.intersectObject(wall)[0]?.distance;
+      if (!(x>v.HALF-.7 && x<v.HALF && (i%2 ? x>v.HALF-.16 : x<v.HALF-.3)))
+        throw Error('Missing bridge niche or pier '+side+'/'+i);
+      z+=width;
+    }
+  }
+  p.free();
   const station = await load('pit', `export {level} from './landmarks/schottentor/level';
     export {clear,PLATFORM} from './landmarks/schottentor/form';`);
   const hall = [];

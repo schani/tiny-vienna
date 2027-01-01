@@ -1,7 +1,7 @@
 import type { Pt2 } from '../../../types';
 import { Part, type Mat, type V3 } from '../../heroes/iconicKit';
 import { smooth, strip } from '../../heroes/palaceKit';
-import { bend, DEEP, DULL, IRON, MARBLE, rivet } from './iron';
+import { bend, rivet } from './iron';
 import { HALF, NF, SF, SPRING } from './plan';
 
 /**
@@ -14,7 +14,11 @@ const [WIDE, SLIM] = [1.9, (LEN - 4 * 1.9) / 5];
 const EDGE = Array.from({ length: 10 }, (_, i) => SF - Math.ceil(i / 2) * SLIM - Math.floor(i / 2) * WIDE);
 /** angles where the marble ends and where the corrugated sheet begins */
 const [A1, A2] = [0.62, 0.78];
-const SHUT: Mat = '#8f8c7c';
+// Tiefer Graben 08, 14 and 21 (reference/landmarks/hohe-bruecke).
+// Sheltered iron has chalked to a cooler grey than the railings above.
+const IRON: Mat = '#c9cac3', DULL: Mat = '#b1b5ae', DEEP: Mat = '#838481';
+const MARBLE: Mat = 'marble#dedde4';
+const SHUT: Mat = '#999795';
 const SHADE = 0.86;
 
 /** a surface over [angle or height, z], seen from within */
@@ -101,25 +105,72 @@ export function vault(p: Part, floor: number) {
       // sloping lid, back, cheeks
       const v = (x: number, y: number, z: number): V3 => [s * x, y, z];
       const face = (m: Mat, a: V3, b: V3, c: V3, d: V3, l: number) => (s > 0 ? p.quad(m, a, b, c, d, l) : p.quad(m, b, a, d, c, l));
-      face('#a9a493', v(bx, by, z0), v(bx, by, z1), v(lx, ly, z1), v(lx, ly, z0), 0.8);
-      const wall: Mat = 'slab#a39c8c';
+      face('#b8b4b5', v(bx, by, z0), v(bx, by, z1), v(lx, ly, z1), v(lx, ly, z0), 0.8);
+      const wall: Mat = 'slab#aba5a4';
       face(wall, v(bx, SPRING - 0.05, z0), v(bx, SPRING - 0.05, z1), v(bx, by, z1), v(bx, by, z0), 0.82);
       for (const [z, e] of [[z0, 1], [z1, -1]]) {
         const c: V3[] = [v(bx, SPRING, z), v(FACE + 0.02, SPRING, z), v(bend(0.2)[0], bend(0.2)[1], z), v(bend(0.33)[0], bend(0.33)[1], z), v(lx, ly, z), v(bx, by, z)];
-        for (let k = 1; k + 1 < c.length; k++) s * e > 0 ? p.tri('#a9a493', c[0], c[k + 1], c[k], 0.85) : p.tri('#a9a493', c[0], c[k], c[k + 1], 0.85);
+        for (let k = 1; k + 1 < c.length; k++) s * e > 0 ? p.tri('#b1aeb0', c[0], c[k + 1], c[k], 0.85) : p.tri('#b1aeb0', c[0], c[k], c[k + 1], 0.85);
       }
       const b = new Part();
-      const [w, h] = [WIDE - 0.36, 0.62];
-      const arch: Pt2[] = [[-w / 2, 0.02], [w / 2, 0.02], [w / 2, h], ...Array.from({ length: 9 }, (_, k): Pt2 => [(w / 2) * Math.cos((k / 8) * Math.PI), h + 0.2 * Math.sin((k / 8) * Math.PI)]), [-w / 2, h]];
-      strip(b, wall, [arch[0], ...arch.slice(3).reverse().slice(0), arch[1]].filter((_, k, l) => k === 0 || k === l.length - 1 || true), Array(arch.length - 1).fill(0.09), 0, 0.05);
+      // Shallow segmental blind arch, with the return cast into the
+      // back rather than a round-headed cut-out in the stone cheek.
+      const w = WIDE - 0.34;
+      const arch: Pt2[] = [[-w / 2, 0], ...Array.from({ length: 13 }, (_, j): Pt2 => {
+        const u = j / 6 - 1;
+        return [w / 2 * u, 0.82 - 0.17 * u * u];
+      }), [w / 2, 0]];
+      strip(b, 'slab#938d8c', arch, arch.map(() => 0.064), -0.004, 0.033);
+      // The inspection cover sits in one of the four sloping lids.
+      if (i === 5 && s > 0) {
+        const z = (z0 + z1) / 2;
+        for (const side of [-1, 1]) {
+          const a = z + side * 0.53;
+          p.limb(DEEP, v(lx, ly - 0.012, a), v(bx, by - 0.012, a), 0.017, 0.017, 5);
+        }
+        for (const t of [0.14, 0.57]) {
+          const u = lx + (bx - lx) * t, y = ly + (by - ly) * t - 0.012;
+          p.limb(DEEP, v(u, y, z - 0.54), v(u, y, z + 0.54), 0.017, 0.017, 5);
+        }
+      }
       p.add(b, s * bx, SPRING, (z0 + z1) / 2, s > 0 ? -Math.PI / 2 : Math.PI / 2);
-      // lamp of the shop in front of it
+      // The four uplights sit on short folded brackets on the ledge.
+      wallBox(p, DEEP, s, 0.05, 0.19, SPRING + 0.015, SPRING + 0.05, (z0 + z1) / 2 - 0.15, (z0 + z1) / 2 + 0.15);
+      wallBox(p, '#484744', s, 0.065, 0.175, SPRING + 0.088, SPRING + 0.105, (z0 + z1) / 2 - 0.13, (z0 + z1) / 2 + 0.13);
       p.box('#8c8a7a', s * (FACE - 0.12) - 0.05, s * (FACE - 0.12) + 0.05, SPRING + 0.02, SPRING + 0.09, (z0 + z1) / 2 - 0.13, (z0 + z1) / 2 + 0.13, true);
     }
+    // Raised rolled edges and triangular haunches at the band. In the
+    // photograph the paint breaks first at the lower ends of the steel,
+    // with rust flowing down individual joints, never across the soffit.
+    EDGE.forEach((z, i) => {
+      if (!i || i === EDGE.length - 1) return;
+      for (const side of [-1, 1]) {
+        const at = (a: number, dz: number, depth: number): V3 => {
+          const [x, y] = bend(a, depth);
+          return [s * x, y, z + dz * side];
+        };
+        const flange = (j: number) => at(A2 * j / 14, 0.043, -0.13);
+        p.detail(0.05, () => {
+          for (let j = 0; j < 14; j++) p.limb(IRON, flange(j), flange(j + 1), 0.016, 0.016, 5);
+        });
+        const brace = (j: number) => {
+          const t = j / 6;
+          return at(A2 + 0.082 * t, 0.052 + 0.17 * (1 - t) ** 2, -0.051 - 0.055 * t);
+        };
+        if (i % 2) for (let j = 0; j < 6; j++) p.limb(IRON, brace(j), brace(j + 1), 0.025, 0.025, 6);
+      }
+      const oxide: Mat = 'slab#96694d';
+      const stain = i === 4 || i === 5 || i === 8;
+      if (stain) for (let j = 0; j < 4; j++) {
+        const reach = 0.018 + 0.068 * (1 + Math.sin(i * 13 + j * 8 + s)) / 2;
+        const from = z + (i % 2 ? 1 : -1) * (0.092 + 0.044 * j);
+        skin(p, j % 2 ? 'slab#a58670' : oxide, t => bend(0.004 + t * reach / 3, -0.004), 3, from, from + 0.008 + 0.002 * j, s);
+      }
+    });
     // main cornice, dark band with small posts, second cornice
     [[0.05, -0.1, -0.06], [0.16, -0.06, -0.02], [0.2, -0.02, 0.02]].forEach(([d, a, b]) => wallBox(p, IRON, s, -0.4, d, SPRING + a, SPRING + b, NF, SF));
     for (let i = 0; i < 120; i++) wallBox(p, IRON, s, 0.05, 0.09, SPRING - 0.14, SPRING - 0.1, NF + (i + 0.25) * (LEN / 120), NF + (i + 0.75) * (LEN / 120));
-    wallBox(p, '#56605f', s, -0.3, 0, SPRING - 0.52, SPRING - 0.1, NF, SF);
+    wallBox(p, '#737c81', s, -0.3, 0, SPRING - 0.52, SPRING - 0.1, NF, SF);
     [[0.06, -0.6, -0.56], [0.1, -0.56, -0.51]].forEach(([d, a, b]) => wallBox(p, IRON, s, -0.3, d, SPRING + a, SPRING + b, NF, SF));
     wallBox(p, DEEP, s, -0.3, -0.1, floor, SPRING - 0.55, NF, SF);
     wallBox(p, '#8a867c', s, -0.3, 0.05, floor, floor + 0.42, NF, SF);
@@ -145,7 +196,7 @@ export function vault(p: Part, floor: number) {
       const q = new Part();
       const w = z1 - z0;
       q.box(DULL, -w / 2, w / 2, 0, 0.86, -0.05, 0.02);
-      q.box('marble#d3cfb4', -w / 2 + 0.1, w / 2 - 0.1, 0.1, 0.8, 0.02, 0.035);
+      q.box('marble#d7d3ca', -w / 2 + 0.1, w / 2 - 0.1, 0.1, 0.8, 0.02, 0.035);
       for (const e of [-1, 1]) {
         strip(q, IRON, smooth([[e * (w / 2 - 0.1), 0.84], [e * (w / 2 - 0.05), 0.6], [e * (w / 2 - 0.09), 0.3], [e * (w / 2 - 0.05), 0.02]], 5), Array.from({ length: 16 }, (_, j) => 0.05 - 0.002 * j), 0.02, 0.04);
         for (const y of [0.72, 0.62, 0.52]) q.ball(IRON, [e * (w / 2 - 0.12), y, 0.05], [0.022, 0.035, 0.02], 6);
