@@ -7,6 +7,7 @@ import { groundHeight, standingLift } from '../terrain';
 import { meetsWall, terraceWay } from '../terrace';
 import { BodyMesh, P, POSE, setBodyClock, WEAR, wears } from './bodyMesh';
 import { breeds } from './dogs';
+import { makeLeads } from './leads';
 import { bodyShapes, type BodyKind } from './figures';
 import { advance, aim, giveFeet, newFeet, newGlide, setFeet, stepFeet, stepLength, takeFeet, writeFeet, writeGlide, type Body, type Feet, type Glide, type Limbs } from './gait';
 import { BLOCK, GRASS, KEEP_OUT, PARKED, ROAD, TRACK, WATER, polyline, sampleAt, type Polyline, type WalkGrid } from './grid';
@@ -112,6 +113,7 @@ interface Agent {
 }
 
 interface Dog extends Body {
+  collar: Pt2;
   mesh: BodyMesh;
   legs: Limbs;
   slot: number;
@@ -174,7 +176,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     const mesh = new BodyMesh(b.shapes, 30, `dogs-${b.breed}`, b.kind);
     group.add(mesh.mesh);
     // their steps are shorter than those of people with legs as long
-    return { mesh, breed: b.breed, legs: { hip: b.hip * 0.6, hipX: 0, knee: b.hip * 0.3, ankle: b.hip * 0.04 } };
+    return { mesh, breed: b.breed, collar: b.collar, legs: { hip: b.hip * 0.6, hipX: 0, knee: b.hip * 0.3, ankle: b.hip * 0.04 } };
   });
 
   // ---- ways ----
@@ -449,6 +451,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
         look.accent = hex(pick(r, UMBRELLAS));
       } else if (!(look.mask & (1 << WEAR.CARRIER)) && r() < 0.09) look.mask |= 1 << WEAR.PHONE;
     }
+    if (ag.dog >= 0) look.mask &= ~wears(WEAR.PHONE, WEAR.UMBRELLA, WEAR.CARRIER);
     const photo = ag.rest === 'photo' && !(look.mask & (1 << WEAR.UMBRELLA));
     if (photo) look.mask = (look.mask & ~(1 << WEAR.CARRIER)) | (1 << WEAR.PHONE);
     if (ag.w.seat) look.mask &= ~wears(WEAR.SKIRT, WEAR.COAT, WEAR.BACKPACK, WEAR.CROSSBODY, WEAR.CARRIER);
@@ -462,7 +465,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     ag.w.mesh.dress(ag.w.slot, look);
     const g = ag.mask & (1 << WEAR.CASE) ? 'carry' : hands(ag.mask);
     const x = r();
-    ag.w.gesture = ag.guest ? (x < 0.45 ? 'eat' : x < 0.85 ? 'talk' : 'lap') : ag.w.seat ? (x < 0.3 ? 'phone' : 'lap') : photo ? 'photo' : g === 'free' ? ag.rest : g;
+    ag.w.gesture = ag.dog >= 0 ? 'lead' : ag.guest ? (x < 0.45 ? 'eat' : x < 0.85 ? 'talk' : 'lap') : ag.w.seat ? (x < 0.3 ? 'phone' : 'lap') : photo ? 'photo' : g === 'free' ? ag.rest : g;
   };
   const add = (kind: BodyKind, mode: Mode, role: Role, x: number, z: number, size?: number, reveller = false): Agent | null => {
     const mesh = (reveller && revellers[kind]) || meshes[kind];
@@ -522,9 +525,9 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     if (ag.night && ag.seed % 4 === 0) ag.role = 'elegant';
     drop(ag);
     if (R() >= 0.025 || !dogMeshes.length) continue;
-    const { mesh, legs, breed } = pick(R, dogMeshes), slot = mesh.alloc();
+    const { mesh, legs, breed, collar } = pick(R, dogMeshes), slot = mesh.alloc();
     if (slot < 0) continue;
-    const dog: Dog = { mesh, legs, slot, size: 0.86 + R() * 0.24, feet: newFeet(R), settled: false, glides: false, glide: newGlide(), gaze: 0, clock: R() * 60, x: ag.w.x, z: ag.w.z, yaw: ag.w.yaw, speed: ag.w.speed, turn: 0 };
+    const dog: Dog = { mesh, legs, collar, slot, size: 0.86 + R() * 0.24, feet: newFeet(R), settled: false, glides: false, glide: newGlide(), gaze: 0, clock: R() * 60, x: ag.w.x, z: ag.w.z, yaw: ag.w.yaw, speed: ag.w.speed, turn: 0 };
     dog.feet.stance = [0.02, -0.02];
     dog.feet.out = 0;
     ag.dog = dogs.push(dog) - 1;
@@ -1268,6 +1271,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
   };
 
   /** `dt` seconds have passed; from `afar` the shader does the walking for about as long again */
+  const leads = dogs.length ? makeLeads(group, dogs.length) : null;
   const walkDog = (dog: Dog, { w, low }: Agent, dt: number, afar: boolean): void => {
     const underfoot = low ? lower(w) : ground;
     const { mesh, legs } = dog, { p } = mesh, o = dog.slot * POSE;
@@ -1322,6 +1326,10 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     else {
       p[o + P.SWAY] = 0;
       writeFeet(p, o, dog.feet, dog, legs, dog.size, dt);
+    }
+    if (!afar && leads) {
+      const [along, up] = dog.collar, reach = along * dog.size;
+      leads.connect(w, dog.x + p[o+P.SIN]*reach, p[o+P.Y] + up*dog.size, dog.z + p[o+P.COS]*reach);
     }
     mesh.put(dog.slot);
   };
@@ -1608,6 +1616,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     }
     for (const m of everyone) m.send();
     for (const d of dogMeshes) d.mesh.send();
+    leads?.send();
   };
 
   return {

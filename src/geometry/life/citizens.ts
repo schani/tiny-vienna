@@ -217,6 +217,7 @@ export function citizenLooks(bones: string, uNow: THREE.IUniform, shade: (name: 
 }
 
 let people: Person[] = [];
+export const jointsOf = (who: number) => people[who - 1]?.joints;
 /** whose pictures have arrived */
 const here: boolean[] = [];
 /** the triangles of everybody, one after the other */

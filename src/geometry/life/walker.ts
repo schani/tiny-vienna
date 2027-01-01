@@ -15,6 +15,7 @@ const STROLL = 0.25;
 type Gesture = readonly [number, number, number, number, number, number, number, number, number];
 export const GESTURES = {
   free: [0.02, 0.22, 0.15, 0.02, 0.22, 0.15, 1, 1, 0.03],
+  lead: [.08, .76, 0, .02, .22, .15, .14, 1, .03],
   carry: [0.02, 0.24, 0.15, 0.02, 0.1, 0, 1, 0.25, 0.03],
   pockets: [-0.2, 0.62, 0.33, -0.2, 0.62, 0.33, 0.12, 0.12, 0.05],
   folded: [0.42, 1.75, 1.25, 0.36, 1.8, 1.3, 0, 0, 0],
