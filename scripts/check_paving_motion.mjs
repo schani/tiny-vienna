@@ -82,7 +82,7 @@ try {
     if(stats.gl||stats.fat?.length||!Number.isFinite(stats.middle.rms)||stats.W!==1500||stats.H!==1050)process.exitCode=1;
   }
   // Time the normal scene and compositing passes without readback.
-  for(const [name,x,z,az,pitch,h] of [['graben',20,-270,60,-7,13.7],['stephansplatz',229,-219,86,-12,15]]){
+  for(const [name,x,z,az,pitch,h] of [['graben',20,-270,60,-3,13.7],['stephansplatz',229,-219,86,-4,15]]){
     await p.evaluate(([x,z,az,pitch,h])=>{
       window.freeze=false;
       const T=__tinyWien;
