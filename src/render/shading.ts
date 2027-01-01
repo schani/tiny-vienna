@@ -117,6 +117,12 @@ vec4 gTurf( vec2 p ) {
   vec2 q = mat2( -0.746, 0.666, 0.666, 0.746 ) * ( p - vec2( -416.7, -43.6 ) );
   float pass = gNoise( q * vec2( 0.035, 0.58 ) ), small = gNoise( p * 0.83 ), tuft = gNoise( p * 3.1 + 5.0 );
   vec3 tint = vec3( 0.79 + 0.09 * pass + 0.12 * small + 0.21 * tuft );
+  // Closely cropped grass exposes the low moss between clumps in damp
+  // hollows. Both ground and geometry follow the same world-space patches.
+  if ( ! isOrthographic ) {
+    float moss = smoothstep( 0.61, 0.85, small ) * ( 1.0 - smoothstep( 0.2, 0.64, tuft ) );
+    tint *= mix( vec3( 0.83 + 0.34 * tuft ), vec3( 0.56, 0.74, 0.46 ), moss );
+  }
   float worn = 0.0;
   // Heldenplatz, from the city's summer orthophoto. Measure along and across the road
   // from the corner by the Neue Burg. A scuffed shoulder and a faint diagonal trace.
@@ -984,10 +990,13 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
         vec3 tips = vec3( 0.42, 0.45, 0.33 );
         vec3 grass = isOrthographic
           ? mix( tips, vec3( 0.18, 0.224, 0.18 ), smoothstep( 0.16, 0.56, viewMatrix[ 1 ].z ) )
-          : mix( tips, vec3( 0.45, 0.45, 0.24 ), gBlades * ( 1.0 - smoothstep( 5.0, 15.0, away ) ) );
+          : mix( vec3( 0.39, 0.46, 0.17 ), vec3( 0.32, 0.36, 0.105 ), gBlades * ( 1.0 - smoothstep( 5.0, 15.0, away ) ) );
         s.tone = mix( vec3( 1.0 ), s.tone, 0.85 );
         c *= grass * turf.rgb * s.tone;
-        s.slope *= 0.35;
+        // The height scan supplies the interstices when the projected
+        // blades are subpixel. Its mip levels filter the relief in distance.
+        if ( ! isOrthographic ) c *= clamp( 1.0 + ( s.up - 0.5 ) * 1.3, 0.46, 1.4 );
+        s.slope *= isOrthographic ? 0.35 : 0.64;
         Scan earth = gScan( S_SOIL, p, ax, ay, roam.g );
         float bare = smoothstep( 0.35, 0.75, turf.a + 0.9 * ( 0.5 - s.up ) ) * 0.72;
         c = mix( c, vec3( 0.15, 0.118, 0.085 ) * earth.tone, bare );
@@ -1275,12 +1284,27 @@ swap('lights_fragment_begin', 'getDirectionalLightInfo( directionalLight, direct
     float paleSun = min( reflectedLight.directDiffuse.r, min( reflectedLight.directDiffuse.g, reflectedLight.directDiffuse.b ) );
     reflectedLight.directDiffuse *= 1.0 - 0.56 * max( paleSun - 0.19, 0.0 ) / max( paleSun, 0.19 );
   #endif
+  #if defined( G_SPRIG ) && defined( TUFTS )
+    // Transmitted sunlight passes through the same shadow test as the
+    // reflected beam. Towards the roots, neighbouring blades screen both.
+    float forwardLight = max( 0.0, dot( - geometryViewDir, directLight.direction ) );
+    reflectedLight.directDiffuse += RECIPROCAL_PI * directLight.color * material.diffuseColor * vec3( 1.0, 0.93, 0.46 )
+      * vTip * ( 0.15 + 1.25 * forwardLight * forwardLight );
+    reflectedLight.directDiffuse *= 0.42 + 1.12 * vTip;
+  #endif
   gSunPart = reflectedLight.directDiffuse + reflectedLight.directSpecular;
 #endif
 `;
   chunk.lights_fragment_begin = `${before}directLight.color *= gCloud( gW.xz );${after.replace(lit, lit + sun)}`;
 }
 chunk.lights_fragment_maps += /* glsl */ `
+#ifdef G_LAWN
+  // A horizontal surface sees the whole sky. Beneath the tips only
+  // the gaps admit skylight, even where blades merge in the distance.
+  if ( ! isOrthographic ) irradiance *= vec3( 0.46, 0.54, 0.42 );
+#elif defined( G_SPRIG ) && defined( TUFTS )
+  if ( ! isOrthographic ) irradiance *= 0.28 + 0.67 * vTip;
+#endif
 #if defined( G_LEAF ) && NUM_DIR_LIGHTS > 0
   // sun through the leaves
   irradiance += directionalLights[ 0 ].color * gCloud( gW.xz ) * 0.3 * max( 0.0, 0.25 - dot( geometryNormal, directionalLights[ 0 ].direction ) );

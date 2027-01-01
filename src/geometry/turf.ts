@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { G, LAWN, mark, SKY_NOISE } from '../render/shading';
 import type { Season } from '../render/sky';
 import { Lawns, type LawnSite } from './lawns';
+import type { TreeRecord } from '../types';
+import { rosePlan } from './scenes/roses';
 import type { WalkGrid } from './life/grid';
 
 /**
@@ -40,7 +42,7 @@ class Leafage {
   private readonly c = new THREE.Color();
   tri(a: P, b: P, c: P, side: [number, number], low: string, high: string, light = 1, extra = 0): void {
     this.pos.push(...a, ...b, ...c);
-    this.side.push(-side[0], -side[1], extra, side[0], side[1], extra, 0, 0, extra);
+    for (let k = 0; k < 3; k++) this.side.push(side[0], side[1], extra);
     for (const [t, l] of [[low, 0.9], [low, 0.9], [high, 1]] as const) {
       this.c.set(t).multiplyScalar(light * l);
       this.col.push(this.c.r, this.c.g, this.c.b);
@@ -52,7 +54,7 @@ class Leafage {
     return g;
   }
 }
-const GREENS = ['#768846', '#83944f', '#697c3f', '#929f59', '#60743b', '#8b9857'], DRY = '#b3a873', FOOT = '#2b3a1a';
+const GREENS = ['#91ad38', '#aec84b', '#768e26', '#bcc655', '#56742d', '#9eaf35'], DRY = '#b3a873', FOOT = '#192708';
 const none: [number, number] = [0, 0];
 /** a tuft one metre high */
 function blades(n: number): Leafage {
@@ -60,9 +62,9 @@ function blades(n: number): Leafage {
   for (let i = 0; i < n; i++) {
     const [a, q, turn] = [i * 2.4 + R(), Math.sqrt(R()) * 0.42, R() * 6.28];
     // the mower cuts them level, some have been trodden down
-    const [x, z, up] = [Math.cos(a) * q, Math.sin(a) * q, Math.min(1, 0.4 + 0.75 * R())];
-    const [u, v, lean] = [Math.cos(turn), Math.sin(turn), 0.05 * up * (0.2 + 1.5 * R() * R())];
-    o.tri([x, -0.1, z], [x, -0.1, z], [x - v * lean, up, z + u * lean], [u, v], FOOT, R() < 0.07 ? DRY : GREENS[i % GREENS.length], 0.8 + 0.4 * R(), i < FEW ? 0 : 0.02 + (0.98 * (i - FEW)) / (BLADES - FEW));
+    const [x, z, up] = [Math.cos(a) * q, Math.sin(a) * q, 0.35 + 0.76 * R()];
+    const [u, v, lean] = [Math.cos(turn), Math.sin(turn), 0.042 * up * (0.16 + 1.5 * R() * R())];
+    o.tri([x, -0.1, z], [x, -0.1, z], [x - v * lean, up, z + u * lean], [u, v], FOOT, R() < 0.07 ? DRY : GREENS[i % GREENS.length], 0.62 + 0.8 * R(), i < FEW ? 0 : 0.02 + (0.98 * (i - FEW)) / (BLADES - FEW));
   }
   return o;
 }
@@ -73,8 +75,8 @@ function head(o: Leafage, x: number, y: number, z: number, r: number, white: str
 }
 function clover(): Leafage {
   const o = new Leafage(), R = random(5467);
-  for (let i = 0; i < 22; i++) {
-    const [a, q, y] = [i * 2.4 + R(), Math.sqrt((i + 0.5) / 22) * 0.24, 0.025 + 0.035 * R()];
+  for (let i = 0; i < 18; i++) {
+    const [a, q, y] = [i * 2.4 + R(), Math.sqrt((i + 0.5) / 18) * 0.24, 0.037 + 0.044 * R()];
     const [x, z, turn, r] = [Math.cos(a) * q, Math.sin(a) * q, R() * 6.28, 0.022 + 0.012 * R()];
     const green = ['#5f8040', '#6c8c49', '#557538'][i % 3];
     for (let k = 0; k < 3; k++) {
@@ -83,13 +85,21 @@ function clover(): Leafage {
     }
     if (i % 7 === 3) head(o, x + 0.02, y + 0.035, z, 0.011, '#e9e4dc', '#d9cfc8');
   }
+  // Curled leaflet on the grass under deciduous crowns. Negative rank
+  // distinguishes the litter from live foliage in the same herb batch.
+  const rib: P[] = [[-0.072, 0.023, 0], [-0.022, 0.04, 0], [0.038, 0.032, 0], [0.074, 0.05, 0.008]];
+  for (const side of [-1, 1]) {
+    const a: P = [-0.027, 0.027, side * 0.026], b: P = [0.031, 0.018, side * 0.032];
+    for (const [u, v, w] of [[rib[0], a, rib[1]], [a, b, rib[1]], [rib[1], b, rib[2]], [rib[2], b, rib[3]]])
+      o.tri(u, v, w, none, '#926030', '#bd9441', side > 0 ? 1 : 0.7, -1);
+  }
   return o;
 }
 function daisies(): Leafage {
   const o = new Leafage(), R = random(911);
   for (let i = 0; i < 4; i++) {
     const [a, q] = [i * 1.9, 0.05 + 0.13 * R()];
-    head(o, Math.cos(a) * q, 0.05 + 0.03 * R(), Math.sin(a) * q, 0.012, '#f1efe8', '#d9b43a');
+    head(o, Math.cos(a) * q, 0.06 + 0.036 * R(), Math.sin(a) * q, 0.012, '#f1efe8', '#d9b43a');
   }
   return o;
 }
@@ -107,7 +117,7 @@ function skin(tufts: boolean): THREE.MeshStandardMaterial {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
 attribute vec3 aAt, aSide;
-/** turn, size, tone, 1: never mown */
+/** turn, size, tone, flag (unmown grass or fallen leaflet among clover) */
 attribute vec4 aHow;
 uniform vec4 uRing;
 uniform vec3 uLook;
@@ -119,27 +129,33 @@ varying float vTip;
 ${SKY_NOISE}${LAWN}`)
       // lit like the lawn they stand on
       .replace('#include <beginnormal_vertex>', `
-  // lit like the lawn they stand on, each a little by its own side
-  vec2 tFace = vec2( cos( aHow.x * 6.2832 ), sin( aHow.x * 6.2832 ) );
-  tFace = mat2( tFace.x, tFace.y, - tFace.y, tFace.x ) * vec2( fract( position.x * 91.0 ) - 0.5, fract( position.z * 73.0 ) - 0.5 );
-  vec3 objectNormal = normalize( vec3( tFace.x * 1.3, 1.0, tFace.y * 1.3 ) );`)
+  // The blade leans across its width. All three corners must agree
+  // about the direction of its lit face, including the narrow tip.
+  vec3 objectNormal = vec3( 0.0, 1.0, 0.0 );
+#ifdef TUFTS
+  vec2 tFace = tRotate * vec2( aSide.y, -aSide.x );
+  objectNormal = normalize( vec3( tFace.x, 0.74, tFace.y ) );
+#endif`)
       .replace('#include <color_vertex>', `#include <color_vertex>
-  vec4 tTurf = gTurf( aAt.xz + position.xz * 0.8 );
-  vColor.rgb *= tTurf.rgb * ( 0.92 + 0.16 * aHow.z );
+  vec2 tTurn = vec2( cos( aHow.x * 6.2832 ), sin( aHow.x * 6.2832 ) );
+  mat2 tRotate = mat2( tTurn.x, tTurn.y, - tTurn.y, tTurn.x );
+  vec4 tTurf = gTurf( aAt.xz + tRotate * position.xz * 0.8 );
+  vColor.rgb *= tTurf.rgb * ( 0.78 + 0.44 * aHow.z );
   vTip = step( 0.0, position.y );
   // from afar nobody sees between them
   vColor.rgb *= 1.0 + 1.4 * ( 1.0 - vTip ) * smoothstep( 5.0, 13.0, distance( aAt, cameraPosition ) );
+#ifdef TUFTS
   vColor.rgb = mix( vColor.rgb, vec3( 0.42, 0.37, 0.2 ) * ( 0.7 + 0.5 * aHow.z ), smoothstep( 1.0 - uLook.z, 1.15 - uLook.z, fract( aHow.z * 13.0 + position.x * 9.0 ) ) );
-  // as dark as the lawn they stand on, see shading.ts
-  vColor.rgb *= 0.7;`)
+  // Dry blades are shaded at their base as well.
+  vColor.rgb *= mix( 0.38, 1.05, vTip );
+#endif`)
       .replace('#include <begin_vertex>', `
   float tAway = distance( aAt, cameraPosition ), tSize = aHow.y * uRing.w * ( 1.0 - smoothstep( uRing.z - 8.0, uRing.z, distance( aAt.xz, uRing.xy ) ) );
   // snow hides what is mown and leaves the tips of the rest
   tSize *= 1.0 - gSnow * ( 1.0 - 0.55 * aHow.w );
-  vec2 tTurn = vec2( cos( aHow.x * 6.2832 ), sin( aHow.x * 6.2832 ) );
   vec3 transformed = position;
 #ifdef TUFTS
-  float tHigh = mix( 0.058, 0.22, aHow.w );
+  float tHigh = mix( 0.074, 0.22, aHow.w ) * ( 0.8 + 0.4 * aHow.z );
   transformed.xz *= mix( 1.0, 0.6, aHow.w ) * mix( 0.62, 1.0, aHow.y );
   // thinner and thinner with distance, and where the earth is worn bare
   float tGone = mix( 15.0, 4.0, sqrt( aSide.z ) );
@@ -147,22 +163,19 @@ ${SKY_NOISE}${LAWN}`)
   tSize *= 1.0 - ( 1.0 - aHow.w ) * smoothstep( 0.3, 0.62, tTurf.a + 0.3 * ( fract( position.x * 37.0 ) - 0.5 ) );
   transformed.y *= tHigh * tSize;
 #else
+  if ( aSide.z < 0.0 && aHow.w < 0.5 ) tSize = 0.0;
   transformed *= tSize;
 #endif
-  transformed.xz += aSide.xy * max( 0.0017, 0.5 * ( uLook.x + uLook.y * tAway ) );
-  transformed.xz = mat2( tTurn.x, tTurn.y, - tTurn.y, tTurn.x ) * transformed.xz;
+  // Each blade is a non-indexed triangle, its two roots then its tip.
+  float tSide = gl_VertexID % 3 == 0 ? -1.0 : ( gl_VertexID % 3 == 1 ? 1.0 : 0.0 );
+  transformed.xz += tSide * aSide.xy * max( 0.0022, 0.62 * ( uLook.x + uLook.y * tAway ) );
+  transformed.xz = tRotate * transformed.xz;
 #ifdef TUFTS
   transformed.xz += gAir.xy * max( 0.0, transformed.y ) * ( 0.29 + 0.07 * sin( gTime * ( 3.0 + aHow.z ) + aHow.x * 31.0 ) );
 #endif
   // nothing is left to draw of what is too short to see
   transformed = tSize < 0.06 ? aAt : aAt + transformed;`);
-    // sun through the blades, when one looks towards it
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vTip;')
-      .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
-#if NUM_DIR_LIGHTS > 0
-  irradiance += directionalLights[ 0 ].color * gCloud( gW.xz ) * vTip * 0.5 * pow( max( 0.0, dot( - geometryViewDir, directionalLights[ 0 ].direction ) ), 3.0 );
-#endif`);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vTip;');
   };
   return mat;
 }
@@ -236,7 +249,13 @@ export class Turf {
   private packed = { x: NaN, z: NaN, u: 0, v: 0, whole: false };
   private readonly buds: Array<{ x: number; y: number; z: number; size: number; tall: boolean; kind: Sprout; turn: number; tone: number }> = [];
 
-  constructor(group: THREE.Group, site: LawnSite, grid: WalkGrid) {
+  private stems?: Map<number, number[][]>;
+  private readonly trees: TreeRecord[];
+  private nearby: TreeRecord[] = [];
+  private centre = [Infinity, Infinity];
+
+  constructor(group: THREE.Group, site: LawnSite & { trees: TreeRecord[] }, grid: WalkGrid) {
+    this.trees = site.trees;
     this.lawns = new Lawns(site, grid);
     const n = Math.ceil(RING / SQUARE) + 1;
     for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) if (Math.hypot(i, j) * SQUARE < RING + SQUARE) this.order.push([i, j]);
@@ -259,14 +278,39 @@ export class Turf {
     const grows = this.lawns.square(x0, z0, SQUARE);
     if (!grows) return;
     buds.length = 0;
-    for (let k = 0; k < MOST; k++) {
+    // Keep the tuft budget fixed. Reserve a tuft at each standard before
+    // distributing the remainder across the square.
+    if (Math.abs(x0 + 670) < 65 && Math.abs(z0 + 245) < 125) {
+      if (!this.stems) {
+        this.stems = new Map();
+        for (const [x, , z] of rosePlan(this.trees).standards) {
+          const key = Math.floor(x / SQUARE) * 65536 + Math.floor(z / SQUARE);
+          const row = this.stems.get(key) ?? [];
+          row.push([x, z]);
+          this.stems.set(key, row);
+        }
+      }
+      for (const [x, z] of this.stems.get(i * 65536 + j) ?? []) {
+        const sod = grows(x, z);
+        if (!sod || sod.room < 0.6) continue;
+        buds.push({ x, y: sod.y, z, size: 0.74, tall: true, kind: Sprout.Grass, turn: hash(i, j, buds.length), tone: hash(j, i, buds.length) });
+      }
+    }
+    const shade = this.nearby.some(t => (x0 + 1 - t.x) ** 2 + (z0 + 1 - t.z) ** 2 < (t.r + 1) ** 2);
+    for (let k = 0; k < MOST && buds.length < MOST; k++) {
       // spread evenly, four by five
       const x = x0 + ((k % 4) + hash(i, j, k)) * (SQUARE / 4), z = z0 + (Math.floor(k / 4) + hash(j, i, k + 40)) * (SQUARE / 5);
       const sod = grows(x, z);
       if (!sod || sod.room < 0.3) continue;
       const luck = hash(i, k, j), damp = 0.5 + 0.25 * Math.sin(x * 0.83 + 1.9 * Math.sin(z * 0.41)) + 0.25 * Math.sin(z * 0.97 + 1.3 * Math.sin(x * 0.53));
-      const kind = sod.tall || sod.room < 1 ? Sprout.Grass : damp > 0.72 && luck < 0.7 ? Sprout.Clover : luck > 0.985 ? Sprout.Daisy : Sprout.Grass;
-      buds.push({ x, y: sod.y, z, size: Math.min(1, sod.room) * (0.8 + 0.2 * hash(k, i, j)), tall: sod.tall, kind, turn: hash(k, j, i), tone: hash(i, j, k + 80) });
+      const litter = shade && luck < 0.08;
+      let kind = Sprout.Grass;
+      if (!sod.tall && sod.room === 1) {
+        if (litter || (damp > 0.69 && luck < 0.66)) kind = Sprout.Clover;
+        else if (!shade && luck > 0.99 - 0.14 * Math.max(0, damp - 0.52)) kind = Sprout.Daisy;
+      }
+      const tall = sod.tall || (kind === Sprout.Clover ? litter : sod.room < 0.84 && sod.room > 0.55);
+      buds.push({ x, y: sod.y, z, size: Math.min(1, sod.room) * (0.8 + 0.2 * hash(k, i, j)), tall, kind, turn: hash(k, j, i), tone: hash(i, j, k + 80) });
     }
     let n = slot * MOST;
     for (const kind of [Sprout.Grass, Sprout.Clover, Sprout.Daisy]) for (const b of buds) {
@@ -291,6 +335,10 @@ export class Turf {
       this.next = 0;
     }
     const [ci, cj] = [Math.floor(x / SQUARE), Math.floor(z / SQUARE)];
+    if (Math.hypot(x - this.centre[0], z - this.centre[1]) > 22) {
+      this.centre = [x, z];
+      this.nearby = this.trees.filter(t => !t.conifer && Math.abs(x - t.x) < 56 + t.r && Math.abs(z - t.z) < 56 + t.r);
+    }
     if (ci !== this.middle[0] || cj !== this.middle[1]) {
       this.middle = [ci, cj];
       this.next = 0;
