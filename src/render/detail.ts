@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Lod } from '../geometry/mergeStatic';
 import { breath, due } from './breath';
 import { compact, countUses, release } from './compact';
+import { onGrid } from './streetGrid';
 import { free } from './free';
 import { isDense, pool, poolStatic, shapesOf, sketch, type Shaper } from './shapes';
 import type { Result, Welded } from './weld';
@@ -402,6 +403,10 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
     compacted.add(mesh.geometry);
   }
   let arrivals = 0;
+  const pack = (mesh: THREE.Mesh, w: Welded | null, result: Result) => {
+    if (!w || !(mesh.material as THREE.MeshStandardMaterial).isMeshStandardMaterial || mesh.userData.moves || mesh.matrixWorld.getMaxScaleOnAxis() > 2) return;
+    onGrid(w, result.layout);
+  };
   const made = (s: Split, w: Welded | null, result: Result) => {
     const shapes = w ? shapesOf(w, result) : [];
     for (const [name, a] of Object.entries(s.mesh.geometry.attributes)) if (isConstant(a)) for (const g of shapes) g.setAttribute(name, a);
@@ -440,7 +445,13 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
       countUses(root);
       const list: THREE.Mesh[] = [];
       root.traverse((o) => (o as THREE.Mesh).isMesh && list.push(o as THREE.Mesh));
-      const results = list.flatMap((m) => (m.userData.shape as Result | undefined) ?? []);
+      const results = list.flatMap((m) => {
+        const shape = m.userData.shape as Result | undefined;
+        if (!shape) return [];
+        pack(m, shape.near, shape);
+        pack(m, shape.coarse, shape);
+        return shape;
+      });
       pool([...results.map((r) => r.near), ...results.map((r) => r.coarse)], [...results, ...results]);
       const swarms: Swarm[] = [];
       const plain: THREE.Mesh[] = [];
@@ -477,6 +488,7 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
       for (const { piece, fine } of batch) {
         if (ready.length && due()) await breath();
         const own = pieces.get(piece) ?? [];
+        own.forEach((s, i) => pack(s.mesh, fine[i], s.plan!));
         pool(own.map((_, i) => fine[i]), own.map((s) => s.plan!));
         for (let i = 0; i < own.length; i++) ready.push([own[i], made(own[i], fine[i], own[i].plan!)]);
       }

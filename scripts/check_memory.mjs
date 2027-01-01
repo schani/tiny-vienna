@@ -43,7 +43,32 @@ async function check() {
   assert.deepEqual(a.data, picture);
   assert.deepEqual(b.data, picture);
   assert.notEqual(a.data.buffer, b.data.buffer);
-  const { poolStatic } = await load('src/render/shapes.ts');
+  const { poolStatic, pool, shapesOf } = await load('src/render/shapes.ts');
+  const { onGrid } = await load('src/render/streetGrid.ts');
+  const layout = [{ name: 'position', at: 0, size: 3, stride: 3, offset: 0, normalized: false }];
+  const plan = { layout, constants: [] };
+  const edge = [31.9999, -0.071, -32.0003];
+  const tiles = [-1, 1].map(side => {
+    const points = Float32Array.from({ length: 3000 }, (_, i) => i < 3 ? edge[i] : Math.sin(i) * side * (i % 3 === 1 ? 120 : 980));
+    const w = { arrays: [points], index: new Uint16Array([0, 1, 2]), chunks: [{ corner: 0, from: 0, count: 3, box: [-980, -120, -980, 980, 120, 980] }] };
+    const original = points.slice();
+    assert.ok(onGrid(w, layout));
+    assert.equal(w.arrays[0].byteLength, 8000);
+    return { w, original };
+  });
+  pool(tiles.map(t => t.w), [plan, plan]);
+  for (const { w, original } of tiles) {
+    const [g] = shapesOf(w, plan, false);
+    const pos = g.attributes.position, tile = g.attributes.aStreetTile;
+    for (let i = 0; i < 1000; i++) {
+      const t = tile.getX(i);
+      const hi = [(t & 63) - 32, ((t >> 6) & 15) - 4, (t >> 10) - 32];
+      const low = [pos.getX(i), pos.getY(i), pos.getZ(i)];
+      for (let k = 0; k < 3; k++) assert.equal(low[k] / 2048 + hi[k] * 32, Math.round(original[i * 3 + k] * 2048) / 2048 || 0);
+    }
+  }
+  assert.equal(layout.length, 1);
+  assert.equal(layout[0].stride, 3);
   const pair = [6000, 9000].map(n => {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));

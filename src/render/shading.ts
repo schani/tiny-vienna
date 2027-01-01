@@ -1,3 +1,4 @@
+import { gridShader } from './streetGrid';
 import { streamBed } from './stream';
 import { waves, WATER_LIGHT, WATER_PARS, WATER_SURFACE } from './waves';
 import { air, drift } from './breeze';
@@ -1359,12 +1360,21 @@ swap('fog_fragment', 'gl_FragColor.rgb = mix(', 'fogFactor = max( fogFactor, gHa
 // every material gets the shared uniforms, also those with a shader hook of their own
 type Hook = THREE.Material['onBeforeCompile'];
 const hooks = new WeakMap<THREE.Material, Hook>();
+// Hooks often call their predecessor (e.g. cutaway). Decode exactly once,
+// after the outer hook has added the building attribute and the depth pass.
+let nesting = 0;
 Object.defineProperty(THREE.Material.prototype, 'onBeforeCompile', {
   configurable: true,
   get(this: THREE.Material): Hook {
     const own = hooks.get(this);
     return (shader, renderer) => {
-      own?.call(this, shader, renderer);
+      nesting++;
+      try {
+        own?.call(this, shader, renderer);
+      } finally {
+        nesting--;
+      }
+      if (!nesting && !(this as THREE.RawShaderMaterial).isRawShaderMaterial) shader.vertexShader = gridShader(shader.vertexShader);
       if (this.defines?.G_STREAM !== undefined) G.gStreamBed.value ??= streamBed();
       if (this.defines?.G_WATER !== undefined) G.gWaves.value ??= waves();
       Object.assign(shader.uniforms, G, SCANS);

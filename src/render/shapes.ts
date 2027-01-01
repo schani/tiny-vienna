@@ -74,7 +74,7 @@ export function pool(list: Array<Welded | null>, layouts: Result[]): void {
     w.arrays.forEach((a, at) => {
       if (a.byteLength > SMALL) return;
       const place = { base: 0 };
-      add(a, layouts[i].layout.find((l) => l.at === at)!.stride, place, (buffer) => void (shared.buffers[at] = { buffer: buffer as THREE.InterleavedBuffer, base: place.base }));
+      add(a, at === 0 && a instanceof Uint16Array ? 4 : layouts[i].layout.find((l) => l.at === at)!.stride, place, (buffer) => void (shared.buffers[at] = { buffer: buffer as THREE.InterleavedBuffer, base: place.base }));
     });
     const place = { base: 0 };
     if (w.index.byteLength <= SMALL) add(w.index, 0, place, (buffer) => void (shared.index = { buffer: buffer as THREE.BufferAttribute, base: place.base }));
@@ -230,6 +230,10 @@ export function poolStatic(meshes: THREE.Mesh[]): void {
 
 /** One geometry for each chunk; they share their buffers. `last`: the page lets go of those once the graphics card has them. */
 export function shapesOf({ arrays, index, chunks, shared, runs }: Welded, { layout, constants }: Result, last = true): THREE.BufferGeometry[] {
+  if (arrays[0] instanceof Uint16Array) {
+    layout = layout.map(p => p.name === 'position' ? { ...p, stride: 4 } : p);
+    layout.push({ name: 'aStreetTile', at: 0, size: 1, stride: 4, offset: 3, normalized: false });
+  }
   const buffers = arrays.map((array, i) => shared?.buffers[i]?.buffer ?? new THREE.InterleavedBuffer(array, layout.find((l) => l.at === i)!.stride));
   const bases = arrays.map((_, i) => shared?.buffers[i]?.base ?? 0);
   const numbers = shared?.index?.buffer ?? new THREE.BufferAttribute(index, 1), first = shared?.index?.base ?? 0;
