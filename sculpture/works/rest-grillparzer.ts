@@ -86,18 +86,39 @@ function temple(s: Sculpt) {
     s.block([q * 1.02, 3.72, F + 0.02], [0.24, 0.05, 0.09], G); s.block([q * 1.02, 3.77, F + 0.035], [0.28, 0.05, 0.13], G); s.block([q * 1.02, 3.66, F + 0.01], [0.24, 0.05, 0.06], G);
   }
   // niche: hollow, its cornice, shell with ribs
-  const half = (rr: number, n = 12): V2[] => Array.from({ length: n + 1 }, (_, i): V2 => { const a = (i / n) * Math.PI; return [Math.cos(a) * rr, F - Math.sin(a) * rr]; });
+  const half = (rr: number, n = 32): V2[] => Array.from({ length: n + 1 }, (_, i): V2 => { const a = (i / n) * Math.PI; return [Math.cos(a) * rr, F - Math.sin(a) * rr]; });
   strip(s, half(r), half(r + 0.12), 1.51, y, G);
   strip(s, half(r - 0.03), half(r + 0.1), 3.6, 3.66, G); strip(s, half(r - 0.06), half(r + 0.1), 3.7, 3.79, G); strip(s, half(r - 0.04), half(r + 0.1), 3.66, 3.7, G);
+  // The recessed dado continues behind the freestanding chair plinth.
+  s.block([0, 0.84, (F + back) / 2], [2.16, 1.1, F - back], G);
   s.block([0, 1.45, (F + back) / 2 + 0.1], [2.0, 0.12, F - back], G);
-  const dome = (a: number, b: number, q: number): V3 => { const p = Math.PI - a, h = Math.sin(b); return [Math.cos(p) * q * Math.cos(b * 0) * Math.sin(Math.PI / 2 - b) , y + Math.sin(p) * q * Math.cos(b), F - h * q]; };
-  net(s, Array.from({ length: 9 }, (_, i) => Array.from({ length: 25 }, (_, k) => dome((k / 24) * Math.PI, (1 - i / 8) * 1.5 + 0.0, r))).reverse(), { m: G, far: true, front: null });
+  // The concave skin faces the poet. Start at the pole and work
+  // outwards, closing the extrados and the two springing edges too.
+  const dome = (a: number, b: number, radius: number): V3 => {
+    const u = Math.cos(b) * radius;
+    return [-Math.cos(a) * u, y + Math.sin(a) * u, F - Math.sin(b) * radius];
+  };
+  // Keep the mesh coarser than a distant weld cell at the springing.
+  // Meridians meet on the crown, away from the flutes' common centre.
+  const skin = (radius: number) => Array.from({ length: 10 }, (_, i) => {
+    const v = (9 - i) * Math.PI / 18, u = radius * Math.cos(v);
+    return Array.from({ length: 23 }, (_, k): V3 => {
+      const a = k * Math.PI / 22;
+      return [Math.cos(a) * u, y + Math.sin(v) * radius, F - Math.sin(a) * u];
+    });
+  });
+  const inner = skin(r), outer = skin(r + 0.13), stone = { m: G, far: true, front: null };
+  net(s, inner, stone);
+  net(s, [...outer].reverse(), stone);
+  net(s, [inner[9], outer[9]], stone);
+  for (const k of [0, 22]) net(s, inner.map((line, i) =>
+    k ? [line[k], outer[i][k]] : [outer[i][k], line[k]]), stone);
   for (let k = 0; k < 11; k++) { const a = ((k + 0.5) / 11) * Math.PI, w = 0.036; for (const e of [-1, 0, 1]) cable(s, Array.from({ length: 9 }, (_, i) => dome(a + e * w * (1 + 0.5 * i / 8), 1.18 - (i / 8) * 1.16, r - 0.004)), (t) => (e ? 0.009 : 0.022) + 0.008 * t, { m: G, n: 5, front: null }); }
   const ringAt = (b: number, n = 25) => Array.from({ length: n }, (_, i) => dome((i / (n - 1)) * Math.PI, b, r - 0.01));
   cable(s, ringAt(1.2), 0.018, { m: G, n: 5 }); cable(s, ringAt(1.32), 0.014, { m: G, n: 5 });
   ringAt(1.26, 17).forEach((p) => boss(s, p, [1, 0, 0], [0, 1, 0], [0, 0, 1], [0.027, 0.027, 0.03], { m: G, n: 6 }));
   // arch: wall over it, archivolt, keystone, branches and rosettes in the corners
-  const A = archLine(r, y, 20);
+  const A = archLine(r, y, 44);
   ribbonWall(s, A, A.map(([x]): V2 => [x, 5.2]), back, F, G);
   for (const [a, b, z] of [[r, r + 0.055, 0.05], [r + 0.055, r + 0.12, 0.075], [r + 0.12, r + 0.2, 0.1]]) ribbonWall(s, archLine(a, y, 20), archLine(b, y, 20), F, F + z, G);
   s.at({ pos: [0, 4.9, F + 0.1] }, () => { s.frustum([[-0.1, -0.1], [0.1, -0.1], [0.1, 0.08], [-0.1, 0.08]], [[-0.15, -0.1], [0.15, -0.1], [0.15, 0.16], [-0.15, 0.16]], -0.2, 0.26, G); for (const q of SIDES) scroll(s, [q * 0.0, 0.17, 0.17], [q, 0, 0], [0, 1, 0], 0.07, 1, { m: G, w: 0.03 }); });
@@ -122,6 +143,7 @@ function temple(s: Sculpt) {
   const rake = (u: number, v: number, z: number) => ribbonWall(s, [[2.62 - u * 0.2, 6.14 + u], [0, 7.02 + u], [-(2.62 - u * 0.2), 6.14 + u]], [[2.62, 6.14 + v], [0, 7.02 + v], [-2.62, 6.14 + v]], back, z, G);
   rake(-0.02, 0.05, 1.12); rake(0.05, 0.13, 1.28); rake(0.13, 0.2, 1.36);
   for (const q of SIDES) for (let i = 0; i < 21; i++) { const t = (i + 0.7) / 21.5; s.at({ pos: [q * 2.45 * (1 - t), 6.115 + 0.86 * t, 1.05], rz: -q * 19 }, () => s.block([0, 0, 0], [0.06, 0.06, 0.12], G)); }
+  // The red inset and gold name are visible in reference/photos/grillparzer/5.jpg.
   s.block([0, 6.36, 1.0], [0.92, 0.2, 0.1], G); s.block([0, 6.36, 1.055], [0.86, 0.15, 0.01], '#8c2f22');
   say(s, 'GRILLPARZER', [0, 6.325, 1.062], 0.075, -0.76, 'gold', { depth: 0.006 });
   putti(s);
@@ -192,8 +214,8 @@ function poet(s: Sculpt) {
         [[0.33, 0.6, -0.2], [0.27, 0.7, -0.02], [0.16, 0.74, 0.1], [0, 0.735, 0.14], [-0.14, 0.73, 0.1], [-0.26, 0.68, -0.04], [-0.32, 0.58, -0.18]],
         [[0.37, 0.55, -0.1], [0.3, 0.68, 0.1], [0.2, 0.74, 0.2], [0, 0.68, 0.22], [-0.17, 0.74, 0.2], [-0.32, 0.68, 0.08], [-0.37, 0.52, -0.08]],
         [[0.37, 0.42, 0.0], add(kL, [0.12, -0.04, -0.04]), add(kL, [0.0, 0.085, 0.04]), [0.0, 0.52, 0.34], add(kR, [0.03, 0.085, 0.05]), add(kR, [-0.13, 0, -0.02]), [-0.42, 0.42, 0.04]],
-        [[0.36, 0.27, 0.06], add(kL, [0.09, -0.2, 0.06]), add(kL, [-0.02, -0.17, 0.12]), [-0.05, 0.35, 0.44], add(kR, [0.02, -0.17, 0.14]), add(kR, [-0.17, -0.2, 0.08]), [-0.46, 0.27, 0.08]],
-        [[0.36, 0.2, 0.1], [0.27, 0.17, 0.44], [0.1, 0.13, 0.56], [-0.05, 0.15, 0.53], [-0.17, 0.24, 0.55], [-0.41, 0.29, 0.44], [-0.52, 0.25, 0.1]],
+        [[0.36, 0.27, 0.06], add(kL, [0.09, -0.2, 0.06]), add(kL, [-0.02, -0.17, 0.12]), [-0.05, 0.35, 0.44], add(kR, [0.02, -0.17, 0.14]), add(kR, [-0.17, -0.2, 0.08]), [-0.398, 0.27, 0.09]],
+        [[0.36, 0.2, 0.1], [0.27, 0.17, 0.44], [0.1, 0.13, 0.56], [-0.05, 0.15, 0.53], [-0.17, 0.24, 0.55], [-0.365, 0.275, 0.425], [-0.379, 0.22, 0.105]],
       ], { folds: 8, amp: 0.034, top: 0.4, thick: 0.03, seed: 5, drift: 1.2, hem: 0.02, fall: 0.35 });
       // the cloth drawn in long bows from the right knee under the left thigh to the hip
       drape(s, [
@@ -207,7 +229,7 @@ function poet(s: Sculpt) {
         for (const a of [[[0.31, 0.64, -0.02], [0.2, 0.76, 0.12], [0.04, 0.75, 0.16], [-0.1, 0.73, 0.14]]] as V3[][]) { const p = spline(a, 5); s.tube(p, p.map((_, i) => 0.02 * (0.4 + 0.6 * Math.sin((i / (p.length - 1)) * Math.PI))), { k: 0.022 }); }
 drape(s, [[[-0.17, 0.74, 0.16], [-0.09, 0.79, 0.15], [0.0, 0.78, 0.15], [0.05, 0.74, 0.17]], [[-0.17, 0.7, 0.26], [-0.08, 0.77, 0.27], [0.01, 0.755, 0.27], [0.05, 0.69, 0.27]], [[-0.16, 0.66, 0.36], [-0.09, 0.71, 0.38], [-0.01, 0.68, 0.37], [0.03, 0.62, 0.35]]], { folds: 3, amp: 0.03, top: 0.9, thick: 0.026, seed: 11, fall: 0.1 });
         // slack end over the seat at his left
-        drape(s, [[[0.26, 0.63, -0.22], [0.36, 0.6, -0.08], [0.38, 0.55, 0.1]], [[0.33, 0.56, -0.27], [0.43, 0.5, -0.1], [0.43, 0.46, 0.08]], [[0.34, 0.44, -0.28], [0.45, 0.36, -0.12], [0.41, 0.4, 0.06]]], { folds: 4, amp: 0.028, top: 0.7, thick: 0.028, seed: 3, clear: false });
+        drape(s, [[[0.26, 0.63, -0.22], [0.36, 0.6, -0.08], [0.38, 0.55, 0.1]], [[0.33, 0.56, -0.27], [0.385, 0.49, -0.1], [0.391, 0.45, 0.08]], [[0.34, 0.44, -0.28], [0.398, 0.31, -0.12], [0.376, 0.36, 0.06]]], { folds: 4, amp: 0.028, top: 0.7, thick: 0.028, seed: 3, clear: false });
       });
       // half-open book held by its back in the hanging hand
       c.p(() => {

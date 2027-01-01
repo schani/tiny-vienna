@@ -243,7 +243,29 @@ function stele(s: Sculpt) {
 function planter(s: Sculpt) {
   s.block([0, 0.24, 0], [0.75, 0.48, 0.75], L); s.block([0, 0.51, 0], [0.82, 0.06, 0.82], L);
   s.lathe([[0.25, 0.54], [0.26, 0.6], [0.2, 0.64], [0.3, 0.74], [0.37, 0.92], [0.38, 1.02], [0.46, 1.08], [0.47, 1.14], [0.4, 1.14], [0.38, 1.08]], L, 24);
-  s.lathe([[0.385, 1.09], [0.2, 1.13], [0.0, 1.14]], 'hedge', 14);
+  // Low bedding inside the lip, as on the path in the summer view
+  // (reference/photos/elisabeth/2.jpg). The taller round box plants
+  // are on the lawn, outside the bowls.
+  s.lathe([[0.385, 1.09], [0.2, 1.096], [0, 1.10]], '#392b24', 22);
+  for (let i = 0; i < 41; i++) {
+    const a = i * 2.39996, r = 0.342 * Math.sqrt(i / 41);
+    const root: V3 = [r * Math.sin(a), 1.09, r * Math.cos(a)];
+    const height = 0.06 + 0.038 * (1 - r) + 0.027 * Math.sin(i * 1.9);
+    for (let j = 0; j < 6; j++) {
+      const t = a + j * 2.4, rise = 0.47 + 0.08 * j;
+      const d: V3 = [Math.sin(t), rise, Math.cos(t)];
+      const n = norm([-rise * d[0], 1, -rise * d[2]]);
+      leaf(s, root, d, n, height, 0.033, { m: ['#364528', '#47552b', '#4d5429'][(j + i) % 3], front: null, lift: -0.13, far: j < 3 });
+    }
+    if (i % 3 !== 1) continue;
+    const bud = add(root, [0.018 * Math.sin(a), height + 0.028, 0.018 * Math.cos(a)]);
+    cable(s, [root, bud], 0.003, { m: '#475127', n: 4, front: null });
+    for (let j = 0; j < 5; j++) {
+      const t = a + j * TAU / 5;
+      leaf(s, bud, [Math.sin(t), 0.4, Math.cos(t)], [0, 1, 0], 0.027, 0.015,
+        { m: i % 2 ? '#c9b7a9' : '#a47778', front: null, lift: 0.23 });
+    }
+  }
   onlyNear(s, () => { for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU; cable(s, Array.from({ length: 9 }, (_, k): V3 => { const t = k / 8, b = a + (t * TAU) / 4, r = 0.39 - 0.03 * Math.sin(t * Math.PI); return [Math.sin(b) * r, 1.0 - 0.13 * Math.sin(t * Math.PI), Math.cos(b) * r]; }), (t) => 0.014 + 0.022 * Math.sin(t * Math.PI), { m: L, n: 6, front: null, ridge: { n: 4, amp: 0.3, turn: 20 } }); rose(s, [Math.sin(a) * 0.38, 1.0, Math.cos(a) * 0.38], [Math.sin(a), 0, Math.cos(a)], 0.045, L); } });
 }
 
