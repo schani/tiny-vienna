@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { air } from '../../render/breeze';
-import { mark } from '../../render/shading';
+import { G, mark } from '../../render/shading';
 import type { CityData } from '../../types';
 import { contextId } from '../context';
 import { isOpen } from '../corrections';
@@ -468,7 +468,7 @@ export function buildFlags(data: CityData): Flags {
   const fine = index.length;
   geo.setIndex(index.concat(coarse));
 
-  const uPhase = { value: 0 };
+  const uPhase = G.gCloth;
   const mat = new THREE.MeshStandardMaterial({ map: atlas(), roughness: 0.85, side: THREE.DoubleSide });
   mark(mat, 'G_CLEAN', 'G_NO_SNOW');
   mat.onBeforeCompile = (shader) => {
@@ -484,9 +484,9 @@ uniform float uPhase;
 // how far the cloth stands out, and its slope along the fly and up the hoist
 vec3 wave() {
   float u = aRun.w, v = aSway.z;
-  float a = u * 6.6 + v * 1.3 + aSway.x - uPhase, b = u * 11.0 - v * 0.9 + aSway.x * 2.3 - uPhase * 1.37;
+  float a = u * 6.6 + v * 1.3 + aSway.x, b = u * 11.0 - v * 0.9 + aSway.x * 2.3;
   float grow = u * ( 1.6 - 0.6 * u ), w = sin( a ) + 0.35 * sin( b );
-  vec3 h = aSway.y * vec3( grow * w, ( 1.6 - 1.2 * u ) * w + grow * ( 6.6 * cos( a ) + 3.85 * cos( b ) ), grow * ( 1.3 * cos( a ) - 0.32 * cos( b ) ) );
+  vec3 h = aSway.y * sin( uPhase + aSway.x ) * vec3( grow * w, ( 1.6 - 1.2 * u ) * w + grow * ( 6.6 * cos( a ) + 3.85 * cos( b ) ), grow * ( 1.3 * cos( a ) - 0.32 * cos( b ) ) );
   float c = v * 13.0 + u * 1.8 + aSway.x * 3.1 + 0.35 * sin( uPhase * 0.31 + aSway.x ), d = v * 21.0 - u * 1.1 + aSway.x;
   float deep = u * ( 1.7 - 0.7 * u ), f = sin( c ) + 0.4 * sin( d );
   return h + aSway.w * vec3( deep * f, ( 1.7 - 1.4 * u ) * f + deep * ( 1.8 * cos( c ) - 0.44 * cos( d ) ), deep * ( 13.0 * cos( c ) + 8.4 * cos( d ) ) );
@@ -507,6 +507,7 @@ vec3 wave() {
   let shape = -1;
   const setWind = (wind: number) => {
     if (wind === shape && previous.equals(air.value)) return;
+    if (wind < 0.015 && shape >= 0 && shape < 0.015) return;
     previous.copy(air.value);
     downwind.set(air.value.x, 0, air.value.y).normalize();
     shape = wind;
@@ -560,7 +561,7 @@ vec3 wave() {
     update: (dt, zoom) => {
       if (zoom < COARSE) geo.setDrawRange(cloth, Infinity);
       else geo.setDrawRange(0, fine);
-      uPhase.value = (uPhase.value + dt * (1.4 + 6 * Math.max(0, shape))) % 6283.1853;
+      if (shape > 0.015) uPhase.value = (uPhase.value + dt * (1.4 + 4 * shape) * THREE.MathUtils.smoothstep(shape, 0.015, 0.14)) % (Math.PI * 200);
     },
   };
 }

@@ -50,6 +50,7 @@ export const G = {
   gDome: { value: new THREE.Vector2(1, 1) },
   gSkyPower: { value: 1 },
   gTime: { value: 0 },
+  gCloth: { value: 0 },
   gHands: { value: new THREE.Vector4(1, 0, 1, 0) },
   gAir: air,
   gDrift: drift,
@@ -1429,6 +1430,13 @@ Object.defineProperty(THREE.Material.prototype, 'onBeforeCompile', {
       } finally {
         nesting--;
       }
+      if (!nesting && this.defines?.G_CLOTH !== undefined) {
+        shader.vertexShader = 'uniform vec3 gAir; uniform float gCloth;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+  // One wind in world space. Both sides of the cloth and its raised
+  // lettering have identical deflections even where their normals differ.
+  vec3 push = vec3(gAir.x, .13 * gAir.z, gAir.y) * mat3(modelMatrix);
+  transformed += push * (uv.x + .34 * sin(gCloth) * uv.y) * smoothstep(.015,.08,gAir.z);`);
+      }
       if (!nesting && this.defines?.G_HANDS !== undefined) shader.vertexShader = timeShader(shader.vertexShader);
       if (!nesting && !(this as THREE.RawShaderMaterial).isRawShaderMaterial) shader.vertexShader = paintShader(gridShader(shader.vertexShader));
       if (this.defines?.G_STREAM !== undefined) G.gStreamBed.value ??= streamBed();
@@ -1445,7 +1453,7 @@ THREE.Material.prototype.customProgramCacheKey = function (this: THREE.Material)
 };
 
 /** Paving cleared of snow, things kept clean, and so on. */
-export function mark(mat: THREE.Material, ...flags: Array<'G_WATER' | 'G_RIVER' | 'G_INOX' | 'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_GLAZING' | 'G_PANES' | 'G_PANE' | 'G_SHEET' | 'G_TIMBER' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE' | 'G_SPRIG' | 'G_LAWN' | 'G_PATH' | 'G_SOIL' | 'G_CONCRETE' | 'G_SHARP' | 'G_STAIN'>): void {
+export function mark(mat: THREE.Material, ...flags: Array<'G_CLOTH' | 'G_WATER' | 'G_RIVER' | 'G_INOX' | 'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_GLAZING' | 'G_PANES' | 'G_PANE' | 'G_SHEET' | 'G_TIMBER' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE' | 'G_SPRIG' | 'G_LAWN' | 'G_PATH' | 'G_SOIL' | 'G_CONCRETE' | 'G_SHARP' | 'G_STAIN'>): void {
   if (flags.includes('G_MIRROR') || flags.includes('G_GLAZING')) flags.push('G_PANES');
   if (flags.includes('G_MIRROR') || flags.includes('G_RIVER')) mat.defines = { ...mat.defines, USE_UV: '' };
   mat.defines = { ...mat.defines, ...Object.fromEntries(flags.map((f) => [f, ''])) };

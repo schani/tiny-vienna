@@ -111,7 +111,7 @@ export class Part {
     this.rooms.length = 0;
     this.wares.length = 0;
   }
-  /** room behind a pane, by triangle: u and v of its corners */
+  /** UV pairs for each triangle, for the room behind a pane or the deflection of cloth */
   rooms: Array<number[] | undefined> = [];
   /** what the shop behind a pane of `shop` is like, by triangle; see shopRooms.ts */
   wares: Array<ReturnType<typeof roomOf> | undefined> = [];
@@ -1221,6 +1221,7 @@ function skin(kind: string): THREE.MeshStandardMaterial {
   else if (kind === 'lamp') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.45, emissive: new THREE.Color('#f3f5ff'), emissiveIntensity: 0 })), 'G_CLEAN');
   else if (kind === 'metal') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.38, metalness: 0.4 })), 'G_SHEET', 'G_PANES');
   else m = new THREE.MeshStandardMaterial({ ...base, roughness: kind === 'marble' ? 0.4 : 0.8, map: TEXTURES[kind]?.[1]() ?? null });
+  if (kind === 'fabric') mark(m, 'G_CLOTH', 'G_CLEAN', 'G_NO_SNOW');
   if (kind === 'tile') laidByHand(m, 16, 18);
   if (kind === 'seam') laidByHand(m, 0, 0, 0.6);
   if (m.map && !m.map.name) m.map.name = `kit-${kind}`;
@@ -1322,14 +1323,14 @@ export function meshes(p: Part, data: Pick<CityData, 'buildings'>, id = '', dres
     const curtain = kind === 'dom' || kind === 'domwarm';
     const paned = kind === 'vestibule' || kind === 'ink' || curtain || kind === 'glass' || kind === 'warm' || kind === 'stain' || kind === 'shop';
     const w = slim[i];
-    const fine = (w && !paned && FINE.find((f) => w < f)) || 0;
+    const fine = (w && !paned && kind !== 'fabric' && FINE.find((f) => w < f)) || 0;
     const key = `${kind}|${fine}`;
     let lot = lots.get(key);
     if (!lot) lots.set(key, (lot = { kind, fine, pos: new Growing(Float32Array), nor: new Growing(Int8Array), col: new Growing(Float32Array), uv: new Growing(Float32Array), room: new Growing(Float32Array), shop: new Growing(Float32Array) }));
     if (pointer) handCorner(lot.pos, lot.pos.length / 3, surface === 'minute');
     const seen = p.rooms[i];
     // a room behind the glass brings its own colours; the tint of the glass only leans on them
-    const tinted = seen && kind !== 'vestibule' && kind !== 'ink' && !curtain && kind !== 'stain' && kind !== 'shop', paint = kind ? undefined : beds?.paint, shade = `${tinted ? '*' : paint ? '+' : ''}${hex}`;
+    const tinted = seen && kind !== 'fabric' && kind !== 'vestibule' && kind !== 'ink' && !curtain && kind !== 'stain' && kind !== 'shop', paint = kind ? undefined : beds?.paint, shade = `${tinted ? '*' : paint ? '+' : ''}${hex}`;
     let tone = rgb.get(shade);
     if (!tone) {
       const q = new THREE.Color(paint ? paint(hex) : hex);
@@ -1341,8 +1342,8 @@ export function meshes(p: Part, data: Pick<CityData, 'buildings'>, id = '', dres
       lot.nor.four(Math.round(nor[k] * 127), Math.round(nor[k + 1] * 127), Math.round(nor[k + 2] * 127), 0);
       lot.col.three(tone[0] * light[i], tone[1] * light[i], tone[2] * light[i]);
     }
-    if (paned) {
-      for (let k = 0; k < 6; k += 2) lot.uv.two(seen ? seen[k] : 0.5, seen ? seen[k + 1] : 0.02);
+    if (paned || kind === 'fabric') {
+      for (let k = 0; k < 6; k += 2) lot.uv.two(seen ? seen[k] : paned ? 0.5 : 0, seen ? seen[k + 1] : paned ? 0.02 : 0);
       if (kind === 'shop') for (let k = 0; k < 3; k++) { lot.room.four(...(p.wares[i]?.room ?? [1, 1, 0, 0])); lot.shop.four(...(p.wares[i]?.shop ?? [0, 4, 0, 0])); }
       return;
     }
@@ -1375,6 +1376,7 @@ export function meshes(p: Part, data: Pick<CityData, 'buildings'>, id = '', dres
     const mesh = new THREE.Mesh(geo, fitHands(pos, geo, dress(kind, () => skin(kind))));
     mesh.castShadow = kind !== 'vestibule' && kind !== 'shop' && kind !== 'clear' && kind !== 'display' && kind !== 'ink' && (!fine || fine === FINE[2]);
     mesh.receiveShadow = true;
+    if (kind === 'fabric') mesh.userData.moves = 6;
     if (fine) mesh.userData.fine = fine;
     if (index >= 0) tagMesh(mesh, () => index);
     return mesh;
