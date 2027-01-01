@@ -1524,7 +1524,7 @@ export default works(
       s.tone = ST;
       // The scanned necks overlap the shoulders. Keep Leopold’s own face, wig and crown.
       s.castHeads = true;
-      s.nearTris = 182000;
+      s.nearTris = 113000;
       s.farTris = 38000;
       s.headFocus = 2;
       const FACES = [0, 120, 240];
@@ -1825,24 +1825,15 @@ export default works(
         s.piece(() => {
           for (let i = 0; i < 26; i++) { const t = i / 25, h = Math.sin(i * 12.9) * 0.5 + 0.5; s.ell([-1.0 + 2.3 * t, 0.86 + 0.42 * Math.sin(Math.PI * Math.min(1, t * 1.15)) * h, 3.05 + 0.75 * (((i * 7) % 10) / 10)], [0.2 + 0.12 * h, 0.16 + 0.1 * h, 0.2 + 0.1 * (1 - h)], { k: 0.03, rz: 50 * Math.sin(i * 3), ry: i * 40 }); }
           s.slab([0.1, 1.0, 3.2], [1.7, 0.7, 0.6], 0.1, { k: 0.05 });
+          // Shelves beneath the hem, the two feet and the falling figure.
+          // Coordinates in this frame include the 1.34 m setback.
+          for (const [x, y, z, rx, ry, rz, tilt] of [
+            [-0.94, 1.12, 3.54, 0.48, 0.23, 0.41, 8], [-0.72, 1.15, 3.35, 0.41, 0.25, 0.35, -6],
+            [-1.15, 0.96, 3.38, 0.34, 0.26, 0.45, -22], [-0.49, 1.05, 3.55, 0.42, 0.24, 0.33, -13],
+            [-0.16, 1.2, 3.58, 0.38, 0.26, 0.28, 7], [0.24, 1.18, 3.56, 0.35, 0.28, 0.29, 14],
+            [0.35, 1.39, 3.38, 0.32, 0.42, 0.24, -28], [0.11, 1.54, 3.27, 0.41, 0.49, 0.27, 17],
+          ]) s.ell([x, y, z], [rx, ry, rz], { k: 0.045, rz: tilt, ry: tilt * 0.7 });
         }, 0.05);
-        s.piece(() => {
-          const j = pose(s, K(300, 742, 3.35), [0.16, 1, 0.08], [0.75, 0, 0.7], 1.24, {
-            tone: ST, female: true, dress: 'robe', hair: 'wavy', headScale: 1.05, head: { pitch: -16, yaw: 6 },
-            footL: K(345, 890, 3.65), footR: K(262, 905, 3.2), kneeL: [0.6, 0, 0.8], handR: K(400, 712, 3.75), elbowR: [-0.3, -1, 0.6], palmR: { palm: [0.2, -1, 0], dir: [1, -0.4, 0.2], curl: 0.3 }, handL: K(352, 655, 3.45), elbowL: [0.4, -0.8, -0.8], holdL: [0.42, 0.9, 0],
-          });
-          const w = j.W;
-          skirt(s, j, [[1.08, 0.165, 0.14], [0.86, 0.21, 0.19], [0.45, 0.26, 0.25, 0, 0.0], [0.07, 0.3, 0.33, 0, -0.06]], { folds: 14, amp: 0.055, thick: 0.045 });
-          skirt(s, j, [[1.5, 0.13, 0.1], [1.36, 0.19, 0.15], [1.2, 0.185, 0.17], [1.06, 0.17, 0.15]], { folds: 10, amp: 0.022, thick: 0.04 });
-          // cloth over her hair and a mantle blown out behind
-          drape(s, [[w(-0.06, 1.8, 0.06), w(0, 1.83, 0), w(0.06, 1.8, 0.06)], [w(-0.115, 1.7, 0.0), w(0, 1.74, -0.12), w(0.115, 1.7, 0.0)], [w(-0.1, 1.6, -0.06), w(0, 1.6, -0.13), w(0.1, 1.6, -0.06)]], { folds: 5, amp: 0.02, thick: 0.035 });
-          drape(s, [[w(-0.16, 1.5, 0.06), w(-0.1, 1.5, -0.13), w(0.1, 1.5, -0.13)], [w(-0.28, 1.15, 0.1), w(-0.2, 1.1, -0.34), w(0.16, 1.1, -0.26)], [w(-0.3, 0.75, 0.2), w(-0.24, 0.7, -0.44), w(0.18, 0.75, -0.34)], [w(-0.26, 0.4, 0.24), w(-0.2, 0.3, -0.5), w(0.2, 0.35, -0.36)]], { folds: 9, amp: 0.07, thick: 0.045 });
-          drape(s, [[w(-0.22, 1.06, 0.1), w(0, 1.02, 0.2), w(0.2, 1.06, 0.08)], [w(-0.24, 0.8, 0.16), w(0, 0.7, 0.3), w(0.26, 0.86, 0.1)], [w(-0.2, 0.5, 0.2), w(0.04, 0.4, 0.33), w(0.3, 0.7, 0.08)]], { folds: 7, amp: 0.055, thick: 0.045 });
-        }, 0.037);
-        {
-          const a = K(338, 672, 3.44), b = K(402, 528, 3.4), d = norm(sub(b, a)), c = lerp(a, b, 0.72), x: V3 = [d[1] * 0.27, -d[0] * 0.27, 0];
-          spoke(s, add(a, mul(d, -0.25)), b, 0.09, 0.09, 0.08, ST); spoke(s, sub(c, x), add(c, x), 0.09, 0.09, 0.08, ST);
-        }
         s.piece(() => {
           // the Plague: a wasted hag falling backward, head down, hair and breasts hanging
           const j = pose(s, K(432, 745, 3.4), [0.62, -0.72, 0.3], [0.3, 0.55, 0.8], 1.22, {
@@ -1855,20 +1846,10 @@ export default works(
           strands(s, j.head, add(j.head, [0.18, -0.42, 0.16]), 0.16, 16, 0.026, undefined, 0.5);
           drape(s, [[w(-0.16, 1.0, 0.05), w(0, 0.95, 0.17), w(0.16, 1.0, 0.05)], [w(-0.2, 0.8, 0.1), w(0, 0.78, 0.22), w(0.2, 0.8, 0.08)], [K(355, 800, 3.65), K(400, 810, 3.75), K(440, 800, 3.6)]], { folds: 6, amp: 0.045, thick: 0.045 });
         }, 0.034);
-        s.at({ pos: K(462, 785, 3.35), scale: 0.72 }, () => {
-          s.piece(() => {
-            const j = pose(s, [0, 0.66, 0], [0.1, 1, 0.06], [-0.6, 0, 0.8], 1, { child: true, tone: ST, dress: 'nude', hair: 'curly', girth: 1.15, handR: [-0.3, 0.86, 0.32], handL: [-0.22, 1.08, 0.3], elbowL: [1, 0, 0.4], footL: [0.14, 0.08, -0.05], footR: [-0.14, 0.12, 0.2], kneeR: [-0.4, 0, 1], head: { pitch: 16 } });
-            for (const x of [-1, 1]) plumes(s, [j.W(x * 0.05, 1.0, -0.1), j.W(x * 0.26, 1.16, -0.2), j.W(x * 0.46, 1.14, -0.26), j.W(x * 0.54, 0.96, -0.28)], [0, -1, 0], [x * 0.3, -1, 0], 0.28, { n: 5, m: ST });
-          }, 0.028);
-          s.piece(() => {
-            s.limb([-0.3, 0.05, 0.4], [-0.24, 1.55, 0.3], 0.036, 0.03, { m: ST, k: 0.005 });
-            for (let i = 0; i < 6; i++) s.tube([[-0.3, 0.1, 0.4], [-0.3 + 0.06 * Math.cos(i), 0.0, 0.4 + 0.06 * Math.sin(i)], [-0.31 + 0.03 * Math.cos(i * 2), -0.14, 0.41]], [0.05, 0.04, 0.01], { m: G, k: 0.01 });
-          }, 0.024);
-        });
       });
 
-      // The cloud banks are continuous in the untextured cast. The former
-      // putti intersected the banks, leaving isolated heads and limbs.
+      // Faith, her cross and the torchbearer share the two-step cast
+      // with the cloud banks, climbing putti and winged heads.
       // ------------------------------------------------ the nine angels
       const lance = (grip: V3, direction: V3, below: number, above: number) => {
         const d = norm(direction), b = add(grip, mul(d, above));
