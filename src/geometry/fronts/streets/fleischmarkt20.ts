@@ -66,7 +66,14 @@ const wolf = (g: Part, l: number): void => {
   sign(g, 31.4, 0.12, 0.95, 3.68, 4.24, 'sash#d8d6cc', 0.05, (q, e) => { for (const [a, b, c, d] of [[-e, e, 3.68, 3.71], [-e, e, 4.21, 4.24], [-e, -e + 0.03, 3.68, 4.24], [e - 0.03, e, 3.68, 4.24]]) q.box(DARK, a, b, c, d, 0, 0.03, true); q.arc('sash#b08d4a', 0, 4.14, 0, 0.05, 0.025, 0.03, 0, Math.PI * 2, 8); wide(q, DARK, 'Wieselburger', 0, 3.94, 0.13, 0.72, 0.026, 0.004); wide(q, DARK, 'Bier', 0.12, 3.8, 0.11, 0.26, 0.026, 0.004); }, true);
   sign(g, 31.4, 0.25, 0.85, 4.42, 4.78, '', 0.05, (q, e) => { const o = (r: number): Pt[] => Array.from({ length: 16 }, (_, k): Pt => [Math.cos((k / 8) * Math.PI) * e * r, 4.6 + Math.sin((k / 8) * Math.PI) * 0.18 * r]); q.prism(DARK, o(1), 0, 0.02); q.prism('sash#a8402c', o(0.92), 0.02, 0.026); wide(q, 'sash#d5b04a', 'Lemmon', 0, 4.55, 0.1, 0.36, 0.027, 0.003); }, true);
 };
-const back = (g: Part, l: number): void => { const x = l / 2; upper(g, 0, l, [x], 77); g.wall(LOW, 0, l, FOOT, K, [{ x, w: 1.1, lo: FOOT, hi: 3.95, arch: true }], 0, 0.4); g.arc('sash#7a4543', x, 3.4, 0, 0.55, -0.3, -0.25, 0, Math.PI, 12); g.box('sash#7a4543', x - 0.55, x + 0.55, 2.6, 3.4, -0.3, -0.25, true); g.box('sash#4d5a59', x - 0.55, x + 0.55, 0.25, 2.6, -0.3, -0.24, true); g.box(STONE, x - 0.55, x + 0.55, FOOT, 0.25, -0.4, 0.05, true); };
+const back = (g: Part, l: number): void => { const x = l / 2; upper(g, 0, l, [x], 77); g.wall(LOW, 0, l, FOOT, K, [{ x, w: 1.1, lo: FOOT, hi: 3.95, arch: true }], 0, 0.4); g.arc('sash#7a4543', x, 3.4, 0, 0.55, -0.3, -0.25, 0, Math.PI, 12); g.box('sash#7a4543', x - 0.55, x + 0.55, 2.6, 3.4, -0.3, -0.25, true); g.box('sash#4d5a59', x - 0.55, x + 0.55, 0.25, 2.6, -0.3, -0.24, true);
+  for (const [a,b] of [[0.39,0.95],[1.07,2.48]]) {
+    g.box('sash#344541', x-0.42, x+0.42, a, b, -0.24, -0.218);
+    g.box('sash#59645b', x-0.38, x+0.38, a+0.04, b-0.04, -0.218, -0.19);
+  }
+  g.box('metal#73614d', x+0.43, x+0.5, 1.18, 1.36, -0.24, -0.2);
+  g.box('metal#ab9267', x+0.32, x+0.48, 1.27, 1.3, -0.2, -0.13);
+  g.box(STONE, x - 0.55, x + 0.55, FOOT, 0.25, -0.4, 0.05, true); };
 const DX = [1.7, 4.05, 6.4, 8.75, 11.1, 13.45, 15.8, 18.15, 20.5, 22.85], JOIN = 24.1;
 const drachen = (g: Part, l: number): void => {
   upper(g, 0, JOIN, DX, 90); g.wall(WALL, JOIN, l, K - 0.02, TOP, holes([25.55], [F1, F2, F3, F4], W1), 0, 0.3); axis(g, 25.55, 'gable', 130); axis(g, 28.2, 'gable', 0, true);

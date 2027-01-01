@@ -196,6 +196,25 @@ export class Kit {
     this.tri(t, a, b, c, light);
     this.tri(t, a, c, d, light);
   }
+  /** Joinery mounted on the recessed fill of a rectangular door. */
+  doorFields(o: Opening, wood: Tint, trim: Tint, count: 2 | 3, single = false) {
+    const z = -(o.deep ?? 0), top = o.y + o.h, half = o.w/2;
+    this.box('#a69b8b', o.x-half, o.x+half, o.y-0.1, o.y+0.055, z, 0.09);
+    if (!single) this.box(trim, o.x-0.028, o.x+0.028, o.y+0.055, top, z, z+0.06);
+    for (const side of single ? [0] : [-1,1]) {
+      const x = o.x + side*half/2, r = (single ? half : half/2)-0.09;
+      const heights = count === 2 ? [o.y+0.16, o.y+0.92, top-0.06] : [o.y+0.16, o.y+0.94, top-0.74, top-0.06];
+      for (let i=1; i<heights.length; i++) {
+        const a = heights[i-1], b = heights[i]-0.08;
+        this.box(trim, x-r, x+r, a, b, z, z+0.025);
+        this.box(wood, x-r+0.04, x+r-0.04, a+0.04, b-0.04, z+0.025, z+0.052);
+      }
+      const u = o.x + (single ? half-0.05 : side*0.063);
+      this.box('#372f24', u-0.023, u+0.023, o.y+0.89, o.y+1.12, z, z+0.04);
+      this.box('gilt:#a78952', u-0.019, u+0.019, o.y+0.98, o.y+1.06, z+0.04, z+0.11);
+    }
+  }
+
   box(t: Tint, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, light = 1) {
     this.quad(t, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], light);
     this.quad(t, [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], light);
