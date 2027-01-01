@@ -37,6 +37,8 @@ export interface Work {
   jets?: Array<{ from: V3; v: V3; n?: number }>;
   /** baked but left out of the city, e.g. while its site is missing from the map */
   hidden?: boolean;
+  /** Pack the coarse mesh directly when merging nearby vertices would tear a thin relief. */
+  preserveFar?: boolean;
   build: (s: Sculpt) => void;
 }
 export const works = (...w: Work[]) => w;
