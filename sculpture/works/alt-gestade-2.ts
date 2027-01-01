@@ -64,9 +64,21 @@ const gable: Record<string, [Pose, Do]> = {
     const { s, j } = c; arms(c, C, 1, { seed: 6 }); arms(c, C, -1, { seed: 8 }); robe(s, C, { prof: WOMAN, bumps: [arm(-1, 0.04), arm(1, 0.04), [24, 0.52, 0.12, 0.3, 0.045]], layers: [gownL({ seed: 23, n: 19, belt: 1.16, h: 0.042 }), openCope(-64, 60, { seed: 5, a1: -50, b1: 44, h: 0.05 })] }); hang(s, C, add(j.elbowR, [0.03, -0.03, 0.05]), { len: 0.9, w: 0.1, ry: -40, seed: 7, amp: 0.03 });
   }],
   // 3: long hair, both hands raised with a banderole
-  g3: [front({ hair: 'long', locks: { vol: 1.2, wave: 0.015 }, beard: 'short', head: { yaw: 16, pitch: -4 }, traits: { nose: 1.15 }, handR: [-0.06, 1.46, 0.26], elbowR: [-1, -0.2, 0.3], holdR: [0.2, 1, 0], gripRadius: 0.016, handL: [0.24, 1.2, 0.25], elbowL: [1, -0.6, 0], holdL: [0.3, 1, 0] }), (c, C) => {
+  g3: [front({ hair: 'long', locks: { vol: 1.2, wave: 0.015 }, beard: 'short', head: { yaw: 16, pitch: -4 }, traits: { nose: 1.15 }, handR: [-0.06, 1.46, 0.26], elbowR: [-1, -0.2, 0.3], fineHands: true, holdR: [-0.7, 1, 0], gripRadius: 0.014, handL: [0.24, 1.2, 0.25], elbowL: [1, -0.6, 0], holdL: [-0.48, 1, 0] }), (c, C) => {
     const { s, j } = c; toes(c); arms(c, C, 1, { seed: 4, r: [0.09, 0.085, 0.08], drop: 0.05 }); arms(c, C, -1, { seed: 7, r: [0.09, 0.085, 0.08], drop: 0.05 }); robe(s, C, { prof: MAN, hem: HEM, bumps: [arm(-1), arm(1, 0.03), [28, 0.52, 0.13, 0.3, 0.04]], layers: [gownL({ seed: 25, belt: 1.13, h: 0.04 }), crossed(-1, { seed: 7, low: 0.34, h: 0.05 })] });
-    const g = j.gripR, h = j.gripL; ribbon(s, C, [add(g, [-0.13, 0.02, -0.05]), add(g, [-0.11, 0.1, 0.02]), add(g, [-0.03, 0.05, 0.03]), add(g, [0.02, -0.04, 0.02]), lerp(g, h, 0.5), add(h, [0, 0.02, 0.03]), add(h, [0.05, -0.1, 0.05]), add(h, [-0.03, -0.24, 0.06]), add(h, [0.05, -0.36, 0.03])], [0.35, 0.35, 1], 0.12, 0.01);
+    // Gather the strip in each fist and open it again between them.
+    const g = j.gripR, h = j.gripL;
+    const strip = [
+      add(g, [-0.13, 0.02, -0.05]), add(g, [-0.11, 0.1, 0.02]), add(g, [-0.044, 0.063, 0]),
+      g, add(g, [0.044, -0.063, 0]), add(lerp(g, h, 0.5), [0, -0.03, 0.025]),
+      add(h, [-0.032, 0.067, 0]), h, add(h, [0.032, -0.067, 0]),
+      add(h, [0.035, -0.135, 0.04]), add(h, [-0.03, -0.24, 0.06]), add(h, [0.05, -0.36, 0.03]),
+    ];
+    s.detail(() => s.sheet([-1, 0, 1].map(side => strip.map((p, i) => {
+      const w = [0.045, 0.042, 0.018, 0.01, 0.018, 0.055, 0.018, 0.01, 0.018, 0.046, 0.06, 0.055][i];
+      const d = norm(sub(strip[Math.min(i + 1, strip.length - 1)], strip[Math.max(0, i - 1)]));
+      return add(p, [side * w * d[1], -side * w * d[0], side * side * w * 0.21]);
+    })), 0.019, { k: 0.003 }), C * 0.34);
   }],
   // 4: head bowed to the side, arms laid across the breast
   g4: [front({ hair: 'long', locks: { vol: 1.15 }, beard: 'curly', head: { yaw: 14, pitch: 16, tilt: 8 }, handR: [0.08, 1.33, 0.2], elbowR: [-1, -0.4, 0.1], palmR: { palm: [0.1, 0, -1], dir: [0.9, 0.35, 0], curl: 0.2 }, handL: [-0.06, 1.24, 0.22], elbowL: [1, -0.4, 0.1], palmL: { palm: [-0.1, 0, -1], dir: [-0.9, 0.35, 0], curl: 0.2 } }), (c, C) => {

@@ -65,14 +65,20 @@ const figures: Record<string, (s: Sculpt) => void> = {
     post(s, -0.34, 0.06, 0.66, 0.17, 0.2);
     crisp(s, 0.016, () => { const p: V3[] = [[-0.52, 0.72, 0.18], [-0.42, 1.12, 0.17], [-0.25, 0.8, 0.19]]; for (let i = 0; i < 3; i++) s.limb(p[i], p[(i + 1) % 3], 0.021, 0.021, { k: 0.002, squash: [[0, 0, 1], 0.6] }); });
   }, { shift: 0.13 }),
-  polyklet: (s) => attic(s, greek({ muscle: 1.15, beard: 'short', head: { yaw: -38, pitch: 22 }, side: -5, lean: 6, twist: -12, footL: [0.16, 0.07, -0.04], footR: [-0.16, 0.07, 0.17], handR: [-0.48, 1.16, 0.3], elbowR: [-1, 0, -0.3], holdR: [-0.4, 0.4, -0.7], gripRadius: 0.01, handL: [-0.1, 1.15, 0.36], elbowL: [1, -0.4, 0.4], palmL: open([-1, 0, 0], [-0.8, 0, 0.6], 0.6) }), (c, q) => {
+  polyklet: (s) => attic(s, greek({ muscle: 1.15, beard: 'short', head: { yaw: -38, pitch: 22 }, side: -5, lean: 6, twist: -12, footL: [0.16, 0.07, -0.04], footR: [-0.16, 0.07, 0.17], handR: [-0.48, 1.16, 0.3], elbowR: [-1, 0, -0.3], fineHands: true, holdR: [-0.42, 1, -0.14], gripRadius: 0.013, handL: [-0.1, 1.15, 0.36], elbowL: [1, -0.4, 0.4], palmL: open([-1, 0, 0], [-0.8, 0, 0.6], 0.6) }), (c, q) => {
     const { j } = c;
     s.tube(Array.from({ length: 21 }, (_, i) => { const a = (i / 20) * TAU, x = norm(sub(j.shoulderL, j.shoulderR)); return add(j.head, [x[0] * Math.sin(a) * 0.09 - x[2] * Math.cos(a) * 0.1, 0.07, x[2] * Math.sin(a) * 0.09 + x[0] * Math.cos(a) * 0.1]); }), 0.012, { k: 0.003 });
     cloth(s, q, 1, [[add(j.shoulderL, [-0.05, 0.05, 0.05]), add(j.shoulderL, [0.02, 0.05, -0.05]), add(j.neck, [0.03, -0.08, -0.13])], [add(j.elbowL, [0.03, 0.05, 0.03]), add(j.elbowL, [0.1, -0.05, -0.05]), [0.1, 1.2, -0.2]], [[0.26, 0.98, 0.1], [0.34, 0.92, -0.02], [0.16, 0.95, -0.2]], [[0.2, 0.92, 0.04], [0.26, 0.8, -0.06], [0.14, 0.8, -0.18]]], { folds: 6, amp: 0.05, top: 0.6, seed: 6, hem: 0.04 });
     cloth(s, q, 1, [[[-0.19, 0.97, 0.05], [-0.06, 0.95, 0.16], [0.08, 0.93, 0.14]], [[-0.24, 0.82, 0.12], [-0.1, 0.8, 0.22], [0.07, 0.78, 0.16]], [[-0.26, 0.68, 0.12], [-0.12, 0.64, 0.23], [0.05, 0.7, 0.14]]], { folds: 6, amp: 0.04, top: 0.7, seed: 4, hem: 0.03 });
     post(s, 0.02, -0.12, 0.62, 0.2, 0.16);
     post(s, -0.36, 0.16, 0.14, 0.24, 0.24); statuette(s, [-0.36, 0.14, 0.18], 0.98, 0.02, 'venus', 20);
-    crisp(s, 0.012, () => { const g = j.gripR; s.limb(add(g, [0.02, 0.04, -0.03]), add(g, [0.14, -0.22, 0.02]), 0.013, 0.007, { k: 0.002 }); s.limb(add(g, [0.0, 0.04, -0.03]), add(g, [0.04, -0.24, 0.05]), 0.013, 0.007, { k: 0.002 }); });
+    crisp(s, 0.006, () => {
+      const g = j.gripR, hinge = add(g, [-0.026, 0.062, -0.009]);
+      s.drum(add(hinge, [0, 0, -0.02]), add(hinge, [0, 0, 0.02]), 0.02, { k: 0.003 });
+      s.limb(hinge, add(g, [0.024, -0.057, 0.008]), 0.014, 0.012, { k: 0.003 });
+      for (const tip of [[0.16, -0.21, 0.02], [0.036, -0.24, 0.05]] as V3[])
+        s.limb(add(g, [0.024, -0.057, 0.008]), add(g, tip), 0.012, 0.005, { k: 0.002 });
+    });
   }, { shift: 0.13 }),
   phidias: (s) => attic(s, greek({ muscle: 1.2, girth: 1.06, beard: 'full', age: 0.6, head: { yaw: 6, pitch: 12, tilt: 6 }, side: 7, footR: [-0.12, 0.07, -0.04], footL: [0.18, 0.07, 0.2], handL: [0.235, 1.69, 0.15], elbowL: [1, -1, 0.1], fistL: true, handR: [0.17, 1.24, 0.27], elbowR: [-1, -0.3, 0.3], holdR: [0, 1, 0.1] }), (c, q) => {
     const { j } = c, H = j.head, u = j.headUp;

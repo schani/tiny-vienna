@@ -1169,7 +1169,7 @@ export default works(
         const m = (px: number, py: number, dz: number, dir: V3, cloth: string, o: O) => fig(P(px, py, z + dz), [0, 1, 0], dir, k, cloth, o);
         const K = m(1238, 1095, 0.03, [-0.4, 0, 1], steel, { dress: 'plate', hat: 'helmet', hatTone: steel, skin: '#a98a6c', footL: P(1290, 1222, z + 0.06), footR: P(1195, 1222, z + 0.1), handL: P(1275, 1060, z + 0.12), elbowL: [1, 0, 0], handR: P(1245, 1080, z + 0.14), elbowR: [-1, 0, 0.3] });
         m(1137, 1100, 0.05, [-0.3, 0, 1], '#a88c58', { hair: 'curly', hairTone: '#8c5a35', beard: 'full', handL: P(1130, 1050, z + 0.14), handR: P(1118, 1045, z + 0.14) });
-        m(945, 1105, -0.02, [-0.6, 0, 0.8], olive, { dress: 'tunic', hat: 'cap', hatTone: '#a8925a', beard: 'full', footR: P(935, 1200, z + 0.05), footL: P(985, 1200, z - 0.04), handR: P(890, 1100, z + 0.1), handL: P(905, 1085, z + 0.14) });
+        const bearer = m(945, 1105, -0.02, [-0.6, 0, 0.8], olive, { fineHands: true, holdR: [-0.15, 1, 0], gripRadius: 0.023, dress: 'tunic', hat: 'cap', hatTone: '#a8925a', beard: 'full', footR: P(935, 1200, z + 0.05), footL: P(985, 1200, z - 0.04), handR: P(890, 1100, z + 0.1), handL: P(905, 1085, z + 0.14) });
         fig(P(1020, 1290, z - 0.03), [0.0, 1, 0.1], [-0.8, 0, 0.7], 0.42, '#4d5b62', { dress: 'tunic', hat: 'cap', hatTone: '#8a7f55', footL: P(985, 1385, z + 0.04), footR: P(960, 1370, z - 0.03), kneeL: [-1, 0.3, 0.3], kneeR: [-1, 0.3, 0], handL: P(985, 1255, z + 0.12), handR: P(975, 1240, z + 0.05) });
         for (const [px, py, hat, c] of [[1025, 1085, 'cap', '#5b6250'], [1190, 1080, 'morion', steel], [1300, 1085, 'morion', '#5a6058'], [1095, 1070, 'cap', '#7a5a45'], [1125, 1035, 'cap', '#8d5b3e'], [1330, 1090, undefined, olive]] as Array<[number, number, string | undefined, string]>) by(P(px, py, z - 0.12), [-0.5, 0, 1], k * 1.04, c, px, { hat, hatTone: c, beard: px % 2 ? 'full' : undefined, hair: 'short', skin: '#a98a6c' });
         for (const [px, py, c] of [[455, 1130, '#c9bb96'], [430, 1070, '#7b5a40'], [480, 1075, '#6b6a4c'], [435, 1285, '#8f9890'], [470, 1300, '#8a5545'], [410, 1330, '#6a7a58']] as Array<[number, number, string]>) by(P(px, py, zr + 0.24), [px % 2 ? 0.7 : -0.5, 0, 1], 0.23, c, px + py, { hair: 'long' });
@@ -1178,7 +1178,7 @@ export default works(
         for (const [px, c] of [[570, '#8b8a72'], [610, '#6f7c78'], [650, '#93654c']] as Array<[number, string]>) by(P(px, 855, zr + 0.14), [0.6, 0, 1], 0.27, c, px / 10, { hair: 'short' });
         s.piece(() => {
           s.limb(K.W(0.05, 0.95, 0.2), P(1322, 1210, z + 0.14), 0.013, 0.008, { m: '#a7663f', k: 0.003 });
-          s.limb(P(882, 1010, z + 0.1), P(900, 1130, z + 0.1), 0.012, 0.009, { m: '#8a4f35', k: 0.003 });
+          s.detail(() => s.limb(add(bearer.gripR, [-0.02, 0.135, 0]), add(bearer.gripR, [0.007, -0.046, 0]), 0.012, 0.009, { m: '#8a4f35', k: 0.003 }), 0.004);
           for (let i = 0; i < 9; i++) s.limb(P(1110 + i * 22, 1000, z - 0.2), P(1105 + i * 23, 870 + 18 * h(i), z - 0.22), 0.007, 0.006, { m: '#5d4c3b', k: 0.002 });
           // garden gate
           for (const a of [1268, 1345]) s.limb(P(a, 1220, z - 0.16), P(a, 860, z - 0.16), 0.024, 0.024, { m: '#8a6a4a', k: 0.004 });
@@ -1888,15 +1888,19 @@ export default works(
       for (const [a, r, y, h] of [[20, 2.35, 7.3, 0.27], [98, 2.2, 7.35, 0.27], [140, 2.35, 7.25, 0.27], [218, 2.2, 7.4, 0.27], [262, 2.35, 7.3, 0.27], [338, 2.2, 7.4, 0.27], [8, 1.55, 10.3, 0.24], [250, 1.2, 10.7, 0.24], [130, 1.2, 10.9, 0.24], [305, 0.85, 14.5, 0.25], [75, 0.8, 14.3, 0.25]]) { const [dx, dz] = dir2(a); cherubHead(s, [dx * r, y, dz * r], [dx, 0.1, dz], h, ST, 1, 1.7); }
 
       // ------------------------------------------------ the nine angels
-      const lance = (a: V3, b: V3) => { const d = norm(sub(b, a)); spoke(s, a, b, 0.032, 0.03, 0.03, G); spoke(s, b, add(b, mul(d, 0.24)), 0.09, 0.006, 0.03, G); };
+      const lance = (grip: V3, direction: V3, below: number, above: number) => {
+        const d = norm(direction), b = add(grip, mul(d, above));
+        s.detail(() => s.drum(sub(grip, mul(d, below)), b, 0.016, { m: G, k: 0.002 }), 0.009);
+        spoke(s, b, add(b, mul(d, 0.24)), 0.09, 0.006, 0.03, G);
+      };
       const S = 1.22;
-      seraph(s, 300, 2.55, 7.12, 14, S, ST, { seated: true, flip: -1, handR: [-0.42, 1.06, 0.3], holdR: [0, 1, 0], handL: [0.32, 0.72, 0.42], head: { yaw: -24, pitch: -8 }, props: (j) => lance(add(j.gripR, [0.05, -0.8, 0.05]), add(j.gripR, [-0.08, 1.2, -0.05])) });
+      seraph(s, 300, 2.55, 7.12, 14, S, ST, { seated: true, flip: -1, handR: [-0.42, 1.06, 0.3], holdR: [-0.065, 1, -0.05], fineHands: true, gripRadius: 0.016, handL: [0.32, 0.72, 0.42], head: { yaw: -24, pitch: -8 }, props: (j) => lance(j.gripR, [-0.065, 1, -0.05], 0.8, 1.2) });
       seraph(s, 60, 2.55, 7.12, -14, S, ST, { seated: true, flip: 1, handL: [0.42, 1.12, 0.42], elbowL: [1, -0.3, 0], handR: [-0.08, 0.98, 0.34], head: { yaw: 22, pitch: -22 } });
       seraph(s, 180, 2.55, 7.12, 8, S, ST, { seated: true, flip: 1, handL: [0.14, 0.86, 0.44], handR: [-0.16, 0.84, 0.46], head: { pitch: 22 }, props: (j) => s.detail(() => { for (const f of [-1, 1]) s.slab(add(mid(j.handL, j.handR), [f * 0.12, 0.05, 0.06]), [0.24, 0.05, 0.3], 0.01, { m: ST, rx: 30, rz: f * 12, k: 0.01 }); }, 0.024) });
       seraph(s, 0, 1.75, 8.74, 6, S, ST, { bare: true, flip: 1, handR: [-0.34, 1.12, 0.3], handL: [0.12, 1.16, 0.32], head: { yaw: -14, pitch: 6 }, props: (j) => s.detail(() => { s.limb(add(j.handR, [0.0, 0.06, 0.03]), add(j.handR, [-0.22, 0.5, 0.0]), 0.02, 0.016, { m: G, k: 0.003 }); s.ball(add(j.handR, [0.02, 0.04, 0.05]), 0.055, { m: G, k: 0.003 }); s.limb(add(j.handR, [0, 0, 0.03]), add(j.handR, [0.3, -0.62, 0.12]), 0.022, 0.008, { m: G, k: 0.003 }); }, 0.02) });
       seraph(s, 120, 1.75, 8.74, -6, S, ST, { flip: -1, handL: [0.05, 1.32, 0.28], handR: [-0.05, 1.32, 0.28], elbowL: [1, -0.6, 0], elbowR: [-1, -0.6, 0], head: { pitch: -20 } });
-      seraph(s, 240, 1.75, 8.74, 0, S, ST, { bare: true, flip: 1, handR: [-0.38, 0.98, 0.3], handL: [0.36, 1.6, 0.22], elbowL: [1, -0.2, -0.2], holdL: [0, 1, 0], head: { yaw: 20, pitch: -14 }, props: (j) => lance(add(j.gripL, [0.02, -1.3, 0]), add(j.gripL, [-0.03, 0.7, 0])) });
-      seraph(s, 300, 1.55, 9.55, 10, S, ST, { hat: 'helmet', flip: 1, handR: [-0.46, 1.16, 0.26], holdR: [0, 1, 0], handL: [0.2, 1.12, 0.3], head: { yaw: -26, pitch: -12 }, props: (j) => lance(add(j.gripR, [0, -1.1, 0]), add(j.gripR, [0, 1.15, 0])) });
+      seraph(s, 240, 1.75, 8.74, 0, S, ST, { bare: true, flip: 1, handR: [-0.38, 0.98, 0.3], handL: [0.36, 1.6, 0.22], elbowL: [1, -0.2, -0.2], holdL: [-0.025, 1, 0], fineHands: true, gripRadius: 0.016, head: { yaw: 20, pitch: -14 }, props: (j) => lance(j.gripL, [-0.025, 1, 0], 1.3, 0.7) });
+      seraph(s, 300, 1.55, 9.55, 10, S, ST, { hat: 'helmet', flip: 1, handR: [-0.46, 1.16, 0.26], holdR: [0, 1, 0], fineHands: true, gripRadius: 0.016, handL: [0.2, 1.12, 0.3], head: { yaw: -26, pitch: -12 }, props: (j) => lance(j.gripR, [0, 1, 0], 1.1, 1.15) });
       seraph(s, 60, 1.55, 9.55, 0, S, ST, { bare: true, flip: -1, handL: [0.36, 1.2, 0.26], handR: [-0.06, 1.08, 0.32], elbowR: [-1, -0.4, 0], footL: [0.18, 0.3, 0.22], kneeL: [0.4, 0.2, 1], head: { yaw: 18, pitch: 12 }, props: (j) => s.detail(() => { s.ell(j.W(-0.12, 1.02, 0.25), [0.19, 0.14, 0.09], { m: ST, rz: 28, k: 0.005 }); s.limb(j.W(0.0, 1.1, 0.28), j.W(0.4, 1.28, 0.27), 0.026, 0.02, { m: ST, k: 0.005 }); s.limb(j.W(0.4, 1.28, 0.27), j.W(0.42, 1.28, 0.16), 0.026, 0.02, { m: ST, k: 0.005 }); }, 0.022) });
       seraph(s, 180, 1.55, 9.55, 0, S, ST, { hat: 'laurel', flip: 1, handR: [-0.3, 0.88, 0.18], fistR: true, handL: [0.3, 1.0, 0.22], head: { yaw: 14, pitch: -8 }, props: (j) => s.detail(() => { s.limb(add(j.handR, [0, 0.1, 0]), add(j.handR, [-0.1, -0.62, 0.1]), 0.026, 0.01, { m: G, k: 0.003 }); s.limb(add(j.handR, [-0.12, 0.06, 0]), add(j.handR, [0.12, 0.04, 0]), 0.016, 0.016, { m: G, k: 0.003 }); }, 0.02) });
 
@@ -1928,7 +1932,7 @@ export default works(
       s.at({ pos: [-0.62, 15.95, 0.14], scale: 1.2 }, () => {
         const top: V3 = [-0.86, 2.85, 0.1], foot: V3 = [-0.12, 0.3, 0.44];
         s.piece(() => {
-          const j = pose(s, [0, 0.42, 0], [0.12, 1, 0.02], [0.35, 0, 1], 1, { tone: G, dress: 'nude', muscle: 1.1, hair: 'long', beard: 'full', head: { yaw: 14, pitch: -10, tilt: -8 }, footL: [0.24, -0.02, 0.5], footR: [-0.14, -0.2, 0.42], kneeL: [0.3, 0.6, 1], kneeR: [-0.3, 0.4, 1], handR: lerp(foot, top, 0.44), holdR: norm(sub(top, foot)), elbowR: [-1, 0.2, 0], handL: [0.36, 0.72, 0.34], elbowL: [1, -0.5, 0] });
+          const j = pose(s, [0, 0.42, 0], [0.12, 1, 0.02], [0.35, 0, 1], 1, { tone: G, dress: 'nude', muscle: 1.1, hair: 'long', beard: 'full', head: { yaw: 14, pitch: -10, tilt: -8 }, footL: [0.24, -0.02, 0.5], footR: [-0.14, -0.2, 0.42], kneeL: [0.3, 0.6, 1], kneeR: [-0.3, 0.4, 1], handR: lerp(foot, top, 0.44), holdR: norm(sub(top, foot)), gripRadius: 0.038, fineHands: true, elbowR: [-1, 0.2, 0], handL: [0.36, 0.72, 0.34], elbowL: [1, -0.5, 0] });
           const w = j.W;
           drape(s, [[w(-0.2, 1.06, 0.02), w(0, 1.02, 0.17), w(0.2, 1.06, 0.02)], [[-0.26, 0.5, 0.38], [0.04, 0.5, 0.54], [0.34, 0.5, 0.4]], [[-0.34, 0.16, 0.4], [0.02, 0.14, 0.62], [0.44, 0.18, 0.44]], [[-0.4, -0.2, 0.3], [0.0, -0.18, 0.56], [0.46, -0.08, 0.4]]], { folds: 8, amp: 0.1, top: 0.5, thick: 0.045 });
           drape(s, [[w(-0.04, 1.5, -0.1), w(-0.18, 1.42, -0.1), w(-0.22, 1.2, -0.08)], [[-0.4, 1.0, -0.16], [-0.5, 0.8, -0.04], [-0.4, 0.55, -0.1]], [[-0.72, 0.86, -0.06], [-0.78, 0.6, 0.1], [-0.6, 0.34, 0.0]], [[-0.94, 0.7, -0.2], [-0.92, 0.42, 0.0], [-0.7, 0.16, 0.06]]], { folds: 6, amp: 0.1, thick: 0.045 });
@@ -1940,7 +1944,7 @@ export default works(
       // God the Father with globe and sceptre
       s.at({ pos: [0.62, 15.95, 0.04], scale: 1.24 }, () => {
         s.piece(() => {
-          const j = pose(s, [0, 0.42, 0], [-0.02, 1, 0.02], [-0.3, 0, 1], 1, { tone: G, dress: 'robe', girth: 1.12, hair: 'long', beard: 'long', age: 0.7, head: { yaw: -16, pitch: 6 }, locks: { vol: 1.3 }, footL: [0.22, -0.18, 0.4], footR: [-0.2, -0.04, 0.48], kneeL: [0.3, 0.4, 1], kneeR: [-0.3, 0.5, 1], handL: [0.42, 0.86, 0.32], elbowL: [1, -0.5, 0], palmL: { palm: [-0.2, 0.6, 0.6], dir: [0.8, 0.2, 0.4], curl: 0.4 }, handR: [-0.28, 0.66, 0.42], elbowR: [-1, -0.4, 0], holdR: [0.1, 1, 0] });
+          const j = pose(s, [0, 0.42, 0], [-0.02, 1, 0.02], [-0.3, 0, 1], 1, { tone: G, dress: 'robe', girth: 1.12, hair: 'long', beard: 'long', age: 0.7, head: { yaw: -16, pitch: 6 }, locks: { vol: 1.3 }, footL: [0.22, -0.18, 0.4], footR: [-0.2, -0.04, 0.48], kneeL: [0.3, 0.4, 1], kneeR: [-0.3, 0.5, 1], handL: [0.42, 0.86, 0.32], elbowL: [1, -0.5, 0], palmL: { palm: [-0.2, 0.6, 0.6], dir: [0.8, 0.2, 0.4], curl: 0.4 }, handR: [-0.266, 0.66, 0.42], elbowR: [-1, -0.4, 0], holdR: [0.13, 1.14, 0], gripRadius: 0.015, fineHands: true });
           const w = j.W;
           s.ball([0.46, 1.0, 0.36], 0.18, { m: G, k: 0.006 }); s.ring([0.46, 1.0, 0.36], 0.18, 0.014, [0.2, 1, 0.2], { m: G, k: 0.004 });
           drape(s, [[w(-0.18, 1.5, 0.04), w(-0.06, 1.44, 0.15), w(0.08, 1.44, 0.15), w(0.19, 1.5, 0.02)], [w(-0.26, 1.15, 0.1), w(-0.08, 1.1, 0.23), w(0.1, 1.1, 0.23), w(0.24, 1.15, 0.08)], [[-0.32, 0.48, 0.42], [-0.08, 0.5, 0.55], [0.12, 0.48, 0.55], [0.34, 0.46, 0.4]], [[-0.36, -0.14, 0.42], [-0.08, -0.16, 0.62], [0.14, -0.18, 0.58], [0.4, -0.18, 0.38]]], { folds: 9, amp: 0.1, top: 0.45, thick: 0.045 });

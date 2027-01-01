@@ -38,6 +38,8 @@ export interface HumanOpt {
   holdR?: V3;
   /** radius of the held shaft (default 0.02) */
   gripRadius?: number;
+  /** Model the knuckles and finger joints separately on close or thin grips. */
+  fineHands?: boolean;
   /** open hand: where the palm faces, where the fingers point (default along the forearm), curl 0 flat .. 1 half closed, spread 0..1 */
   palmL?: OpenHand;
   palmR?: OpenHand;
@@ -306,19 +308,20 @@ export function human(s: Sculpt, o: HumanOpt = {}): Joints {
       const hold = sg > 0 ? o.holdL : o.holdR;
       const open = sg > 0 ? o.palmL : o.palmR;
       const handCell = Math.min(bodyCell, Math.max(bodyCell * 0.36, 0.0085 * s.scale));
-      const gripCell = fine ? handCell : bodyCell;
+      const gripCell = o.fineHands ? Math.min(handCell, 0.0048 * handK * s.scale) : fine ? handCell : bodyCell;
+      const anatomy = o.fineHands ? { age: o.age ?? 0.35, child, fem } : undefined;
       const wrist = 0.0275 * g;
       const thumb = norm(sg > 0 ? cross(pn, dir) : cross(dir, pn));
-      const grip: V3 = hold || open ? own(() => sculptHand(s, A, dir, sg, skin, handK, { closed: !!hold, hold, open, palm: pn, rr: o.gripRadius ?? 0.02, wrist }), gripCell) : add(A, mul(dir, 0.066 * handK));
+      const grip: V3 = hold || open ? own(() => sculptHand(s, A, dir, sg, skin, handK, { anatomy, closed: !!hold, hold, open, palm: pn, rr: o.gripRadius ?? 0.02, wrist }), gripCell) : add(A, mul(dir, 0.066 * handK));
       // a hand without orders closes round whatever rod or rein the finished work puts into it
       if (!hold && !open) s.later(() => {
         const q = s.shaftNear(grip, 0.07, dir);
         own(() => {
-          if (!q) return void sculptHand(s, A, dir, sg, skin, handK, { closed: !!fist, palm: pn, rr: 0.011, wrist });
+          if (!q) return void sculptHand(s, A, dir, sg, skin, handK, { anatomy, closed: !!fist, palm: pn, rr: 0.011, wrist });
           const axis = dot(q.axis, thumb) < 0 ? mul(q.axis, -1) : q.axis;
           const W = wristOf(q.at, dir, axis, sg, handK, q.r);
           s.limb(sub(A, mul(dir, 0.03)), W, wrist, wrist * 0.95, { m: skin, k: 0.015 });
-          sculptHand(s, W, dir, sg, skin, handK, { closed: true, hold: axis, palm: pn, rr: q.r, wrist });
+          sculptHand(s, W, dir, sg, skin, handK, { anatomy, closed: true, hold: axis, palm: pn, rr: q.r, wrist });
         }, gripCell);
       });
       if (sg > 0) GL = grip;
@@ -541,7 +544,7 @@ function handFrame(dir: V3, a: V3, sg: number) {
 }
 
 /** Hand with thumb and four fingers at wrist A of a forearm running along `dir`; sg 1 = own left. Returns the centre of its grip. */
-function sculptHand(s: Sculpt, A: V3, dir: V3, sg: number, m: string, k: number, o: { closed: boolean; hold?: V3; open?: OpenHand; palm: V3; rr: number; wrist: number }): V3 {
+function sculptHand(s: Sculpt, A: V3, dir: V3, sg: number, m: string, k: number, o: { anatomy?: { age: number; child: boolean; fem: boolean }; closed: boolean; hold?: V3; open?: OpenHand; palm: V3; rr: number; wrist: number }): V3 {
   const at = (O: V3, ...t: Array<[V3, number]>) => t.reduce((v, [u, x]) => add(v, mul(u, x * k)), O);
   if (o.closed) {
     const thumb = o.hold ? norm(o.hold) : norm(sg > 0 ? cross(o.palm, dir) : cross(dir, o.palm));
@@ -556,6 +559,29 @@ function sculptHand(s: Sculpt, A: V3, dir: V3, sg: number, m: string, k: number,
     s.limb(at(A, [dir, -0.03]), at(A, [dir, 0.012]), o.wrist, 0.026 * k, { m, k: 0.01 });
     s.limb(A, at(G, [d, -0.02], [p, -rr - 0.012]), 0.025 * k, 0.026 * k, { m, k: 0.015 });
     s.slab(at(G, [d, -0.004], [p, -rr - 0.015]), [0.082 * k, 0.078 * k, 0.028 * k], 0.0125 * k, { m, k: 0.012, basis });
+    if (o.anatomy) {
+      const { age, child, fem } = o.anatomy;
+      // Thenar pad seated against the shaft, tapering back into the wrist.
+      s.ell(at(G, [d, -0.023], [p, -rr - 0.005], [a, 0.018]), [0.023 * k, 0.027 * k, 0.016 * k], { m, basis, k: 0.007 });
+      // Follow each phalanx round the shaft. The little finger falls short of the others.
+      const radius = (child ? 1.14 : fem ? 0.96 : 1) * (1 - age * 0.045);
+      for (let i = 0; i < 4; i++) {
+        const x = 0.031 - i * 0.0205;
+        const f = [0.0105, 0.011, 0.0103, 0.0091][i] * radius;
+        const knuckle = at(G, [a, x], [p, -rr - 0.012], [d, 0.026 - 0.0015 * i]);
+        const arc = (degrees: number, lift: number) => {
+          const angle = degrees * Math.PI / 180;
+          return at(G, [a, x - (0.002 + i * 0.0006) * Math.sin(angle)], [p, -Math.cos(angle) * (rr + f + lift)], [d, Math.sin(angle) * (rr + f + lift)]);
+        };
+        const tip = [234, 247, 237, 217][i];
+        const path = [knuckle, arc(65, 0.006), arc(100, 0.002), arc(135, 0.001), arc(165, 0), arc(193, 0), arc(tip, 0)];
+        s.tube(path, [1.16, 1.03, 1, 0.92, 0.96, 0.84, 0.77].map(v => v * f * k), { m, k: 0.0018 * k });
+        for (const j of [0, 2, 4]) s.ball(path[j], f * (1.03 + age * 0.08 + (j === 0 ? 0.12 : 0)) * k, { m, k: 0.002 * k });
+      }
+      const thumbPath = [at(G, [d, -0.027], [p, -rr - 0.011], [a, 0.021]), at(G, [d, -rr - 0.013], [a, 0.034]), at(G, [d, -rr - 0.006], [p, rr + 0.009], [a, 0.036]), at(G, [d, 0.003], [p, rr + 0.024], [a, 0.023])];
+      s.tube(thumbPath, [0.018, 0.014, 0.0125, 0.01].map(v => v * k), { m, k: 0.003 * k });
+      return G;
+    }
     // fingers wrapped round the shaft, thumb closing over them
     const q = (o_: number, deg: number, R: number) => at(G, [a, o_], [p, -Math.cos(deg * 0.01745) * R], [d, Math.sin(deg * 0.01745) * R]);
     for (let i = 0; i < 4; i++) {

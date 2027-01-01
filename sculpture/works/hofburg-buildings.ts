@@ -1092,11 +1092,38 @@ function traeger(s: Sculpt) {
     ], { folds: 9, amp: 0.035, top: 0.6, seed: 4, hem: 0.03 }), 0.022, 0.8)));
   });
 }
+// Right niche in the Commons photograph "2014-12-18 Facade details at Neue Burg, Vienna -hu- 6248--2".
+function bladeBearer(s: Sculpt) {
+  const blade = norm([1, -0.31, 0.08]);
+  lady(s, 0.031, -1, {
+    head: { yaw: -32, pitch: -7 }, hair: 'bun', fineHands: true,
+    handR: [-0.17, 0.95, 0.285], elbowR: [-0.8, -0.5, -1], holdR: blade, gripRadius: 0.017,
+    handL: [0.275, 0.87, 0.14], elbowL: [0.8, -0.2, -1], palmL: { palm: [0, -1, 0], dir: [0, -0.25, 1], curl: 0.76 },
+    kneeL: [0.25, 0, 1], footL: [0.14, 0.25, 0.175],
+  }, { seed: 5 }, ({ j }) => {
+    const up = norm([-blade[1], blade[0], 0]);
+    const at = (t: number, y = 0) => add(j.gripR, add(mul(blade, t), mul(up, y)));
+    s.detail(() => {
+      s.drum(at(-0.115), at(0.073), 0.017, { k: 0.002 });
+      s.drum(at(-0.12), at(-0.105), 0.022, { k: 0.002 });
+      s.limb(at(0.066, -0.036), at(0.066, 0.042), 0.009, 0.01, { k: 0.002 });
+      s.sheet([[at(0.07, 0.026), at(0.22, 0.03), at(0.325, 0.033), at(0.367, 0.033)],
+        [at(0.07, -0.026), at(0.22, -0.025), at(0.325, -0.012), at(0.367, 0.026)]], 0.015, { k: 0.002 });
+    }, 0.0065);
+    s.limb([0.27, 0.79, 0.15], [0.19, 0.58, 0.1], 0.08, 0.11, { k: 0.016 });
+    s.limb([0.15, 0.015, 0.17], [0.14, 0.19, 0.19], 0.105, 0.077, { k: 0.02 });
+  });
+}
+
+/** Staff with a round section all the way through the hand. */
+function staff(s: Sculpt, [x, , z]: V3) {
+  s.detail(() => s.drum([x, 0.02, z], [x, 1.95, z], 0.022, { k: 0.002 }), 0.009);
+}
 /** warrior with a plumed helmet, his shield on the ground */
 function krieger(s: Sculpt) {
   reliefGround(s);
-  s.at({ pos: [0.04, 0.08, 0.04], ry: -20 }, () => figure(s, 0.028, { dress: 'cuirass', hat: 'helmet', cloak: { hem: 0.3 }, footL: [0.2, 0.07, 0.14], footR: [-0.1, 0.07, -0.02], handL: [0.38, 0.95, 0.18], handR: [-0.36, 0.98, 0.16], holdR: [0, 1, 0], head: { yaw: 24 } }, ({ j }) => {
-    s.tube([[j.gripR[0], 0.02, j.gripR[2]], [j.gripR[0], 1.95, j.gripR[2]]], 0.022, { k: 0.004 });
+  s.at({ pos: [0.04, 0.08, 0.04], ry: -20 }, () => figure(s, 0.028, { dress: 'cuirass', hat: 'helmet', cloak: { hem: 0.3 }, footL: [0.2, 0.07, 0.14], footR: [-0.1, 0.07, -0.02], handL: [0.38, 0.95, 0.18], handR: [-0.36, 0.98, 0.16], holdR: [0, 1, 0], fineHands: true, gripRadius: 0.022, head: { yaw: 24 } }, ({ j }) => {
+    staff(s, j.gripR);
     buckler(s, [0.34, 0.42, 0.2], 0.24, 0.34);
   }));
 }
@@ -1672,7 +1699,7 @@ export default works(
     { id: 'neueburg-giebel-figur', name: 'Figure with raised arm', about: 'Stands on the top of each gable.', near: 26000, far: 1800, at: PAVILIONS.map(([x, z, ry]) => NBF(x, z, ry)(0, 0.4, 33.25, 1.35)), build: (s) => lady(s, 0.036, 1, { head: { yaw: -16, pitch: -16 }, handR: [-0.24, 2.02, 0.12], elbowR: [-0.8, -0.3, 0.2], handL: [0.4, 0.96, 0.12], elbowL: [0.9, 0, -0.4] }, { fly: 0.5 }) },
     { id: 'neueburg-giebel', name: 'Gable relief', about: 'Seated ruler between resting warriors and arms.', near: 60000, far: 3500, at: PAVILIONS.map(([x, z, ry]) => NBF(x, z, ry)(0, 0.72, 29.75)), build: giebel },
     { id: 'neueburg-nische-l', name: 'Statue between the columns', about: 'Draped woman with a book.', near: 24000, far: 1800, at: PAVILIONS.map(([x, z, ry, h], i) => NBF(x, z, ry)(-(h + 2.05) / 2, i < 2 ? 0.42 - 3.6 : 0.42, 19.7, 1.4)), build: (s) => lady(s, 0.036, 1, { hair: 'long', head: { yaw: 18, pitch: 6 }, handL: [0.22, 1.16, 0.3], elbowL: [0.9, -0.4, -0.2], handR: [-0.2, 1.06, 0.3], elbowR: [-0.9, -0.3, -0.2] }, {}, () => s.detail(() => s.slab([0.08, 1.14, 0.34], [0.26, 0.34, 0.06], 0.015, { k: 0.006, rx: -24, rz: 12 }), 0.026)) },
-    { id: 'neueburg-nische-r', name: 'Statue between the columns', about: 'Draped woman with a staff.', near: 24000, far: 1800, at: PAVILIONS.map(([x, z, ry, h], i) => NBF(x, z, ry)((h + 2.05) / 2, i < 2 ? 0.42 - 3.6 : 0.42, 19.7, 1.4)), build: (s) => lady(s, 0.036, -1, { hat: 'hood', head: { yaw: -16, pitch: 8 }, handL: [0.34, 1.28, 0.26], elbowL: [0.9, -0.3, -0.1], holdL: [0, 1, 0], gripRadius: 0.022, handR: [-0.1, 1.2, 0.28], elbowR: [-0.9, -0.3, 0] }, { seed: 5 }, ({ j }) => s.detail(() => s.tube([[j.gripL[0], 0.02, j.gripL[2]], [j.gripL[0], 1.95, j.gripL[2]]], 0.022, { k: 0.004 }), 0.024)) },
+    { id: 'neueburg-nische-r', name: 'Statue between the columns', about: 'Draped woman holding a short blade across her knee.', near: 24000, far: 1800, at: PAVILIONS.map(([x, z, ry, h], i) => NBF(x, z, ry)((h + 2.05) / 2, i < 2 ? 0.42 - 3.6 : 0.42, 19.7, 1.4)), build: bladeBearer },
     { id: 'neueburg-gehaenge', name: 'Arms on ribbons', about: 'Relief between the columns.', near: 30000, far: 900, at: PAVILIONS.flatMap(([x, z, ry, h], i) => SIDES.map((e) => NBF(x, z, ry)((e * (h + 2.05)) / 2, i < 2 ? 0.1 - 3.6 : 0.1, 23.05))).concat([Math.PI, 0].flatMap((ry) => SIDES.map((e) => NBF(0, ry ? 0 : 40.4, ry)(e * 7.1, 0.06, 27.4, 1.3)))), build: waffengehaenge },
     { id: 'neueburg-fensterkrone', name: 'Shield between children', about: 'Over the great windows of the pavilions.', near: 20000, far: 900, at: [
       ...PAVILIONS.map(([x, z, ry], i) => NBF(x, z, ry)(0, i < 2 ? 0.25 - 3.6 : 0.25, 22.75)),

@@ -2028,7 +2028,7 @@ export default works(
     build: (s) => {
       const st = 'limestone';
       s.tone = st;
-      s.nearTris = 44000;
+      s.nearTris = 58000;
       let y = s.stack([
         { w: 2.8, d: 4.9, h: 0.17 }, { w: 2.3, d: 4.3, h: 0.17 }, { w: 1.98, d: 3.72, h: 0.38 },
         { w: 1.98, d: 3.72, w2: 1.86, d2: 3.6, h: 0.05 }, { w: 1.86, d: 3.6, w2: 1.76, d2: 3.5, h: 0.06 }, { w: 1.72, d: 3.46, h: 0.92 },
@@ -2083,7 +2083,7 @@ export default works(
         }, 0.024, 0.8);
         const c = rider(s, h.B(0, 1.6, 0.04), 1.08, {
           hair: 'wig', girth: 1.14, lean: -3, twist: -4, head: { yaw: -8, pitch: -4 }, headScale: 1.1, age: 0.35, traits: { hollow: -0.8, chin: 1.1, nose: 1.05, hook: 0.3 },
-          holdR: [-0.2, 0.92, -0.32], handR: [-0.3, 1.14, 0.24], elbowR: [-0.9, -0.3, -0.35], gripRadius: 0.026,
+          fineHands: true, holdR: [-0.2, 0.92, -0.32], handR: [-0.3, 1.14, 0.24], elbowR: [-0.9, -0.3, -0.35], gripRadius: 0.026,
           handL: [0.1, 1.12, 0.3], footL: [0.34, 0.2, 0.17], footR: [-0.34, 0.2, 0.17],
         }, (c) => {
           const { s, j, T } = c;
@@ -2092,7 +2092,8 @@ export default works(
           s.limb(T(0, 0.26, 0.03), T(0, 0.12, 0.02), 0.165, 0.15, { k: 0.04, squash: [[0, 0, 1], 0.9] });
           s.limb(T(0, 0.48, 0.155), T(0, 0.14, 0.18), 0.012, 0.018, { k: 0.05 });
           for (const sg of [-1, 1] as Side[]) {
-            sleeve(c, sg, 0.066, { cuff: 0.34, rc: 0.088 });
+            // Isolate the cut at the end of the cuff so it cannot carve through the wrist.
+            s.detail(() => sleeve(c, sg, 0.066, { cuff: 0.28, rc: 0.073, end: 1.84 }), 0.012);
             // turned-back front of the coat running from the collar round to the hip
             s.detail(() => drape(s, [
               [T(sg * 0.075, 0.55, 0.05), T(sg * 0.12, 0.53, 0.0), T(sg * 0.06, 0.55, -0.075)],
@@ -2123,8 +2124,10 @@ export default works(
             // baton with banded ends
             const d: V3 = norm([-0.2, 0.92, -0.32]);
             const g0 = j.gripR;
-            s.limb(add(g0, mul(d, -0.36)), add(g0, mul(d, 0.2)), 0.026, 0.026, { k: 0.003 });
-            for (const t of [-0.37, -0.31, 0.15, 0.21]) s.drum(add(g0, mul(d, t - 0.008)), add(g0, mul(d, t + 0.008)), 0.032, { k: 0.003 });
+            s.detail(() => {
+              s.drum(add(g0, mul(d, -0.37)), add(g0, mul(d, 0.21)), 0.026, { k: 0.002 });
+              for (const t of [-0.37, -0.31, 0.15, 0.21]) s.drum(add(g0, mul(d, t - 0.008)), add(g0, mul(d, t + 0.008)), 0.032, { k: 0.003 });
+            }, 0.008);
           });
           // laurel lying on the curls
           c.f(() => wreath(c, 0.02));

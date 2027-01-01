@@ -553,8 +553,8 @@ export default works(
       dress: 'nude', girth: 1.08, muscle: 1.05, hair: 'cropped', age: 0.4, head: { yaw: -50, pitch: -2 }, neck: 0.02, traits: { nose: 1.1, hook: 0.5, jaw: 1.1, chin: 1.15, frown: 1, smile: -0.9, lips: 0.85, brow: 1.2 },
       pelvis: [0.03, 0.95, 0], side: 4, twist: -4,
       footL: [0.13, 0.07, -0.02], footR: [-0.2, 0.07, 0.14], kneeR: [-0.4, 0, 1], toes: 22,
-      handR: [-0.35, 0.78, 0.14], elbowR: [-0.7, -0.1, -1], holdR: [0.1, -0.9, 0.45],
-      handL: [0.36, 0.96, 0.17], elbowL: [1, -0.3, -0.5], holdL: [0.6, 0.1, 0.8],
+      handR: [-0.35, 0.78, 0.14], elbowR: [-0.7, -0.1, -1], fineHands: true, holdR: [0.13, -0.9, 0.35],
+      handL: [0.36, 0.96, 0.17], elbowL: [1, -0.3, -0.5], holdL: [0.6, 0.06, 0.72],
     },
     (c) => {
       const { s, j, T, F, H } = c;
@@ -646,7 +646,14 @@ export default works(
         sword(s, g, d, 0.4, [1, 0.12, 0.3], { w: 0.062, t: 0.026, guard: 0.06, pommel: 0.036, tip: 0.1 });
         // scutum, its hollow side to the viewer
         const at = plate(s, add(j.gripL, [0.07, 0.06, -0.1]), [-0.1, 1, 0], [0.72, 0, -0.6], (t) => 0.215 * Math.sqrt(Math.max(0, 1 - (t * 2 - 1) ** 2 * 0.98)), 0.78, { bulge: 0.075, t: 0.03, rim: 0.017 });
-        s.limb(at(-0.25, 0.5, -0.03), at(0.25, 0.5, -0.03), 0.014, 0.014, { k: 0.004 });
+        // The grip runs across the hollow of the scutum, on two short brackets.
+        const bar = norm([0.6, 0.06, 0.72]);
+        s.detail(() => {
+          const a = sub(j.gripL, mul(bar, 0.075)), b = add(j.gripL, mul(bar, 0.075));
+          s.drum(a, b, 0.02, { k: 0.003 });
+          s.limb(a, at(0.35, 0.58), 0.017, 0.025, { k: 0.005 });
+          s.limb(b, at(-0.35, 0.58), 0.017, 0.025, { k: 0.005 });
+        }, 0.009);
       });
       // open boots with a cuff
       for (const sg of [1, -1] as const) {

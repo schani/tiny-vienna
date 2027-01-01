@@ -387,7 +387,7 @@ export default works(
     clear: 4,
     build: (s) => {
       const st = '#b9ac8a';
-      s.nearTris = 58000;
+      s.nearTris = 94000;
       s.farTris = 6000;
       s.stack([{ w: 1.22, d: 1.18, h: 0.24, m: st }, { w: 1.12, d: 1.08, h: 0.64, m: st }], 0);
       letter(s, 'FRANZ JOSEPH I.', [0, 0.66, 0.5425], 0.095, -0.92, '#5b5340', { fat: 0.004 });
@@ -395,7 +395,7 @@ export default works(
       const y = 0.88;
       s.frustum(oct(0.53, 0.51, 0.01), oct(0.515, 0.495, 0.01), y, y + 0.17);
       s.at({ pos: [0, y + 0.17, -0.04], scale: 1.44 }, () => figure(s, 0.0265, {
-        dress: 'breeches', girth: 1.06, hair: 'short', beard: 'sideburns', age: 0.6, headScale: 1.04,
+        dress: 'breeches', fineHands: true, girth: 1.06, hair: 'short', beard: 'sideburns', age: 0.6, headScale: 1.04,
         locks: { recede: 0.5, twirl: 0.4, span: 1.2 }, traits: { nose: 1.1, brow: 1.2, hollow: 0.4, frown: 0.3 },
         head: { pitch: 20, yaw: 9 }, lean: 2,
         footL: [0.14, 0.08, 0.19], kneeL: [0.12, 0, 1], footR: [-0.11, 0.08, 0.0], kneeR: [-0.2, 0, 1], toes: 24,
@@ -413,7 +413,13 @@ export default works(
         ribbon(s, Array.from({ length: 13 }, (_, i) => { const a = (-75 + i * 12.5) * Math.PI / 180; return T(Math.sin(a) * 0.17, 0.12, Math.cos(a) * 0.152); }), 0.026, (p) => sub(p, T(0, 0.12, 0)), 0.02);
         s.detail(() => {
           for (const sx of [-1, 1]) {
-            for (let i = 0; i < 6; i++) s.ball(F(sx * (0.062 + 0.012 * (i < 4 ? 4 - i : 0) * 0.5), 0.43 - i * 0.05, 0.001), 0.0125, { k: 0.002 });
+            for (let i = 0; i < 6; i++) {
+              const x = sx * (0.062 + 0.006 * Math.max(0, 4 - i)), y = 0.43 - i * 0.05;
+              const p = F(x, y);
+              const n = norm(cross(sub(F(x + 0.01, y), F(x - 0.01, y)), sub(F(x, y + 0.01), F(x, y - 0.01))));
+              s.drum(sub(p, mul(n, 0.01)), add(p, mul(n, 0.004)), 0.01, { k: 0.001 });
+              s.ball(add(p, mul(n, 0.004)), 0.011, { squash: [n, 0.48], k: 0.001 });
+            }
             s.ball(F(sx * 0.07, 0.12, 0.004), 0.013, { k: 0.002 });
           }
           s.tube(spline([F(0, 0.47), F(-0.004, 0.3, 0.001), F(0.004, 0.16, 0.001)], 6), 0.005, { k: 0.004 });
@@ -427,7 +433,7 @@ export default works(
             s.limb(p, add(p, [0, -0.022, 0.001]), 0.0075, 0.0075, { k: 0.002 });
             s.ball(add(p, [0, -0.036, 0.003]), 0.0135, { k: 0.002 });
           }
-        }, 0.0125, 0.7);
+        }, 0.0065, 0.7);
         // riding boots: shaft to below the knee, wrinkled ankle, heel
         for (const [K, A, sg] of [[j.kneeL, j.footL, 1], [j.kneeR, j.footR, -1]] as Array<[V3, V3, number]>) {
           const top = lerp(K, A, 0.12);
@@ -443,11 +449,19 @@ export default works(
         s.detail(() => drape(s, [
           arc(1.54, 0.085, 0.08, 40), arc(1.505, 0.155, 0.105, 40), arc(1.43, 0.215, 0.135, 40), arc(1.28, 0.225, 0.165, 38), arc(1.05, 0.215, 0.18, 40, -0.015, 34),
           arc(0.82, 0.255, 0.21, 46, -0.02, 32), arc(0.55, 0.3, 0.245, 48, -0.03, 30), arc(0.24, 0.335, 0.285, 50, -0.04, 30),
-        ], { folds: 9, amp: 0.03, top: 0.05, thick: 0.034, clear: false, seed: 7, hem: 0.01 }), 0.022, 0.8);
+        ], { folds: 9, amp: 0.024, top: 0.05, thick: 0.017, clear: false, seed: 7, hem: 0.005 }), 0.014, 0.8);
         // sleeves with deep cuffs
         for (const sg of [1, -1] as const) {
           around(s, [-0.12, 0.08, 0.4, 0.8, 1.05, 1.4, 1.72].map((t) => onArm(j, sg, t)), [0.045, 0.072, 0.074, 0.068, 0.068, 0.062, 0.06], { folds: 5, amp: 0.014, seed: 2 + sg, top: 0.3, clear: false });
-          around(s, [1.1, 1.5, 1.84].map((t) => onArm(j, sg, t)), [0.071, 0.073, 0.074], { folds: 4, amp: 0.004, seed: 5, thick: 0.026, clear: false });
+          // Turn the cuff inwards to meet the sleeve lining, with the lip proud of the join.
+          const arm = (t: number) => onArm(j, sg, t);
+          const axis = norm(sub(arm(2), arm(1)));
+          s.detail(() => {
+            s.drum(arm(1.42), arm(1.87), 0.063, { k: 0.004 });
+            s.limb(arm(1.78), arm(1.99), 0.056, 0.035, { k: 0.003 });
+            around(s, [1.27, 1.53, 1.76, 1.91].map(arm), [0.072, 0.071, 0.07, 0.072], { folds: 4, amp: 0.002, seed: 5, thick: 0.013, k: 0.003, clear: false });
+            s.ring(arm(1.28), 0.077, 0.0038, axis, { k: 0.001 });
+          }, 0.007, 0.65);
           for (const t of [0.55, 0.72, 0.88, 1.0]) { const E = onArm(j, sg, t); s.tube([add(E, [sg * 0.066, 0.03, 0.02]), add(E, [sg * 0.03, -0.012, 0.068]), add(E, [-sg * 0.045, 0.012, 0.052])], [0.007, 0.014, 0.006], { k: 0.012 }); }
         }
         // turned-back lapels: broad on the chest, narrowing to the hip, under a wide falling collar
@@ -460,16 +474,19 @@ export default works(
               q([[0.115, 1.2, 0.17], [0.155, 1.2, 0.192], [0.19, 1.2, 0.175], [0.212, 1.2, 0.15]]),
               q([[0.128, 1.03, 0.168], [0.155, 1.03, 0.19], [0.178, 1.04, 0.182], [0.195, 1.05, 0.165]]),
               q([[0.145, 0.88, 0.17], [0.155, 0.88, 0.182], [0.165, 0.88, 0.182], [0.175, 0.88, 0.178]]),
-            ], 0.024, { k: 0.006 });
-            s.tube(spline(q([[0.074, 1.5, 0.1], [0.098, 1.38, 0.153], [0.112, 1.2, 0.178], [0.128, 1.03, 0.176], [0.146, 0.86, 0.176]]), 4), 0.013, { k: 0.008 });
-            s.ball([sx * 0.19, 1.405, 0.1], 0.014, { k: 0.002 });
-            for (const y of [1.0, 0.87]) s.ball([sx * (0.22 - (1 - y) * 0.1), y, 0.165], 0.015, { k: 0.002 });
-          }, 0.0165, 0.8);
+            ], 0.014, { k: 0.003 });
+            s.tube(spline(q([[0.074, 1.5, 0.1], [0.098, 1.38, 0.153], [0.112, 1.2, 0.178], [0.128, 1.03, 0.176], [0.146, 0.86, 0.176]]), 4), 0.006, { k: 0.002 });
+            s.ell([sx * 0.19, 1.405, 0.1], [0.015, 0.015, 0.009], { k: 0.002 });
+            for (const y of [1.0, 0.87]) {
+              const p = q([[0.17, y, 0.183]])[0];
+              s.ell(p, [0.014, 0.014, 0.013], { k: 0.001 });
+            }
+          }, 0.009, 0.8);
         }
         s.detail(() => {
           const col = (y: number, rx: number, rz: number, a: number, z: number) => hoop([0, y, z], rx, rz, a, 360 - a, 14);
           s.sheet([col(1.55, 0.088, 0.085, 30, -0.012), col(1.568, 0.102, 0.1, 32, -0.02), col(1.538, 0.135, 0.12, 36, -0.02), col(1.5, 0.176, 0.14, 44, -0.012)], 0.024, { k: 0.008 });
-        }, 0.0165, 0.8);
+        }, 0.009, 0.8);
         // kepi: flat-topped, a little narrower above, peak, cap band with strap and rosette
         s.detail(() => {
           const U = j.headUp;
@@ -495,7 +512,8 @@ export default works(
           const d = norm([-0.1, 0.8, 0.45] as V3);
           const at = (u: number, v: number): V3 => add(add(g, mul(d, u)), mul(norm([-0.35, -0.45, 0.8]), v));
           s.limb(at(-0.07, 0), at(0.1, 0), 0.018, 0.021, { k: 0.003 });
-          s.tube(spline([at(0.1, 0), at(0.12, 0.03), at(0.07, 0.065), at(-0.02, 0.065), at(-0.075, 0.03), at(-0.075, -0.02)], 4), 0.011, { k: 0.004 });
+          s.tube(spline([at(0.1, 0), at(0.12, 0.03), at(0.07, 0.065), at(-0.02, 0.065), at(-0.075, 0.03), at(-0.075, -0.02)], 4), 0.008, { k: 0.002, squash: [d, 0.76] });
+          for (const u of [-0.07, 0.094]) s.ring(at(u, 0), 0.022, 0.004, d, { k: 0.001 });
           s.limb(at(-0.07, 0), [0.3, 0.2, -0.12], 0.024, 0.019, { k: 0.004 });
           s.tube(spline([at(-0.06, 0.03), [0.225, 0.86, 0.225], [0.22, 0.79, 0.215]], 4), 0.011, { k: 0.004 });
           for (const [y, r] of [[0.79, 0.018], [0.61, 0.016]]) {
@@ -503,7 +521,7 @@ export default works(
             s.limb([0.22, y - 0.01, 0.21], [0.222, y - 0.1, 0.208], r, r + 0.011, { k: 0.004, folds: { n: 9, amp: 0.004 } });
           }
           s.limb([0.22, 0.7, 0.208], [0.22, 0.6, 0.208], 0.009, 0.009, { k: 0.003 });
-        }, 0.0145, 0.8);
+        }, 0.0075, 0.8);
         // The baton extends behind the wrist. Its exposed end is polished by touch.
         // Front and side views on Commons: Kaiser Franz Joseph I..jpg and Wien 01 Burggarten h.jpg.
         const r = j.gripR, e = norm([-0.14, -0.81, 0.57] as V3);

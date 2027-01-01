@@ -78,7 +78,7 @@ function lily(s: Sculpt, a: V3, b: V3, k = 1) {
     s.tube([a, lerp(a, b, 0.5), b], 0.011 * k, GOLD);
     for (const [t, w] of [[1, 0], [0.8, 1], [0.66, -1]]) {
       const q = lerp(a, b, t), c = add(q, add(mul(x, w * 0.09 * k), mul(u, 0.05 * k)));
-      if (w) s.tube([q, c], 0.008 * k, GOLD);
+      s.tube([q, c], (w ? 0.008 : 0.011) * k, GOLD);
       const d = norm(add(u, mul(x, w * 0.8)));
       for (const i of range(6)) { const e = add(mul(x, Math.cos(i * 1.047)), mul(z, Math.sin(i * 1.047))); s.tube([c, add(c, add(mul(d, 0.07 * k), mul(e, 0.025 * k))), add(c, add(mul(d, 0.1 * k), mul(e, 0.085 * k)))], [0.008 * k, 0.02 * k, 0.004 * k], GOLD); }
     }
@@ -143,12 +143,15 @@ function francis(s: Sculpt) {
 function anthony(s: Sculpt) {
   s.at({ scale: 1.1 }, () => {
     s.piece(() => {
-      const j = apostle(s, { tone: SAND, hair: 'tonsure', beard: undefined, age: 0.1, side: 3, head: { yaw: -24, pitch: 10, tilt: -6 }, footL: [0.14, 0.07, 0.16], handR: [-0.1, 1.08, 0.26], elbowR: [-1, -0.6, 0], palmR: { palm: [0, 1, 0], dir: [0.6, 0, 0.8], curl: 0.4 }, handL: [0.24, 1.08, 0.24], elbowL: [1, -0.5, -0.1], fistL: true });
+      const j = apostle(s, { tone: SAND, hair: 'tonsure', beard: undefined, age: 0.1, side: 3, head: { yaw: -24, pitch: 10, tilt: -6 }, footL: [0.14, 0.07, 0.16], handR: [-0.13, 1.19, 0.25], elbowR: [-1, -0.6, 0], palmR: { palm: [0, 1, 0], dir: [0.95, 0.12, 0.34], curl: 0.4 }, handL: [0.205, 1.04, 0.235], elbowL: [1, -0.5, -0.1], fineHands: true, holdL: [0.065, 0.6, -0.065], gripRadius: 0.01 });
       s.tone = SAND;
       habit(s, j);
-      lily(s, [0.24, 0.9, 0.28], [0.32, 1.5, 0.23], 0.9);
+      // Keep the thin stem and its flowers in one piece even at the scale of the façade.
+      const stem = norm([0.065, 0.6, -0.065]);
+      s.detail(() => lily(s, sub(j.gripL, mul(stem, 0.18)), add(j.gripL, mul(stem, 0.5)), 0.9), 0.0065);
     }, 0.036);
-    s.at({ pos: [-0.16, 0.92, 0.26], ry: 30, scale: 0.42 }, () => angel(s, { tone: SAND, pelvis: [0, 0.46, 0], lean: -4, head: { yaw: 20, pitch: -20 }, footL: [0.14, 0.14, 0.3], footR: [-0.12, 0.1, 0.24], kneeL: [0.2, 0.6, 1], kneeR: [-0.2, 0.6, 1], handL: [0.34, 1.0, 0.24], handR: [-0.16, 0.8, 0.3] }));
+    // The child reaches up to the saint’s face (Commons, Wien kosciol franciszkanow 1.jpg).
+    s.at({ pos: [-0.185, 1.067, 0.264], ry: 54, scale: 0.42 }, () => angel(s, { tone: SAND, pelvis: [0, 0.46, 0], lean: -4, head: { yaw: 20, pitch: -20 }, footL: [0.14, 0.14, 0.3], footR: [-0.12, 0.1, 0.24], kneeL: [0.2, 0.6, 1], kneeR: [-0.2, 0.6, 1], fineHands: true, handL: [0.38, 1.11, 0.16], palmL: { dir: [0.45, 0.9, 0.12], palm: [0.15, 0, 1], curl: 0.22 }, handR: [-0.16, 0.65, 0.31] }));
   });
 }
 /** child on the corner of the gable; the left one shows a gilt cross */
