@@ -1080,7 +1080,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
   /** height of the paving, relief included */
   const ground = (x: number, z: number) => {
     const y = grid.height(x, z, grid.get(x, z) & (ROAD | TRACK) ? WALK_Y.road : WALK_Y.sidewalk);
-    return y + (y > 1 ? standingLift(x, y, z) : groundHeight(x, z));
+    return y + standingLift(x, y, z);
   };
   const street = (x: number, z: number) => 0.2 + groundHeight(x, z);
   /** a foot beside a flight of stairs stays on the flight */

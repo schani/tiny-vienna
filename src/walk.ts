@@ -146,7 +146,7 @@ export class Walk {
     for (let r = 0; r < 120; r += 0.75)
       for (let k = 0, n = Math.max(1, Math.round(r * 5)); k < n; k++) {
         const a = (k / n) * Math.PI * 2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
-        if (grid.clearDisc(px, pz, 1, SOLID) && this.roomy(grid, px, pz)) return [px, pz];
+        if (grid.clearOfPosts(px, pz) && grid.clearDisc(px, pz, 1, SOLID) && this.roomy(grid, px, pz)) return [px, pz];
       }
     return null;
   }
@@ -202,7 +202,7 @@ export class Walk {
       const by = far * Math.cos(off), a = way + off;
       const [nx, nz] = [x + Math.cos(a) * by, z + Math.sin(a) * by];
       // an arm's length from walls, shoulders included
-      if ([-0.8, 0, 0.8].some((b) => !free(nx + Math.cos(a + b) * 0.4, nz + Math.sin(a + b) * 0.4)) || !free(nx, nz)) continue;
+      if (!grid.clearOfPosts(nx, nz) || [-0.8, 0, 0.8].some((b) => !free(nx + Math.cos(a + b) * 0.4, nz + Math.sin(a + b) * 0.4)) || !free(nx, nz)) continue;
       this.at.x = nx;
       this.at.z = nz;
       return true;
