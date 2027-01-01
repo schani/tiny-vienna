@@ -46,7 +46,7 @@ export const G = {
   gHorizon: { value: new THREE.Color('#e9e3d2') },
   gEarth: { value: new THREE.Color('#8d8272') },
   /** how the light of the sky is spread, against an even one: on upright walls, and at the bottom of a deep yard that sees only what is overhead */
-  gDome: { value: new THREE.Vector2(1, 1) },
+  gDome: { value: new THREE.Vector4(1, 1, 1, 1) },
   gSkyPower: { value: 1 },
   gTime: { value: 0 },
   gAir: air,
@@ -141,7 +141,8 @@ uniform sampler2D gGrain;
 #endif
 uniform vec4 gBox, gVeil;
 uniform vec3 gSunLight, gZenith, gHorizon, gEarth;
-uniform vec2 gMist, gDome;
+uniform vec2 gMist;
+uniform vec4 gDome;
 #ifdef G_MIRROR
 uniform sampler2D gMirror;
 uniform vec4 gMirrorAt;
@@ -178,14 +179,25 @@ float gSeen( vec4 sky, vec3 n ) {
  * Light thrown back by walls and paving, on a surface facing n: each grid has the light itself in its lower half and the way it comes from in the upper one.
  * How it goes round is after Geomerics' formula: all of it arrives, and none is less than nothing.
  */
-vec3 gBounced( highp sampler3D grid, vec3 c, vec3 n ) {
+vec3 gBounced( highp sampler3D grid, vec3 c, vec3 n, out float canopy ) {
   float z = clamp( c.z, 0.03125, 0.96875 ) * 0.5;
-  vec3 light = textureLod( grid, vec3( c.xy, z ), 0.0 ).rgb, way = textureLod( grid, vec3( c.xy, z + 0.5 ), 0.0 ).rgb * 2.0 - 1.0;
+  vec4 sampleLight = textureLod( grid, vec3( c.xy, z ), 0.0 );
+  canopy = sampleLight.a;
+  vec3 light = sampleLight.rgb, way = textureLod( grid, vec3( c.xy, z + 0.5 ), 0.0 ).rgb * 2.0 - 1.0;
   float side = min( length( way ), 0.95 ), a = ( 1.0 - side ) / ( 1.0 + side ), p = 1.0 + 2.0 * side;
   float q = 0.5 + 0.5 * dot( n, way ) / max( side, 0.01 );
   return light * light * ( a + ( 1.0 - a ) * ( p + 1.0 ) * pow( clamp( q, 0.0, 1.0 ), p ) );
 }
-vec3 gIndirect( vec3 w, vec3 n, vec4 sky, vec3 skyColor, vec3 groundColor ) {
+vec3 gBounced( highp sampler3D grid, vec3 c, vec3 n ) {
+  float unused;
+  return gBounced( grid, c, n, unused );
+}
+vec3 gIndirect( vec3 w, vec3 n, vec4 sky, vec3 skyColor, vec3 groundColor, float leaves ) {
+#ifdef G_PANES
+  skyColor *= gDome.w;
+  groundColor *= gDome.w;
+  leaves = 0.0;
+#endif
   float seen = gSeen( sky, n );
   vec3 plain = mix( groundColor, skyColor, 0.5 * n.y + 0.5 );
 #ifdef G_BASE
@@ -200,7 +212,9 @@ vec3 gIndirect( vec3 w, vec3 n, vec4 sky, vec3 skyColor, vec3 groundColor ) {
     if ( gSunMix > 0.0 ) warm = mix( warm, gBounced( gSunBounceB, c, n ), gSunMix );
   }
   // the grid knows the paint of the houses; a third of a front is panes, and dirt and stone in between are greyer
-  vec3 cool = gBounced( gSkyBounce, c, n );
+  float canopy;
+  vec3 cool = gBounced( gSkyBounce, c, n, canopy );
+  seen *= 1.0 - leaves * canopy;
   warm = mix( vec3( dot( warm, vec3( 0.3, 0.6, 0.1 ) ) ), warm, G_TINT );
   cool = mix( vec3( dot( cool, vec3( 0.3, 0.6, 0.1 ) ) ), cool, G_TINT );
   // 1 where the sky is seen down to the horizon, 0 where only the zenith is
@@ -213,6 +227,10 @@ vec3 gIndirect( vec3 w, vec3 n, vec4 sky, vec3 skyColor, vec3 groundColor ) {
     e += l * l * 6.0 * gLampOn * gLampMix * ( 1.0 - 0.35 * gSnow ) * max( 0.0, 0.45 + 1.1 * dot( n, d ) );
   }
   return mix( plain, e, gOn );
+}
+// Trees already integrate the optical depth of their own leaves.
+vec3 gIndirect( vec3 w, vec3 n, vec4 sky, vec3 skyColor, vec3 groundColor ) {
+  return gIndirect( w, n, sky, skyColor, groundColor, 0.0 );
 }
 /** painted sky for reflections, blurred by roughness */
 vec3 gSkyImage( vec3 r, float rough ) {
@@ -1240,6 +1258,36 @@ const swap = (name: string, from: string, to: string) => {
 
 // see `Stage.castShadows`
 swap('shadowmap_pars_fragment', 'unpackRGBAToDepth( texture2D( depths, uv ) )', 'texture2D( depths, uv ).r');
+// Stage passes the walking map's texel pitch through radius (unused by PCFSoft).
+// Keep the stock lookup for shop windows, which also sample the street from inside.
+swap('shadowmap_vertex', 'shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias', `shadowWorldNormal *
+#if defined( SHADOWMAP_TYPE_PCF_SOFT ) && !defined( G_PANES )
+  min( directionalLightShadows[ i ].shadowNormalBias, 0.85 * directionalLightShadows[ i ].shadowRadius )
+#else
+  directionalLightShadows[ i ].shadowNormalBias
+#endif
+`);
+
+// Use the centre four depths for both the blocker search and bilinear PCF.
+// Blend towards Three's existing three-texel box by penumbra variance. At
+// contact we need just four reads and a fraction of a texel of depth bias.
+swap('shadowmap_pars_fragment', 'uv -= f * texelSize;', `uv -= f * texelSize;
+  float closeLight = 1.0, broad = 1.0;
+#ifndef G_PANES
+  if ( shadowRadius < 1.0 ) {
+    vec4 z = vec4( texture2D( shadowMap, uv ).r, texture2D( shadowMap, uv + vec2( dx, 0.0 ) ).r,
+                   texture2D( shadowMap, uv + vec2( 0.0, dy ) ).r, texture2D( shadowMap, uv + texelSize ).r );
+    vec4 weight = vec4( 1.0 - f.x, f.x, 1.0 - f.x, f.x ) * vec4( 1.0 - f.yy, f.yy );
+    // 1400 m far minus 50 m near. Solar angular diameter 0.53 degrees.
+    vec4 gap = ( vec4( shadowCoord.z - shadowBias ) - z ) * ( 1350.0 / shadowRadius ) - 0.4;
+    float cover = dot( weight, step( vec4( 0.0 ), gap ) );
+    float width = 0.00925 * dot( weight, max( gap, vec4( 0.0 ) ) ) / max( cover, 0.001 );
+    broad = clamp( ( width * width - 1.0 ) / 8.0, 0.0, 1.0 ) * smoothstep( 0.0, 0.25, cover );
+    closeLight = 1.0 - cover;
+    if ( broad == 0.0 ) return 1.0 - cover * shadowIntensity;
+  }
+#endif`);
+swap('shadowmap_pars_fragment', ') * ( 1.0 / 9.0 );', ') * ( 1.0 / 9.0 );\n shadow = mix( closeLight, shadow, broad );');
 chunk.dithering_pars_fragment += '\nlayout( location = 1 ) out highp vec4 gNormalOut;\nlayout( location = 2 ) out highp vec4 gSunOut;\n';
 chunk.dithering_fragment += NORMAL_OUT;
 chunk.lights_pars_begin += `${PARS}
@@ -1259,7 +1307,7 @@ chunk.lights_physical_fragment = SURFACE + chunk.lights_physical_fragment + /* g
 #endif
 `;
 chunk.lights_lambert_fragment = SURFACE + chunk.lights_lambert_fragment;
-swap('lights_fragment_begin', 'getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal )', 'gIndirect( gW, gN, gS, hemisphereLights[ i ].skyColor, hemisphereLights[ i ].groundColor )');
+swap('lights_fragment_begin', 'getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal )', 'gIndirect( gW, gN, gS, hemisphereLights[ i ].skyColor, hemisphereLights[ i ].groundColor, gDome.z )');
 swap('lights_fragment_begin', 'getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n\t\tdirectLight.color *= gCloud( gW.xz );');
 {
   // the sun comes first of the directional lights

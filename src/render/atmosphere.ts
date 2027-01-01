@@ -87,7 +87,9 @@ export class Atmosphere {
     G.gEarth.value.copy(l.groundLight).multiplyScalar(0.55);
     // Blue sky is brightest down at the horizon. A closed cover is so overhead, but less than the books have it: walls under it are 1.6 to 2.2 times as bright as paving
     const grey = Math.max(now.rain, now.snow, now.fog), day = THREE.MathUtils.smoothstep(deg, 0, 12);
-    G.gDome.value.set(1 + THREE.MathUtils.lerp(0.1, -0.04, grey) * day, 1 + THREE.MathUtils.lerp(-0.35, 0.12, grey) * day);
+    // Canopy follows the trees' leaf-out. Preserve the lighting used to bake shop windows.
+    const leaves = this.season === 'winter' ? 0.15 : this.season === 'spring' ? 0.7 : 1;
+    G.gDome.value.set(1 + THREE.MathUtils.lerp(0.1, -0.04, grey) * day, 1 + THREE.MathUtils.lerp(-0.35, 0.12, grey) * day, leaves, 1 + l.shopFill / l.skyPower);
     G.gSkyPower.value = 1 - 0.45 * l.night;
     G.gLampOn.value = THREE.MathUtils.clamp((l.lamps - 0.12) / 1.6, 0, 1.4);
     G.gFlood.value = THREE.MathUtils.clamp((l.lamps - 1.2) / 1.2, 0, 1);

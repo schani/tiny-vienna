@@ -843,7 +843,24 @@ export class Stage {
       c.bottom = Math.max(-r, -flat - 12 * up);
       c.top = Math.min(r, flat + tall * up);
     }
+    // Keep a stationary caster on the same texels when the walking map recentres.
+    // Shift the projection, leaving the target shared by the static and moving passes.
+    const walk = r === SHADED && !tall;
+    const pitch = 2 * r / light.shadow.mapSize.x;
+    if (walk) {
+      c.position.copy(light.position);
+      c.lookAt(light.target.position);
+      c.updateMatrixWorld();
+      const e = c.matrixWorldInverse.elements;
+      const snap = (v: number) => v - Math.round(v / pitch) * pitch;
+      c.left += snap(e[12]);
+      c.right += snap(e[12]);
+      c.bottom += snap(e[13]);
+      c.top += snap(e[13]);
+    }
     c.updateProjectionMatrix();
+    // PCFSoft ignores radius. Pass metres per texel to the walking filter.
+    light.shadow.radius = walk ? pitch : 1;
     light.shadow.bias = whole ? -0.02 / c.far : -0.00008;
     light.shadow.normalBias = whole ? 0.03 : 0.04 + r * 0.0004;
   }

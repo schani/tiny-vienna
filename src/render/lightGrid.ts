@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import type { TreeRecord } from '../types';
+import { paintCanopy } from './canopy';
 import { request } from './programs';
 import { G, GRID_CURVE, GRID_TOP, SUN_MOST } from './shading';
 import { cutUp } from './slices';
@@ -156,7 +158,9 @@ void main() {
   // deep in a house the light is that above its roof: a passage gets as much through its gates, but not the colour of the copper or tiles
   if ( buried ) sum = vec3( dot( sum, vec3( 0.3, 0.6, 0.1 ) ) );
   ways = vec4( way / max( weight, 1e-4 ) * 0.5 + 0.5, 1.0 );
-  result = vec4( sqrt( min( sum / float( N ) / ( uFromSun ? ${SUN_MOST.toFixed(2)} : 1.0 ), 1.0 ) ), 1.0 );
+  // Carry the canopy in the unused sky-bounce alpha, fading above tree level.
+  float canopy = uFromSun || uRough ? 0.0 : ( 1.0 - textureLod( tWall, vUv, 0.0 ).a ) * ( 1.0 - smoothstep( 3.0, 14.0, p.y - street( p.xz ) ) );
+  result = vec4( sqrt( min( sum / float( N ) / ( uFromSun ? ${SUN_MOST.toFixed(2)} : 1.0 ), 1.0 ) ), canopy );
 }`;
 
 const LAMP_VERT = /* glsl */ `
@@ -229,6 +233,7 @@ export interface GridSource {
   box: THREE.Vector4;
   /** what blocks light */
   solid: THREE.Object3D;
+  trees: TreeRecord[];
   /** seen from above for its colour only */
   floor: THREE.Object3D;
   ground: (x: number, z: number) => number;
@@ -459,6 +464,7 @@ void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop
     ctx.fill();
     ctx.stroke();
   }
+  paintCanopy(ctx, src.trees, box.x, box.y);
   const wall = new THREE.CanvasTexture(paint);
   wall.flipY = false;
   wall.colorSpace = THREE.SRGBColorSpace;

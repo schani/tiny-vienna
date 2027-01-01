@@ -318,6 +318,7 @@ async function init() {
   const grid = createLightGrid(renderer, scene, {
     box: new THREE.Vector4(x0 - 12, z0 - 12, x1 - x0 + 24, z1 - z0 + 24),
     solid: masses,
+    trees: data.trees,
     floor: paving,
     ground: groundHeight,
     coarsen: () => stage?.coarsen(),

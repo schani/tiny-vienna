@@ -51,6 +51,8 @@ export interface Look {
   skyLight: THREE.Color;
   groundLight: THREE.Color;
   skyPower: number;
+  /** Extra sky power used when the shop interiors were baked. */
+  shopFill: number;
   zenith: THREE.Color;
   horizon: THREE.Color;
   fill: number;
@@ -65,7 +67,7 @@ export interface Look {
   saturation: number;
 }
 
-type Raw = Omit<{ [K in keyof Look]: Look[K] extends number ? number : string }, 'churchSun' | 'churchZenith' | 'churchHorizon'>;
+type Raw = Omit<{ [K in keyof Look]: Look[K] extends number ? number : string }, 'churchSun' | 'churchZenith' | 'churchHorizon' | 'shopFill'>;
 
 /** Hand-picked looks by height of the sun in degrees. */
 const KEYS: Array<[number, Raw]> = [
@@ -85,7 +87,7 @@ const KEYS: Array<[number, Raw]> = [
  */
 const clear = (deg: number) => {
   const up = Math.max(0.002, Math.sin(THREE.MathUtils.degToRad(deg)));
-  return { sun: 125 * Math.exp(-0.26 / up), sky: 1.2 * (0.8 + 15.5 * Math.sqrt(up)) };
+  return { sun: 125 * Math.exp(-0.26 / up), sky: 0.8 + 15.5 * Math.sqrt(up) };
 };
 /** under a closed cover: the sky on open ground, in units of the picture, and how bright the cover is there on the whole */
 const COVERED = { rain: 3.4, snow: 3.5, fog: 3.2 };
@@ -129,7 +131,10 @@ function measured(deg: number, out: Look): void {
   out.zenith.lerp(zenithHue.lerpColors(a.zenith, b.zenith, t), share);
   out.horizon.lerp(horizonHue.lerpColors(a.horizon, b.horizon, t), share);
   out.sunPower = THREE.MathUtils.lerp(out.sunPower, sun / unit / luminance(out.sun), share);
-  out.skyPower = THREE.MathUtils.lerp(out.skyPower, sky / unit / luminance(out.skyLight), share);
+  // IES clear diffuse horizontal illuminance, SERI/TR-254-1703 eq. 2-17.
+  const diffuse = sky / unit / luminance(out.skyLight);
+  out.skyPower = THREE.MathUtils.lerp(out.skyPower, diffuse, share);
+  out.shopFill = 0.2 * diffuse * share;
   // shapes stand out by themselves
   out.fill *= 1 - share;
 }
@@ -165,6 +170,7 @@ export function lookAt(deg: number, weather: { rain: number; snow: number; fog: 
   out.churchSun = out.sunPower;
   out.churchZenith.copy(out.zenith);
   out.churchHorizon.copy(out.horizon);
+  out.shopFill = 0;
   measured(deg, out);
   const grey = Math.min(1, Math.max(weather.rain, weather.snow, weather.fog * 0.9));
   if (grey > 0) {
@@ -172,6 +178,7 @@ export function lookAt(deg: number, weather: { rain: number; snow: number; fog: 
     const cloud = new THREE.Color(weather.rain > weather.snow ? '#a9aeb6' : '#d2d8e0').multiplyScalar(0.1 + 0.9 * day);
     out.churchSun *= 1 - 0.88 * grey;
     // no shadows under a closed cover, but at night the picture needs some light from the side
+    out.shopFill *= 1 - grey * day;
     out.sunPower *= 1 - (0.97 - 0.09 * out.night) * grey;
     out.skyLight.lerp(new THREE.Color('#e8e6e2'), 0.8 * grey * day);
     const total = weather.rain + weather.snow + weather.fog, open = (weather.rain * COVERED.rain + weather.snow * COVERED.snow + weather.fog * COVERED.fog) / total;
