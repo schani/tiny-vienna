@@ -32,8 +32,8 @@ const HAT = 7;
  * The inside of a knitted hat for man, woman and child: how high its rim is over where the neck begins, and how far in front, half its width
  * and half its length; its height is the last. The rim goes up to the forehead by TILT.
  */
-export const HATS = { man: [0.152, 0.035, 0.098, 0.119, 0.145], woman: [0.1325, 0.0225, 0.089, 0.109, 0.133], child: [0.0925, 0.0175, 0.069, 0.087, 0.101] } as const;
-export const TILT = 0.42;
+export const HATS = { man: [0.158, 0.027, 0.086, 0.105, 0.129], woman: [0.138, 0.0225, 0.081, 0.1, 0.124], child: [0.116, 0.021, 0.073, 0.09, 0.116] } as const;
+export const TILT = 0.29;
 /** metres from somebody on foot up to which each fineness is drawn; beyond the last the plain figures take over */
 export const REAL_OFF = [7, 17, 42, 110];
 /** the fineness of what throws a shade by lamplight, and up to which anybody does */
@@ -276,7 +276,9 @@ export async function loadCitizens(base: string): Promise<void> {
         for (let k = row * 13; k < (row + 1) * 13; k++) wrap[k] = Math.min(wrap[k], limit);
       }
       bytes.set(wrap, (o + 16) * 4);
-      ofKind[p.kind].push(i);
+      // The long robe encloses both arms and the hood conceals the face
+      // in profile. Keep its atlas slot stable, but never cast it as a walker.
+      if (p.name !== 'Female_Child_02') ofKind[p.kind].push(i);
     });
     uniforms.uFolk.value = gridOf(all);
     shapes = async () => {
@@ -284,6 +286,20 @@ export async function loadCitizens(base: string): Promise<void> {
       const whole = new Uint32Array((head + table.corners) * 4), old = uniforms.uFolk.value;
       whole.set(all);
       whole.set(new Uint32Array(data, 4 + n, table.corners * 4), head * 4);
+      // The schoolchildren share a 60 cm hip height but have different
+      // necks. Broaden and lengthen the skull about each neck, fading out
+      // across the collar. All four triangle sets share these corners.
+      const coords = new Int16Array(whole.buffer);
+      for (const [i, p] of table.people.entries()) if (p.kind === 'child') {
+        const [y, z] = p.joints.neck.map((v) => v * 16000);
+        for (let j = head + p.first; j < head + (table.people[i + 1]?.first ?? table.corners); j++) {
+          const at = 8 * j, rise = coords[at + 1] - y;
+          const grow = 0.125 * Math.min(1, Math.max(0, rise / 640));
+          coords[at] = Math.round(coords[at] * (1 + grow));
+          coords[at + 1] += Math.round(rise * grow);
+          coords[at + 2] += Math.round((coords[at + 2] - z) * grow);
+        }
+      }
       uniforms.uFolk.value = gridOf(whole);
       old.dispose();
       triangles = new THREE.BufferAttribute(new Uint16Array(data, 4 + n + table.corners * 16, table.indices), 1);

@@ -19,7 +19,7 @@ export function wool(l: Loft, kind: keyof typeof HATS, hip: number): void {
   };
   // turned up at the rim
   l.tube({ ...hat, open: true }, [
-    at(-0.05, -0.002, { shade: 0.5 }), at(-0.1, 0.006, { shade: 0.85 }), at(-0.05, 0.011, { lod: 0 }), at(0.12, 0.0125, { lod: 1 }), at(0.27, 0.0115), at(0.3, 0.009, { lod: 0, shade: 0.7 }), at(0.29, 0.005, { lod: 0, shade: 0.55 }),
+    at(0.02, -0.024, { shade: 0.4 }), at(-0.055, -0.014, { shade: 0.55 }), at(-0.075, 0.003, { shade: 0.85 }), at(-0.04, 0.007, { lod: 0 }), at(0.12, 0.0085, { lod: 1 }), at(0.27, 0.008), at(0.3, 0.009, { lod: 0, shade: 0.7 }), at(0.29, 0.005, { lod: 0, shade: 0.55 }),
     at(0.42, 0.0065, { lod: 1 }), at(0.6, 0.007), at(0.76, 0.0075, { lod: 0 }), at(0.88, 0.008, { lod: 1 }), at(0.96, 0.008, { lod: 0 }), at(1, 0.004, { shade: 0.85 }),
   ]);
   if (kind !== 'man') {

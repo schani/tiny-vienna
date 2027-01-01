@@ -24,7 +24,7 @@ const WOMAN: Build = {
 };
 /** seven years old, six heads tall */
 const CHILD: Build = {
-  hip: 0.6, hipX: 0.066, knee: 0.325, ankle: 0.06, shoulder: 0.955, shoulderX: 0.128, elbow: 0.755, wrist: 0.585, neck: 1.0, chin: 1.022, top: 1.222,
+  hip: 0.6, hipX: 0.066, knee: 0.325, ankle: 0.06, shoulder: 0.955, shoulderX: 0.128, elbow: 0.755, wrist: 0.585, neck: 1.0, chin: 1.013, top: 1.222,
   hips: 0.115, waist: 0.106, chest: 0.116, yoke: 0.114, depth: 0.74, bust: 0, leg: 0.7, arm: 0.68, foot: 0.68,
 };
 
