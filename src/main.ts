@@ -1218,7 +1218,7 @@ async function init() {
     // by day eyes get used to the shade of a narrow street; under a roof they forget it, or they would be dazzled twice on coming out
     pipeline.adapt(dt);
     pipeline.setEyes(indoors.exposure * dark(), indoors.within, 1 - Math.max(atmosphere.look.night, indoors.within));
-    pipeline.render((target) => painter.walk(target, camera, atmosphere.look.night, indoors, facade, atmosphere.look.windows));
+    pipeline.render((target) => painter.walk(target, camera, atmosphere.look.night, indoors, facade, atmosphere.look.windows), painter.horizon);
     air.density = clear;
     G.gMist.value.x = over;
     minimap.draw(at.x, at.z, azimuth, walk.dash, dt, living.movers);
@@ -1295,7 +1295,7 @@ async function init() {
     mow(v.zoom > 14 ? { x: v.x, z: v.z, pixel: [660 / v.zoom / pipeline.grid.h, 0], high: THREE.MathUtils.smoothstep(v.zoom, 14, 22) } : null);
     painter.advance(gap);
     pipeline.setEyes(dark(), 0);
-    pipeline.setView(v.zoom, v.elevation, 660 / v.zoom, { x: v.x * Math.cos(v.azimuth) - v.z * Math.sin(v.azimuth), y: (-v.x * Math.sin(v.azimuth) - v.z * Math.cos(v.azimuth)) * Math.sin(v.elevation) }, atmosphere.time, controller.camera);
+    pipeline.setView(v.zoom, v.elevation, 660 / v.zoom, { x: v.x * Math.cos(v.azimuth) - v.z * Math.sin(v.azimuth), y: (-v.x * Math.sin(v.azimuth) - v.z * Math.cos(v.azimuth)) * Math.sin(v.elevation) }, atmosphere.time, controller.camera, atmosphere.look.background);
     pipeline.render((target) => painter.draw(target, controller.camera));
     satellite.update(controller.camera, Number(mix.value) / 100, v.y);
     loading.update(dt);
