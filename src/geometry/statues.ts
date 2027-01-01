@@ -38,7 +38,8 @@ export interface StatueRecord {
 // Restored ensembles retain less soot. Parliament's attic mixes Carrara marble
 // and limestone (parlament.gv.at/aktuelles/news/archiv/j2021/037baustellenupdate).
 // Use the catalogue group rather than assigning a quarry to each figure.
-const finish = (r: StatueRecord) => r.photo === 'zeughausattika' || r.photo === 'parlament-attika' ? 'clean' : /\bzinc\b/i.test(r.about) ? 'zinc' : '';
+const finish = (r: StatueRecord) => r.photo === 'elisabeth' ? 'bookmatched' :
+  r.photo === 'zeughausattika' || r.photo === 'parlament-attika' ? 'clean' : /\bzinc\b/i.test(r.about) ? 'zinc' : '';
 
 /** Street level the plinths stand on. */
 const STREET_Y = 0.2;
