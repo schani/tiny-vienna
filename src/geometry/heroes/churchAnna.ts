@@ -3,7 +3,7 @@ import { cornice, dormer, flags, lean, ngon } from './churchKit';
 
 const WALL = '#ecdfc0';
 const TRIM = '#e6cf98';
-const STONE = '#cbbd9f';
+const STONE = 'limestone:#cbbd9f';
 const PLINTH = '#c4b495';
 const TOWER = '#eee9dc';
 const SHADE = '#dcd5c4';

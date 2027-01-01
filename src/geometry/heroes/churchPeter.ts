@@ -6,7 +6,7 @@ import { band, cornice, outline } from './churchKit';
 const WHITE = '#efece3';
 const OCHRE = '#e2d9bf';
 const CAP = '#d6ccb0';
-const STONE = '#b3ab9b';
+const STONE = 'limestone:#b3ab9b';
 const SHEET = '#5d6462';
 const COPPER = 'sheet:#93c2ae';
 const PATINA = '#8dbda9';

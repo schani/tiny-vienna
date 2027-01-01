@@ -1,3 +1,4 @@
+import { rock } from '../geometry/wallStone';
 import { ROTUNDA } from '../geometry/heroes/hofburgWays';
 import { TWILIGHT } from './twilight';
 import { opticalDepth } from './extinction';
@@ -1056,8 +1057,42 @@ void gExposedPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
       vec4 roam = texture( gGrain, at * vec2( 0.017, 0.013 ) );
       // what has a colour of its own is painted or metal: little shows through that
       float bare = 1.0 - smoothstep( 0.25, 0.6, ( max( c.r, max( c.g, c.b ) ) - min( c.r, min( c.g, c.b ) ) ) / max( 0.02, max( c.r, max( c.g, c.b ) ) ) ) * 0.7;
+      // Only tagged stone members in the walking view. Retain the two scan
+      // arrays, and the original scan pair on the map and on other materials.
+#ifdef G_MINERAL
+      int mineral = isOrthographic ? 0 : G_MINERAL;
+      float detail = mineral == 0 ? 0.0 : 1.0 - smoothstep( 0.004, 0.014, gPixel );
+      bool crystalline = mineral == ${rock.granite} && gScanOn[ S_GRANITE ] > 0.0;
+      bool pebbles = mineral == ${rock.conglomerate} && gScanOn[ S_GRAVEL ] > 0.0;
+      int faceLayer = crystalline ? S_GRANITE : pebbles ? S_GRAVEL : S_STONE;
+      Scan face = gScan( faceLayer, at, ax, ay, roam.r );
+      if ( pebbles ) {
+        // Rounded aggregate set flush in a matrix, not a loose gravel bed.
+        face.tone = mix( vec3( 1.0 ), face.tone, 0.58 );
+        face.slope *= 0.16;
+        face.open = mix( 1.0, face.open, 0.25 );
+      }
+      Scan pits = gScanNone;
+      if ( detail < 1.0 ) pits = gScanRaw( S_AGED, at * 0.8, ax * 0.8, ay * 0.8 );
+      if ( detail > 0.0 ) {
+        // St Margarethen shell limestone at two bedding scales, with finer
+        // directional grain in the sandstone. Granite crystals have no pores.
+        vec2 k = crystalline ? vec2( 2.3 ) : mineral == ${rock.sandstone} ? vec2( 1.2, 2.25 ) : vec2( 0.41, 0.53 );
+        Scan grain = gScanRaw( pebbles ? S_STONE : faceLayer, at * k + 0.17, ax * k, ay * k );
+        if ( crystalline ) {
+          grain.open = 1.0;
+          grain.slope *= 0.4;
+          grain.tone = max( vec3( 0.25 ), 1.0 + ( grain.tone - 1.0 ) * 1.7 );
+        } else {
+          grain.tone *= clamp( 1.0 + ( grain.up - 0.5 ) * 1.3, 0.52, 1.4 );
+          grain.slope *= mineral == ${rock.sandstone} ? 0.52 : 0.83;
+        }
+        pits = gScanMix( pits, grain, detail );
+      }
+#else
       Scan face = gScan( S_STONE, at, ax, ay, roam.r );
       Scan pits = gScanRaw( S_AGED, at * 0.8, ax * 0.8, ay * 0.8 );
+#endif
       vec4 runs = gScanColor( S_RUNS, at * vec2( 1.2, 0.5 ), ax * vec2( 1.2, 0.5 ), ay * vec2( 1.2, 0.5 ), roam.g );
       vec4 foul = gScanColor( S_MOSSY, at * 0.55, ax * 0.55, ay * 0.55, fract( roam.r + 0.4 ) );
       float stain = smoothstep( 1.05, 0.25, dot( foul.rgb, vec3( 0.3, 0.55, 0.15 ) ) ), run = smoothstep( 1.12, 0.55, runs.g );

@@ -4,14 +4,14 @@ import type { Pt2 } from '../../../types';
 /** Stone, plaster and windows of church and convent. All of it faces +z; heights are model heights, the street lies at 0.2. */
 
 /** limestone of the front: warm beige with paler and more yellow blocks */
-export const STONE: Mat = '#d5cab4';
-const BLOCKS: Mat[] = ['#d5cab4', '#d9cfbb', '#d2c5aa', '#d7ccb6', '#d1c6b0', '#dad2bf', '#d4c7ab', '#cec2aa'];
-export const CARVED: Mat = '#cfc5b0';
+export const STONE: Mat = 'limestone#d5cab4';
+const BLOCKS: Mat[] = ['limestone#d5cab4', 'limestone#d9cfbb', 'limestone#d2c5aa', 'limestone#d7ccb6', 'limestone#d1c6b0', 'limestone#dad2bf', 'limestone#d4c7ab', 'limestone#cec2aa'];
+export const CARVED: Mat = 'limestone#cfc5b0';
 export const SHADE: Mat = '#b3a78f';
 export const PLASTER: Mat = '#e3dbca';
 /** foot of the front, rain-worn */
-export const FOOT: Mat = '#c4b89d';
-const FOOTS: Mat[] = ['#c6ba9f', '#beb196', '#cabfa7', '#c2b59b', '#bbae93'];
+export const FOOT: Mat = 'limestone#c4b89d';
+const FOOTS: Mat[] = ['limestone#c6ba9f', 'limestone#beb196', 'limestone#cabfa7', 'limestone#c2b59b', 'limestone#bbae93'];
 export const JOINT: Mat = '#aa9e86';
 export const COPPER: Mat = 'metal#6f9c88';
 export const GREEN: Mat = 'seam#8db3a0';

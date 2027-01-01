@@ -10,7 +10,7 @@ export interface Light { x: number; y: number; w: number; h: number; top?: 'goth
 export const MORTAR: Tint = '#a39781';
 export const RENDER: Tint = '#a89c86';
 export const MARGIN: Tint = '#b0a48c';
-const STONES: Tint[] = ['#a4977f', '#978a73', '#ada089', '#8d8169', '#a4906f', '#9b8f7b', '#b2a68f', '#93836b'];
+const STONES: Tint[] = ['limestone:#a4977f', 'limestone:#978a73', 'limestone:#ada089', 'limestone:#8d8169', 'limestone:#a4906f', 'limestone:#9b8f7b', 'limestone:#b2a68f', 'limestone:#93836b'];
 const PANES: Tint[] = ['glass:#3b2226', 'glass:#22304a', 'glass:#4a3a22', 'glass:#2a3a34', 'glass:#2b2830'];
 
 /** Old masonry: rough stones laid by hand, windows with plain sloping sides, creepers. */

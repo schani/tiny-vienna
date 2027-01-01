@@ -6,6 +6,7 @@ import { Growing } from '../growing';
 import { free } from '../../render/free';
 import earcut from 'earcut';
 import type { CityData, Pt2 } from '../../types';
+import { rock } from '../wallStone';
 import { tagMesh } from '../cutaway';
 import { plainGlass, UNMAPPED, windowAddresses } from '../windowAddress';
 import { mark } from '../../render/shading';
@@ -1196,6 +1197,9 @@ function skin(kind: string): THREE.MeshStandardMaterial {
   else if (kind === 'lamp') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.45, emissive: new THREE.Color('#f3f5ff'), emissiveIntensity: 0 })), 'G_CLEAN');
   else if (kind === 'metal') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.38, metalness: 0.4 })), 'G_SHEET', 'G_PANES');
   else m = new THREE.MeshStandardMaterial({ ...base, roughness: kind === 'marble' ? 0.4 : 0.8, map: TEXTURES[kind]?.[1]() ?? null });
+  if (kind === 'limestone' || kind === 'sandstone' || kind === 'granite' || kind === 'conglomerate') {
+    m.defines = { ...m.defines, G_MINERAL: rock[kind] };
+  }
   if (kind === 'fabric') mark(m, 'G_CLOTH', 'G_FLAG', 'G_CLEAN', 'G_NO_SNOW');
   if (kind === 'tile') laidByHand(m, 16, 18);
   if (kind === 'seam') laidByHand(m, 0, 0, 0.6);

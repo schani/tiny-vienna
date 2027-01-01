@@ -3,7 +3,7 @@ import type { Kit, Opening, V2, V3 } from './churchKit';
 import { band, cornice, dormer, ngon } from './churchKit';
 
 const WALL = '#cac8c1';
-const STONE = '#c1beb5';
+const STONE = 'limestone:#c1beb5';
 const EDGE = '#a29e95';
 const TOWER = '#e8e6e0';
 const SAND = '#c2ae8b';

@@ -15,7 +15,7 @@ import { Lean } from './westKit';
 const BRICK = 'brick#ffffff';
 const GOLD = 'metal#cfa650';
 const TRIM = '#c9b083';
-const STONE = '#b8ab90';
+const STONE = 'limestone#b8ab90';
 const TERRA = '#9c5a42';
 const SHAFT = '#6f6552';
 const SASH = '#5b5348';

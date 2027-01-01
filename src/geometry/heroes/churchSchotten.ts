@@ -21,7 +21,7 @@ const LEAD = '#6e6a62';
 const SLATS = '#38332e';
 const IRON = '#4d5358';
 const GOLD = 'gilt:#e0b040';
-const STONE = '#cfc9bb';
+const STONE = 'limestone:#cfc9bb';
 
 const W = 13.92;
 const DEPTH = 8.4;

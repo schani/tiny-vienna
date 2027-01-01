@@ -1,3 +1,4 @@
+import { rock } from '../wallStone';
 import { plainGlass, UNMAPPED } from '../windowAddress';
 import { handCorner, fitHands } from '../clockHands';
 import * as THREE from 'three';
@@ -1505,17 +1506,19 @@ export function partMaterials() {
   mark(glass, 'G_PANES', 'G_PANE');
   const tile = laidByHand(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, map: roofTiles() }), 16, 18);
   const seam = laidByHand(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, map: roofSeams() }), 0, 0, 0.6);
-  return { stone, gold, glass, tile, seam };
+  const limestone = stone.clone();
+  limestone.defines = { ...stone.defines, G_MINERAL: rock.limestone };
+  return { stone, gold, glass, tile, seam, limestone };
 }
 
 /** meshes of a Part that belongs to the building with index b */
 const TILED = new Set<Tint>(['tile', 'tileBrown']);
 const SEAMED = new Set<Tint>(['copper', 'patch']);
-export function partMeshes(part: Part, { stone, gold, glass, tile, seam }: ReturnType<typeof partMaterials>, b: number, palette = TINT_RGB): THREE.Mesh[] {
+export function partMeshes(part: Part, { stone, gold, glass, tile, seam, limestone }: ReturnType<typeof partMaterials>, b: number, palette = TINT_RGB): THREE.Mesh[] {
   const meshes: THREE.Mesh[] = [];
   const { count: total, pos: pPos, tint: pTint, light: pLight, nor: pNor } = part.raw;
-  const kindOf = TINT_LIST.map((t) => (t === 'letter' ? 5 : t === 'gold' || t === 'hour' || t === 'minute' ? 3 : t === 'glass' ? 4 : TILED.has(t) ? 1 : SEAMED.has(t) ? 2 : 0));
-  const mats = [stone, tile, seam, gold, glass, stone];
+  const kindOf = TINT_LIST.map((t) => (palette === BURG_RGB && LIMESTONE[t] ? 6 : t === 'letter' ? 5 : t === 'gold' || t === 'hour' || t === 'minute' ? 3 : t === 'glass' ? 4 : TILED.has(t) ? 1 : SEAMED.has(t) ? 2 : 0));
+  const mats = [stone, tile, seam, gold, glass, stone, limestone];
   const counts = mats.map(() => 0);
   for (let i = 0; i < total; i++) counts[kindOf[pTint[i]]]++;
   for (let mIdx = 0; mIdx < mats.length; mIdx++) {
