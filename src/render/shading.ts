@@ -1001,6 +1001,9 @@ const NORMAL_OUT = /* glsl */ `
 #ifdef G_SHARP
   // a shorter normal tells the pass over the picture to leave the edges as they are
   gNo = ( gNo - 0.5 ) * 0.78 + 0.5;
+#elif defined( G_TIMBER ) || defined( G_PLASTER )
+  // A narrow arris. Leave room for rounding to the nearest byte on each axis.
+  gNo = ( gNo - 0.5 ) * 0.94 + 0.5;
 #endif
 #else
   vec3 gNo = vec3( 0.5, 0.5, 1.0 );
