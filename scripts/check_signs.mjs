@@ -7,6 +7,10 @@ import { Ray, Vector3 } from 'three';
 import { build } from 'esbuild';
 import { GROUND, layGround, groundFiles } from './relief.mjs';
 
+// The glyph audit needs the builders and all their computed strings. It
+// does not need the depth images or any material or placement changes.
+const glyphs = process.argv.includes('--glyphs') ? await import('./check_glyphs.mjs') : null;
+if (glyphs) globalThis.checkDrawn = glyphs.checkDrawn;
 const root = process.cwd(),
   dir = mkdtempSync(join(tmpdir(), 'plates-'));
 const path = 'public/data/streetscape.json',
@@ -30,8 +34,10 @@ const flat = new Uint8ClampedArray(4 * 2048 * 2048).fill(92);
 // quads. Raised letters on hand-built fronts are the actual stroke triangles.
 const contexts = new Proxy(
   {
+    fillText: (text) => glyphs?.checkDrawn('canvas', text),
+    strokeText: (text) => glyphs?.checkDrawn('canvas', text),
     getImageData: (x, y, width, height) => ({ width, height, data: flat }),
-    measureText: (s) => ({
+    measureText: (s) => (glyphs?.checkDrawn('canvas', s), {
       width: s.length * 58,
       actualBoundingBoxLeft: 0,
       actualBoundingBoxRight: s.length * 58,
@@ -90,11 +96,15 @@ async function geometry() {
             loader: 'ts',
             contents: readFileSync(path, 'utf8').replace(/const LANDMARKS = .*;/, 'const LANDMARKS = {' + mods + '};'),
           }));
+          if (glyphs) b.onLoad({ filter: /\/hofburgLetters\.ts$/ }, ({ path }) => ({
+            loader: 'ts',
+            contents: readFileSync(path, 'utf8').replace('const list = [...line]', "globalThis.checkDrawn('roman', line); const list = [...line]"),
+          }));
           // Keep ground floors. Skip normals, which are immaterial to a depth test.
           b.onLoad({ filter: /\/iconicKit\.ts$/ }, ({ path }) => ({
             loader: 'ts',
             contents: readFileSync(path, 'utf8')
-              .replace('const c = h / 7;', "m = 'streetInk#ffffff'; const c = h / 7;")
+              .replace('const c = h / 7;', glyphs ? "globalThis.checkDrawn('raised', s); return;" : "m = 'streetInk#ffffff'; const c = h / 7;")
               .replace('mesh.castShadow = kind', "if(kind==='streetInk') mesh.material.userData.streetInk=true; mesh.castShadow = kind")
               .replace('const nor = normals(p)', 'const nor = new Float32Array(p.pos.length)')
               .replace('p.tint.forEach((m, i) => {', 'p.tint.forEach((m, i) => { if (Math.min(pos[i*9+1],pos[i*9+4],pos[i*9+7]) > 7) return;'),
@@ -115,7 +125,7 @@ async function geometry() {
   const { records: buildings } = M.recordsOf(city, roads.context, json('context-meta'), roofs);
   M.setStreetscapeSurfaces(roads, city.parks);
   M.settle(JSON.parse(raw).off ?? []);
-  prepare(M);
+  if (!glyphs) prepare(M);
   const replaced = new Set([...JSON.parse(readFileSync('src/geometry/replaced.json')), ...files.flatMap(([, f]) => f.replaces)]);
   // Keep the lower rows of drawn fronts. Retain global building indices for
   // the terrain lift even though only twelve houses are live at a time.
@@ -125,8 +135,8 @@ async function geometry() {
       { ...f, rows: f.rows.filter((r) => r.y[0] < 7), members: f.members.filter((m) => !(typeof m.y === 'number' ? m.y > 8 : m.y?.[0] > 8)) },
     ]),
   );
-  const fronts = { fronts: low, pieces: M.PIECES, brought: new Set([...M.FRONTS.values()].flatMap((p) => p.parts ?? [])) };
-  const near = buildings
+  const fronts = { fronts: glyphs ? M.FRONTS : low, pieces: M.PIECES, brought: new Set([...M.FRONTS.values()].flatMap((p) => p.parts ?? [])) };
+  const near = glyphs ? buildings.map((_,i)=>i) : buildings
     .map((b, i) => {
       for (let j = 0; j < b.outer.length; j++) {
         const [x, z] = b.outer[j],
@@ -152,6 +162,7 @@ async function geometry() {
     const own = new Set(houses.slice(j, j + 12));
     const { group } = M.buildBuildings(buildings, (b) => !own.has(num.get(b)), shops, roofs, facades, fronts);
 
+    if (glyphs) continue;
     group.updateMatrixWorld(true);
     group.traverse((o) => {
       if (o.isMesh) M.tagMesh(o, (x, z) => footprints.nearest(x, z, 6, own));
@@ -160,14 +171,13 @@ async function geometry() {
     scan(group, M);
   }
   const shop = M.buildHeroShopfronts(city.buildings, shops, (b) => replaced.has(b.id), []);
-  M.raiseBuildings(shop, 'landmark');
-  scan(shop, M);
+  if (!glyphs) { M.raiseBuildings(shop, 'landmark'); scan(shop, M); }
   const ids = new Set(near.map((i) => buildings[i].id));
 
   const tasks = files.filter(([, f]) => f.replaces.some((id) => ids.has(id))).map(([name, f]) => ['landmarks/' + name, f.replaces]);
   for (const [name, [x, z, r]] of Object.entries(M.PLACES)) {
     if (name.startsWith('stephansdom') && !near.some((i) => buildings[i].name.startsWith('Stephansdom'))) continue;
-    if (signs.some(([a, b]) => Math.hypot(a - x, b - z) < r + (review ? reach : 3))) tasks.push([name, []]);
+    if (glyphs || signs.some(([a, b]) => Math.hypot(a - x, b - z) < r + (review ? reach : 3))) tasks.push([name, []]);
   }
 
   for (const [name, ids] of tasks) {
@@ -176,6 +186,7 @@ async function geometry() {
       own,
     } = await M.buildHero(name, city, buildings, ids);
     const set = new Set(buildings.flatMap((b, i) => (own(b) ? [i] : [])));
+    if (glyphs) continue;
     group.updateMatrixWorld(true);
     group.traverse((o) => {
       if (o.isMesh) M.tagMesh(o, (x, z) => footprints.nearest(o.userData.of?.[0] ?? x, o.userData.of?.[1] ?? z, 5, set));
@@ -536,7 +547,8 @@ function report() {
 }
 try {
   await geometry();
-  report();
+  if (glyphs) glyphs.reportGlyphs();
+  else report();
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }
