@@ -1,6 +1,7 @@
 // node scripts/check_memory.mjs [dist]
 // Pass a baked site to check all shipped parts and the fine meshes they describe.
 // Exercise the same raw GL allocations as the renderer without creating a WebGL context.
+import { deflateRawSync } from 'node:zlib';
 import assert from 'node:assert/strict';
 import { buildSync, stop } from 'esbuild';
 import * as THREE from 'three';
@@ -29,7 +30,7 @@ async function check() {
     assert.deepEqual(result.index, index);
   }
   // Ground parcels can reference one shipped image more than once.
-  const { recall } = await load('src/geometry/drawers.ts');
+  const { recall, fetchFine, fetchPicture } = await load('src/geometry/drawers.ts');
   const picture = Uint8Array.from({ length: 60000 }, (_, i) => (i * 41 ^ i >> 2) & 255);
   const built = await crate({ parcel: { textures: [{ mark: 'same' }, { mark: 'same' }] } }, new Map());
   const stored = await crate(picture, new Map());
@@ -43,7 +44,84 @@ async function check() {
   assert.deepEqual(a.data, picture);
   assert.deepEqual(b.data, picture);
   assert.notEqual(a.data.buffer, b.data.buffer);
-  const { poolStatic } = await load('src/render/shapes.ts');
+  // Repeat the other readers against the same Blob, with backing stores
+  // above the transfer threshold. Each result must survive the other read.
+  const points = Float32Array.from({ length: 24000 }, (_, i) => (i % 12000) / 1024);
+  const fine = new Blob([await crate([points], new Map(), new Map([[points, { step: 1 / 1024, size: 3 }]]))]);
+  const art = new Blob([await crate(picture, new Map(), undefined, true)]);
+  for (const [blob, read, expected] of [
+    [fine, () => fetchFine('', '', '', fine), [points]],
+    [art, () => fetchPicture('', '', art, null), picture],
+  ]) {
+    assert.ok(blob.size > 8192);
+    const both = await Promise.all([read(), read()]);
+    for (const result of both) assert.deepEqual(result, expected);
+  }
+  const { unload } = await load('src/geometry/shipped.ts');
+  const header = Buffer.from(JSON.stringify([['picture', picture.length, [[0, 0, 9000]]]]));
+  const size = Buffer.alloc(4);
+  size.writeUInt32LE(header.length);
+  const shared = new Blob([deflateRawSync(picture.subarray(0, 9000))]);
+  const section = new Blob([deflateRawSync(Buffer.concat([size, header, picture.subarray(9000)]))]);
+  const pairOfParts = await Promise.all([unload(section, shared), unload(section, shared)]);
+  for (const part of pairOfParts) {
+    const bytes = part.get('picture');
+    assert.deepEqual(new Uint8Array(bytes), picture);
+    bytes.transfer(0);
+  }
+  const { encodeRoadsPayload, readRoads, readRoadsContext } = await load('src/geometry/roadsPack.ts');
+  const roads = { surfaces: [], walls: [], zebras: [], context: Array.from({ length: 6000 }, (_, i) => [i, 'grey', i, 1, 0, i]) };
+  const raw = encodeRoadsPayload(roads);
+  for (const file of [new Blob([raw]), new Blob([deflateRawSync(raw)])]) {
+    assert.ok(file.size > 8192);
+    const [full, subset] = await Promise.all([readRoads(file), readRoadsContext(file)]);
+    assert.deepEqual(full, roads);
+    assert.deepEqual(subset, roads.context);
+  }
+  const { poolStatic, pool, shapesOf, disposeScan, taskFor } = await load('src/render/shapes.ts');
+  const { packPaint, paintShader } = await load('src/render/tints.ts');
+  const tint = { arrays: [new Float32Array(0), new Uint16Array(65536 * 4), new Int8Array(65536 * 4)] };
+  for (let i = 0; i < 65536; i++) tint.arrays[1].set([i, i, i, i % 32768], i * 4);
+  packPaint(tint, [
+    { name: 'color', at: 1, stride: 4, size: 3, normalized: true, offset: 0 },
+    { name: 'aBld', at: 1, stride: 4, size: 1, offset: 3 },
+    { name: 'normal', at: 2, stride: 4, size: 4, offset: 0 },
+  ]);
+  assert.equal(tint.arrays[1].byteLength, 65536 * 4);
+  const srgb = v => 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
+  for (let i = 0; i < 65536; i++) {
+    const j = 4 * i;
+    assert.equal(tint.arrays[1][j + 3] + (-1 - tint.arrays[2][j + 3]) * 256, i % 32768);
+    assert.ok(Math.abs(srgb((tint.arrays[1][j] / 255) ** 2) - srgb(i / 65535)) < 0.8);
+  }
+  const { onGrid, gridShader } = await load('src/render/streetGrid.ts');
+  const patched = paintShader(gridShader('attribute float aBld;\nfloat squash(){return aBld;}\nvoid main() {gl_Position = vec4(position, 1.0);}'));
+  assert.ok(patched.indexOf('#define aBld') > 0 && patched.indexOf('#define aBld') < patched.indexOf('float squash'));
+  assert.ok(patched.indexOf('#define position') > 0 && patched.indexOf('#define position') < patched.indexOf('gl_Position'));
+  const layout = [{ name: 'position', at: 0, size: 3, stride: 3, offset: 0, normalized: false }];
+  const plan = { layout, constants: [] };
+  const edge = [31.9999, -0.071, -32.0003];
+  const tiles = [-1, 1].map(side => {
+    const points = Float32Array.from({ length: 3000 }, (_, i) => i < 3 ? edge[i] : Math.sin(i) * side * (i % 3 === 1 ? 120 : 980));
+    const w = { arrays: [points], index: new Uint16Array([0, 1, 2]), chunks: [{ corner: 0, from: 0, count: 3, box: [-980, -120, -980, 980, 120, 980] }] };
+    const original = points.slice();
+    assert.ok(onGrid(w, layout));
+    assert.equal(w.arrays[0].byteLength, 8000);
+    return { w, original };
+  });
+  pool(tiles.map(t => t.w), [plan, plan]);
+  for (const { w, original } of tiles) {
+    const [g] = shapesOf(w, plan, false);
+    const pos = g.attributes.position, tile = g.attributes.aStreetTile;
+    for (let i = 0; i < 1000; i++) {
+      const t = tile.getX(i);
+      const hi = [(t & 63) - 32, ((t >> 6) & 15) - 4, (t >> 10) - 32];
+      const low = [pos.getX(i), pos.getY(i), pos.getZ(i)];
+      for (let k = 0; k < 3; k++) assert.equal(low[k] / 2048 + hi[k] * 32, Math.round(original[i * 3 + k] * 2048) / 2048 || 0);
+    }
+  }
+  assert.equal(layout.length, 1);
+  assert.equal(layout[0].stride, 3);
   const pair = [6000, 9000].map(n => {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
@@ -54,6 +132,33 @@ async function check() {
   poolStatic(pair);
   assert.equal(pair[0].geometry.index, pair[1].geometry.index);
   assert.deepEqual(pair.map(m => m.geometry.drawRange), [{ start: 0, count: 6000 }, { start: 6000, count: 7500 }]);
+  // Two separately evicted scans, with the same interleaving and picker
+  // as the far statues. The worker must only see its own three corners.
+  const scans = [1, 4].map(x => {
+    const g = new THREE.BufferGeometry();
+    const b = new THREE.InterleavedBuffer(new Int16Array([x, 0, 0, 8, x + 1, 0, 0, 9, x, 1, 0, 10]), 4);
+    g.setAttribute('position', new THREE.InterleavedBufferAttribute(b, 3, 0));
+    g.setAttribute('aCover', new THREE.InterleavedBufferAttribute(b, 1, 3));
+    g.setIndex([0, 1, 2]);
+    return new THREE.Mesh(g);
+  });
+  poolStatic(scans, true);
+  const [left, right] = scans;
+  assert.equal(left.geometry.index, right.geometry.index);
+  const ray = new THREE.Raycaster(new THREE.Vector3(4.2, 0.2, 1), new THREE.Vector3(0, 0, -1));
+  assert.deepEqual(ray.intersectObjects(scans).map(hit => hit.object), [right]);
+  for (const [i, m] of scans.entries()) {
+    m.geometry.addEventListener('dispose', () => {
+      assert.equal(!!m.geometry.index, i === 1);
+      assert.equal(!!m.geometry.attributes.aCover, i === 1);
+    });
+    disposeScan(m.geometry);
+    const job = taskFor(m, 1, 1, 'keep');
+    assert.deepEqual([...job.index], [0, 1, 2]);
+    assert.equal(job.parts[0].array.length, 12);
+    assert.equal(job.parts[0].array[0], 1 + i * 3);
+    assert.equal(job.parts[1].offset, 3);
+  }
   const { depthOnlyTarget } = await load('src/render/depthTarget.ts');
   const textures = new Set(), frames = new Set(), props = new Map();
   const alloc = (set) => { const handle = {}; set.add(handle); return handle; };

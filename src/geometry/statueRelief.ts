@@ -98,6 +98,7 @@ export function statueReliefs(id: string, mesh: THREE.Mesh, redraw: () => void):
       .then(bitmap => {
         if (gone) return bitmap.close();
         const t = new THREE.Texture(bitmap);
+        t.onUpdate = () => bitmap.close();
         t.flipY = false;
         t.colorSpace = THREE.SRGBColorSpace;
         t.anisotropy = 4;

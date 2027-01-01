@@ -239,7 +239,7 @@ export class Stage {
 
   /** Statues or Christmas huts have arrived; `seen`: they matter to the picture. */
   welcome(far: THREE.Mesh[], seen = true): void {
-    far.forEach(this.detail.adopt);
+    this.detail.adopt(far);
     if (seen) this.shape++;
   }
 

@@ -21,8 +21,26 @@ try {
   });
   const page = context.pages()[0] ?? await context.newPage();
   if (process.env.STRICT) await page.addInitScript((await import(process.env.STRICT)).strict);
+  await page.addInitScript(() => {
+    const canvas = HTMLCanvasElement.prototype;
+    const get = canvas.getContext;
+    const sources = new Set();
+    canvas.getContext = function (kind, ...args) {
+      if (kind === '2d' && this.width === 2048 && this.height === 3072) sources.add(new WeakRef(this));
+      return get.call(this, kind, ...args);
+    };
+    window.vehicleCanvasBytes = () => Array.from(sources).reduce((n, ref) => {
+      const c = ref.deref();
+      return n + (c ? 4 * c.width * c.height : 0);
+    }, 0);
+  });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
+  // Includes dedicated worker messages. A single decoder warning can mean
+  // a complete ground section was rebuilt during startup.
+  context.on('console', message => {
+    if (['warning', 'error'].includes(message.type())) errors.push(message.location().url + ' ' + message.text());
+  });
   const browser = await context.browser().newBrowserCDPSession();
   const session = await context.newCDPSession(page);
   const measure = async (view) => {
@@ -71,6 +89,7 @@ try {
     ['haus', 131.67, -229.15, 36.62, 38.75, 15], ['night', 131.67, -229.15, 36.62, 38.75, 21],
     ['lugeck', 313.9, -439.6, 144.9, 28, 15], ['lichtensteg', 281.8, -464.8, 147, 32, 15],
     ['west', 168.4, -275.8, -55, 41, 14], ['ring', -263, 203, 41.8, 9, 14], ['goethe', -290.98, 308.67, -27.6, 18, 15],
+    ['park', -401, 220, 25, 6, 15], ['railings', -395, 234, -33, 12, 15],
   ];
   for (const visit of visits) {
     await page.evaluate(([, x, z, az, pitch, hour]) => {
@@ -96,6 +115,7 @@ try {
       [G.gLamps.value, G.gLampDir.value].every(t => t && renderer.properties.get(t).__webglTexture);
   }, null, { timeout: 15000 });
   await measure('night-again');
+  assert.equal(await page.evaluate(() => window.vehicleCanvasBytes()), 0, 'vehicle panels still hold the source canvases');
   assert.deepEqual(errors, []);
 } finally {
   try { await context?.close(); } finally { rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }

@@ -213,7 +213,8 @@ export class Cumulus {
   }
 
   private volume(wide: number, high: number): THREE.WebGL3DRenderTarget {
-    const t = new THREE.WebGL3DRenderTarget(wide, wide, high, { depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, format: THREE.RGBAFormat, type: THREE.UnsignedByteType });
+    // Sunlight and its blur read only red and green. The other channels were always zero and one.
+    const t = new THREE.WebGL3DRenderTarget(wide, wide, high, { depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, format: THREE.RGFormat, type: THREE.UnsignedByteType });
     t.texture.wrapS = t.texture.wrapT = THREE.RepeatWrapping;
     t.texture.wrapR = THREE.ClampToEdgeWrapping;
     return t;
