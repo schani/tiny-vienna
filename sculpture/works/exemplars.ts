@@ -55,13 +55,33 @@ export default works(
     build: (s) => {
       s.tone = 'laas';
       s.nearTris = 150000;
-      const round = (w: number, z0: number, r: number, n = 14): P2 => {
-        const o: P2 = [[-w, z0]];
-        for (let i = 0; i <= n; i++) { const a = -1 + (2 * i) / n; o.push([a * w, z0 + 1 + r * Math.sqrt(Math.max(0, 1 - a * a * 0.72))]); }
-        return [...o, [w, z0]];
+      // C.Stadler/Bwag, Wien - Mozartdenkmal (1).JPG, and Geolina163,
+      // Mozartdenkmal Juni 2022 7.jpg (Commons). The straight runs span
+      // ~82/71/61% of the overall width. Only the ends turn back. Leave
+      // a tread in front of the relief plinth, whose foot reaches z=1.70.
+      const step = (w: number, straight: number, front: number, y: number) => {
+        const outline = (inset: number): P2 => {
+          const r = w - straight - inset, centre = front - (w - straight);
+          const o: P2 = [[-w + inset, -2.6 + y * 0.22 + inset]];
+          for (let i = 0; i <= 10; i++) {
+            const a = Math.PI * i / 20;
+            o.push([-straight - r * Math.cos(a), centre + r * Math.sin(a)]);
+          }
+          for (let i = 0; i <= 10; i++) {
+            const a = Math.PI * i / 20;
+            o.push([straight + r * Math.sin(a), centre + r * Math.cos(a)]);
+          }
+          return [...o, [w - inset, -2.6 + y * 0.22 + inset]];
+        };
+        const wall = outline(0.024), lip = outline(0);
+        s.frustum(wall, wall, y, y + 0.126, 'graniteLight');
+        s.frustum(wall, lip, y + 0.126, y + 0.14, 'graniteLight', false);
+        s.frustum(lip, lip, y + 0.14, y + 0.178, 'graniteLight', false);
+        s.frustum(lip, outline(0.012), y + 0.178, y + 0.19, 'graniteLight');
       };
-      // three broad curved steps
-      [[7.2, 4.0], [6.6, 3.5], [6.0, 3.0]].forEach(([w, r], i) => s.frustum(round(w, -2.6, r), round(w, -2.6, r), i * 0.19, (i + 1) * 0.19, 'graniteLight'));
+      step(7.2, 5.9, 3.12, 0);
+      step(6.64, 5.14, 2.64, 0.19);
+      step(6.06, 4.42, 2.16, 0.38);
       // balustrade wings either side
       for (const sx of [-1, 1]) {
         const p = (t: number): [number, number] => [sx * (2.5 + t * 3.3), -0.9 + 1.2 * t * t - 0.5];
