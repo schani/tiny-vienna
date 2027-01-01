@@ -121,6 +121,10 @@ async function checkCatalogue() {
       }
       const flags = [];
       if (gaps) {
+        // A transverse cut can leave both wrist and palm near a surface but an
+        // entire section of the arm empty. Allow two rays to hit nearby props.
+        const empty = rings.some(ring => ring.filter(r => r.hits.some(d => d < 0.09 * scale)).length <= 2);
+        if (empty) flags.push('empty wrist section');
         hand.cuff = rings.map(ring => ring.map(r => airGap(r.hits, scale)).sort((a, b) => b - a)[4]);
         const width = Math.max(...hand.cuff) / scale;
         if (width > 0.006) flags.push('cuff');
