@@ -147,10 +147,15 @@ vec4 gTurf( vec2 p ) {
   // from the corner by the Neue Burg. A scuffed shoulder and a faint diagonal trace.
   if ( all( lessThan( abs( q - vec2( 10.0, 17.0 ) ), vec2( 15.0, 23.0 ) ) ) ) {
     float edge = 1.0 - smoothstep( 0.0, 2.4, abs( q.y ) + 0.11 * max( q.x, 0.0 ) + 0.9 * ( small - 0.5 ) );
-    float line = abs( q.y - 23.0 - 0.56 * q.x - 0.003 * ( q.x - 11.0 ) * ( q.x - 11.0 ) + 0.18 * ( small - 0.5 ) );
-    float track = ( 1.0 - smoothstep( 0.03, 0.24, line ) ) * ( 1.0 - smoothstep( 20.0, 23.0, q.x ) );
-    worn = max( edge, track * ( 0.23 + 0.26 * small ) ) * ( 0.72 + 0.48 * tuft );
-    tint *= 1.0 + vec3( 1.15, 0.47, 0.1 ) * worn;
+    // The narrow track bends by the parked cars. The pale strip is
+    // cooler than the bare shoulder, with grass growing through it.
+    float bend = 0.006 * ( q.x - 10.0 ) * ( q.x - 10.0 ) + 0.42 * ( 1.0 - smoothstep( 0.0, 2.7, q.x ) );
+    float line = abs( q.y - 23.0 - 0.56 * q.x - bend + 0.12 * ( small - 0.5 ) );
+    float track = ( 1.0 - smoothstep( 0.0, 0.14, line ) ) * ( 1.0 - smoothstep( 20.0, 23.0, q.x ) );
+    float trace = track * ( 0.13 + 0.19 * smoothstep( 0.24, 0.78, small ) );
+    float density = 0.72 + 0.48 * tuft;
+    worn = max( edge, trace ) * density;
+    tint *= 1.0 + ( vec3( 1.15, 0.47, 0.1 ) * edge + vec3( 0.86, 0.52, 1.02 ) * trace ) * density;
   }
   return vec4( tint, worn );
 }

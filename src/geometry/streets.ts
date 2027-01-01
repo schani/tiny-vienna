@@ -390,7 +390,9 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
       for (const [x, z] of eased(h)) flat.push(x, z);
     }
     const idx = earcut(flat, holeIdx.length ? holeIdx : undefined, 2);
-    const h = hash(...s.shade);
+    // Survey boundaries often split continuous turf. Its colour already
+    // varies with the soil and mowing passes in world space (gTurf).
+    const h = s.key === 'grass' ? 0.5 : hash(...s.shade);
     let tint = (0.95 + h * 0.1) * (LIFT[s.key] ?? 1.04);
     if (s.m === 'RA') tint *= 1.04;
     if (s.key === 'asphalt' && s.t === 'TR') tint *= 0.97;
