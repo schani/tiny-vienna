@@ -1065,27 +1065,44 @@ void gExposedPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
       bool crystalline = mineral == ${rock.granite} && gScanOn[ S_GRANITE ] > 0.0;
       bool pebbles = mineral == ${rock.conglomerate} && gScanOn[ S_GRAVEL ] > 0.0;
       int faceLayer = crystalline ? S_GRANITE : pebbles ? S_GRAVEL : S_STONE;
-      Scan face = gScan( faceLayer, at, ax, ay, roam.r );
-      if ( pebbles ) {
-        // Rounded aggregate set flush in a matrix, not a loose gravel bed.
-        face.tone = mix( vec3( 1.0 ), face.tone, 0.58 );
-        face.slope *= 0.16;
-        face.open = mix( 1.0, face.open, 0.25 );
+      bool sand = mineral == ${rock.sandstone};
+      // The 2021 EuroLithos Mauthausen specimen has an approximately
+      // 113 mm field, with much finer crystals than the metre-wide scan.
+      float scale = crystalline ? 6.6 : pebbles ? 0.53 : sand ? 1.75 : mineral == 0 ? 1.0 : 2.1;
+      Scan face = gScan( faceLayer, at * scale, ax * scale, ay * scale, roam.r );
+      if ( crystalline ) {
+        face.open = 1.0;
+        face.slope *= 0.28;
+      } else if ( pebbles ) {
+        // A few missing pebbles in the cement. The bottom of a socket
+        // loses skylight and the sides retain the measured gravel relief.
+        float cavity = 1.0 - smoothstep( 0.21, 0.46, face.up );
+        float exposed = smoothstep( 0.64, 0.85, face.up );
+        face.tone = mix( vec3( 1.0 ), face.tone, 0.22 + 0.58 * exposed ) * ( 1.0 - 0.83 * cavity );
+        face.slope *= 0.05 + 0.32 * cavity + 0.14 * exposed;
+        face.open = mix( 1.0, face.open, cavity );
+      } else if ( mineral != 0 ) {
+        face.tone = mix( vec3( 1.0 ), face.tone, 0.78 );
+        face.slope *= 0.61;
+        // Slower variations follow bedding. The geometry already carries
+        // the tone of each stone, and the wall runoff pass below adds soot.
+        vec2 bed = sand ? vec2( 0.51, 2.7 ) : vec2( 1.2, 1.5 );
+        vec4 veins = gScanColorRaw( S_AGED, at * bed, ax * bed, ay * bed );
+        face.tone *= clamp( 1.0 + ( veins.a - 0.52 ) * ( sand ? 0.69 : 0.46 ), 0.68, 1.26 );
       }
       Scan pits = gScanNone;
       if ( detail < 1.0 ) pits = gScanRaw( S_AGED, at * 0.8, ax * 0.8, ay * 0.8 );
       if ( detail > 0.0 ) {
-        // St Margarethen shell limestone at two bedding scales, with finer
-        // directional grain in the sandstone. Granite crystals have no pores.
-        vec2 k = crystalline ? vec2( 2.3 ) : mineral == ${rock.sandstone} ? vec2( 1.2, 2.25 ) : vec2( 0.41, 0.53 );
+        // Quiet matrix between pebbles, fine shell fragments, or the
+        // horizontal beds of sandstone. Keep the measured slope direction.
+        vec2 k = crystalline ? vec2( 10.0 ) : pebbles ? vec2( 1.7 ) : sand ? vec2( 0.24, 0.74 ) : vec2( 0.66, 0.81 );
         Scan grain = gScanRaw( pebbles ? S_STONE : faceLayer, at * k + 0.17, ax * k, ay * k );
         if ( crystalline ) {
           grain.open = 1.0;
-          grain.slope *= 0.4;
-          grain.tone = max( vec3( 0.25 ), 1.0 + ( grain.tone - 1.0 ) * 1.7 );
+          grain.slope *= 0.2;
         } else {
           grain.tone *= clamp( 1.0 + ( grain.up - 0.5 ) * 1.3, 0.52, 1.4 );
-          grain.slope *= mineral == ${rock.sandstone} ? 0.52 : 0.83;
+          grain.slope *= sand ? vec2( 0.36, 0.72 ) : vec2( pebbles ? 0.30 : 0.53 );
         }
         pits = gScanMix( pits, grain, detail );
       }
