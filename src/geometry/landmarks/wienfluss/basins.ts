@@ -1,3 +1,4 @@
+import { boulders } from './channel';
 import type { Pt2 } from '../../../types';
 import { Part, type Mat, type V3 } from '../../heroes/iconicKit';
 import type { Vine } from '../water/creepers';
@@ -10,7 +11,7 @@ import { arcade } from './promenade';
  * Along the promenades below the portal: the fountain with three spouts on the left bank and the planted basin across from it, the arcade
  * with its trellis, creepers over the river wall, rocks in the bed. From photographs in reference/landmarks/wienfluss (portal-a, portal-bed4).
  */
-const GRANITE: Mat = '#c4bbab', BRONZE: Mat = '#5f8f80', WET: Mat = '#4a463c', ROCK: Mat = '#9a9182';
+const GRANITE: Mat = '#c4bbab', BRONZE: Mat = '#5f8f80', WET: Mat = '#4a463c';
 /** round bollard with a flat dome, as big as a table */
 function bollard(p: Part, x: number, y: number, z: number, r: number, foot: number) {
   p.lathe(GRANITE, [[r * 0.72, foot], [r * 0.86, foot + 0.12], [r * 0.86, y - 0.34], [r, y - 0.28], [r, y], [r * 0.92, y + 0.06], [r * 0.84, y + 0.08], [r * 0.7, y + 0.24], [r * 0.4, y + 0.36], [0, y + 0.4]], x, z, 16);
@@ -109,14 +110,30 @@ export function boxes(plan: Plan, green: Shrub[], vines: Vine[]) {
 
 /** rocks that break the current where the bed was made natural again */
 export function rocks(p: Part, water: (x: number, z: number) => number) {
-  const one = (x: number, z: number, r: number, seed: number) => {
-    const n = 6;
-    const ring = (k: number, y: number): V3[] => Array.from({ length: n }, (_, i) => { const a = (i / n) * 2 * Math.PI + seed; const s = r * k * (0.75 + 0.5 * noise(seed, i)); return [x + Math.cos(a) * s, y, z + Math.sin(a) * s]; });
-    const y = water(x, z);
-    const [a, b] = [ring(1, y - 0.5), ring(0.62, y + r * 0.5)];
-    const top: V3 = [x + 0.1 * r, y + 0.05 + r * 0.65, z];
-    a.forEach((q, i) => { const j = (i + 1) % n; p.quad(ROCK, a[j], q, b[i], b[j], 0.88 + 0.2 * noise(i, seed)); p.up(ROCK, b[i], b[j], top); });
-  };
-  for (let i = 0; i < 34; i++) { const t = noise(i, 41); one(825 + 15 * t + 3.4 * (noise(i, 43) - 0.5), 142 - 37 * t + 3.4 * (noise(i, 44) - 0.5), 0.35 + 0.55 * noise(i, 45), i); }
-  for (let i = 0; i < 5; i++) one(807 + 2.4 * noise(i, 46), 162 + 2.6 * noise(i, 47), 0.35 + 0.4 * noise(i, 48), i + 50);
+  for (const { x, z, r, seed } of boulders) {
+    const y = water(x, z), n = 11, lean = noise(seed, 52) - 0.5;
+    const h = r * (0.36 + 0.29 * noise(seed, 51));
+    const stone = ['#776e5d', '#696357', '#807868', '#696a5e'][seed % 4];
+    const row = (width: number, high: number): V3[] => Array.from({ length: n }, (_, i) => {
+      const a = (i / n) * 2 * Math.PI + seed;
+      const s = r * width * (0.81 + 0.27 * noise(seed, i));
+      const t = Math.max(0, high);
+      return [x + Math.cos(a) * s + lean * r * t * 0.6,
+        y + h * high + t * r * (0.1 * Math.sin(a) + 0.08 * (noise(seed, i + 23) - 0.5)),
+        z + Math.sin(a) * s * 0.82 - t * r * 0.08];
+    });
+    const top: V3 = [x + lean * r * 0.6, y + h, z - 0.08 * r];
+    p.curve(() => {
+      let a = row(0.78, -1.4);
+      for (const [width, high, paint, light] of [
+        [1, 0.04, '#35382a', 0.7], [0.98, 0.24, '#464736', 0.85],
+        [0.91, 0.53, stone, 0.68], [0.69, 0.83, stone, 0.92], [0.34, 0.96, stone, 1],
+      ] as const) {
+        const b = row(width, high);
+        a.forEach((q, i) => { const j = (i + 1) % n; p.quad(paint, a[j], q, b[i], b[j], light * (0.93 + 0.12 * noise(i, seed))); });
+        a = b;
+      }
+      a.forEach((q, i) => p.up(stone, q, a[(i + 1) % n], top));
+    });
+  }
 }
