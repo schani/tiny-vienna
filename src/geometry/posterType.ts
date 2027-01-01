@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import contours from './posterContours.json';
 import { typeRun, typeSheet, TYPE_GLSL } from './inscription';
 import { separateInk, SHEET, type Print } from './prints';
 
@@ -63,7 +64,48 @@ export function posterLayout() {
     draw(ctx, w, h);
   });
   separateInk.delete(ctx);
-  const data = new Float32Array((rows.length + Math.ceil(glyphs.length / (width * 4))) * width * 4);
+  // Keep the outline segments for each 6-texel horizontal band next to
+  // the type table. Only magnified fragments within a texel of an edge
+  // evaluate them. Every segment crossing a horizontal ray is included.
+  const outlines = new Map<number, number>();
+  const base = rows.length * width;
+  const extra: number[] = [];
+  const next = () => base + (glyphs.length + extra.length) / 4;
+  for (let i = 0; i < glyphs.length; i += 12) {
+    const mip = glyphs[i + 11];
+    if (!outlines.has(mip)) {
+      const packed = (contours as Record<string, string>)[mip];
+      if (!packed) throw Error('Missing display contour at ' + mip);
+      const raw = atob(packed);
+      const bands = Array.from({ length: Math.ceil(glyphs[i + 7] / 6) }, () => [] as number[]);
+      let a = 0,
+        b = 0,
+        start = true;
+      for (let j = 0; j < raw.length; j += 4) {
+        const x = raw.charCodeAt(j) + raw.charCodeAt(j + 1) * 256;
+        const u = (x & 32767) / 128,
+          v = (raw.charCodeAt(j + 2) + raw.charCodeAt(j + 3) * 256) / 128;
+        if (!start && (u !== a || v !== b)) {
+          const low = Math.max(0, Math.floor((Math.min(b, v) - 1) / 6));
+          const high = Math.min(bands.length - 1, Math.floor((Math.max(b, v) + 1) / 6));
+          for (let n = low; n <= high; n++) bands[n].push(a, b, u, v);
+        }
+        start = (x & 32768) !== 0;
+        a = u;
+        b = v;
+      }
+      outlines.set(mip, next());
+      let ptr = next() + bands.length;
+      for (const band of bands) {
+        extra.push(ptr, band.length / 4, mip, 0);
+        ptr += band.length / 4;
+      }
+      for (const band of bands) extra.push(...band);
+    }
+    glyphs[i + 11] = outlines.get(mip)!;
+  }
+  const data = new Float32Array(Math.ceil(next() / width) * width * 4);
+  data.set(extra, base * 4 + glyphs.length);
   rows.forEach((row, i) => data.set(row, i * width * 4));
   data.set(glyphs, rows.length * width * 4);
   // Offsets are in RGBA texels, with zero reserved for empty space.
@@ -77,6 +119,30 @@ export const POSTER_GLSL = /* glsl */ `
 ${TYPE_GLSL}
 uniform highp sampler2D uPoster;
 vec4 posterEntry(int k){return texelFetch(uPoster,ivec2(k%1024,k/1024),0);}
+float displayInk(vec2 at,vec2 pos,float pixel,int header) {
+  vec3 band=posterEntry(header+int(at.y/6.)).xyz;
+  vec2 coord=pos+at;
+  if(pixel>=1.25)return typeArea(coord,vec3(pos,band.z),pixel);
+  float d=(depthType(coord/vec2(textureSize(uType,0)))-.5)*6.;
+  if(abs(d)<1.3) {
+    int winding=0;
+    float dd=1.;
+    for(int k=0;k<int(band.y);k++){
+      vec4 edge=posterEntry(int(band.x)+k);
+      vec2 e=edge.zw-edge.xy,p=at-edge.xy;
+      vec2 v=p-e*clamp(dot(p,e)/dot(e,e),0.,1.);
+      dd=min(dd,dot(v,v));
+      if((edge.y>at.y)!=(edge.w>at.y)) {
+        float cross2=e.x*p.y-e.y*p.x;
+        if((cross2>0.)==(e.y>0.))winding+=e.y>0.?1:-1;
+      }
+    }
+    d=(winding==0?-1.:1.)*sqrt(dd);
+  }
+  float ink=clamp(.5+d/max(.001,pixel),0.,1.);
+  if(pixel<.45)return ink;
+  return mix(ink,typeArea(coord,vec3(pos,band.z),pixel),smoothstep(.45,1.25,pixel));
+}
 vec3 setPoster(int id, vec3 paper,vec2 uv,vec2 dx,vec2 dy){
   vec2 p=vec2(uv.x,1.-uv.y)*vec2(300.,420.);
   vec4 lines=texelFetch(uPoster,ivec2(clamp(int(p.y),0,419),id),0);
@@ -92,7 +158,7 @@ vec3 setPoster(int id, vec3 paper,vec2 uv,vec2 dx,vec2 dy){
       vec4 ink=posterEntry(k+2);
       vec2 scale=vec2(300.,-420.)*loc.zw;
       float pixel=max(length(dx*scale),length(dy*scale));
-      float coverage=printCoverage(glyph.xy+at,vec3(glyph.xy,ink.a),pixel);
+      float coverage=displayInk(at,glyph.xy,pixel,int(ink.a));
       paper=mix(paper,ink.rgb,coverage);
     }
   }

@@ -43,3 +43,13 @@ for (const ppem of [1, 4, 16, 64]) {
   }
 }
 console.log(Object.keys(cells).length, 'glyphs with isolated coverage at 1, 4, 16 and 64 px/em');
+
+// A quadratic's maximum deviation from n equal chords is at most
+// |a-2b+c|/(4n²). inscription_atlas.py chooses n for .015 texel and
+// quantises each coordinate to 1/128. Bound at the largest poster.
+const flatten = readFileSync('scripts/inscription_atlas.py','utf8');
+assert.match(flatten,/scale\/\.06/);
+assert.match(flatten,/\(ring-lo\)\*128/);
+const millimetres = (.015 + Math.SQRT2 / 256) * (60 / em) * Math.max(2500/420, 1293/300);
+assert(millimetres < .3);
+console.log('Poster chord and rounding error at most', millimetres.toFixed(3),'mm');

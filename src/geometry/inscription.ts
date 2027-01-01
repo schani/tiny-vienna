@@ -88,11 +88,6 @@ float typeArea(vec2 coord,vec3 cell,float pixel){
           *(1.-smoothstep(32.,70.,pixel));
 }
 float typeDistance(vec3 d) {return (max(min(d.r,d.g),min(max(d.r,d.g),d.b))-.5)*6.;}
-float printCoverage(vec2 coord,vec3 cell,float pixel){
-  vec2 dim=vec2(${atlas.width}.,${atlas.height}.);
-  float sd=typeDistance(textureLod(uType,coord/dim,0.).rgb);
-  return mix(clamp(.5+sd/max(pixel,.001),0.,1.),typeArea(coord,cell,pixel),smoothstep(.45,1.25,pixel));
-}
 vec3 cutLetter(vec2 coord, vec3 cell, vec2 dx, vec2 dy, float radius) {
   vec2 dim = vec2(${atlas.width}., ${atlas.height}.);
   vec2 uv = coord / dim;

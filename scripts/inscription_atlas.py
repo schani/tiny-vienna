@@ -3,6 +3,7 @@ Needs fontTools[woff], numpy and Pillow. RGB signed distances with corner
 pseudo-distances (Chlumský, Improved Corners in Vector Field Textures).
 Alpha is *area*, independently integrated for minification, not distance.
 """
+import base64
 import json
 import sys
 import numpy as np
@@ -96,6 +97,12 @@ def field(rings, w, h):
             nearest[idx] = radius[idx]
     return np.uint8(np.clip(np.dstack((.5+rgb.reshape(h,w,3)/6,scan(12)))*255+.5,0,255))
 
+# Only poster display type needs sub-texel refinement. Store each contour
+# in 1/128 atlas units (at most .006 texel rounding error) with bit 15
+# on the last X of each closed ring. Sorted by packed coverage address.
+display = dict(sans='!,-./012345789ACDEFGHIJKLMNORSTUVWZabcdefghiklmnoprstuvz·ÄÖßäöü–—',
+               italic='JSahnorstu',old='BDGHSabdegiklmnoruü')
+contours = {}
 cells = []
 for face, name in FACES.items():
     font = TTFont('public/fonts/'+name+'.woff2' if name else sys.argv[1])
@@ -115,6 +122,13 @@ for face, name in FACES.items():
         points = np.concatenate(rings)
         lo = np.floor(points.min(0)).astype(int)-PAD
         w,h = np.ceil(points.max(0)).astype(int)+PAD-lo
+        if ch in display.get(face,''):
+            data=[]
+            for ring in rings:
+                pts=np.rint((ring-lo)*128).astype('<u2')
+                pts[-1,0]|=32768
+                data.append(pts.tobytes())
+            contours[face+ch]=base64.b64encode(b''.join(data)).decode()
         cells.append((face+ch,field([r-lo for r in rings],w,h),[*lo, round(g.width*scale,2)]))
     print(face, len(cells), flush=True)
 
@@ -146,6 +160,8 @@ for key,cell,_ in sorted(cells,key=lambda c:-len(c[1])):
     x+=rw
     row=max(row,rh)
 height = (y+row+1)//2*2
+with open('src/geometry/posterContours.json','w') as f:
+    json.dump({metrics[k][7]:v for k,v in contours.items()},f,separators=(',',':'))
 # Lossless PNG, since transparent pixels also carry distances.
 Image.fromarray(sheet[:height]).save('public/data/inscription.png', optimize=True)
 with open('src/geometry/inscription.json','w') as f:
