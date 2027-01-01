@@ -1,3 +1,4 @@
+import { rock } from '../wallStone';
 import * as THREE from 'three';
 import earcut from 'earcut';
 import type { BuildingRecord, CityData, Pt2 } from '../../types';
@@ -317,6 +318,7 @@ export function buildStaatsoperAndAlbertina(data: CityData): HeroModuleResult {
 
   const graniteMat = new THREE.MeshStandardMaterial({ color: '#c4beb2', roughness: 0.84 });
   const darkGraniteMat = new THREE.MeshStandardMaterial({ color: '#6b6760', roughness: 0.72 });
+  for (const m of [graniteMat, darkGraniteMat]) m.defines = { ...m.defines, G_MINERAL: rock.granite };
   const darkGlassMat = new THREE.MeshStandardMaterial({
     color: '#2c3d47',
     roughness: 0.16,

@@ -6,8 +6,8 @@ import { Part, type Mat, type V3, type Win } from '../../heroes/iconicKit';
 /** the slabs of Sterzing marble differ from one to the next */
 const SLABS = ['#e3e1d9', '#dddbd3', '#d7d8d4', '#e4dfd1', '#d0d2ce', '#dfded8', '#dad8cf'];
 const JOINT = '#a9a79f';
-export const GRANITE = '#c9bea7';
-export const GRANITES = ['#cbc0aa', '#c5baa4', '#cfc4ad', '#c2b8a5'];
+export const GRANITE = 'granite#c9bea7';
+export const GRANITES = ['granite#cbc0aa', 'granite#c5baa4', 'granite#cfc4ad', 'granite#c2b8a5'];
 export const ALU = 'metal#9b9d9d';
 export const STUD = 'metal#929393';
 export const FRAME = '#d3d3ce';
