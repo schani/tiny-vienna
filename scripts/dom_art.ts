@@ -8,7 +8,7 @@ import { Plan } from '../src/geometry/dom/plan';
 import { SHEET } from '../src/geometry/dom/sheet';
 import { cuts } from '../src/render/domDetail';
 
-const { pictures: p, solids } = JSON.parse(readFileSync('public/data/dom/scene.json','utf8'));
+const { pictures: p, solids } = JSON.parse(readFileSync(process.argv[2] ?? 'public/data/dom/scene.json','utf8'));
 const plan = new Plan(solids);
 const groups = new Map<string, { name: string; at: Vector3[]; normal: Vector3; pixelArea: number; area: number }>();
 const vector = (i: number) => new Vector3().fromArray(p,i);
