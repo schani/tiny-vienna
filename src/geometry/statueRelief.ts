@@ -16,11 +16,14 @@ const karl = [{ file: 'karl-grosse', area: 620 * 536, center: 0, width: 4.68, he
 /** A small print on each inset slab. Each draw has just one map and skips
  * the procedural stone finish. The baked marble remains if a print fails. */
 export function statueReliefs(id: string, mesh: THREE.Mesh, redraw: () => void): number {
+  const wing = id === 'grillparzer-reliefs-links' ? -1 : id === 'grillparzer-reliefs-rechts' ? 1 : 0;
   const door = id.startsWith('handelskammer-tuer-');
   const lead = door || id.startsWith('handelskammer-relief-');
   const panels = id === 'mozart' ? mozart : id === 'karl-grosse' ? karl : lead ? [{
     file: id, center: 0, area: door ? 332 * 1176 : 924 * 422, width: door ? 0.72 : 1.75,
     height: door ? 2.55 : 0.8, top: door ? 2.55 : 0.8, sign: 1,
+  }] : wing ? [{
+    file: id, center: 0, area: 864 * 848 * (wing < 0 ? 2 : 1), width: 1.74, height: 1.71, top: 3.46, sign: 1,
   }] : undefined;
   if (!panels) return 0;
   const g = mesh.geometry, p = g.getAttribute('position'), cover = g.getAttribute('aCover');
@@ -33,7 +36,18 @@ export function statueReliefs(id: string, mesh: THREE.Mesh, redraw: () => void):
     const side = panels === mozart ? (mesh.position.z + p.getZ(i) * mesh.scale.z < 0 ? 1 : y > 2 ? 2 : 0) : 0;
     const { center, width, height, top, sign } = panels[side];
     group[i] = side + 1;
-    uv[2 * i] = unit(0.5 + sign * (mesh.position.x + p.getX(i) * mesh.scale.x - center) / width);
+    const x = mesh.position.x + p.getX(i) * mesh.scale.x;
+    if (wing) {
+      // The curved wings share a 4.1 m radius. Recover arc length from the
+      // panel centre, independent of the depth of the carving.
+      const angle = Math.atan2(x - wing * 2.3, 4.1 - mesh.position.z - p.getZ(i) * mesh.scale.z);
+      const inner = Math.abs(angle) < Math.PI / 3;
+      const offset = angle - wing * THREE.MathUtils.degToRad(inner ? 44.65 : 72.7);
+      const u = THREE.MathUtils.clamp(0.5 + 4.1 * offset / width, 0, 1);
+      uv[2 * i] = unit(wing < 0 ? (Number(inner) + u) / 2 : u);
+    } else {
+      uv[2 * i] = unit(0.5 + sign * (x - center) / width);
+    }
     uv[2 * i + 1] = unit((top - y) / height);
   }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2, true));
