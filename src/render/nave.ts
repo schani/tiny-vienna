@@ -8,7 +8,7 @@ import { Guests } from './guests';
 import type { Hall } from './hall';
 import { DomDetail } from './domDetail';
 import { paper } from './paper';
-import { vec, ATLAS, DEPTH_FRAGMENT, glass, GLASS_VERTEX, light, PICTURE_FRAGMENT, PICTURE_VERTEX, SHAPE_FRAGMENT, SHAPE_VERTEX, through, withBooks } from './naveShader';
+import { ATLAS, DEPTH_FRAGMENT, glass, GLASS_VERTEX, light, PICTURE_FRAGMENT, PICTURE_VERTEX, SHAPE_FRAGMENT, SHAPE_VERTEX, through, withBooks } from './naveShader';
 import { AO, BLUR, BRIGHT, dust, FLAME_FRAGMENT, FLAME_VERTEX, GATHER, HAND, MOTE_FRAGMENT, moteVertex, SETTLE, SPREAD, WHOLE_VERTEX, WRAP } from './navePasses';
 
 /**
@@ -171,6 +171,8 @@ export class Nave {
       through: new Program(gl, PICTURE_VERTEX, through(hall)),
     };
     const blank = (r: number) => { const t = new THREE.Data3DTexture(new Uint8Array([r, r, r, 128]), 1, 1, 1); t.needsUpdate = true; return t; };
+    const [red, green, blue] = hall.glsl.white ?? [1, 1, 1];
+    const balance = new THREE.Matrix3().set(red, 0, 0, 0, green, 0, 0, 0, blue);
     const white = new THREE.DataTexture(new Uint8Array([255, 128, 128, 128]), 1, 1);
     white.needsUpdate = true;
     this.shade = new THREE.WebGLRenderTarget(SHADE[0], SHADE[1], { type: THREE.UnsignedByteType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
@@ -222,9 +224,9 @@ export class Nave {
       gather: pass(GATHER, { tNow: v(null), tBefore: v(null), tDepth, uBefore: v(new THREE.Matrix4()), uInner: vec2(), uOuter: vec2(), uJitter: vec2(), uFresh: v(1), uCorrection: v(0), uExposure: v(1), uLoose: v(1.2) }),
       bright: pass(BRIGHT, { tPicture: v(null), uPixels: vec2(), uExposure: v(1) }),
       spread: pass(SPREAD, { tPicture: v(null), uWay: vec2() }),
-      hand: pass(hall.glsl.white ? HAND.replace('* uMore ) * uGain;', `* uMore ) * uGain * ${vec(hall.glsl.white)};`) : HAND, { tPicture: v(null), tMore: v(null), tDepth, tNor, uLook, uCity: vec2(), uOuter: vec2(), uMore: v(0.16), uGain: u.uGain, uSharp: v(0.3), uExposure: v(1), uReach }, { depthTest: true, depthWrite: true, depthFunc: THREE.LessEqualDepth, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }),
+      hand: pass(HAND, { uBalance: v(balance), uShadowLift: v(0), tPicture: v(null), tMore: v(null), tDepth, tNor, uLook, uCity: vec2(), uOuter: vec2(), uMore: v(0.16), uGain: u.uGain, uSharp: v(0.3), uExposure: v(1), uReach }, { depthTest: true, depthWrite: true, depthFunc: THREE.LessEqualDepth, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }),
       wrap: pass(WRAP, { tPicture: v(null) }),
-      flame: pass(FLAME_FRAGMENT, { uClip, uEye, uTime, tDepth, uPixels, uReach, uBright: v(9) }, { ...add, vertexShader: FLAME_VERTEX }),
+      flame: pass(FLAME_FRAGMENT, { uClip, uEye, uTime, tDepth, uPixels, uReach, uBright: v(9), uChandeliers: v(1) }, { ...add, vertexShader: FLAME_VERTEX }),
       mote: pass(MOTE_FRAGMENT, { uClip, uEye, uTime, tDepth, uPixels, uReach, uShadeAt, uShade, uGlow, uSun, uSunLight, uBath, uLamps, uFar: v(1) }, { ...add, vertexShader: moteVertex(hall) }),
     };
     const g = this.canvases(FACE * 3, FACE * 2);
@@ -351,7 +353,18 @@ export class Nave {
     u.uTime.value = m.time % 3600;
     u.uDay.value = 1 - 0.75 * m.night;
     u.uLamps.value = lamps;
-    this.lamps?.flicker(m.time % 3600);
+    // A single white for the whole hall, independent of what fills the frame.
+    this.passes.hand.uniforms.uShadowLift.value = (this.hall.glsl.dayShadowLift ?? 0) * (1 - THREE.MathUtils.smoothstep(m.night, 0, 0.8));
+    const balance = this.hall.glsl.balance;
+    if (balance) {
+      const [day, night] = balance, to = (this.passes.hand.uniforms.uBalance.value as THREE.Matrix3).elements;
+      for (let i = 0; i < 9; i++) to[i] = THREE.MathUtils.lerp(day.elements[i], night.elements[i], m.night);
+    }
+    // The hanging LED candles have a separate dimmer. The altar and votive
+    // candles stay lit, as do the spots which pick out the carvings by day.
+    const chandeliers = THREE.MathUtils.lerp(this.hall.dayChandeliers ?? 1, 1, m.night);
+    this.lamps?.flicker(m.time % 3600, chandeliers);
+    this.passes.flame.uniforms.uChandeliers.value = chandeliers * chandeliers;
     (this.passes.dust.uniforms.uDaylight.value as THREE.Color).copy(m.zenith).lerp(m.horizon, 0.55).multiplyScalar(u.uDay.value as number);
     if (this.towards.length) {
       // the two baked directions closest to the sun

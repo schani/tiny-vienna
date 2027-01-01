@@ -20,6 +20,8 @@ export interface Hall {
   box: Box;
   /** cells of the grid that tells which lamps reach a place */
   lamps: V3;
+  /** Daytime dimmer on the large hanging candle groups. */
+  dayChandeliers?: number;
   /** the air in which dust floats, how far one sees it, and up to where it glints */
   air: { from: V3; to: V3; long: number; top: number };
   /** what the picture of the sun's shadows has to show */
@@ -51,5 +53,8 @@ export interface Hall {
     crowd?: string;
     /** and of the colours of the whole picture, once they are used to them */
     white?: V3;
+    dayShadowLift?: number;
+    /** Fixed adaptation at midday and after dark, in linear sRGB. */
+    balance?: readonly [THREE.Matrix3, THREE.Matrix3];
   };
 }

@@ -1,4 +1,5 @@
 import { STUFF } from './insideKit';
+import { bradford } from '../../render/whiteBalance';
 import type { Hall } from '../../render/hall';
 import { BLOCK_, CLOTH_, GILT_, IRON_, LAMP_, MARBLE_, PAINT_, PLAIN_, PLASTER_, SKIN_, surfaces, type Surface, WAX_, WOOD_ } from '../../render/surfaces';
 
@@ -133,11 +134,17 @@ export const DOM: Hall = {
   files: { shapes: 'dom/', light: 'dom-light.bin', sheet: 'dom-pictures.jpg' },
   box: { from: [-31.5, 0, -35.2], size: [106, 29, 72], cells: [106, 29, 72], coarse: [53, 15, 36] },
   lamps: [36, 10, 24],
+  dayChandeliers: 0.2,
   air: { from: [-30.6, 0.2, -31], to: [72.2, 28, 33], long: 75, top: 27 },
   sun: { mid: [21, 13, 0.8], corners: [-31, 73].flatMap((x) => [0, 28].flatMap((y) => [-31, 33].map((z): [number, number, number] => [x, y, x > 60 ? Math.max(-18, Math.min(18, z)) : z]))) },
   places: [[-13.9, 0.8], [-4.3, 0.8], [5.6, 0.8], [15.5, 0.8], [-13.9, -11.4], [0.6, -11.4], [12, -11.4], [-13.9, 13], [0.6, 13], [12, 13], [27, -20], [27, 21.6], [27, 0.8], [44, 0.8], [44, -11.4], [44, 13]].map(([x, z]) => [x, x > 34 && Math.abs(z - 0.8) < 6 ? 2.9 : 2.6, z]),
   room: { wide: 9, deep: 6, low: 0.2, high: 24 },
   mirror: (eye) => (eye.x > 33.8 && Math.abs(eye.z - 0.8) < 6 ? 0.72 : 0.24),
   leaves: (eye) => eye.x > -31,
-  glsl: { panes: PANES, around: AROUND, glass: GLASS, high: 'P.y', surfaces: surfaces([BLOCK_, PLAIN_, PLASTER_, MARBLE_, GILT_, WOOD_, IRON_, CLOTH_, ALTAR_, FLOOR_, WAX_, SKIN_, LAMP_]) },
+  glsl: {
+    // Four stone views in the nave, choir, aisle and pulpit. By day the eye takes
+    // the bright limestone surround for white. At night retain the warmth of the lamps.
+    dayShadowLift: 4,
+    balance: [bradford([1, 0.67, 0.42], 0.72), bradford([1, 0.725, 0.47], 0.65)],
+    panes: PANES, around: AROUND, glass: GLASS, high: 'P.y', surfaces: surfaces([BLOCK_, PLAIN_, PLASTER_, MARBLE_, GILT_, WOOD_, IRON_, CLOTH_, ALTAR_, FLOOR_, WAX_, SKIN_, LAMP_]) },
 };

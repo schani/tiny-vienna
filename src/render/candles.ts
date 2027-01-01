@@ -7,7 +7,7 @@ import { ATLAS, MOST } from './naveShader';
 
 const FAR = 40;
 export interface Glimpse { clip: THREE.Matrix4; eye: THREE.Vector3; /** corner and side in pixels of the atlas */ x: number; y: number; side: number; pixels: number; near: number }
-interface Lamp { at: THREE.Vector3; color: number[]; reach: number; aim: THREE.Vector3 | null; cone: number; live: boolean; near: number; size: number; tile: number[]; seed: number }
+interface Lamp { at: THREE.Vector3; color: number[]; reach: number; aim: THREE.Vector3 | null; cone: number; live: boolean; many: boolean; near: number; size: number; tile: number[]; seed: number }
 
 const AXES: Array<[number[], number[], number[]]> = [
   [[0, 0, -1], [0, 1, 0], [1, 0, 0]], [[0, 0, 1], [0, 1, 0], [-1, 0, 0]],
@@ -51,7 +51,7 @@ export class Lamps {
       const at = new THREE.Vector3(...l.at), aim = l.aim ? new THREE.Vector3(...l.aim).sub(at).normalize() : null;
       // candles have the colour of flames and are never still
       const live = l.color[2] < 0.5 && !l.steady, many = live && l.power > 30;
-      return { at, color: l.color.map((c) => c * l.power), reach: Math.min(34, Math.sqrt(l.power / 0.1)), aim, cone: aim ? l.cone! : -2, live, near: many ? 1.05 : 0.4, size: many ? 26 : live ? 12 : 9, tile: [0, 0, 0, 0], seed: i * 7.31 };
+      return { at, color: l.color.map((c) => c * l.power), reach: Math.min(34, Math.sqrt(l.power / 0.1)), aim, cone: aim ? l.cone! : -2, live, many, near: many ? 1.05 : 0.4, size: many ? 26 : live ? 12 : 9, tile: [0, 0, 0, 0], seed: i * 7.31 };
     });
     // large ones first, so that rows fill evenly
     const order = [...this.lamps].sort((a, b) => this.side(b) - this.side(a) || (a.aim ? 1 : 0) - (b.aim ? 1 : 0));
@@ -114,7 +114,7 @@ export class Lamps {
     return t;
   }
   /** candles breathe, each group in its own time; now and then a draught passes */
-  flicker(time: number): void {
+  flicker(time: number, chandeliers = 1): void {
     const { data, wide } = this;
     this.lamps.forEach((l, i) => {
       let k = 1;
@@ -124,7 +124,8 @@ export class Lamps {
         k = 1 + calm * (0.055 * Math.sin(t * 6.1 + 1.7 * Math.sin(t * 1.9)) + 0.045 * Math.sin(t * 11.3 + 2.1 * Math.sin(t * 3.7)) + 0.03 * Math.sin(t * 23.7) - draught * (0.35 + 0.3 * Math.sin(t * 17)));
       }
       data.set([l.at.x, l.at.y, l.at.z, l.size + l.near / 4], i * 4);
-      data.set([l.color[0] * k, l.color[1] * k ** 1.25, l.color[2] * k ** 1.6, l.reach], (wide + i) * 4);
+      const level = l.many ? chandeliers : 1;
+      data.set([l.color[0] * k * level, l.color[1] * k ** 1.25 * level, l.color[2] * k ** 1.6 * level, l.reach], (wide + i) * 4);
       data.set(l.aim ? [l.aim.x, l.aim.y, l.aim.z, l.cone] : [0, 0, 0, -2], (wide * 2 + i) * 4);
       data.set(l.tile, (wide * 3 + i) * 4);
     });
