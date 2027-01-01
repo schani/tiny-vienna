@@ -162,7 +162,7 @@ const N13: FrontPlan = {
 
 /** Graben 16: cream Jugendstil house whose round corner rises above the wings; grooved walls, arched windows on small balconies */
 const N16: FrontPlan = {
-  house: 'w107971974', photos: ['commons:Graben Vienna Oct. 2006 001.jpg', 'commons:Wien - Graben (43898353814).jpg', 'commons:Wien - Graben (29679517747).jpg'], roof: graben16Roof, finish: graben16, shop: 4.15, base: '#59483d', top: 24.3, wall: '#d4cab7', trim: '#d6cebc', rough: '#c9bfab', sashes: 'sash#efece0',
+  house: 'w107971974', photos: ['commons:Graben Vienna Oct. 2006 001.jpg', 'commons:Wien - Graben (43898353814).jpg', 'commons:Wien - Graben (29679517747).jpg'], roof: graben16Roof, finish: graben16, bare: [10, 11, 12, 13, 14], shop: 4.15, base: '#59483d', top: 24.3, wall: '#d4cab7', trim: '#d6cebc', rough: '#c9bfab', sashes: 'sash#efece0',
   lines: [{ edges: [15], n: 8, pad: [1.4, 2.9] }, ...[14, 13, 12, 11].map((e): FrontLine => ({ edges: [e], at: [0.5] })), { edges: [10], at: [0.5] }, { edges: [9], n: 5, pad: [2.9, 1.4] }],
   rows: [
     { y: [4.15, 7.2], lines: [0, 6], w: 2.28, lo: 4.35, hi: 7.03, frame: 0.08, sash: [3, 0], sashes: 'metal#78583c', trim: '#805f43', sill: false },

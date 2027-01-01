@@ -21,7 +21,11 @@ export function graben16Roof(model: RoofModel): RoofModel {
     steps: model.steps.filter((s) => !(street(s.p) && street(s.q) && Math.min(s.bottomP, s.bottomQ) < 30)),
     pieces: model.pieces.filter((o) => !street([o.x, o.z])),
     outline: model.outline.map((ring, k) =>
-      k ? ring : ring.map((e, i) => (i < 9 || i > 15 ? e : { ...e, spans: [{ a: 0, b: 1, ya: 24.3, yb: 24.3 }] })),
+      k ? ring : ring.map((e, i) => {
+        if (i < 9 || i > 15) return e;
+        const y = i === 9 || i === 15 ? 24.3 : 29.8;
+        return { ...e, spans: [{ a: 0, b: 1, ya: y, yb: y }] };
+      }),
     ),
   };
 }
@@ -278,7 +282,25 @@ export function graben16(p: Part, lines: Line[]) {
     [-76.23, -316.9],
     [-74.69, -317.06],
   ] as Pt2[];
-  for (const l of corner) p.on(l.a, l.b, facet);
+  // All five panes look into a single shop. Most facets are too short for
+  // the automatic shop grid. Bucherer lists Graben 16 as its Vienna branch.
+  const length = corner.reduce((sum, l) => sum + l.length, 0);
+  let offset = 0;
+  for (const [i, l] of corner.entries()) {
+    p.on(l.a, l.b, (q, w) => {
+      facet(q, w);
+      const bronze = 'metal#785b40', base = '#53463d', door = i === 4;
+      q.box(base, 0, w, -0.45, door ? 0.04 : 0.45, 0, 0.13);
+      q.shop('watches', 0.055, w - 0.055, door ? 0.04 : 0.45, 3.45, 0.105, {
+        door, frame: bronze, unit: [-offset, length - offset], seed: 0.42,
+      });
+      for (const x of [0.035, w - 0.035]) q.box(bronze, x - 0.035, x + 0.035, 0, 4.15, 0, 0.155);
+      q.box(base, 0, w, 3.45, 4.15, 0, 0.116);
+      for (const y of [3.45, 4.1]) q.box(bronze, 0, w, y, y + 0.05, 0.1, 0.16);
+      if (door) q.text('metal#d5bd8b', 'BUCHERER', w / 2, 3.79, 0.192, 0.122, 0.025, 6, true);
+    });
+    offset += l.length;
+  }
   // Follow the survey drum around the back too. The rolls dip between the ribs.
   rim.forEach(([x, z], i) => {
     const [u, v] = rim[(i + 1) % rim.length];
