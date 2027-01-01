@@ -3,7 +3,9 @@ import { lampShade } from './bodyMesh';
 import { G, mark } from '../../render/shading';
 import { FAR_ZOOM, type Area } from '../../render/detail';
 import { standingLift } from '../terrain';
-import { rideAtlas } from './rideAtlas';
+import { rideAtlas, rideSize } from './rideAtlas';
+import { LIVERY } from './livery';
+import { riders } from './riders';
 import { CABIN } from './cabin';
 import { carMaterials, glowOf, MAPS, WORLD, type Lamp } from './carShader';
 import { lifeUniforms, lifeView } from './kit';
@@ -159,6 +161,7 @@ varying vec4 vIn;
 varying vec3 vRay;
 /** where the windscreen ends */
 varying float vNose;
+varying vec2 vSway;
 `;
 
 const COLOURS = /* glsl */ `
@@ -170,7 +173,11 @@ const COLOURS = /* glsl */ `
   if ( hue > 12.5 ) vTint = iB.rgb * aTint.r * 2.0;
   else if ( hue > 11.5 ) vTint = mix( mix( iA.rgb, iB.rgb, aTint.g ) * aTint.r * 2.0, vec3( 0.042, 0.031, 0.024 ), aTint.b );
   vMap = aMap;
+  // Trams carry a one-based paint row in the integer part of U.
+  // A mapped panel has no use for the solid tint.
+  if ( aMap.x >= 1.0 ) { vTint.r = -floor( aMap.x ); vMap.x = fract( aMap.x ); }
   if ( hue > 9.5 && hue < 11.5 ) vMap += hue < 10.5 ? vec2( mod( iB.a, 4.0 ) * RA_PLATE.x, - floor( iB.a / 4.0 ) * RA_PLATE.y ) : vec2( mod( iC.a, 4.0 ) * RA_DEST.x, - floor( iC.a / 4.0 ) * RA_DEST.y );
+  if ( hue == 11.0 ) vTint.g = -1.0;
   float blink = floor( iMove.z * 0.5 ), beat = step( 0.5, fract( uTime * 1.5 ) );
   float left = mod( blink, 2.0 ) * beat, right = floor( blink * 0.5 ) * beat;
   float brake = step( 0.5, mod( iMove.w, 2.0 ) );
@@ -178,6 +185,7 @@ const COLOURS = /* glsl */ `
   vLamp = vec4( head, tail, ( position.x > 0.0 ? left : right ) * 2.2, floor( iMove.w * 0.5 ) * 0.01 );
   vIn = vec4( transformed, iA.a );
   vNose = aJoint.x;
+  vSway = aMap.x >= 1.0 ? vec2( iB.a, iMove.y ) : vec2( 0.0 );
   mat3 turned = mat3( modelMatrix ) * mat3( instanceMatrix );
   vRay = ( isOrthographic ? - vec3( viewMatrix[ 0 ][ 2 ], viewMatrix[ 1 ][ 2 ], viewMatrix[ 2 ][ 2 ] ) : ( modelMatrix * instanceMatrix * vec4( transformed, 1.0 ) ).xyz - cameraPosition ) * turned;
   vGlow = vec3( 0.0 );
@@ -191,9 +199,25 @@ vec3 rGlow = vGlow;
 float rRough = vRough;
 vec3 rBase = vTint;
 float rPane = 0.0, rNose = 0.0;
+float rPixel = max( length( dFdx( vViewPosition ) ), length( dFdy( vViewPosition ) ) );
 {
   vec3 c = texture2D( uAtlas, vMap ).rgb;
   vec2 m = texture2D( uAtlasKind, vMap ).rg;
+  // Front route boards. One orange diode per two source texels.
+  // Integrate to the original filtered lettering below two pixels.
+  vec2 led = vMap * uRideSize * 0.5;
+  vec2 stepLed = fwidth( led );
+  float pitch = max( stepLed.x, stepLed.y );
+  if ( vTint.g < -0.5 && pitch < 0.5 ) {
+    vec2 centre = ( floor( led ) + 0.5 ) * 2.0 / uRideSize;
+    float coverage = 1.0 - smoothstep( 0.37 - pitch * 0.5, 0.37 + pitch * 0.5, length( fract( led ) - 0.5 ) );
+    float bulb = textureLod( uAtlasKind, centre, 1.0 ).g;
+    float light = smoothstep( 0.37, 0.66, bulb ) * coverage;
+    float nearDot = 1.0 - smoothstep( 0.21, 0.5, pitch );
+    c = mix( c, mix( vec3( 0.006, 0.007, 0.009 ), vec3( 1.6, 0.59, 0.022 ), light ), nearDot );
+    m.g = mix( m.g, 0.35 + 0.37 * light, nearDot );
+  }
+  rLivery( int( floor( -vTint.r + 0.5 ) ) - 1, vMap, c, m );
   if ( vMap.x >= 0.0 ) {
     float paint = m.r, shine = smoothstep( 0.1, 0.3, m.g );
     rBase = max( c - paint, 0.0 ) + vPaint * paint * min( vec3( 1.0 ), c / max( paint, 0.01 ) );
@@ -201,6 +225,7 @@ float rPane = 0.0, rNose = 0.0;
     float lamp = smoothstep( 0.82, 0.96, m.g ), sign = smoothstep( 0.55, 0.68, m.g ) * ( 1.0 - lamp );
     // between gloss and pane the picture is a ramp: cut where it is half way, however close one stands
     float edge = fwidth( m.g ) * 0.7 + 0.004, pane = smoothstep( 0.41 - edge, 0.41 + edge, m.g ) * ( 1.0 - smoothstep( 0.56 - edge, 0.56 + edge, m.g ) );
+    if ( vTint.g < -0.5 ) pane = 0.0;
     rPane = pane;
     // screens are drawn in a colour that says who sits behind
     rNose = c.r > 0.02 && c.b < 0.01 ? 1.0 : c.b > 0.02 && c.r < 0.01 ? 2.0 : 0.0;
@@ -235,15 +260,45 @@ if ( rPane > 0.01 ) {
   vec3 p = vIn.xyz;
   float other = 1.52 * floor( vIn.w * 57.0 );
   p.z += other;
-  Cabin c = bLook( p, normalize( vRay ), rNose, vNose + other, 0.75, uNight );
+  float travel = length( vViewPosition );
+  float detail = vTint.r < -0.5 && uRiderScale.x > 0.0 ? 1.0 - smoothstep( 22.0, 26.0, travel ) : 0.0;
+  float cover = 0.0;
+  vec4 rider = vec4( 0.0 );
+  if ( detail > 0.0 ) {
+    // Interpolate coverage, never the packed IDs, normals or depth.
+    ivec2 size = textureSize( uRiders, 0 );
+    vec2 sampleAt = gl_FragCoord.xy * uRiderScale * vec2( size ) - 0.5;
+    vec2 f = fract( sampleAt );
+    float best = 0.0;
+    for ( int i = 0; i < 4; ++i ) {
+      ivec2 stepAt = ivec2( i & 1, i >> 1 );
+      vec2 w = mix( 1.0 - f, f, vec2( stepAt ) );
+      vec4 hit = texelFetch( uRiders, clamp( ivec2( floor( sampleAt ) ) + stepAt, ivec2( 0 ), size - 1 ), 0 );
+      if ( hit.a <= travel || floor( hit.b / 64.0 ) != floor( vIn.w * 32.0 ) ) continue;
+      float weight = w.x * w.y;
+      cover += weight;
+      if ( weight > best ) { best = weight; rider = hit; }
+    }
+    rider.a -= travel;
+  }
+  Cabin c = bLook( p, normalize( vRay ), rNose, vNose + other, 0.75, uNight, rider, detail, cover, vSway, rPixel );
   vec3 up = hemisphereLights[ 0 ].skyColor, down = hemisphereLights[ 0 ].groundColor;
   vec3 light = gIndirect( gW, normalize( gN + vec3( 0.0, 0.3, 0.0 ) ), gS, up, down ) * 0.3 * ( 0.35 + 0.65 * exp( - c.far * 0.35 ) ) + vec3( 1.0, 0.93, 0.8 ) * 1.5 * uNight;
+  // Daylight enters from both sides, not just from the dark side we
+  // are looking through. Ceiling strips also light the seats by day.
+  float tram = step( vTint.r, -0.5 );
+  light += tram * ( ( up + down ) * 0.215 + vec3( 0.52, 0.5, 0.47 ) );
   vec3 seen = c.tone * light * RECIPROCAL_PI + c.glow;
-  if ( c.open > 0.5 ) {
+  if ( c.open > 0.0 ) {
     cPlain = length( vViewPosition ) > 40.0;
-    seen = cWorld( gW + look * ( c.far + 0.4 ), look, gS ) * 0.45;
+    seen = mix( seen, cWorld( gW + look * ( c.far + 0.4 ), look, gS ) * 0.45, c.open );
   }
-  outgoingLight += seen * 0.68 * rPane;
+  // Existing street reflection stays on the outside of the glass.
+  // A thin green tint, with a line of dirt just above the glazing bead.
+  float edge = 1.0 - smoothstep( 0.0, 0.065, abs( p.y - 1.44 ) );
+  float soil = edge * textureLod( gGrain, p.zy * vec2( 0.5, 1.5 ), 1.0 ).g;
+  vec3 through = mix( vec3( 0.68 ), vec3( 0.68, 0.75, 0.72 ) * ( 1.0 - 0.24 * soil ), tram );
+  outgoingLight += seen * through * rPane;
 }
 #include <opaque_fragment>
 `;
@@ -376,7 +431,7 @@ let depth: THREE.MeshDepthMaterial | null = null;
 
 export function materials(): [THREE.MeshStandardMaterial, THREE.MeshDepthMaterial] {
   if (material && depth) return [material, depth];
-  const { color, kind, plate, dest } = rideAtlas();
+  const { color, kind, plate, dest, detail } = rideAtlas();
   rideUniforms.uAtlas.value = color;
   rideUniforms.uAtlasKind.value = kind;
   material = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
@@ -384,10 +439,10 @@ export function materials(): [THREE.MeshStandardMaterial, THREE.MeshDepthMateria
   // the underbody alone is so close to the road that the bias of the shadow lets stripes of sun through
   material.shadowSide = THREE.DoubleSide;
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, lifeUniforms, rideUniforms, { gWalls: G.gWalls });
+    Object.assign(shader.uniforms, lifeUniforms, rideUniforms, riders, { uLivery: { value: detail }, uRideSize: { value: rideSize }, gWalls: G.gWalls });
     shader.vertexShader = vertex(shader.vertexShader, true, plate, dest);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform sampler2D uAtlas, uAtlasKind, gWalls;\nuniform float uNight;\n${VARYINGS}`)
+      .replace('#include <common>', `#include <common>\nuniform sampler2D uAtlas, uAtlasKind, gWalls;\nuniform float uNight;\n${LIVERY}\n${VARYINGS}`)
       .replace('#include <color_fragment>', SURFACE)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rRough;')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += rGlow;')
@@ -495,6 +550,13 @@ export abstract class Fleet {
   toWorld(i: number, x: number, y: number, z: number, out: Float32Array, at: number): void {
     const { m } = this, o = i * 16;
     for (let k = 0; k < 3; k++) out[at + k] = m[o + k] * x + m[o + 4 + k] * y + m[o + 8 + k] * z + m[o + 12 + k];
+  }
+
+  /** A tram has neither a registration plate nor a steering axle.
+   * Use their two existing instance channels for the hand loops. */
+  sway(i: number, along: number, across: number): void {
+    this.looks[1][i * 4 + 3] = along;
+    this.moves[i * 4 + 1] = across;
   }
 
   /** what the joints follow, see `iMove`; `hidden` 0..1 dissolves it */

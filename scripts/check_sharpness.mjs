@@ -24,6 +24,7 @@ function priority(place, source) {
   if (place.includes('(stretched UV)')) return '6. collapsed mapping';
   if (/distance glyph source|leaves|^dom\/(ground|light)/.test(place)) return '7. other';
   if (/^shop\//.test(place)) return '7. aperture estimates';
+  if (place.includes('filtered atlas only')) return '7. analytic near view';
   if (/^tram\//.test(place)) return '2. tram';
   if (place.includes('stock-trim')) return '3. shop trim';
   if (/facadeSheets/.test(source)) return '4. front';
@@ -287,7 +288,7 @@ function special(M, traffic) {
           const nx = (side * dz) / len,
             nz = (-side * dx) / len;
           panel(
-            'tram/' + ref + '/side (route sample)',
+            'tram/' + ref + '/side (filtered atlas only)',
             rail,
             x + nx * 1.2,
             1.9,
@@ -296,11 +297,11 @@ function special(M, traffic) {
             nz,
             3,
             2.9,
-            (ref === 'WLB' ? 56 : railPPM) * sharp,
+            (ref === 'WLB' ? 56 : railPPM) * sharp * 0.55,
           );
         }
         panel(
-          'tram/' + ref + '/destination (route sample)',
+          'tram/' + ref + '/destination (filtered atlas only)',
           'src/geometry/life/rideAtlas.ts',
           x,
           2.85,

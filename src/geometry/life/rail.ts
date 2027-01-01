@@ -45,9 +45,9 @@ export function logo(pen: Pen, x: number, y: number, s: number): void {
 /** panes in a dark band */
 function panes(pen: Pen, list: Span[], y0: number, y1: number, flap = true): void {
   list.forEach(([a, b]) => {
-    const p = round([[a, y0], [b, y0], [b, y1], [a, y1]], 0.05);
-    pen.fill(p, PANE, 'pane');
-    pen.line(p, 0.025, '#33373b', 'gloss');
+    const r = 0.0125;
+    pen.rect(a - r, y0 - r, b - a + 2*r, y1 - y0 + 2*r, '#33373b', 'gloss', 0.05 + r);
+    pen.rect(a + r, y0 + r, b - a - 2*r, y1 - y0 - 2*r, PANE, 'pane', 0.05 - r);
     if (flap && b - a > 1) pen.line([[a, y1 - 0.34], [b, y1 - 0.34]], 0.02, '#33373b', 'gloss');
   });
 }
@@ -123,15 +123,21 @@ const folds = (half: number, y0: number, y1: number, len: number, color: string)
 // ---------- Flexity Wien ----------
 const F: Livery = { door: 'flex-door', doorW: 1.3, doorH: 2.16, doorY: 0.3 };
 definePanel('flex-door', 0.65, 2.16, 75, (pen) => {
-  pen.rect(-1, -1, 4, 5, '#eceeeb', 'gloss').rect(0.045, 0.05, 0.6, 0.87, RED, 'gloss').rect(0.045, 1.03, 0.6, 1.07, FRAME, 'gloss').rect(0.09, 1.06, 0.5, 1.0, PANE, 'pane', 0.03);
-  pen.rect(0.045, 0.92, 0.6, 0.11, '#eceeeb', 'gloss').rect(0.62, 0, 0.03, 3, '#15161a').rect(0.5, 1.15, 0.05, 0.2, '#e4b400', 'gloss', 0.02);
+  // Car 315 in reference/streets/tram/1.jpg: black rubber around
+  // the two leaves, a narrow white reveal, and the continuous waist.
+  pen.rect(-1, -1, 4, 5, FRAME, 'gloss').rect(.016, .045, .62, 2.09, WHITE, 'gloss');
+  pen.rect(.023, .078, .606, .782, RED, 'gloss').rect(.023, .96, .606, 1.14, FRAME, 'gloss');
+  pen.rect(.052, .995, .548, 1.07, PANE, 'pane', .024);
+  pen.rect(.54, .94, .045, .19, '#edab18', 'gloss', .011);
+  pen.rect(.544, 1.037, .037, .071, '#1f4163', 'gloss', .008);
+
 });
 function flexSide(pen: Pen, z0: number, z1: number, win: Span[], door: number[], cab = 0): void {
   pen.rect(-9, -1, 18, 6, WHITE, 'gloss').rect(-9, -1, 18, 2.16, RED, 'gloss');
   // dark window band, rounded towards the cab
   const [a, b] = [cab < 0 ? z0 + 0.5 : z0 - 1, cab > 0 ? z1 - 0.42 : z1 + 1];
-  pen.fill(round([[a, 1.31], [b, 1.31], [b + (cab > 0 ? -0.1 : 0), 2.82], [a - (cab < 0 ? -0.1 : 0), 2.82]], 0.16), FRAME, 'gloss');
-  panes(pen, win, 1.42, 2.46);
+  pen.band(a, b, 1.26, 2.91, cab < 0 ? 0.05 : 0, cab > 0 ? 0.05 : 0, 0.11, FRAME);
+  panes(pen, win, 1.31, 2.55);
   for (const z of door) doorway(pen, z, F.doorW, F.doorY, F.doorY + F.doorH);
   for (let z = Math.ceil(z0) + 0.45; z < z1 - 0.3; z += 1.6) if (!door.some((d) => Math.abs(d - z) < 0.8)) pen.line([[z, 0.2], [z, 1.1]], 0.012, '#8d141d', 'gloss').rect(z + 0.3, 0.42, 0.06, 0.05, '#e88b1a', 'gloss');
   pen.line([[z0, 0.3], [z1, 0.3]], 0.012, '#8d141d', 'gloss').line([[z0, 2.93], [z1, 2.93]], 0.012, '#b9bcba', 'gloss');
@@ -139,8 +145,8 @@ function flexSide(pen: Pen, z0: number, z1: number, win: Span[], door: number[],
 function flexNose(pen: Pen, rear: boolean): void {
   pen.rect(-3, -1, 6, 6, WHITE, 'gloss');
   pen.fill([[-1.6, -1], [1.6, -1], [1.6, 0.66], [0.86, 0.68], [0.8, 1.17], [-0.8, 1.17], [-0.86, 0.68], [-1.6, 0.66]], RED, 'gloss');
-  const mask = round([[-0.72, 1.12], [0.72, 1.12], [0.96, 1.62, 0.3], [0.95, 3.02], [-0.95, 3.02], [-0.96, 1.62, 0.3]], 0.12);
-  pen.fill(mask, FRAME, 'gloss').fill(round([[-0.66, 1.18], [0.66, 1.18], [0.9, 1.64, 0.3], [0.89, 2.97], [-0.89, 2.97], [-0.9, 1.64, 0.3]], 0.1), rear ? PANE : TRAM_CAB, 'pane');
+  const mask = round([[-0.81, 1.12], [0.81, 1.12], [1.03, 1.55, 0.2], [1.0, 3.045], [-1.0, 3.045], [-1.03, 1.55, 0.2]], 0.12);
+  pen.fill(mask, FRAME, 'gloss').fill(round([[-0.755, 1.17], [0.755, 1.17], [0.98, 1.56, 0.2], [0.95, 2.99], [-0.95, 2.99], [-0.98, 1.56, 0.2]], 0.1), rear ? PANE : TRAM_CAB, 'pane');
   for (const s of [-1, 1]) {
     const m = (p: Span[]) => p.map(([x, y]) => [x * s, y]);
     pen.fill(round(m([[0.86, 1.34], [1.27, 1.36], [1.22, 0.76], [0.9, 0.64]]), 0.05), WHITE, 'gloss');
@@ -154,12 +160,26 @@ function flexNose(pen: Pen, rear: boolean): void {
     }
   }
   logo(pen, 0, 0.98, 0.24);
-  pen.text('315', 0, 0.78, 0.13, '#f4f4f2', 'gloss', { mid: true, font: '600 100px "Helvetica Neue", Arial, sans-serif' });
+  // The condensed running number below the arrows, drawn in metres.
+  const number = new Path2D();
+  number.moveTo(-0.123, 0.822);
+  number.bezierCurveTo(-0.114, 0.862, -0.043, 0.839, -0.075, 0.794);
+  number.lineTo(-0.098, 0.786);
+  number.bezierCurveTo(-0.041, 0.792, -0.057, 0.706, -0.103, 0.721);
+  number.lineTo(-0.124, 0.737);
+  number.moveTo(-0.026, 0.818);
+  number.lineTo(0.0, 0.839);
+  number.lineTo(0.0, 0.724);
+  number.moveTo(0.112, 0.837);
+  number.lineTo(0.059, 0.837);
+  number.lineTo(0.055, 0.783);
+  number.bezierCurveTo(0.137, 0.824, 0.143, 0.683, 0.054, 0.733);
+  pen.line(number, 0.021, '#f4f4f2', 'gloss');
   pen.line([[-1.3, 0.66], [1.3, 0.66]], 0.012, '#8d141d', 'gloss').line([[-0.5, 0.1], [-0.52, 0.66]], 0.012, '#8d141d', 'gloss').line([[0.5, 0.1], [0.52, 0.66]], 0.012, '#8d141d', 'gloss');
   pen.rect(-0.27, 0.38, 0.54, 0.18, '#1c1d20', 'gloss', 0.03);
   for (let k = 0; k < 4; k++) pen.line([[-0.25, 0.41 + k * 0.04], [0.25, 0.41 + k * 0.04]], 0.008, '#3d3f43');
 }
-const NOSE = [[0.1, 0.42], [0.35, 0.56], [0.75, 0.6], [1.15, 0.58], [1.9, 0.42], [2.7, 0.2], [3.1, 0.08]];
+const NOSE = [[0.1, 0.42], [0.35, 0.56], [0.75, 0.6], [1.15, 0.58], [1.9, 0.545], [2.7, 0.48], [3.1, 0.435]];
 const flexBase = { half: 1.2, sill: 0.17, eaves: 3.08, roof: 3.42, square: 4.2, roofColor: '#e6e8e6', waist: [[0.1, 0.965], [0.5, 1], [1.3, 1], [2.4, 0.985], [3.1, 0.93]] };
 const FLEX_CAB = 8.2, FLEX_MID = 6.3, FLEX_BOGIE = 4.7, GAP = 0.36;
 const flexA: HullSpec = { ...flexBase, id: 'flexA', front: FLEX_CAB / 2 - 0.6, rear: -FLEX_CAB / 2 + GAP / 2, nose: NOSE };
@@ -197,7 +217,7 @@ export const FLEXITY: TrainSpec = {
       doors(b, flexA, F, [cabDoor], [], lod);
       under(b, 1.2, flexA.rear, flexA.front);
       wheels(b, [-0.2, 1.65], lod);
-      sign(b, 2.78, flexA.front + 0.215, 1.5, 0.24);
+      sign(b, 2.78, flexA.front + 0.502, 1.53, 0.1);
       boxes(b, 3.42, [[1.2, 1.6]], lod);
       pantograph(b, 3.48, -1.6, lod);
       mirrors(b, 1.15, 2.6, flexA.front - 0.3, lod);
@@ -285,10 +305,10 @@ definePanel('wlb-door', 0.65, 2.1, 70, (pen) => {
 });
 function wlbSide(pen: Pen, z0: number, z1: number, win: Span[], door: number[], cab = false): void {
   pen.rect(-9, -1, 18, 6, WHITE, 'gloss');
-  if (cab) pen.fill([[z0 - 1, -1], [z1 + 1, -1], [z1 - 0.1, 0.2], [z1 - 1.75, 1.18], [z0 - 1, 1.18]], BLUE, 'gloss');
+  if (cab) pen.rect(-9, -1, 18, 1.2, BLUE, 'gloss').band(z0 - 1, z1 - 0.1, 0.2, 1.18, 0, 1.65, 0, BLUE);
   else pen.rect(-9, -1, 18, 2.18, BLUE, 'gloss');
   pen.rect(z0 - 1, 1.32, (cab ? z1 - 2.0 : z1 + 1) - z0 + 1, 1.5, '#1d2836', 'gloss');
-  if (cab) pen.fill(round([[z1 - 1.75, 1.32], [z1 - 0.3, 1.32], [z1 - 0.62, 2.78], [z1 - 1.75, 2.78]], 0.1), FRAME, 'gloss');
+  if (cab) pen.band(z1 - 1.75, z1 - 0.3, 1.32, 2.78, 0, 0.32, 0.1, FRAME);
   panes(pen, win, 1.42, 2.42);
   for (const z of door) doorway(pen, z, W.doorW, W.doorY, W.doorY + W.doorH);
   pen.line([[z0, 0.42], [z1, 0.42]], 0.012, '#163b7d', 'gloss');

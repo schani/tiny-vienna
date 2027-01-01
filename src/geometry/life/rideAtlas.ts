@@ -1,11 +1,14 @@
 import * as THREE from 'three';
+import { destination } from './destination';
+import { Livery } from './livery';
 
 /**
  * One picture for everything on wheels: car flanks, faces, displays, number plates. A second one says what each spot is made of:
  * red = share of the paint of the instance, white in the first picture; green 0 = matt, 0.35 = gloss, 0.47 = window of a lit room, 0.72 = lit display, 1 = lamp.
  */
 
-const SIZE = 2048, TALL = 3072;
+const SIZE = 2048, TALL = 2620;
+export const rideSize = new THREE.Vector2(SIZE, TALL);
 /** all panels are drawn this much finer than they say */
 const SHARP = 1.2;
 /** pixels between panels, filled with their edge colour */
@@ -18,6 +21,7 @@ type Pts = ReadonlyArray<readonly number[]>;
 
 /** Draws in metres, x to the right, y up, on both pictures. */
 export class Pen {
+  detail?: Livery;
   constructor(private readonly a: CanvasRenderingContext2D, private readonly b: CanvasRenderingContext2D) {}
 
   private both(color: string, stuff: Stuff, fn: (c: CanvasRenderingContext2D, style: string) => void): this {
@@ -35,6 +39,12 @@ export class Pen {
   }
 
   line(path: Path2D | Pts, width: number, color: string, stuff: Stuff = 'matt', closed = false): this {
+    if (this.detail && !(path instanceof Path2D)) {
+      const [[x, y], [a, b]] = path;
+      if (path.length !== 2 || (x !== a && y !== b)) throw Error('Expected an axial strip');
+      const r = width / 2;
+      this.detail.rect(Math.min(x, a) - r, Math.min(y, b) - r, Math.abs(a - x) + width, Math.abs(b - y) + width, color, STUFF[stuff], r);
+    }
     const p = path instanceof Path2D ? path : poly(path, closed);
     return this.both(color, stuff, (c, s) => {
       c.strokeStyle = s;
@@ -46,8 +56,14 @@ export class Pen {
 
   rect(x: number, y: number, w: number, h: number, color: string, stuff: Stuff = 'matt', r = 0): this {
     const p = new Path2D();
+    this.detail?.rect(x, y, w, h, color, STUFF[stuff], r);
     p.roundRect(x, y, w, h, r);
     return this.fill(p, color, stuff);
+  }
+
+  band(a: number, b: number, y: number, top: number, left: number, right: number, r: number, color: string): this {
+    this.detail?.rect(a, y, b - a, top - y, color, STUFF.gloss, r, left, right);
+    return this.fill(round([[a, y], [b, y], [b - right, top], [a + left, top]], r), color, 'gloss');
   }
 
   disc(x: number, y: number, r: number, color: string, stuff: Stuff = 'matt'): this {
@@ -84,7 +100,9 @@ export class Pen {
       c.save();
       c.translate(x, y);
     }
+    if (this.detail) { this.detail.dx += x; this.detail.dy += y; }
     fn();
+    if (this.detail) { this.detail.dx -= x; this.detail.dy -= y; }
     for (const c of [this.a, this.b]) c.restore();
     return this;
   }
@@ -128,6 +146,7 @@ export function round(pts: Pts, r: number): Path2D {
 }
 
 interface Panel {
+  row: number;
   w: number;
   h: number;
   ppm: number;
@@ -136,11 +155,12 @@ interface Panel {
   y: number;
 }
 const panels = new Map<string, Panel>();
-let packed = false;
+let packed = false, rows = 0;
 
 /** `w`, `h` in metres, `ppm` pixels per metre */
 export function definePanel(id: string, w: number, h: number, ppm: number, draw: (pen: Pen) => void): string {
-  panels.set(id, { w, h, ppm: ppm * SHARP, draw, x: 0, y: 0 });
+  const row = /^(?:flex|ulf|wlb)[A-Z]?-(?:left|right|door)$/.test(id) ? ++rows : 0;
+  panels.set(id, { row, w, h, ppm: ppm * SHARP * (row ? 0.55 : 1), draw, x: 0, y: 0 });
   packed = false;
   return id;
 }
@@ -173,8 +193,8 @@ function pack(): void {
 /** place of a point of a panel, in metres from its lower left, in the atlas */
 export function spot(id: string): (x: number, y: number) => [number, number] {
   pack();
-  const { x: px, y: py, h, ppm } = panels.get(id)!;
-  return (x, y) => [(px + x * ppm) / SIZE, 1 - (py + (h - y) * ppm) / TALL];
+  const { row, x: px, y: py, h, ppm } = panels.get(id)!;
+  return (x, y) => [row + (px + x * ppm) / SIZE, 1 - (py + (h - y) * ppm) / TALL];
 }
 export function area(id: string, x = 0, y = 0, w = panels.get(id)!.w, h = panels.get(id)!.h): { u0: number; v0: number; u1: number; v1: number } {
   const at = spot(id);
@@ -203,13 +223,26 @@ definePanel('dests', DEST_W * 4 + 0.06, DEST_H * 5 + 0.08, 120, (pen) =>
   DESTS.forEach((s, k) => {
     const x = (k % 4) * (DEST_W + 0.02), y = (4 - Math.floor(k / 4)) * (DEST_H + 0.02);
     pen.rect(x, y, DEST_W, DEST_H, '#121315', 'gloss');
-    pen.text(s, x + DEST_W / 2, y + DEST_H / 2 - 0.005, 0.15, '#ff9a1f', 'sign', { mid: true, wide: DEST_W - 0.12, font: '600 100px "Helvetica Neue", Arial, sans-serif' });
+    // Snap the lamp centres to the 2 × 2 texel grid sampled by rLivery.
+    // Stretch each diode row to two pitches, like the narrow Vienna signs.
+    const { x: px, y: py, ppm, h } = panels.get('dests')!;
+    const dots = destination(s), step = 2 / ppm, origin = TALL - py - h * ppm;
+    const left = (2 * Math.round((px + (x + DEST_W / 2) * ppm - dots.length) / 2) - px) / ppm;
+    const base = (2 * Math.round((origin + (y + DEST_H / 2) * ppm) / 2) - origin) / ppm;
+    const lights = new Path2D();
+    dots.forEach((column, i) => {
+      for (let row = 0; row < 8; row++) if (column & (1 << row)) {
+        lights.rect(left + i * step, base + (5 - 2 * row) * step, step, 2 * step);
+      }
+    });
+    pen.fill(lights, '#ff9a1f', 'sign');
   })
 );
 
 export interface Atlas {
   color: THREE.Texture | null;
   kind: THREE.Texture | null;
+  detail: THREE.Texture | null;
   /** steps from plate to plate and from destination to destination */
   plate: [number, number];
   dest: [number, number];
@@ -222,7 +255,7 @@ export function rideAtlas(): Atlas {
     return [(w * ppm) / SIZE, (h * ppm) / TALL];
   };
   const steps = { plate: step('plates', PLATE_W + 0.01, PLATE_H + 0.01), dest: step('dests', DEST_W + 0.02, DEST_H + 0.02) };
-  if (typeof Path2D === 'undefined') return { color: null, kind: null, ...steps };
+  if (typeof Path2D === 'undefined') return { color: null, kind: null, detail: null, ...steps };
   const [a, b] = [0, 1].map(() => {
     const c = document.createElement('canvas');
     c.width = SIZE;
@@ -230,7 +263,10 @@ export function rideAtlas(): Atlas {
     return c.getContext('2d')!;
   });
   const pen = new Pen(a, b);
-  for (const { x, y, w, h, ppm, draw } of panels.values()) {
+  const detail = new Livery();
+  for (const { row, x, y, w, h, ppm, draw } of panels.values()) {
+    pen.detail = row ? detail : undefined;
+    if (row) detail.begin(row, x, TALL - y - h * ppm, ppm, w, h);
     for (const c of [a, b]) {
       c.save();
       c.beginPath();
@@ -252,5 +288,5 @@ export function rideAtlas(): Atlas {
     t.anisotropy = 8;
     return t;
   };
-  return { color: texture(a, true), kind: texture(b, false), ...steps };
+  return { color: texture(a, true), kind: texture(b, false), detail: detail.texture(), ...steps };
 }

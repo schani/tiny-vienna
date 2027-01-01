@@ -7,6 +7,7 @@ import { lifeView, unseen, rng } from './kit';
 import { bend, Path, smoothAt, type Halt, type PathStyle } from './path';
 import { FLEXITY, ULF, WLB500, type TrainSpec } from './rail';
 import { DESTS } from './rideAtlas';
+import { registerCars } from './riders';
 import { RideMesh } from './ride';
 import { cover, road } from './road';
 import type { Mover, TrafficData } from './types';
@@ -27,6 +28,7 @@ interface Car {
 }
 
 interface Tram {
+  straps: { x: number; z: number; vx: number; vz: number };
   ref: string;
   d: Driver;
   path: Path;
@@ -73,6 +75,7 @@ export async function buildTrams(T: TrafficData): Promise<Trams> {
         bellows: t.bellows && new RideMesh(t.bellows(), MOST * (t.modules.length - 1), `${t.name}-bellows`),
       };
       models.set(t, m);
+      registerCars([...models.values()].flatMap(model => model.modules.map(body => body.mesh)));
       for (const x of new Set([...m.modules, ...(m.bellows ? [m.bellows] : [])])) group.add(x.mesh);
     }
     return m;
@@ -171,7 +174,7 @@ export async function buildTrams(T: TrafficData): Promise<Trams> {
       return { mesh: model.modules[k], slot, at, front, rear, onRails: m.onRails };
     });
     const bellows = model.bellows ? cars.slice(1).map((c) => ({ slot: model.bellows!.take(), at: c.front })) : [];
-    trams.push({ ref: l.ref, d, path, cars, bellows, mesh: model.bellows, x: 0, z: 0, fx: 0, fz: 1 });
+    trams.push({ straps: { x: 0, z: 0, vx: 0, vz: 0 }, ref: l.ref, d, path, cars, bellows, mesh: model.bellows, x: 0, z: 0, fx: 0, fz: 1 });
     counts[`tram ${l.ref} ${spec.name}`] = (counts[`tram ${l.ref} ${spec.name}`] ?? 0) + 1;
     return true;
   };
@@ -196,7 +199,19 @@ export async function buildTrams(T: TrafficData): Promise<Trams> {
     }
     for (let k = trams.length - 1; k >= 0; k--) {
       const t = trams[k];
-      t.d.step();
+      const { d, straps } = t;
+      const fx = d.fx, fz = d.fz;
+      d.step();
+      // A damped pendulum with 22 cm to the grip. Use the actual
+      // longitudinal and lateral acceleration on the fixed physics tick.
+      const side = d.v * (d.fx * fz - d.fz * fx) / STEP;
+      const along = d.v > 0.02 ? d.a : 0;
+      const swing = (angle: number, speed: number, force: number) =>
+        speed + STEP * (-(9.81 * angle + Math.max(-1.5, Math.min(1.5, force))) / 0.22 - 4 * speed);
+      straps.vx = swing(straps.x, straps.vx, side);
+      straps.vz = swing(straps.z, straps.vz, along);
+      straps.x += STEP * straps.vx;
+      straps.z += STEP * straps.vz;
       if (t.d.s > t.path.cum[t.path.n - 1] - 1 || unseen(t.d.x, t.d.z, t.d.frame.tail + 10, t.d.wait)) retire(t);
     }
   };
@@ -249,6 +264,7 @@ export async function buildTrams(T: TrafficData): Promise<Trams> {
         else {
           c.mesh.pose(c.slot, p.x, TRAM_Y, p.z, p.yaw);
           c.mesh.move(c.slot, at, 0, d.doors * 0.99, d.a < -0.35 || d.v < 0.1 ? 1 : 0, hidden);
+          c.mesh.sway(c.slot, t.straps.z, t.straps.x);
         }
         if (k === 0) Object.assign(t, { x: p.x, z: p.z, fx: Math.sin(p.yaw), fz: Math.cos(p.yaw) });
       });

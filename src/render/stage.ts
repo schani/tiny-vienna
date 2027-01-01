@@ -30,6 +30,7 @@ import { isRoom, RoomView } from './rooms';
 import { only } from './meter';
 import type { Runs } from './runs';
 import { realLooks } from '../geometry/life/bodyMesh';
+import { drawRiders, dropRiders, riders } from '../geometry/life/riders';
 import { shopFolk } from '../geometry/shopFolk';
 import { Sieve } from './sieve';
 
@@ -1007,6 +1008,7 @@ export class Stage {
     this.onFoot.spotFar = [];
     this.onFoot.spotInst = [];
     this.rooms.drop();
+    dropRiders();
     this.behind = null;
     this.grove.behold(null);
     this.stillJob = null;
@@ -1484,7 +1486,9 @@ export class Stage {
       }
     }
     live.children = [lamp(all), lights.sky, lights.fill, this.parts.grove, ...this.parts.moving, ...beyondVisible];
+    if (!within) drawRiders(renderer, this.outlook, target);
     renderer.render(live, this.outlook);
+    riders.uRiderScale.value.set(0, 0);
     draw(all, seen([...me.small, ...(grove.shades.group.children as THREE.Mesh[]), ...me.clear]), this.outlook);
     gl.depthRange(0, 1);
     indoors.doors.group.visible = true;
