@@ -20,6 +20,10 @@ try {
     export { cellOf, SHEET } from './src/geometry/prints';
     export { posterId, posterLayout } from './src/geometry/posterType';
     export { scaleOf, panels } from './src/geometry/press';
+    export { Kit } from './src/geometry/kit';
+    export { buildFlights } from './src/geometry/stairFlights';
+    export { approach } from './src/geometry/stairwell';
+    export { stairCells } from './src/geometry/stairInk';
     export { bins } from './src/geometry/litterBin';
     export { Group, Raycaster, Vector3, Mesh, PlaneGeometry, MeshStandardMaterial } from 'three';
     export { lettered } from './src/geometry/shopLetters';
@@ -33,7 +37,7 @@ try {
     outfile,
     bundle: true,
   });
-  const { cellOf, SHEET, posterId, posterLayout, scaleOf, panels, bins, Group, Raycaster, Vector3, Mesh, PlaneGeometry, MeshStandardMaterial, lettered, patch, unify } = await import(pathToFileURL(outfile));
+  const { Kit, buildFlights, approach, stairCells, cellOf, SHEET, posterId, posterLayout, scaleOf, panels, bins, Group, Raycaster, Vector3, Mesh, PlaneGeometry, MeshStandardMaterial, lettered, patch, unify } = await import(pathToFileURL(outfile));
   const ad = [1.293, 2.5],
     band = [0.687, 0.103, 0.95],
     toilet = [0.5, 0.42, 3.47],
@@ -74,19 +78,46 @@ try {
     raabLeft: tablet,
     raabRight: tablet,
   };
+  // Ask the real builders for the planes and curved sheets. Work in the
+  // datum of each landing, except for emergency stops at street level.
+  // Keep the least density and the nearest attainable height independently.
+  const data = JSON.parse(readFileSync('public/data/streetscape.json'));
+  const png = readFileSync('src/geometry/stairInk.png');
+  const atlasW = png.readUInt32BE(16), atlasH = png.readUInt32BE(20);
+  const near = new Map();
+  for (const entrance of data.stairwells) {
+    const { bottom } = approach(entrance, data.pavilions);
+    const letters = new Kit();
+    letters.label = (geometry, name, x, y) => {
+      assert(Object.hasOwn(SHEET,name),'Unknown stair print: '+name);
+      assert(Object.hasOwn(stairCells,name),'Missing stair distance field: '+name);
+      const {width,radiusTop,thetaLength,height} = geometry.parameters;
+      const metres = width ?? radiusTop * thetaLength;
+      const level = name === 'escalatorStop' ? y : y + bottom;
+      assert(Number.isFinite(metres + height + level) && metres>0 && height>0,'Invalid placement: '+name);
+      const distance = Math.max(.12,Math.abs(level-1.68)-height/2);
+      const [w,h] = SHEET[name];
+      const prior = size[name];
+      if (!prior || Math.min(w/metres,h/height)<Math.min(w/prior[0],h/prior[1])) size[name]=[metres,height,level];
+      near.set(name,Math.min(distance,near.get(name)??Infinity));
+      return letters;
+    };
+    buildFlights(entrance,data.pavilions,0,new Kit(),new Kit(),letters,new Kit(),new Kit(),{wares:new Kit(),panes:new Kit()});
+  }
   const ctx = new Proxy({}, { get: (o, k) => o[k] ?? (() => ({ addColorStop() {} })) });
   globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
   const layout = posterLayout().image;
   assert(layout.width === 1024 && layout.height > 4 && layout.data.length*4 < 1024*1024);
   const cells = [];
-  console.log('Design         near ≥ m   sheet px/mm   focus px/mm   text lines');
+  console.log('Design         near ≥ m   sheet px/mm   focus px/mm   text lines    largest W×H @ centre height (m)');
   for (const [name, [w, h, draw]] of Object.entries(SHEET)) {
+    assert(Object.hasOwn(size,name), 'No placed dimensions for print: '+name);
     const [a, b, c, d] = cellOf(name);
     assert(a > 0 && b > 0 && c < 1 && d < 1 && a < c && b < d, name);
     for (const [x, y, u, v, other] of cells) assert(u <= a || v <= b || x >= c || y >= d, name + ' overlaps ' + other);
     cells.push([a, b, c, d, name]);
     const [width, height, y = 1.68] = size[name];
-    const distance = Math.max(0.12, Math.abs(1.68 - y) - height / 2);
+    const distance = near.get(name) ?? Math.max(0.12, Math.abs(1.68 - y) - height / 2);
     const ppm = Math.min(w / width, h / height),
       focus = ppm * scaleOf(name);
     let lines = 0;
@@ -95,10 +126,20 @@ try {
       lines++;
     };
     draw(ctx, w, h);
-    console.log(name.padEnd(16), distance.toFixed(2), '       ', (ppm / 1000).toFixed(2), '       ', (focus / 1000).toFixed(2), '      ', lines);
+    const cell = stairCells[name];
+    if (cell) {
+      // The baked map is twice the source art dimensions in each axis.
+      // The red channel is a distance field, green is filtered ink area.
+      const [l,b,r,t] = cell;
+      assert(Math.abs((r-l)*atlasW-2*w)<.01 && Math.abs((t-b)*atlasH-2*h)<.01, name+' stale stair atlas');
+    }
+    console.log(name.padEnd(16), distance.toFixed(2), '       ', (ppm / 1000).toFixed(2), '       ',
+      cell ? 'SDF' : (focus / 1000).toFixed(2), '      ', lines, '       ',
+      width.toFixed(3)+'×'+height.toFixed(3), size[name].length===3 ? '@ '+y.toFixed(3) : '');
     if (!['wait', 'red', 'amber', 'green', 'ubahn'].includes(name)) {
       assert(lines > 0, name + ' has no type');
       const id = posterId(name);
+      if (cell) continue;
       if (id < 0) assert(focus >= 1100, name + ' falls below the close-up density floor');
       else {
         // Here the close-up canvas contains only the paper. Test the
@@ -115,7 +156,6 @@ try {
     const b = readFileSync('public/data/prints/' + name + '.webp');
     assert.equal(b.toString('ascii', 8, 12), 'WEBP');
   }
-  const data = JSON.parse(readFileSync('public/data/streetscape.json'));
   for (const key of ['bins', 'columns', 'vending']) {
     const counts = {};
     for (const [, , , kind] of data[key]) counts[kind] = (counts[kind] ?? 0) + 1;
