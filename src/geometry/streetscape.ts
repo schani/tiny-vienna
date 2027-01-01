@@ -1256,7 +1256,7 @@ function slab(k: Kit, pts: [number, number][], d: number, y0: number, y1: number
   k.add(new THREE.ExtrudeGeometry(shape, { depth: y1 - y0, bevelEnabled: false }).rotateX(-Math.PI / 2), color, 0, y0, 0);
 }
 
-function buildPavilions(group: THREE.Group, data: StreetscapeData, glow: THREE.MeshStandardMaterial) {
+export function buildPavilions(group: THREE.Group, data: StreetscapeData, glow: THREE.MeshStandardMaterial) {
   if (!data.pavilions?.length) return;
   const solid = new Kit();
   const glass = new Kit();
@@ -1309,7 +1309,10 @@ function buildPavilions(group: THREE.Group, data: StreetscapeData, glow: THREE.M
       slab(solid, pts, 0.38, G + H + 0.22, G + H + 0.3, '#656c5f');
       const n = Math.round((v1 - v0) / 0.75);
       for (let i = 1; i < n; i++) lbox(solid, (u0 + u1) / 2, v0 + ((v1 - v0) * i) / n, H + 0.32, u1 - u0 + 0.5, 0.06, 0.05, '#7f8676');
-      lit.box(0.3, 0.05, 0.3, '#ffffff', cx, G + H - 0.05, cz);
+      // Seat the diffuser against the soffit. The bare light used to
+      // hang 25 mm below it without a housing.
+      solid.pad(0.36, 0.05, 0.36, 0.015, '#656c5f', cx, G + H - 0.021, cz, yaw);
+      lit.pad(0.3, 0.05, 0.3, 0.012, '#fffaed', cx, G + H - 0.05, cz, yaw);
     } else if (kind === 'barrel') {
       // glazed barrel vault with steel ribs, springing from the neighbouring roofs
       const H = 2.75, R = (v1 - v0) / 2;
@@ -1351,6 +1354,7 @@ function buildPavilions(group: THREE.Group, data: StreetscapeData, glow: THREE.M
       const H = 2.7;
       glaze(H, 1.3, '#26282a', 0.12, '#55585a');
       lbox(solid, (u0 + u1) / 2, (v0 + v1) / 2, 0.85, u1 - u0 - 1.4, v1 - v0 - 1.4, 1.5, '#a9744f');
+      lbox(solid, (u0 + u1) / 2, (v0 + v1) / 2, H - 0.045, u1 - u0 - 1.14, v1 - v0 - 1.14, 0.1, '#494641');
       lbox(lit, (u0 + u1) / 2, (v0 + v1) / 2, H - 0.12, u1 - u0 - 1.2, v1 - v0 - 1.2, 0.08, '#ffffff');
       slab(solid, pts, 0.9, G + H, G + H + 0.35, '#3a3834');
       slab(solid, pts, 0.85, G + H + 0.35, G + H + 0.42, '#c3c4bc');
@@ -1368,6 +1372,9 @@ function buildPavilions(group: THREE.Group, data: StreetscapeData, glow: THREE.M
       lbox(solid, u1 - 0.68, v0 + 2.3, 2.25, 0.05, 1.5, 0.5, '#e9edf2');
       for (let i = 0; i < 7; i++) lbox(solid, um + 1.5 - i * 0.45, v1 - 1.6, 0.02, 0.42, 1.7, 0.03, `rgb(${140 - i * 17},${137 - i * 17},${131 - i * 17})`);
       for (const v of [v1 - 2.5, v1 - 0.7]) for (const y of [0.55, 1.05]) lbox(solid, um, v, y, 3.6, 0.05, 0.05, '#a3a8ab');
+      // The blade spans the stairs from the booth, with a recessed
+      // support in the 12 cm shadow gap above its stainless cladding.
+      lbox(solid, um, v0 + 2.3, H + 0.06, u1 - u0 - 1.55, 2.35, 0.14, '#424342');
       slab(solid, pts, 0, G + H + 0.12, G + H + 0.26, '#6d757a');
       for (let i = 1; i < 6; i++) {
         lbox(solid, u0 + ((u1 - u0) * i) / 6, (v0 + v1) / 2, H + 0.28, 0.06, v1 - v0 - 0.2, 0.05, '#949ca1');

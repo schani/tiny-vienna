@@ -534,7 +534,7 @@ async function covers() {
   const m = await load('street-covers',`
     export { Group, Mesh, MeshBasicMaterial, BufferGeometry, BufferAttribute, DoubleSide } from 'three';
     export { gableHut,eaveHut,archHut } from './christmas/markets';
-    export { umbrella,shelterRoof,parasolPole,parasolHeight } from './streetscape';
+    export { umbrella,shelterRoof,parasolPole,parasolHeight,buildPavilions } from './streetscape';
     export { hash } from './cafeLayout';
     export { Kit } from './kit';
     export { awning } from './fronts/cloth';
@@ -593,7 +593,7 @@ async function covers() {
     survey('Awning '+shape,new m.Mesh(g,mat),points);
     p.free();
   }
-  const {shelters,umbrellas}=JSON.parse(await readFile('public/data/streetscape.json','utf8'));
+  const {shelters,umbrellas,pavilions}=JSON.parse(await readFile('public/data/streetscape.json','utf8'));
   const pole=m.parasolPole().shape();
   pole.computeBoundingBox();
   let count=0, oldGap=0;
@@ -616,6 +616,24 @@ async function covers() {
   }
   if (!roof.length) throw Error('No tram shelters');
   survey(shelters.length+' tram shelters',new m.Mesh(kit.shape(),mat),roof);
+  const entrances=new m.Group();
+  m.buildPavilions(entrances,{pavilions},new m.MeshBasicMaterial());
+  for (const [i,[kind,,flat]] of pavilions.entries()) {
+    const poly=[];
+    for (let j=0;j<flat.length;j+=2) poly.push([flat[j],flat[j+1]]);
+    const xs=poly.map(a=>a[0]), zs=poly.map(a=>a[1]);
+    // The ticket kiosk is a closed block beside the stairs. Keep the
+    // probes in the stair opening, not inside the steel cabinet.
+    const [dx,dz]=poly.map(([x,z],j)=>[x-poly[(j+1)%poly.length][0],z-poly[(j+1)%poly.length][1]])
+      .sort((a,b)=>Math.hypot(...b)-Math.hypot(...a))[0];
+    const across=(x,z)=>(z*dx-x*dz)*Math.sign(dx)/Math.hypot(dx,dz);
+    const lip=Math.max(...poly.map(([x,z])=>across(x,z)));
+    const pts=sample(Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs),2.14,9,.14)
+      .filter(({x,z})=>kind!=='garage' || across(x,z)>lip-2.45)
+      .filter(({x,z})=>[[0,0],[.36,0],[-.36,0],[0,.36],[0,-.36]].every(([u,v])=>inside(poly,x+u,z+v)));
+    if (!pts.length) throw Error('Empty pavilion '+i);
+    survey('Pavilion '+i+' '+kind,entrances,pts);
+  }
   const {buildings}=JSON.parse(await readFile('public/data/innere-stadt.json','utf8'));
   const sites=buildings.filter(m.isStand);
   if (!sites.length) throw Error('No mapped stand roofs');
