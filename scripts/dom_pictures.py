@@ -1,8 +1,8 @@
 """Paintings, inscriptions and stained glass for the inside of the Stephansdom: straightens them out of the photos in reference/photos/dom-inside
 and dom-glass (panes of 1340-50 from Austria, The Met, public domain; Friedrich von Schmidt's design for a window of the cathedral, public domain),
-writes public/data/dom-pictures.jpg and src/geometry/dom/sheet.ts. The words on the slabs are invented. Needs numpy, Pillow and the Liberation fonts."""
+writes public/data/dom-pictures.jpg and src/geometry/dom/sheet.ts. Type from Tschischka, see src/geometry/dom/slabs.json. Needs numpy, Pillow and the Liberation fonts."""
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
-import numpy as np, os, random
+import numpy as np, os, random, json
 D=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','')
 def persp(f,q,size):
     m=Image.open(f'{D}reference/photos/dom-inside/{f}.jpg').convert('RGB'); w,h=size
@@ -36,13 +36,10 @@ P['josef']=heal(persp('josef',q(330,680,1.284,[(75,86),(381,76),(396,558),(53,57
 P['frauen']=heal(persp('frauen',q(430,570,.845,[(97,60),(372,97),(382,500),(50,444)]),(440,620)),[[(170,619),(165,560),(180,495),(230,470),(285,530),(270,619)],[(90,619),(90,560),(170,560),(170,619)],[(270,619),(280,570),(400,560),(420,619)]])
 # slabs with writing
 F='/usr/share/fonts/liberation/LiberationSerif-'
-T=[["D · O · M","","HIC IACET","IOANNES GEORGIVS","WAGNER","CIVIS ET MERCATOR","VIENNENSIS","QVI PIE OBIIT","DIE XVII MARTII","ANNO DOMINI","MDCXLIII","AETATIS SVAE LVIII","","R · I · P"],
-["SISTE VIATOR","ET ORA","","MARIA ELISABETHA","NATA DE PRAITTENAW","CONIVX FIDELISSIMA","LIBERORVM IX MATER","HANC VITAM CVM","AETERNA MVTAVIT","A · MDCLXXIX","","MARITVS MOERENS","POSVIT"],
-["ANNO · DOMINI","M · CCCC · LXXXI","STARB · DER · ERBAR","VND · WEIS · HERR","HANNS · KIRCHPERGER","BVRGER · ZE · WIENN","AM · SAND · VEITS · TAG","DEM · GOT · GNAD"],
-["HIE LIGT BEGRABEN","DER EDL VND VEST","WOLFFGANG","TREY GESELL","DER KAY · MT · RAT","GESTORBEN AM","XII TAG AVGVSTI","IM M·D·XXXVI IAR","DEM GOT GENEDIG","SEY · AMEN"],
-["GLORIAE DEI","","HVNC LAPIDEM","CAPITVLVM ECCLESIAE","METROPOLITANAE","RESTAVRARI FECIT","","A · D · MDCCLXVI"],
-["VIRO REVERENDISSIMO","PETRO ANTONIO","CANONICO","S · THEOLOGIAE DOCTORI","PER ANNOS XXIIII","HVIVS ECCLESIAE","CONCIONATORI","","AMICI POSVERVNT","MDCCXXXIX"]]
-S=[((236,228,212),(38,34,30)),((58,54,52),(214,176,92)),((206,150,130),(88,40,30)),((206,150,130),(74,32,24)),((230,222,206),(120,40,26)),((226,218,200),(40,36,30))]
+with open(f'{D}src/geometry/dom/slabs.json') as f:
+    inscriptions=json.load(f)
+T=[s['lines'] for s in inscriptions]
+S=[(s['stone'],s['ink']) for s in inscriptions]
 rnd=random.Random(3); NP=np.random.default_rng(5)
 for i,(t,(bg,ink)) in enumerate(zip(T,S)):
     W,H=(300,440) if i!=4 else (420,260)
@@ -53,7 +50,7 @@ for i,(t,(bg,ink)) in enumerate(zip(T,S)):
         s=int(gap*.80); f=ImageFont.truetype(F+('Bold' if j in(0,3) else 'Regular')+'.ttf',s)
         while g.textlength(l,font=f)>W-44: s-=1; f=ImageFont.truetype(F+('Bold' if j in(0,3) else 'Regular')+'.ttf',s)
         x=(W-g.textlength(l,font=f))/2; y=25+j*gap+(gap-s)/2
-        g.text((x+1,y+1),l,font=f,fill=tuple(min(255,int(c*1.12)) for c in bg)); g.text((x,y),l,font=f,fill=ink)
+        g.text((x+1,y+1),l,font=f,fill=tuple(min(255,int(c*1.12)) for c in bg)); g.text((x,y),l,font=f,fill=tuple(ink))
     P[f'slab{i}']=im
 # stained glass
 G=f'{D}reference/photos/dom-glass/'

@@ -140,7 +140,7 @@ void main() {
     color = mix(vec3(0.84, 0.77, 0.64), texture(uPrint, vUv - vec2(1,0)).rgb, uDetail.x);
   } else {
     color = texture(uSheet, vUv).rgb;
-    if (vDetail.z < -.5 && uSlabs > 0.) color = mix(color, inscription(vDetail, surfaceN), uSlabs);
+    if (vDetail.z < -.5 && uSlabs >= 0. && abs(vWhat.x-18.) < .5) color = inscription(vDetail, surfaceN);
     else if (vDetail.z > 1.5 && uDetail.z > 0.0) color = mix(color, texture(uAisles, vDetail.xy).rgb, uDetail.z);
     else if (vDetail.z > 0.5 && vDetail.z < 1.5 && uDetail.y > 0.0) color = mix(color, texture(uChoir, vDetail.xy).rgb, uDetail.y);
   }

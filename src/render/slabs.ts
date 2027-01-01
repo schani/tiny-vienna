@@ -3,7 +3,7 @@ import { compose, TYPE_GLSL } from '../geometry/inscription';
 import { SHEET, type Sheet } from '../geometry/dom/sheet';
 import slabs from '../geometry/dom/slabs.json';
 
-// The six designs of dom_pictures.py. Their words are reconstructions.
+// Six inscriptions recorded by Tschischka, reset to fit these panels.
 // Lookup by line and horizontal position, then evaluate continuous coordinates
 // within that letter. One table for all six, independent of the viewing scale.
 const COLUMNS = 512;
@@ -17,7 +17,7 @@ export function slabLayout() {
     const [w, h] = size(id),
       pitch = (h - 50) / lines.length;
     lines.forEach((line, i) => {
-      compose(line, 'roman', w - 44, pitch * 0.8, (g) => {
+      compose(line, 'old', w - 44, pitch * 0.8, (g) => {
         const left = w * 0.5 + g.x - g.w * g.size * 0.5;
         const bottom = h - 25 - (i + 0.5) * pitch + g.y - g.h * g.size * 0.5;
         const start = Math.round(((left + 4 * g.size) * COLUMNS) / w);
@@ -66,6 +66,7 @@ vec3 inscription(vec3 place, inout vec3 n) {
   }`,
     )
     .join('\n')}
+  if (uSlabs <= .0) return paper;
   float row=floor((shape.y-25.-place.y)*shape.z/(shape.y-50.));
   ivec2 cell=ivec2(2*int(clamp(place.x/shape.x,0.,.999)*${COLUMNS}.),shape.w+clamp(row,0.,shape.z-1.));
   vec4 loc=texelFetch(uLayout,cell,0);
@@ -76,5 +77,5 @@ vec3 inscription(vec3 place, inout vec3 n) {
   if(row<0. || row>=shape.z || loc.z==0. || any(lessThan(delta,vec2(0.))) || any(greaterThan(delta,glyph.zw))) type=vec3(0.);
   vec2 slope=normalize(vec2(1.e-6)+dx*type.y+dy*type.z)*length(type.yz);
   n=normalize(n+.7*type.x*(cross(vec3(0,1,0),n)*slope.x+vec3(0,slope.y,0)));
-  return mix(paper,ink,type.x);
+  return mix(paper,ink,type.x*uSlabs);
 }`;

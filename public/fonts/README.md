@@ -8,3 +8,10 @@ the Cinzel, EB Garamond, Libre Baskerville Italic, UnifrakturCook and Arimo file
 here and [Textura Modern](https://www.1001fonts.com/textura-font.html)
 by George Williams, also [SIL OFL 1.1](https://openfontlicense.org).
 Regenerate with `python -I scripts/inscription_atlas.py /path/to/TexturaModern.ttf`.
+
+The six texts set in the interior of St Stephen’s come from Franz Tschischka,
+*Die Metropolitankirche zu St. Stephan in Wien* ([1823](https://archive.org/details/10011621bsb),
+[1843](https://archive.org/details/10011622bsb)). The page or note for each
+is in `src/geometry/dom/slabs.json`. Line breaks and punctuation have been
+adapted to the panels. The locations and repeated uses of these six panels in
+the model are approximate.

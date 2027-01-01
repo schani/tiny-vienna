@@ -117,7 +117,7 @@ export class DomDetail {
       gl.bindTexture(gl.TEXTURE_2D, (this.renderer.properties.get(t) as { __webglTexture: WebGLTexture }).__webglTexture);
       gl.uniform1i(p.of(['uPrint', 'uChoir', 'uAisles', 'uChapel', 'uIcon'][i]), i + 1);
     }
-    gl.uniform1f(p.of('uSlabs'), this.shown);
+    gl.uniform1f(p.of('uSlabs'), this.library ? -1 : this.shown);
     if (this.type && this.layout) {
       for (const [i,t] of [this.type,this.layout].entries()) {
         gl.activeTexture(gl.TEXTURE6 + i);
