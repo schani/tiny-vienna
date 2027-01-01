@@ -540,10 +540,12 @@ void main() {
     if ( abs( kind - ${catalogue.leaves.findIndex((l) => l.name === 'pinus')}.0 ) < 0.5 ) sun *= mix( vec3( 1.54, 1.22, 0.91 ), vec3( 1.0 ), max( wood, gSnow ) );
   }
   gSunPart = RECIPROCAL_PI * sun * ( leaf * max( facing, 0.0 ) * mix( 0.6, 1.0, deep ) + through * max( - facing, 0.0 ) );
-  // a waxed skin throws the sun and the pale sky back
+  // A card averages many leaf surfaces. Only a fraction share the
+  // filtered normal well enough to reflect a highlight together.
+  // Apply the same roughness loss to sunlight and reflected sky.
   vec3 nW = normal * mat3( viewMatrix ), half_ = normalize( toSun + viewDir );
   float dull = under ? 0.25 : 1.0, graze = 0.03 + 0.16 * pow( 1.0 - max( 0.0, dot( normal, viewDir ) ), 5.0 );
-  gSunPart += sun * dull * ( needles ? 0.004 : 0.075 ) * mix( 1.0, 0.5, vCoarse ) * pow( max( 0.0, dot( normal, half_ ) ), 22.0 ) * step( 0.0, facing ) * ( 1.0 - wood );
+  gSunPart += sun * dull * ( needles ? 0.004 : 0.012 ) * mix( 1.0, 0.5, vCoarse ) * pow( max( 0.0, dot( normal, half_ ) ), 22.0 ) * step( 0.0, facing ) * ( 1.0 - wood );
   float rise = 0.5 + 0.5 * nW.y;
   if ( needles ) rise = mix( rise, 0.74, 0.7 );
   vec3 seen = mix( vFromDown, vFromUp, rise ), behind = mix( vFromUp, vFromDown, rise );
@@ -557,7 +559,7 @@ void main() {
 #endif
 
   // hair and wax are rough: of the sky they show no picture, only its light from that side
-  light += RECIPROCAL_PI * ( needles ? 0.02 : 1.0 ) * dull * graze * deep * ( 1.0 - wood ) * mix( vFromDown, vFromUp, 0.5 + 0.5 * ( reflect( - viewDir, normal ) * mat3( viewMatrix ) ).y );
+  light += RECIPROCAL_PI * ( needles ? 0.02 : 0.16 ) * dull * graze * deep * ( 1.0 - wood ) * mix( vFromDown, vFromUp, 0.5 + 0.5 * ( reflect( - viewDir, normal ) * mat3( viewMatrix ) ).y );
 #if NUM_DIR_LIGHTS > 1
   light += RECIPROCAL_PI * directionalLights[ 1 ].color * leaf * max( 0.0, dot( normal, directionalLights[ 1 ].direction ) ) * vLit.y;
 #endif
