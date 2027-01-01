@@ -18,12 +18,12 @@ try {
       export { CHURCHES, buildViennaChurches } from './geometry/heroes/viennaChurches';
       export { buildStephansdom } from './geometry/stephansdom';
       export { DomKit, weather, TRIM } from './geometry/heroes/domKit';
-      export { MeshStandardMaterial, Vector3 } from 'three';
+      export { MeshStandardMaterial, Ray, Vector3 } from 'three';
       export { taskFor } from './render/shapes';
       export { shape } from './render/weld';` },
     bundle: true, format: 'esm', platform: 'node', outfile, define: { 'import.meta.env': '{}' },
   });
-  const { CHURCHES, buildViennaChurches, buildStephansdom, DomKit, weather, TRIM, MeshStandardMaterial, Vector3, taskFor, shape } = await import(outfile);
+  const { CHURCHES, buildViennaChurches, buildStephansdom, DomKit, weather, TRIM, MeshStandardMaterial, Ray, Vector3, taskFor, shape } = await import(outfile);
   const material = new MeshStandardMaterial();
   const finishes = new Proxy({}, { get: () => material });
   for (const cell of [0.55, 0.75]) for (const [name, draw] of [
@@ -102,8 +102,36 @@ try {
       if (name.startsWith('stephansdom/')) dom += total;
     }
     if (process.argv[2] === '--churches') {
+      // A ray through each of three storeys of the northern Heidenturm.
+      // At this oblique angle the side of the opening alone hides the sky.
+      // Pixel centres in the original southwest view at 1230 × 840.
+      const eye = new Vector3(-58, 8.23486, 58);
+      const z = new Vector3(-9.1, 19.93486, 12.8).sub(eye).normalize();
+      const x = z.clone().cross(new Vector3(0, 1, 0)).normalize(), y = x.clone().cross(z);
+      const f = 420 / Math.tan(52 * Math.PI / 180);
+      const rays = [[466, 332], [465, 350], [463, 371]].map(([u, v]) =>
+        new Ray(eye, z.clone().addScaledVector(x, (u + 0.5 - 615) / f).addScaledVector(y, (420 - v - 0.5) / f).normalize()));
       const parts = JSON.parse(readFileSync('public/data/innere-stadt.json')).buildings.filter(b => b.name.startsWith('Stephansdom'));
-      for (const share of ['towers','choir','nave']) audit(buildStephansdom(parts, share).group, 'stephansdom/' + share);
+      for (const share of ['towers', 'choir', 'nave']) {
+        const { group } = buildStephansdom(parts, share);
+        if (share === 'choir') {
+          const a = new Vector3(), b = new Vector3(), c = new Vector3(), hit = new Vector3();
+          group.traverseVisible(m => {
+            if (!m.isMesh || m.userData.lod?.upTo || !rays.length) return;
+            const p = m.geometry.attributes.position;
+            for (let i = 0; i < p.count; i += 3) {
+              a.fromBufferAttribute(p, i);
+              b.fromBufferAttribute(p, i+1);
+              c.fromBufferAttribute(p, i+2);
+              for (let j = rays.length-1; j >= 0; j--) {
+                if (rays[j].intersectTriangle(a, b, c, true, hit) && Math.abs(hit.z + 9.38) < 0.01) rays.splice(j, 1);
+              }
+            }
+          });
+          assert.equal(rays.length, 0, 'sky through a tower window reveal');
+        }
+        audit(group, 'stephansdom/' + share);
+      }
       for (const [name] of CHURCHES) audit(buildViennaChurches({}, name).group, 'churches/' + name);
       assert(dom > 0 && dom <= 120000, 'cathedral shell triangle budget ' + dom);
     } else {
