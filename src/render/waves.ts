@@ -84,6 +84,10 @@ float wFresnel( float c ) {
 #endif
 `;
 
+// Effective two-way attenuation, per metre. At a Secchi depth of about
+// 40 cm the bed contributes at most 2% even looking straight down.
+// Pond sediment absorbs blue most strongly. Keep the canal separate.
+export const POND_EXTINCTION = [10.7, 9.9, 15.5] as const;
 export const WATER_SURFACE = /* glsl */ `
 #ifdef G_WATER
   vec2 p = gW.xz;
@@ -150,14 +154,20 @@ ${STREAM_FLOW}
 #ifdef G_STREAM
 ${STREAM_LIGHT}
 #else
+#ifdef G_POND
+  vec3 transmit = exp( -vec3( ${POND_EXTINCTION.join(', ')} ) * path );
+  vec3 scatter = vec3( .014, .024, .003 );
+#else
   vec3 transmit = exp( -vec3( 2.8, 1.55, 1.9 ) * path );
+  vec3 scatter = vec3( .023, .060, .047 );
+#endif
   vec2 bed = p - slope * min( depth, 0.6 );
   vec3 gravel = texture( gGrain, bed * 0.28 ).rgb;
   float caustic = smoothstep( 0.66, 0.95, 1. - abs( shortWave.a - crossWave.a ) * 3. );
   vec3 bottom = vec3( 0.151, 0.127, 0.078 ) * ( 0.38 + gravel.r + gravel.g * 0.3 + 0.34 * caustic );
   // Even under a bridge, the column receives diffuse skylight. Leave
   // the bed and a fraction of suspended light in the direct sun pass.
-  vec3 suspended = vec3( 0.023, 0.060, 0.047 ) * ( 1. - transmit );
+  vec3 suspended = scatter * ( 1. - transmit );
   float skylit = step( 0.01, length( current ) );
   diffuseColor.rgb = bottom * transmit + suspended * ( 1. - 0.48 * skylit );
   vec3 ambientWater = suspended * ( 0.51 * gHorizon + 0.43 * gZenith ) * gSkyPower * skylit;

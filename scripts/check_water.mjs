@@ -16,7 +16,7 @@ const bundle = buildSync({ stdin: { resolveDir: process.cwd(), contents: `
   export { shore } from './src/geometry/landmarks/wienfluss/shore';
   export { margins, boulders } from './src/geometry/landmarks/wienfluss/channel';
   export { streamBed } from './src/render/stream';
-  export { waves } from './src/render/waves';
+  export { waves, POND_EXTINCTION } from './src/render/waves';
   export { G } from './src/render/shading';
   export { sheet } from './src/geometry/landmarks/water/sheet';
   export { flat2, flat3, waterAt } from './src/geometry/landmarks/water/plan';
@@ -164,6 +164,12 @@ for (const name of ['wienfluss', 'donaukanal', 'stadtpark-teich']) {
   const sheets = rings.map(r => sheet({ rings: r === stream ? [bank.flood] : r, margins: r === stream ? sides : undefined,
     y: pond ? () => 0 : waterAt(p), axis: pond ? undefined : p.axis,
     canal: name === 'donaukanal', piers: pond ? undefined : p.decks.flatMap(d => d.piers.map(flat2)), cell: 14 }));
+  for (const m of sheets) assert.equal(m.material.defines.G_POND !== undefined, !!pond, name);
+  if (pond) {
+    const coefficients = mod.exports.POND_EXTINCTION;
+    assert.ok(coefficients[2] > coefficients[0] && coefficients[0] > coefficients[1]);
+    for (const k of coefficients) assert.ok(Math.exp(-k * 0.30) < 0.055 && Math.exp(-k * 0.4) < 0.02);
+  }
   if (stream) {
     const uv = sheets[rings.indexOf(stream)].geometry.attributes.uv;
     assert.ok(sheets[rings.indexOf(stream)].material.defines.G_STREAM !== undefined);

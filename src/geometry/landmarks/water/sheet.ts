@@ -8,6 +8,8 @@ import { along } from './plan';
 const skin = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.16 });
 mark(skin, 'G_CLEAN', 'G_NO_SNOW', 'G_WATER', 'G_RIVER');
 
+const pond = skin.clone();
+pond.defines = { ...skin.defines, G_POND: '' };
 const stream = skin.clone();
 stream.defines = { ...skin.defines, G_STREAM: '' };
 
@@ -116,7 +118,7 @@ export function sheet(s: Sheet): THREE.Mesh {
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   g.setIndex(tris);
   // the kit's meshes have no index either; they are joined by surface
-  const mesh = new THREE.Mesh(g.toNonIndexed(), s.margins ? stream : skin);
+  const mesh = new THREE.Mesh(g.toNonIndexed(), s.margins ? stream : s.axis ? skin : pond);
   mesh.receiveShadow = true;
   return mesh;
 }

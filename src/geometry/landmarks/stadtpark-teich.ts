@@ -120,6 +120,36 @@ function steg(p: Part, iron: Part, ring: Pt2[]) {
   iron.add(thin, mid[0], 0, mid[1], ry);
 }
 
+/** Leaves trapped against the stones and reeds. A folded blade dips
+ * into the surface at the stem and curves back down at its tip. */
+function wrack(p: Part, ring: Pt2[], bank: Pt2[]) {
+  const colours = ['#958039', '#68502b', '#919235', '#674323', '#7a692e'];
+  p.detail(0.04, () => ring.forEach(([x, z], i) => {
+    if (z < 63 || noise(i, 33) > 0.46) return;
+    const [nx, nz] = ring[(i + 1) % ring.length];
+    const length = Math.hypot(nx - x, nz - z);
+    for (let j = 0; j < Math.min(6, Math.floor(length / 0.19)); j++) {
+      const seed = 13 * i + j, t = 0.27 + 0.17 * j / length;
+      const d = 0.14 + 0.56 * noise(seed, 77) ** 2;
+      const u = x + (nx - x) * t + (x - bank[i][0]) * d;
+      const v = z + (nz - z) * t + (z - bank[i][1]) * d;
+      if (!within(u, v, ring)) continue;
+      const a = noise(seed, 24) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+      const r = 0.036 + 0.035 * noise(seed, 49), y = level(u, v);
+      const at = (f: number, w: number, h: number): V3 =>
+        [u + r * (c * f - s * w), y + h, v + r * (s * f + c * w)];
+      const stem = at(-1, 0, -0.001), tip = at(1, 0, 0.002), mid = at(-0.2, 0, 0.008);
+      const tone = colours[seed % colours.length];
+      for (const side of [-1, 1]) {
+        const a = at(-0.48, side * 0.37, 0.003), b = at(0.18, side * 0.43, 0.004);
+        p.tri(tone, stem, mid, a, 0.64);
+        p.tri(tone, a, mid, b, side > 0 ? 0.91 : 0.72);
+        p.tri(tone, mid, tip, b);
+      }
+    }
+  }));
+}
+
 export default (data: CityData): HeroModuleResult => {
   const group = new THREE.Group();
   const lift = liftOf(PLAN.axis, PLAN.edge, 0.2);
@@ -139,6 +169,7 @@ export default (data: CityData): HeroModuleResult => {
   // tall grasses on the west shore, lower ones here and there
   const r = PLAN.ring;
   const bank = offset(r, (r.reduce((s, a, i) => { const b = r[(i + 1) % r.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) > 0 ? -1 : 1) * 1.15, true);
+  wrack(iron, r, bank);
   r.forEach(([x, z], i) => {
     const b = r[(i + 1) % r.length];
     // beside the trough of the brook, at the pond's very edge
