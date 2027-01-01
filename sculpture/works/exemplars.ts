@@ -1,6 +1,6 @@
 import { add, cross, dot, len, lerp, mul, norm, sub, type V3 } from '../lib/math.ts';
 import { drape, hoop, type DrapeOpt } from '../lib/drape.ts';
-import { human, putto, type HumanOpt, type Joints } from '../lib/figure.ts';
+import { human, type Joints } from '../lib/figure.ts';
 import { spline } from '../lib/head.ts';
 import type { Sculpt } from '../lib/sculpt.ts';
 import { works } from '../lib/work.ts';
@@ -69,12 +69,12 @@ export default works(
         for (let i = 0; i < 5; i++) { const a = p(i / 5), b = p((i + 1) / 5); const L = Math.hypot(b[0] - a[0], b[1] - a[1]); const ry = (-Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI; for (const y of [0.62, 1.5]) s.block([(a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2], [L + 0.1, 0.16, 0.4], 'marble', { ry }); }
       }
       // rounded wings of the podium: a drum with dark organ-pipe slots, and the block with the Don Giovanni relief before it
-      s.lathe([[2.72, 0.57], [2.72, 0.85], [2.62, 0.93], [2.55, 0.96], [2.5, 1.0], [2.5, 1.62], [2.58, 1.68], [2.62, 1.78], [2.56, 1.84], [0, 1.84]], 'marble', 56, 0, 0, 1, 0.57);
+      s.lathe([[2.72, 0.57], [2.72, 0.85], [2.62, 0.93], [2.55, 0.96], [2.5, 1.0], [2.5, 1.62], [2.58, 1.68], [2.62, 1.78], [2.56, 1.84], [0, 1.84]], 'marble', 56, 0, 0, 0.86, 0.57);
       for (let i = 0; i < 64; i++) {
         const a = ((i + 0.5) / 64) * Math.PI * 2;
-        const [x, z] = [Math.sin(a) * 2.5, Math.cos(a) * 2.5 * 0.57];
+        const [x, z] = [Math.sin(a) * 2.5 * 0.86, Math.cos(a) * 2.5 * 0.57];
         if (Math.abs(x) < 1.55) continue;
-        const ry = (Math.atan2(Math.sin(a) * 0.57, Math.cos(a)) * 180) / Math.PI;
+        const ry = (Math.atan2(Math.sin(a) * 0.57, Math.cos(a) * 0.86) * 180) / Math.PI;
         s.block([x, 1.31, z], [0.085, 0.5, 0.03], 'graniteBlack', { ry });
         for (const y of [1.56, 1.06]) s.block([x, y, z], [0.05, 0.05, 0.03], 'graniteBlack', { ry });
       }
@@ -193,43 +193,8 @@ export default works(
         }
       }, 0.02));
 
-      // clouds and roses up both flanks, thick with putti
-      const cell = 0.029;
-      const boy = (pos: V3, ry: number, o: HumanOpt, scale = 0.84) => s.at({ pos, ry, scale: scale * 1.1 }, () => putto(s, { wings: false, girth: 1.22, headScale: 1.06, locks: { vol: 1.25 }, ...o }));
-      const cloud = (l: number[][], seed: number) => s.piece(() => {
-        l.forEach(([x, yy, z, r], i) => {
-          s.ell([x, yy, z], [r, r * 0.8, r], { k: 0.07 });
-          for (let q = 0; q < 11; q++) { const e = 1 - (2 * (q + 0.5)) / 11; const a = q * 2.4 + i * 1.3 + seed; const w = Math.sqrt(1 - e * e) * r * 0.82; s.ball([x + Math.cos(a) * w, yy + e * r * 0.66, z + Math.sin(a) * w], r * (0.26 + 0.1 * Math.sin(q * 5 + i)), { k: 0.025 }); }
-        });
-      }, 0.05);
-      const roses = (l: V3[], r = 0.05) => s.piece(() => l.forEach((p, i) => { s.ball(p, r, { k: 0.004 }); for (let q = 0; q < 3; q++) s.ball(add(p, [Math.cos(q * 2.1 + i) * r * 0.7, Math.sin(q * 2.1 + i) * r * 0.7, r * 0.35]), r * 0.6, { k: 0.003 }); }), 0.024);
-      const top = 1.84;
-      cloud([[-1.55, top + 0.2, 0.35, 0.4], [-1.35, top + 0.62, 0.3, 0.34], [-1.2, top + 1.2, 0.25, 0.28], [-1.12, top + 1.75, 0.3, 0.24], [-1.05, top + 2.3, 0.35, 0.2], [-1.75, top + 0.1, -0.4, 0.4], [-1.3, top + 0.7, -0.4, 0.4], [-1.1, top + 1.5, -0.35, 0.3]], 1);
-      cloud([[1.5, top + 0.18, 0.3, 0.42], [1.35, top + 0.62, 0.25, 0.36], [1.2, top + 1.15, 0.2, 0.3], [1.1, top + 1.65, 0.25, 0.26], [1.02, top + 2.05, 0.35, 0.18], [1.75, top + 0.1, -0.4, 0.4], [1.3, top + 0.7, -0.4, 0.4], [1.1, top + 1.5, -0.35, 0.3]], 3);
-      // his right flank: two boys sitting on the drum with a basket of roses, one climbing up, a pair high at the corner under a blown cloth
-      boy([-2.12, top, 0.72], -35, { pelvis: [0, 0.16, 0], footL: [0.1, -0.3, 0.28], footR: [-0.14, -0.24, 0.32], kneeL: [0.2, 0.6, 1], handL: [0.24, 0.42, 0.24], handR: [-0.2, 0.34, 0.24], lean: 8, head: { yaw: 45, pitch: 0 } });
-      boy([-1.72, top + 0.06, 0.92], 160, { pelvis: [0, 0.18, 0], footL: [0.2, 0.0, 0.42], footR: [-0.12, 0.02, 0.45], handR: [-0.4, 0.68, 0.2], handL: [0.26, 0.34, 0.2], lean: 5, side: 6, head: { yaw: -35, tilt: -8 } });
-      roses([[-1.42, top + 0.2, 1.0], [-1.32, top + 0.3, 0.96], [-1.48, top + 0.32, 0.9], [-1.25, top + 0.16, 1.02], [-1.36, top + 0.12, 1.08], [-1.2, top + 0.3, 0.92], [-1.52, top + 0.12, 1.05], [-1.1, top + 0.17, 0.98], [-1.4, top + 0.42, 0.88]], 0.07);
-      boy([-1.3, top + 0.3, 0.86], 25, { footL: [0.16, 0.1, 0.02], footR: [-0.1, 0.26, 0.22], kneeR: [-0.2, 0.6, 1], pelvis: [0, 0.68, -0.02], lean: 22, side: 6, handL: [0.42, 1.32, 0.18], handR: [-0.26, 0.62, 0.4], head: { yaw: -40, pitch: 20 } }, 0.86);
-      boy([-1.14, top + 1.72, 0.66], -20, { pelvis: [0.02, 0.62, 0], lean: 18, side: -8, footL: [0.12, 0.06, -0.12], footR: [-0.05, 0.12, 0.12], handR: [-0.36, 0.88, 0.32], handL: [0.24, 0.9, 0.34], head: { yaw: -30, pitch: 18 } }, 0.8);
-      boy([-1.02, top + 1.95, 0.52], 15, { pelvis: [0.02, 0.62, 0], lean: 14, footL: [0.1, 0.06, -0.1], footR: [-0.1, 0.1, 0.1], handR: [-0.3, 0.95, 0.34], handL: [0.2, 1.3, 0.3], head: { yaw: -25, pitch: 24 } }, 0.78);
-      s.piece(() => drape(s, [[[-0.95, top + 2.98, 0.7], [-1.0, top + 3.05, 0.45], [-0.98, top + 2.95, 0.15]], [[-1.25, top + 2.95, 0.78], [-1.35, top + 3.02, 0.45], [-1.25, top + 2.85, 0.1]], [[-1.62, top + 2.78, 0.72], [-1.6, top + 2.82, 0.4], [-1.45, top + 2.55, 0.1]], [[-1.5, top + 2.55, 0.62], [-1.5, top + 2.5, 0.35], [-1.35, top + 2.2, 0.1]]], { folds: 3, amp: 0.06, thick: 0.05, top: 0.6, clear: false }), 0.035);
-      roses(Array.from({ length: 16 }, (_, i): V3 => [-1.12 - 0.08 * Math.sin(i * 2.2) - (1 - i / 16) * 0.12, top + 0.85 + i * 0.075, 0.72 + 0.07 * Math.cos(i * 1.7)]), 0.05);
-      // his left flank: a harper on the drum, a drummer behind, two boys up the pier with cymbals
-      const L = [1.98, top, 0.9] as V3;
-      boy(L, 12, { pelvis: [0, 0.2, 0], footL: [0.16, -0.36, 0.26], footR: [-0.06, -0.3, 0.36], kneeL: [0.4, 0.5, 1], handR: [-0.02, 0.6, 0.4], handL: [0.3, 0.55, 0.3], lean: 10, side: -10, head: { yaw: -20, pitch: 12, tilt: -10 } }, 0.88);
-      s.at({ pos: add(L, [0.1, 0.22, 0.3]), ry: 12, rz: -12 }, () => s.piece(() => {
-        for (const sx of [-1, 1]) s.tube([[sx * 0.05, 0, 0], [sx * 0.15, 0.12, 0], [sx * 0.11, 0.3, 0], [sx * 0.17, 0.4, 0]], [0.034, 0.03, 0.024, 0.02], { k: 0.006 });
-        s.limb([-0.14, 0.33, 0], [0.14, 0.33, 0], 0.018, 0.018, { k: 0.004 });
-        for (const x of [-0.05, 0, 0.05]) s.limb([x, 0.02, 0], [x, 0.33, 0], 0.011, 0.011, { k: 0.002 });
-      }, 0.02));
-      for (const [yy, r] of [[0.1, 0.23], [0.33, 0.19]]) s.piece(() => { s.drum([1.5, top + yy - 0.1, 0.98], [1.52, top + yy + 0.12, 0.96], r, { k: 0.01 }); for (const q of [-0.08, 0.1]) s.ring([1.51, top + yy + q, 0.97], r, 0.018, [0.08, 1, -0.08], { k: 0.004 }); }, 0.026);
-      boy([1.52, top + 0.42, 0.56], 20, { pelvis: [0, 0.32, 0], footL: [0.2, 0.05, 0.3], footR: [-0.16, 0.05, 0.32], kneeL: [0.6, 0.5, 1], kneeR: [-0.5, 0.5, 1], handL: [0.26, 0.66, 0.4], handR: [-0.24, 0.62, 0.42], head: { yaw: -5, pitch: -18 } }, 0.86);
-      boy([1.18, top + 0.72, 0.8], -25, { pelvis: [0, 0.68, 0], lean: 6, side: -8, footL: [0.1, 0.04, -0.04], footR: [-0.08, 0.3, 0.18], kneeR: [0, 0.6, 1], handL: [0.3, 1.42, 0.12], handR: [-0.2, 1.36, 0.3], head: { yaw: 25, pitch: -20 } }, 0.82);
-      s.piece(() => { for (const q of [0, 1]) s.limb([1.2 + q * 0.1, top + 1.92 + q * 0.04, 0.98], [1.215 + q * 0.1, top + 1.95 + q * 0.04, 1.0], 0.15, 0.13, { k: 0.004, squash: [[0.3, 1, 0.3], 0.18] }); }, 0.022);
-      boy([1.1, top + 1.72, 0.58], 25, { pelvis: [0, 0.66, 0], lean: 20, side: 6, footL: [0.1, 0.06, -0.12], footR: [-0.1, 0.16, 0.1], handL: [0.32, 1.12, 0.32], handR: [-0.06, 0.94, 0.42], head: { yaw: 15, pitch: 26 } }, 0.84);
-      roses(Array.from({ length: 9 }, (_, i): V3 => [1.12 + 0.08 * Math.sin(i * 2.2), top + 1.15 + i * 0.08, 0.66 + 0.06 * Math.cos(i * 1.7)]), 0.048);
-      roses([[2.3, top + 0.08, 0.6], [2.38, top + 0.16, 0.5], [2.22, top + 0.18, 0.55], [2.4, top + 0.05, 0.42], [2.28, top + 0.24, 0.45]], 0.065);
+      // The flanking putti are casts in the round, with the cloth,
+      // roses and instruments fitted around the two clusters.
 
       // the composer
       s.at({ pos: [0, y, 0.02], scale: 1.85 }, () => s.piece(() => {

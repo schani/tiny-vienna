@@ -45,10 +45,13 @@ async function loadWorks(): Promise<Array<{ work: Work; key: string; file: strin
     const key = helpers.length ? helpers.reduce((h, f) => h.update(readFileSync(f)), createHash('sha1').update(own)).digest('hex').slice(0, 12) : own;
     const mod = (await import(file)) as { default: Work[] };
     for (const work of mod.default) {
-      const scan = join(here, 'scans', work.id + '.gz');
-      const hash = existsSync(scan)
-        ? createHash('sha1').update(key).update(readFileSync(join(here, 'scans/read.ts'))).update(readFileSync(scan)).digest('hex').slice(0, 12)
-        : key;
+      const scans = [work.id + '-cast.gz', work.id + '.gz'].map(name => join(here, 'scans', name)).filter(file => existsSync(file));
+      let hash = key;
+      if (scans.length) {
+        const h = createHash('sha1').update(key).update(readFileSync(join(here, 'scans/read.ts')));
+        for (const scan of scans) h.update(readFileSync(scan));
+        hash = h.digest('hex').slice(0, 12);
+      }
       out.push({ work, key: hash, file });
     }
   }
@@ -236,6 +239,10 @@ if (!isMainThread) {
       work.build(s);
       const steps = LODS.map((l) => s.bake(l));
       const scan = join(here, 'scans', id + '.gz');
+      // Casts use ordinary stone shading even when the same work also
+      // has mapped reliefs. Only the latter get the panel marker.
+      const cast = join(here, 'scans', id + '-cast.gz');
+      if (existsSync(cast)) appendScan(cast, steps);
       const reliefStart = s.reliefScan ? steps.map((m) => m.pos.length / 3) : undefined;
       if (existsSync(scan)) appendScan(scan, steps);
       const { bin, lods } = encode(steps, s.granite, reliefStart);
