@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { CityData } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
 import { backs } from './backs';
+import { counterSkin } from './counter';
 import { buildBitzinger } from './bitzinger';
 import { buildDorotheum } from './dorotheum';
 import { buildGrabenhof } from './grabenhof';
@@ -28,7 +29,7 @@ export function buildIconicBuildings(data: CityData, only?: string): HeroModuleR
 
   const built = (id: string, part: () => Part, ...ids: string[]) => {
     skipIds.push(id, ...ids);
-    if (!only || id === only) root.add(...(OPEN.has(id) ? backs(meshes(part(), data, id)) : meshes(part(), data, id)));
+    if (!only || id === only) root.add(...(OPEN.has(id) ? backs(meshes(part(), data, id)) : meshes(part(), data, id, id === 'w202489567' ? counterSkin : undefined)));
   };
 
   if (byId.has('w110548902')) built('w110548902', () => buildHaasHaus(), 'w1194026755');

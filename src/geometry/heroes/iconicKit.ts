@@ -1235,7 +1235,7 @@ export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string,
     const hex = m.slice(at);
     if (kind === 'bush') return greens.add(pos, i * 9, hex, house);
     const curtain = kind === 'dom' || kind === 'domwarm';
-    const paned = curtain || kind === 'glass' || kind === 'warm' || kind === 'stain' || kind === 'shop';
+    const paned = kind === 'ink' || curtain || kind === 'glass' || kind === 'warm' || kind === 'stain' || kind === 'shop';
     const w = slim[i];
     const fine = (w && !paned && FINE.find((f) => w < f)) || 0;
     const key = `${kind}|${fine}`;
@@ -1243,7 +1243,7 @@ export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string,
     if (!lot) lots.set(key, (lot = { kind, fine, pos: new Growing(Float32Array), nor: new Growing(Int8Array), col: new Growing(Float32Array), uv: new Growing(Float32Array), room: new Growing(Float32Array), shop: new Growing(Float32Array) }));
     const seen = p.rooms[i];
     // a room behind the glass brings its own colours; the tint of the glass only leans on them
-    const tinted = seen && !curtain && kind !== 'stain' && kind !== 'shop', paint = kind ? undefined : beds?.paint, shade = `${tinted ? '*' : paint ? '+' : ''}${hex}`;
+    const tinted = seen && kind !== 'ink' && !curtain && kind !== 'stain' && kind !== 'shop', paint = kind ? undefined : beds?.paint, shade = `${tinted ? '*' : paint ? '+' : ''}${hex}`;
     let tone = rgb.get(shade);
     if (!tone) {
       const q = new THREE.Color(paint ? paint(hex) : hex);
@@ -1286,7 +1286,7 @@ export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string,
       geo.setAttribute('aShop', new THREE.BufferAttribute(shop.take(), 4));
     }
     const mesh = new THREE.Mesh(geo, dress(kind, () => skin(kind)));
-    mesh.castShadow = kind !== 'shop' && kind !== 'clear' && kind !== 'display' && (!fine || fine === FINE[2]);
+    mesh.castShadow = kind !== 'shop' && kind !== 'clear' && kind !== 'display' && kind !== 'ink' && (!fine || fine === FINE[2]);
     mesh.receiveShadow = true;
     if (fine) mesh.userData.fine = fine;
     if (index >= 0) tagMesh(mesh, () => index);

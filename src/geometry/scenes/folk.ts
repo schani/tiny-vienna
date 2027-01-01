@@ -39,6 +39,7 @@ interface Look {
   scale?: number;
   umbrella?: string | null;
   role?: Role;
+  vendor?: boolean;
   top?: string;
   bottom?: string;
   accent?: string;
@@ -102,7 +103,9 @@ export function buildFolk(data: CityData): Folk {
     if (look.top) l.top = l.coat = hex(look.top);
     if (look.bottom) l.bottom = hex(look.bottom);
     if (look.accent) l.accent = hex(look.accent);
+    if (look.vendor) l.mask = (l.mask & ~wears(WEAR.COAT, WEAR.SCARF, WEAR.BEANIE, WEAR.JACKET)) >>> 0;
     if (look.with) l.mask = (l.mask | wears(...look.with)) >>> 0;
+    if (act === 'eat' || look.gesture === 'eat' || look.vendor) l.mask = (l.mask & ~wears(WEAR.CARRIER, WEAR.PHONE, WEAR.UMBRELLA, WEAR.BACKPACK, WEAR.CROSSBODY)) >>> 0;
     if (look.seat) l.mask = (l.mask & ~wears(WEAR.SKIRT, WEAR.COAT, WEAR.BACKPACK, WEAR.CROSSBODY, WEAR.CARRIER)) >>> 0;
     const wet = state.weather === 'rain' || (state.weather === 'snow' && R() < 0.3);
     if (wet && look.umbrella !== null) {
@@ -134,11 +137,13 @@ export function buildFolk(data: CityData): Folk {
   /** Sausage stand behind the opera, open from eight in the morning until four at night. */
   const sausageStand = (size: number) => {
     const wait = Math.round(3 + size * 9);
-    // along the counter
-    const [cx, cz, tx, tz] = [-108.95, 221.35, 0.225, 0.974];
-    for (let k = 0; k < Math.round(2 + size * 3); k++) {
-      const [x, z] = [cx + tx * (0.35 + k * 0.82), cz + tz * (0.35 + k * 0.82)];
-      place(anyone(), x, z, toward(x, z, x - 0.974, z + 0.225), 'stand', { umbrella: null });
+    // In the kiosk and across the sill, in the same axes as the steelwork.
+    const at = (x: number, z: number): [number, number] => [-112.2975 + .9742*x + .2257*z, 224.1275 - .2257*x + .9742*z];
+    place('man', ...at(1.16, .32), 1.71, 'talk', { vendor: true, top: '#991e21', bottom: '#292321', with: [WEAR.CAP], accent: '#381f1a', umbrella: null });
+    place('woman', ...at(-.47, .94), .34, 'stand', { vendor: true, top: '#991e21', bottom: '#252225', umbrella: null, gesture: 'talk' });
+    const guests = [[2.96,.22,-1.32],[3.05,-1.12,-.96],[2.93,1.34,-1.75],[1.04,2.5,3.2],[.22,-2.58,.46]];
+    for (const [k,[x,z,yaw]] of guests.slice(0, Math.round(2 + size * 3)).entries()) {
+      place(anyone(), ...at(x,z), yaw + .08*(R()-.5), k===0?'talk':k===1?'stand':'eat', { umbrella: null });
     }
     const line: Array<[number, number]> = [[-107.7, 223], [-106.95, 222.75], [-106.2, 222.45], [-105.5, 222.05], [-104.85, 221.55], [-104.3, 220.95], [-103.85, 220.25], [-103.45, 219.5], [-103, 218.75], [-102.4, 218.2], [-101.7, 217.85], [-100.95, 217.7]];
     for (let k = 0; k < Math.min(wait, line.length); k++) {
@@ -146,7 +151,7 @@ export function buildFolk(data: CityData): Folk {
       const [px, pz] = k ? line[k - 1] : [-109.5, 223.5];
       place(anyone(), x + (R() - 0.5) * 0.24, z + (R() - 0.5) * 0.3, toward(x, z, px, pz) + (R() - 0.5) * 1.1, 'stand');
     }
-    const tables: Array<[number, number, number, number]> = [[-115.6, 220.6, 0.72, 4], [-111.9, 228.7, 0.72, 4], [-106.6, 226, 0.62, 3], [-107.2, 219.4, 0.62, 3], [-104.2, 224, 0.6, 2]];
+    const tables: Array<[number, number, number, number]> = [[-115.6, 220.6, 0.72, 4], [-111.9, 228.7, 0.72, 4]];
     tables.slice(0, Math.round(1 + size * 4)).forEach(([x, z, r, n], k) => circle(x, z, r, size > 0.5 ? n : 2, 'eat', k * 1.3 + 0.4));
   };
 
