@@ -349,6 +349,16 @@ const shadeAt = (coarse: string, at: string) => /* glsl */ `
   mat4 sm = directionalShadowMatrix[ 0 ];
   float dot_ = 1.0 / max( 1e-6, length( vec3( sm[ 0 ][ 0 ], sm[ 1 ][ 0 ], sm[ 2 ][ 0 ] ) ) * directionalLightShadows[ 0 ].shadowMapSize.x );
   ${coarse} = smoothstep( 0.07, 0.26, dot_ );
+#ifdef FACES
+  // In the map a single enlarged spray can cast for a whole group. Its
+  // sunward half would shade the leaves it represents. Step past the
+  // extra half-width, at most to the outside of this crown.
+  if ( isOrthographic ) {
+    float scale = 0.5 * ( s.tree.scale.x + s.tree.scale.z );
+    float span = min( ${FEW_SHADED.toFixed(1)} * dot_, ${HUGE} * s.own.x * scale );
+    off = min( wayOut, off + 0.5 * max( 0.0, span - s.own.y * scale ) );
+  }
+#endif
   ${at} = sm * vec4( place + sunward * mix( off + dot_ * 1.2, wayOut, ${coarse} ), 1.0 );
 #else
   ${coarse} = 1.0;
