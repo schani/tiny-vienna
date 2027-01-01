@@ -29,7 +29,7 @@ async function audit() {
       export * from './dogs'; export * from './rail'; export { loadCars } from './carModels';
       export * from './vehicles'; export * from './figures'; export * from './bodyMesh';
       export * from './citizens'; export { G as light } from '../../render/shading';
-      export { Group, Vector3 } from 'three';` },
+      export { Group, Vector3, OrthographicCamera, PerspectiveCamera } from 'three';` },
     platform: 'node', bundle: true, format: 'esm', outfile: out,
   });
   globalThis.window = { innerWidth: 1000, innerHeight: 800 };
@@ -51,6 +51,65 @@ async function audit() {
   }
   assert.ok(kids.size >= 3);
   const bodies = M.bodyShapes(), group = new M.Group();
+  // The same photo mesh at the same physical height, in either camera.
+  // Simulate the upload boundary without a GPU and check actual batches.
+  const map = new M.OrthographicCamera(-495, 495, 330, -330, .1, 1500);
+  map.position.set(0, 0, 500);
+  const street = new M.PerspectiveCamera(65, 1.5, .1, 500);
+  const model = new M.BodyMesh(bodies.man, 1, 'pixel-test', undefined, 'man');
+  group.add(model.mesh);
+  const slot = model.alloc();
+  model.p[M.P.SCALE] = 1;
+  model.dress(slot, { mask: 0, who: .52, girth: 0, wide: 0, skin: 0, shoes: 0, hair: 0, bottom: 0, top: 0, accent: 0, coat: 0 });
+  model.commit();
+  const assets = JSON.parse(await readFile('public/data/people/people.bin').then(b => b.subarray(4, 4 + b.readUInt32LE()).toString()));
+  const cast = assets.people.filter(p => p.name !== 'Female_Child_02');
+  const bytes = (n, block) => n ? Math.ceil(n / 4) ** 2 * block + bytes(n >> 1, block) : 0;
+  const mem = (people, side) => people.length * 2 * bytes(side, 8) + people.filter(p => p.hair).length * bytes(side / 2, 16);
+  const old = mem(assets.people, 1024), small = mem(cast, 128), full = mem(cast, 1024);
+  console.log('BC texture bytes', { old, small, full, peak: small + full });
+  assert.ok(small + full <= old);
+  assert.ok((await readFile('public/data/people/locks.webp')).length + (await readFile('public/data/people/overview.webp')).length < 2e6);
+  const store = new Map(), uploads = [];
+  globalThis.location = new URL('https://example.invalid/');
+  globalThis.Worker = class {
+    postMessage(q) { queueMicrotask(() => this.onmessage({ data: { sizes: Array.from({ length: q.many }, () => [new Uint8Array()]) } })); }
+    terminate() {}
+  };
+  const gl = new Proxy({
+    getExtension: () => ({}), createTexture: () => ({}),
+    compressedTexSubImage3D: (...args) => uploads.push(args[4]),
+  }, { get: (o, k) => o[k] ?? (() => {}) });
+  M.dressCitizens({ getContext: () => gl, resetState() {}, properties: {
+    get(t) { if (!store.has(t)) store.set(t, {}); return store.get(t); },
+    remove(t) { store.delete(t); },
+  } }, 'data/', true);
+  await new Promise(resolve => setTimeout(resolve, 350));
+  assert.equal(uploads.length, 2 * cast.length + cast.filter(p => p.hair).length);
+  const photo = () => group.children.filter(c => c.visible && c.name.startsWith('pixel-test ') && c.name.includes('/') && !c.name.endsWith('shade'));
+  for (const px of [18, 30, 49, 75, 104, 150, 200, 250]) {
+    const expected = M.PHOTO_PIXELS.findIndex(limit => px > limit);
+    map.zoom = 660 * px / (1600 * 1.78);
+    map.updateProjectionMatrix();
+    map.updateMatrixWorld();
+    street.position.z = street.projectionMatrix.elements[5] * 800 * 1.78 / px;
+    street.updateMatrixWorld();
+    for (const camera of [map, street]) {
+      const pixels = M.bodyPixels(camera, 1600, 0, 0, 0, 1.78);
+      assert.ok(Math.abs(pixels - px) < 1e-6);
+      assert.equal(M.bodyPixels(camera, 800, 0, 0, 0, 1.78), pixels / 2);
+      model.sort(camera === map ? null : street.position, camera, 1600, pixels / 1.78);
+      assert.deepEqual(photo().map(o => Number(o.name.split('/').pop())), expected === -1 ? [] : [expected]);
+    }
+  }
+  for (const edge of M.PHOTO_PIXELS.slice(0, 3)) {
+    model.sort(null, map, 1600, edge * 1.03 / 1.78);
+    const pair = photo().map(o => o.geometry.getAttribute('iBody').getW(0)).sort((a,b) => a - b);
+    assert.equal(pair.length, 2);
+    assert.ok(Math.abs(pair[0] - .5) < .001 && Math.abs(pair[1] - 2.5) < .001);
+  }
+  model.sort(null);
+  assert.ok(model.mesh.visible && photo().length === 0);
   const dressed = new Set(), { BEANIE, SCARF, BACKPACK, SHIRTFRONT } = M.WEAR;
   for (const kind of ['man', 'woman', 'child']) {
     const body = new M.BodyMesh(bodies[kind], 1, kind, undefined, kind);
