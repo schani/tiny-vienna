@@ -45,8 +45,22 @@ export function stepSurvey(ways, ss, M, trace, list, ground) {
   // Keep the walker's position and height through bends and landings.
   // First and last points lie on the approaches, clear of the first riser.
   const paths = [
-    ['Schottengasse (29067238)', 5, [[-541.13,-757.58],[-534.62,-748.86]]],
-    ['Mölker Steig (29067252)', 5.6, [[-511.77,-731.77],[-522.93,-726.17]]],
+    [
+      'Schottengasse (29067238)',
+      5,
+      [
+        [-541.13, -757.58],
+        [-534.62, -748.86],
+      ],
+    ],
+    [
+      'Mölker Steig (29067252)',
+      5.6,
+      [
+        [-511.77, -731.77],
+        [-522.93, -726.17],
+      ],
+    ],
     [
       'Befreiung der Quelle (26757453, 82204175)',
       0,

@@ -1,4 +1,4 @@
-import { wayFloors } from '../throughWays';
+import { driveGates, wayFloors } from '../throughWays';
 import { spanMasts, lampFoot } from '../lampFeet';
 import { clippedCrown, lawnShrubs } from '../lawnShrubs';
 import { BOOKSHOP_FOOTPRINT } from '../context';
@@ -338,6 +338,7 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
       }
     }
   }
+  for (const line of driveGates) grid.stampLine(line, 0.8, BLOCK);
   // pedestals, balustrades and garden walls of the landmarks
   if (!bare) for (let k = 0; k < solids.length; k += 3) for (let i = 0; i < solids[k + 2]; i++) grid.cells[solids[k] * grid.w + solids[k + 1] + i] |= BLOCK;
   // Christmas huts, kept clear all year so that nobody has to be moved when they open

@@ -8,18 +8,38 @@ import { join, resolve } from 'node:path';
 const ways = JSON.parse(readFileSync('src/geometry/throughWays.json'));
 const dir = resolve(process.argv[2]);
 const models = ['passages'];
+const extra = ['landmarks/dominikanerhof'];
 if (!process.argv.includes('--reuse')) {
   mkdirSync(dir, { recursive: true });
   const ids = [...new Set(ways.flatMap((w) => w.houses))];
-  execFileSync(process.execPath, ['--max-old-space-size=630', 'scripts/check_open_shapes.mjs', dir, '--collect', 'passages', ...ids], {
-    stdio: 'inherit',
-  });
+  execFileSync(
+    process.execPath,
+    ['--max-old-space-size=630', 'scripts/check_open_shapes.mjs', dir, '--collect', 'passages', ...extra, ...ids],
+    {
+      stdio: 'inherit',
+    },
+  );
   execFileSync('g++', ['-std=c++17', '-O2', 'scripts/open_shapes.cpp', '-o', join(dir, 'scan')], { stdio: 'inherit' });
 }
 const labels = new Set(JSON.parse(readFileSync(join(dir, 'passages.json'))).map((r) => r[1] || r[0]));
-for (const name of ways.flatMap((w) => w.houses)) if (!labels.has(name)) throw Error('Missing ' + name);
+for (const name of [...extra, ...ways.flatMap((w) => w.houses)]) if (!labels.has(name)) throw Error('Missing ' + name);
 const rays = [];
-for (const { path, osm, grille } of ways) {
+const street = {
+  path: [
+    [684.91, -210.58],
+    [672.19, -218.51],
+  ],
+  osm: '104939933',
+};
+for (const { path, osm, grille, barrier } of [...ways, street]) {
+  if (barrier) {
+    const [[x, z], [u, v]] = path,
+      l = Math.hypot(u - x, v - z);
+    for (const offset of [-0.55, 0, 0.55]) {
+      const at = (d) => [u + (d * (u - x) - offset * (v - z)) / l, 0.98, v + (d * (v - z) + offset * (u - x)) / l];
+      rays.push({ osm, i: 1, kind: 'gate', a: at(-0.32), b: at(0.32) });
+    }
+  }
   if (grille) {
     const [x, z] = path.at(-1);
     rays.push({ osm, i: path.length, kind: 'gate', a: [x, 0.98, z], b: [grille[0], 0.98, grille[1]] });
@@ -33,8 +53,15 @@ for (const { path, osm, grille } of ways) {
     for (const side of [-0.38, 0, 0.38]) {
       const at = (t, y) => [x + t * dx - side * dz, y, z + t * dz + side * dx];
       for (const y of [0.75, 1.4, 1.95]) {
-        rays.push({ osm, i, kind: 'walk', a: at(i === 1 ? -0.68 : 0, y), b: at(i === path.length - 1 ? l + 0.68 : l, y) });
+        rays.push({
+          osm,
+          i,
+          kind: 'walk',
+          a: at(i === 1 ? -0.68 : barrier ? 0.45 : 0, y),
+          b: at(i === path.length - 1 ? l + 0.68 : barrier ? l - 0.45 : l, y),
+        });
       }
+      if (barrier === 'grating' || osm === street.osm) continue;
       for (let t = 0.3; t < l - 0.2; t += 0.5) {
         rays.push({ osm, i, kind: 'roof', a: at(t, 1.85), b: at(t, 6) });
         rays.push({ osm, i, kind: 'floor', a: at(t, 0.45), b: at(t, 0.1) });

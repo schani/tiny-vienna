@@ -149,7 +149,7 @@ export default (data: CityData): HeroModuleResult => {
   p.on(N, W, postgasse);
   p.on(W, S, wollzeile);
   // front on the square: solid behind the shops, open under the end of the terrace
-  p.on(S, E, (q, l) => { floors(q, l, [2.95, 6.8, 10.7, 14.55, 18.5, 22.4, 26.4, 30.3, 34.3, 38.2, 42.1].map((x): [number, number] => [x, 1.25]), [], [12.5, 32.6], { terrace: [0, 60] }); q.wall('#a9a59c', 32, l, 0, EDGE, [{ x: 38, w: 2.4, lo: 0.2, hi: 2.9 }], 0, 0.25); q.pane({ x: 38, w: 2.4, lo: 0.2, hi: 2.9 }, -0.2, '#4b4e50', 2, 0, 0.09); });
+  p.on(S, E, (q, l) => { floors(q, l, [2.95, 6.8, 10.7, 14.55, 18.5, 22.4, 26.4, 30.3, 34.3, 38.2, 42.1].map((x): [number, number] => [x, 1.25]), [], [12.5, 32.6], { terrace: [0, 60] }); q.wall('#a9a59c', 32, l, 0, EDGE, [{ x: 38.41, w: 6.4, lo: 0, hi: 4.2 }], 0, 0); });
   // ledge over the shops, eaves with their gutter
   p.run([N, W, S], [[0, 4.93], [0.07, 4.95], [0.09, 5.03], [0.09, 5.1], [0, 5.16]], '#8d8a85');
   p.run([N, W, S, E, BACK[1], BACK[2], BACK[3]], [[0, 24.05], [0.08, 24.1], [0.12, 24.28], [0.34, 24.42], [0.38, 24.55], [0, 24.62]], '#dddad3');
@@ -180,7 +180,24 @@ export default (data: CityData): HeroModuleResult => {
 
   // north end, courtyard, the lower house towards the convent and the low buildings in the court
   const plain = { wall: '#dcd9d2', sash: SASH, bay: 3.4, rows: ROWS.map(([a, b], i): [number, number, number] => [i ? a : 5.9, b, 1.15]), top: 24.6, trim: undefined };
-  for (let i = 0; i + 1 < BACK.length; i++) p.on(BACK[i], BACK[i + 1], (q, l) => (l > 3 ? plainRows(q, l, { ...plain, rows: [[1.0, 3.2, 1.4], ...plain.rows] }) : q.wall(plain.wall, 0, l, 0, 24.6, [], 0, 0)));
+  for (let i = 0; i + 1 < BACK.length; i++) p.on(BACK[i], BACK[i + 1], (q, l) => {
+    if (i === 3) {
+      // Bäckerstraße crosses both walls below the first floor. The
+      // carriageway and pavement already run through in the street mesh.
+      q.wall(plain.wall, 0, l, 0, EDGE, [{ x: 7.59, w: 6.4, lo: 0, hi: 4.2 }], 0, 0);
+      floors(q, l, [[1.9, 1.15], [5.7, 1.15], [9.6, 1.15]], [], []);
+    } else if (l > 3) plainRows(q, l, { ...plain, rows: [[1.0, 3.2, 1.4], ...plain.rows] });
+    else q.wall(plain.wall, 0, l, 0, 24.6, [], 0, 0);
+  });
+  const jamb = (d: number): [Pt2, Pt2] => [along(S, E, 38.41 + d, 0), along(BACK[3], BACK[4], 7.59 - d, 0)];
+  const [a, b] = jamb(-3.2), [c, d] = jamb(3.2);
+  for (const [start, end] of [[a, b], [d, c]]) p.on(start, end, (q, l) => {
+    q.flat('#918d85', 0, l, -0.25, 0.9, 0);
+    q.flat('#c8c6bc', 0, l, 0.9, 4.2, 0);
+    q.box('#99978d', 0, l, 0.87, 0.95, 0, 0.055);
+  });
+  const soffit = ([x, z]: Pt2): V3 => [x, 4.2, z];
+  p.quad('#aaa8a0', soffit(a), soffit(b), soffit(d), soffit(c));
   const end: Pt2[] = [[644.02, -245.11], [643.09, -241.33], [653.58, -235.8], [655.03, -241.27]];
   const small: V3[][] = [[[648.45, -238.49, 29.73], [649.14, -241.08, 29.73], [645.3, -244.66, 26.29], [644.02, -245.11, 25.28], [643.09, -241.33, 25.33]], [[649.14, -241.08, 29.73], [654.72, -241.37, 25.77], [645.3, -244.66, 26.29]], [[653.58, -235.8, 25.53], [655.03, -241.27, 25.53], [654.72, -241.37, 25.77], [649.14, -241.08, 29.73], [648.45, -238.49, 29.73]]];
   hull(p, end, (q, l, i) => { if (i === 1) return; plainRows(q, l, { ...plain, rows: [[1.0, 3.2, 1.2], ...plain.rows], bay: 3.9, top: 25.2 }); }); roof(p, small, 25.0, () => TILE, 'slab#a7a59f', '#d9d6cf', [end]);

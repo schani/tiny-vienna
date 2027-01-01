@@ -109,6 +109,11 @@ function gate(name, a, b, closed = false) {
   if (bad) failed++;
   if (bad || list) console.log('gate', name, a, b, closed ? 'closed' : 'open', result);
 }
+// The centre node is a removable bollard. Leave it in place.
+gate('Bäckerstraße under the Dominikanerhof', [685.31, -211.22], [672.59, -219.15]);
+grid.winter = true;
+gate('Burgtheater when the Vestibül tables are away', [-646.26, -402.88], [-662.9, -406.28]);
+grid.winter = false;
 // Stubenbastei, south-west from the red guidepost towards the pair of trees.
 gate('Stubenbastei', [626.08, -98.06], [621.15, -88.1]);
 const ramp = M.RAMPS[1],
@@ -254,7 +259,20 @@ if (!vestibules.length || shut || through) failed++;
 // length of a route, including the joins between segments.
 const halls = JSON.parse(await readFile('src/geometry/throughWays.json', 'utf8'));
 let closedHalls = 0;
-for (const { osm, path, grille } of halls) {
+for (const { osm, path, grille, barrier } of halls) {
+  if (barrier) {
+    const [a, [x, z], b] = path;
+    const d = Math.hypot(a[0] - x, a[1] - z);
+    for (const side of [-0.55, 0, 0.55]) {
+      const point = t => [x + ((x - a[0]) * t - (z - a[1]) * side) / d, z + ((z - a[1]) * t + (x - a[0]) * side) / d];
+      gate('private drive ' + osm, point(-1.4), point(1.4), true);
+    }
+    for (const [u, v] of [a, b]) {
+      const l = Math.hypot(u - x, v - z);
+      gate('approach ' + osm, [u, v], [x + 1.3 * (u - x) / l, z + 1.3 * (v - z) / l]);
+    }
+    continue;
+  }
   if (grille) gate('stable yard ' + osm, path.at(-1), grille, true);
   const free = [0, 0.5, -0.5].some((shift) => {
     const points = path.map(([x, z], i) => {

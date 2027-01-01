@@ -57,6 +57,26 @@ export function throughHall(way: ThroughWay) {
     { width, osm } = way,
     r = width / 2,
     crown = ceiling(way);
+  if (way.barrier) {
+    const [[a, b], [x, z]] = path, gate = new Part();
+    const iron = 'metal#4a4843';
+    if (way.barrier === 'lift') {
+      // Hanuschhof, single lifting beams at the two OSM barrier nodes.
+      gate.box(iron, -r + 0.06, -r + 0.39, 0.2, 1.27, -0.21, 0.21, true);
+      gate.box('metal#d8d7c9', -r + 0.2, r - 0.07, 0.91, 1.04, -0.05, 0.05, true);
+      for (let u = -r + 0.42; u < r - 0.24; u += 0.48)
+        gate.box('#a93628', u, u + 0.2, 0.908, 1.042, -0.052, 0.052, true);
+    } else {
+      const h = way.barrier === 'doors' ? crown - r : 2.45;
+      for (const y of [0.31, 0.94, h - 0.12]) gate.box(iron, -r, r, y, y + 0.08, -0.04, 0.04, true);
+      for (let i = -8; i <= 8; i++) {
+        const u = i * (r - 0.03) / 8, w = i % 8 ? 0.013 : 0.034;
+        gate.box(iron, u - w, u + w, 0.24, h - 0.04, -0.03, 0.03, true);
+      }
+    }
+    p.add(gate, x, 0, z, Math.atan2(a - x, b - z));
+    if (way.barrier === 'grating') return p;
+  }
   const spring = way.skylight || way.arcade || way.joins ? crown : crown - r;
   const left = offset(path, -r, false),
     right = offset(path, r, false);

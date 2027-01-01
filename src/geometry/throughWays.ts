@@ -15,8 +15,13 @@ export interface ThroughWay {
   arcade?: boolean;
   joins?: string[];
   grille?: Pt2;
+  /** A closed drive has two approaches meeting at path[1]. The
+   * Gonzagagasse grating stands in an existing gap between houses. */
+  barrier?: 'lift' | 'doors' | 'grating';
 }
 export const ways = routes as ThroughWay[];
+export const driveGates: Pt2[][] = [];
+export const hallsByHouse = new Map<string, ThroughWay[]>();
 export const cutsOf = new Map<ThroughWay, Hole[]>();
 export const openings = new Map<string, Hole[]>();
 // The central court between the two arms of the Ferstelpassage.
@@ -35,10 +40,20 @@ export const ceiling = (way: ThroughWay) =>
 
 for (const way of ways) {
   const { houses, width } = way;
+  const halls = hallsByHouse.get(houses[0]) ?? [];
+  halls.push(way);
+  hallsByHouse.set(houses[0], halls);
   const path = way.grille ? [...way.path, way.grille] : way.path;
   const hw = width / 2;
   const cuts: Hole[] = [];
   cutsOf.set(way, cuts);
+  if (way.barrier) {
+    const [[a, b], [x, z]] = path;
+    const l = Math.hypot(x - a, z - b);
+    const side = (w: number): Pt2 => [x - ((z - b) * w) / l, z + ((x - a) * w) / l];
+    driveGates.push([side(-hw), side(hw)]);
+    if (way.barrier === 'grating') continue;
+  }
   for (let i = 1; i < path.length; i++) {
     const [x, z] = path[i - 1],
       [u, v] = path[i],

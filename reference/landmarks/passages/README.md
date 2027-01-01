@@ -6,10 +6,11 @@ building_passage segments stopped the walker on 5234fcbf. Of these, 113 hit
 a blocked cell, nine caught a shoulder, and three hit a post. The broad
 category also includes vehicle drives and a disused railway.
 
-The district survey now finds 32 stops (19 blocked cells, seven shoulder
-contacts, six posts). Nine of those have a parallel line through the same
-way. The walking graph went from 1,275 to 1,092 stops in 12,326 segments.
-The separate steps survey stayed at 93 of 261. Do not infer opening hours
+The district survey now finds 31 stops (16 blocked cells, eight shoulder
+contacts, seven posts). Nine of those have a parallel line through the same
+way. The walking graph went from 1,275 to 941 stops in 12,326 segments.
+The separate steps survey fell from 93 to 69 of 261. Both improvements
+include registering the station entrances in the test as the page does. Do not infer opening hours
 or public access from a clear ray.
 
 ## Geometry and sources
@@ -59,16 +60,27 @@ are additional leads. A street photograph only records the outside.
   Redoutensaaltrakt. All eight have a free line 50 cm to one side.
 - 1230785498 stops at the grille into the stable yard. The transverse
   link to the public longitudinal passage is open.
-- 1266588975, 1266588977, 1266588981 and 1332595791 are customer or
-  vehicle drives. 1592988940 is a disused railway. 326831105, 558833257,
-  562528793, 360818417, 1226011514, 1226011519, 725981449 and 264671201
-  are service routes. Vehicle restrictions alone do not establish foot
-  restrictions. These still need individual access checks, particularly
-  the permissive drives and the offset Melkerhof yard entrances.
+- The [Jesuitenkolleg passage](https://commons.wikimedia.org/wiki/File:Passage_in_Vienna_(8442113070).jpg)
+  (345901893) had walls at both ends. The new cut also clears the footprint
+  margins. At the [Dominikanerhof](https://de.wikipedia.org/wiki/B%C3%A4ckerstra%C3%9Fe_(Wien))
+  (104939933) a pane faced a blind rear wall. The surveyed front and rear
+  walls now span the street under a flat soffit. The opening width is an
+  estimate from the two piers. The centre still meets a removable bollard.
+- 1266588975 and 1266588977 have single lifting beams at the barrier nodes
+  in the OSM extract. The gates in the other Hanuschhof drive (1266588981)
+  and Gonzagagasse (1332595791) are inferred from the private vehicle tags.
+  Their type, position and finish are estimates. The walking and mesh checks
+  test both open approaches as well as the closure.
+- In the Burgtheater drive (360818417) the mapped Vestibül summer tables
+  occupy the passage. The winter test walks the full length.
+- 1592988940 is a disused railway. 326831105, 558833257, 562528793,
+  1226011514, 1226011519, 725981449 and 264671201 are service routes.
+  Vehicle restrictions alone do not establish foot restrictions. These
+  still need individual access checks, particularly the permissive drive
+  and the offset Melkerhof yard entrances.
 - 253360113 meets the modelled rear door in the museum vestibule.
   388375555 ends inside Palais Hardegg with no onward way at its last
-  node. 424683642 crosses two custom Hofburg wings. 104939933 and
-  345901893 catch a shoulder away from a building footprint. None of
+  node. 424683642 crosses two custom Hofburg wings. None of
   these has been certified as an open through route.
 
 ## Regression checks

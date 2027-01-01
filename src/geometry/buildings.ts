@@ -32,7 +32,7 @@ import { buildWallClutter, type ClutterWall } from './wallClutter';
 import { once, stocked } from '../render/recipes';
 import { mark } from '../render/shading';
 import { PLINTH } from './terrain';
-import { ways } from './throughWays';
+import { hallsByHouse } from './throughWays';
 import { openFront, throughHall } from './throughHalls';
 import { holesOf, inHole, pierce, stretches } from './openings';
 import type { Hole } from './heroes/hofburgWays';
@@ -2087,7 +2087,7 @@ export function buildBuildings(
     if (!b.outer || b.outer.length < 3 || brought.has(b.id)) continue;
     if ((shouldSkip && shouldSkip(b)) || roofs?.merged.has(keys[idx])) continue;
     gaps = holesOf(b.id);
-    if (gaps) for (const way of ways) if (way.houses[0] === b.id) fronts.push({ part: throughHall(way), index: idx });
+    for (const way of hallsByHouse.get(b.id) ?? []) fronts.push({ part: throughHall(way), index: idx });
 
     // Preserve built-in coarse OSM Stephansdom skip even if caller omits shouldSkip
     const isStephansdom = (b.name || '').toLowerCase().includes('stephansdom');
