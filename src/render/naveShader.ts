@@ -208,6 +208,18 @@ vec2 onto( vec3 p ) { return side_ == 0 ? p.zy : side_ == 1 ? p.xz : p.xy; }
 vec3 back( vec2 g ) { return side_ == 0 ? vec3( 0.0, g.y, g.x ) : side_ == 1 ? vec3( g.x, 0.0, g.y ) : vec3( g, 0.0 ); }
 vec4 grit( vec3 p, float s ) { s *= 0.5; return textureGrad( uGrain, vec3( onto( p ) * s, 0.0 ), onto( stepX ) * s, onto( stepY ) * s ); }
 vec4 flatGrain( vec2 q, vec2 dx, vec2 dy ) { return textureGrad( uGrain, vec3( q * 0.5, 0.0 ), dx * 0.5, dy * 0.5 ); }
+// A rotating tangent multiplies the apparent frequency by distance from
+// the origin / shaft radius. Use fixed projections with matching gradients.
+float rainPlane( vec2 p, vec2 dx, vec2 dy ) {
+  vec2 a = vec2( 0.47, 0.021 ), b = vec2( 1.9, 0.052 ), c = vec2( 6.3, 0.17 );
+  return 0.50 * flatGrain( p * a, dx * a, dy * a ).r + 0.30 * flatGrain( p * b, dx * b, dy * b ).r + 0.20 * flatGrain( p * c, dx * c, dy * c ).r - 0.5;
+}
+float rainFingers( vec3 n ) {
+  float k = smoothstep( 0.12, 0.88, n.x * n.x );
+  float a = k < 1.0 ? rainPlane( P.xy, stepX.xy, stepY.xy ) : 0.0;
+  float b = k > 0.0 ? rainPlane( P.zy, stepX.zy, stepY.zy ) : 0.0;
+  return mix( a, b, k ) * ( 1.0 - smoothstep( 0.5, 0.95, abs( n.y ) ) );
+}
 /** height and slope of rough ground, tiling every 1 / s metres */
 vec4 rough_( vec3 p, float s ) { vec4 r = textureGrad( uGrain, vec3( onto( p ) * s, 1.0 ), onto( stepX ) * s, onto( stepY ) * s ); return vec4( r.r - 0.5, ( r.gb - 0.5 ) * 2.0, r.a - 0.5 ); }
 

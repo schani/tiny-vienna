@@ -183,7 +183,6 @@ void main() {
   vec3 across = normalize( vec3( - even.z, 0.0, even.x ) + vec3( 1e-5, 0.0, 0.0 ) );
   vec2 q = vec2( dot( P, across ), P.y );
   vec2 qx = vec2( dot( stepX, across ), stepX.y ), qy = vec2( dot( stepY, across ), stepY.y );
-  #define RUN( k ) textureGrad( uGrain, vec3( q * ( k ) * 0.5, 0.0 ), qx * ( k ) * 0.5, qy * ( k ) * 0.5 )
 
   // near things stand in each other's light
   float ao = 1.0; vec3 bent = even;
@@ -212,37 +211,63 @@ void main() {
   bool stone = stuff == STONE || stuff == BLOCK;
   float glassy = 0.0;
   if ( stone ) {
-    if ( stuff == BLOCK ) {
-      Laid l = laid( q / 1.35 );
-      l.joint *= 1.35;
-      // one quarry for centuries; now and then a stone put in later, paler, and one that took more smoke
-      vec3 tone = mix( vec3( 0.95, 0.97, 1.0 ), vec3( 1.05, 1.0, 0.92 ), l.stone.y );
-      tone *= mix( 0.91, 1.07, l.stone.x ) * ( l.stone.z > 0.94 ? vec3( 0.85, 0.83, 0.80 ) : l.stone.z < 0.05 ? vec3( 1.11, 1.08, 1.03 ) : vec3( 1.0 ) );
-      s.base *= tone * ( 1.0 + 0.30 * ( patch_.r - 0.5 ) + 0.26 * ( grit( P + 9.0 * l.stone, 1.3 ).r - 0.5 ) );
-      float ragged = l.joint + 0.0045 * ( grit( P, 4.0 ).r - 0.5 ) + 0.005 * ( grit( P, 17.0 ).g - 0.5 ) + 0.004 * ( grit( P, 53.0 ).b - 0.5 ), soft = max( wide * 0.7, 0.0008 );
-      float gap = ( 1.0 - smoothstep( 0.0042 - soft, 0.0042 + soft, ragged ) ) * clamp( max( 0.0084 / soft, 0.8 * smoothstep( 110.0, 25.0, away ) ), 0.0, 1.0 ), brink = 1.0 - smoothstep( 0.0, max( 0.022, 1.3 * wide ), ragged );
-      vec2 e = - l.way * brink * ( 1.0 - gap ) * 0.6 * clamp( 0.02 / wide, 0.0, 1.0 );
-      s.slope += across * e.x + vec3( 0.0, e.y, 0.0 );
-      // each stone lies a little otherwise than the next
-      s.slope += ( across * ( l.stone.y - 0.5 ) + vec3( 0.0, l.stone.z - 0.5, 0.0 ) ) * 0.07;
-      s.base = mix( s.base * ( 1.0 + 0.10 * brink * ( 1.0 - gap ) ), s.base * vec3( 0.42, 0.40, 0.38 ), gap * 0.8 );
-    } else {
-      s.base *= 1.0 + 0.30 * ( patch_.r - 0.5 );
-      if ( ! scan ) {
-        // carved members are put together of pieces, each from another block
-        float r = floor( q.y / 0.74 ), y0 = r * 0.74 + 0.2 * hash( vec2( r, 9.0 ) );
-        if ( q.y < y0 ) { r -= 1.0; y0 = r * 0.74 + 0.2 * hash( vec2( r, 9.0 ) ); }
-        float y1 = ( r + 1.0 ) * 0.74 + 0.2 * hash( vec2( r + 1.0, 9.0 ) );
-        vec3 b = hash3( vec2( r, floor( ( P.x + P.z ) * 0.9 ) ) );
-        s.base *= mix( vec3( 0.96, 0.97, 1.0 ), vec3( 1.04, 1.0, 0.94 ), b.y ) * mix( 0.90, 1.08, b.x );
-        float j = min( q.y - y0, y1 - q.y ) + 0.004 * ( grit( P, 11.0 ).r - 0.5 ), soft = max( wide * 0.7, 0.0008 );
-        s.base *= 1.0 - 0.4 * ( 1.0 - smoothstep( 0.0025 - soft, 0.0025 + soft, j ) ) * clamp( max( 0.005 / soft, 0.5 * smoothstep( 60.0, 15.0, away ) ), 0.0, 1.0 ) * step( abs( even.y ), 0.6 );
+    if ( ! scan ) {
+      // A shaft has its own tall drums with no vertical joints.
+      Laid l;
+      if ( stuff == BLOCK ) {
+        l = laid( q );
+      } else {
+        float row = floor( q.y / 0.8 );
+        if ( q.y < row * 0.8 + 0.2 * hash( vec2( row, 9.0 ) ) ) row -= 1.0;
+        float bottom = q.y - ( row * 0.8 + 0.2 * hash( vec2( row, 9.0 ) ) );
+        float top = ( row + 1.0 ) * 0.8 + 0.2 * hash( vec2( row + 1.0, 9.0 ) ) - q.y;
+        l.stone = hash3( vec2( row, 8.4 ) );
+        l.joint = min( bottom, top ) + smoothstep( 0.6, 0.8, abs( even.y ) );
+        l.way = vec2( 0.0, bottom < top ? 1.0 : -1.0 );
+        l.in_ = vec2( 0.0, bottom );
       }
+      vec3 tone = mix( vec3( 0.94, 0.97, 1.0 ), vec3( 1.06, 1.0, 0.90 ), l.stone.y );
+      s.base *= tone * mix( 0.80, 1.14, l.stone.x ) * ( 1.0 + 0.17 * ( patch_.r - 0.5 ) );
+      vec2 uv = onto( P ) + l.stone.xy, dx = onto( stepX ), dy = onto( stepY );
+      mat2 turn_ = mat2( 0.8, 0.6, -0.6, 0.8 );
+      vec4 fine = textureGrad( uGrain, vec3( uv / 0.512, 2.0 ), dx / 0.512, dy / 0.512 ) * 2.0 - 1.0;
+      vec4 coarse = textureGrad( uGrain, vec3( turn_ * uv / 1.39, 2.0 ), turn_ * dx / 1.39, turn_ * dy / 1.39 ) * 2.0 - 1.0;
+      // The grazing footprint can be many times wider than its projection
+      // on a single axis. Suppress undersampled pores on the limb of a drum.
+      float footprint = max( length( stepX ), length( stepY ) );
+      float facing = max( 0.0, dot( even, V ) );
+      float limb = ( 1.0 - smoothstep( 0.15, 0.85, facing ) ) * smoothstep( 0.001, 0.005, footprint );
+      fine *= 1.0 - limb;
+      coarse *= 1.0 - 0.9 * limb;
+      float bed = grit( P + l.stone, 2.3 ).r;
+      float porous = clamp( 0.55 + 0.55 * l.stone.z + 1.5 * ( bed - 0.5 ), 0.25, 1.2 );
+      // Lime plugs in the face of an occasional repaired stone.
+      if ( stuff == BLOCK && l.stone.z < 0.021 ) {
+        float radius = 0.015 + 0.049 * l.stone.y;
+        float d = length( l.in_ - vec2( 0.11 + 0.2 * l.stone.x, 0.13 ) ) + 0.006 * coarse.r + 0.019 * ( bed - 0.5 );
+        float plug = 1.0 - smoothstep( radius - wide, radius + wide, d );
+        s.base *= 1.0 + 0.23 * plug;
+        porous *= 1.0 - 0.54 * plug;
+      }
+      s.slope += back( fine.gb + 0.52 * ( coarse.gb * turn_ ) ) * porous;
+      s.base *= max( 0.16, 1.0 + porous * ( 0.90 * fine.a + 0.53 * coarse.a ) + 0.27 * ( bed - 0.5 ) );
+      // Mortar sits below the face. A chipped arris falls towards the joint,
+      // so its height gradient points *into* the block, away from the gap.
+      float wear = grit( P, 9.0 ).r;
+      float corner = 1.0 - smoothstep( 0.0, 0.045, max( l.in_.x, l.in_.y ) );
+      float chip = smoothstep( 0.56, 0.76, wear - 0.17 * coarse.r + 0.17 * corner ) * ( 1.0 - smoothstep( 0.002, 0.008, wide ) );
+      float halfGap = 0.0015 + 0.0008 * l.stone.z + 0.004 * chip;
+      float dist = l.joint + 0.001 * fine.r + 0.002 * coarse.r - halfGap;
+      float soft = max( wide, 0.0006 );
+      float gap = ( 1.0 - smoothstep( -soft, soft, dist ) ) * min( 1.0, 3.0 * halfGap / soft );
+      float bevel = ( 1.0 - gap ) * ( 1.0 - smoothstep( 0.0, max( 0.005 + 0.012 * chip, soft ), dist ) ) * min( 1.0, 0.006 / soft );
+      vec2 e = l.way * bevel * ( 0.63 + 0.28 * coarse.r );
+      s.slope += across * e.x + vec3( 0.0, e.y, 0.0 );
+      s.base = mix( s.base * ( 1.0 - 0.15 * bevel ), paint * vec3( 0.44, 0.42, 0.40 ) * ( 1.03 + ( wear - 0.5 ) * min( 1.0, 0.002 / soft ) ), gap );
     }
     s.base = mix( vec3( dot( s.base, vec3( 0.3, 0.55, 0.15 ) ) ), s.base, 0.78 ) * vec3( 0.92, 0.915, 0.925 );
     // Rain runs down in long fingers and keeps clean what it washes; where none gets, coal smoke has made black crusts, thickest in the hollows
-    float finger = 0.50 * RUN( vec2( 0.47, 0.021 ) ).r + 0.30 * RUN( vec2( 1.9, 0.052 ) ).r + 0.20 * RUN( vec2( 6.3, 0.17 ) ).r - 0.5;
-    finger *= smoothstep( 0.95, 0.5, abs( even.y ) );
+    float finger = rainFingers( even );
     float soot = sooted( P ), hollow = 1.0 - ao;
     float wet_ = clamp( 0.35 + 0.65 * even.y, 0.0, 1.0 ) * ( 0.4 + 0.6 * open );
     float crust = smoothstep( 0.30, 1.0, hollow * 0.95 + 0.55 * soot - 0.55 * wet_ + 1.5 * finger + 0.55 * ( cloud.r - 0.5 ) + 0.25 * ( patch_.g - 0.5 ) + 0.34 * smoothstep( - 0.25, - 0.8, even.y ) );
@@ -261,7 +286,7 @@ void main() {
     s.base = mix( s.base, grey * vec3( 0.52, 0.53, 0.38 ), 0.6 * moss );
     s.rough = 0.92;
     s.polish = 0.03;
-    endless( s, 0.22, 0.42, 0.4 );
+    if ( scan ) endless( s, 0.22, 0.42, 0.4 );
     // worn places as large as a hand, where the skin of the stone has come off
     float scaled = smoothstep( 0.60, 0.68, grit( P + 5.7, 0.73 ).r * 0.6 + patch_.g * 0.4 );
     s.base *= 1.0 + 0.16 * scaled;

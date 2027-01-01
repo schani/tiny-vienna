@@ -81,7 +81,7 @@ class Outside {
       ...G,
       uMarble: this.marble.map, uCarving: this.marble.amount,
       tBase: v(null), tNor: v(null), tDepth: v(null), uWorld: v(new THREE.Matrix4()), uClip: v(new THREE.Matrix4()), uPlace: v(place), uLook: v(new THREE.Matrix3()),
-      uEye: v(new THREE.Vector3()), uPixels: v(new THREE.Vector2(1, 1)), uWide: v(0.001), uFrame: v(0), uAo: v(null), uGrain: v(roughness()), uShade: v(depth), uShadeAt: v(new THREE.Matrix4()), uTexel: v(0.03),
+      uEye: v(new THREE.Vector3()), uPixels: v(new THREE.Vector2(1, 1)), uWide: v(0.001), uFrame: v(0), uAo: v(null), uGrain: v(roughness(true)), uShade: v(depth), uShadeAt: v(new THREE.Matrix4()), uTexel: v(0.03),
       uSun: v(new THREE.Vector3(0, 1, 0)), uFillTo: v(new THREE.Vector3(0, 1, 0)), uFill: v(new THREE.Color()), uSkyLight: v(new THREE.Color()), uGroundLight: v(new THREE.Color()), uFogColor: v(new THREE.Color()), uFog: v(0), uWindows: v(0), uNight: v(0),
     });
     this.lampClip = FLOODS.map(([from, to, wide]) => {
