@@ -19,7 +19,15 @@ const PICTURES = new Set(['paint', 'script', 'stained']), PANES = new Set(['glas
 const clusters = (name: string, parts: Parts) => give(out, name, parts, STUFF);
 
 const k = new FineKit();
+k.carvings = new Map();
 layout(k);
+const scans = join(process.env.ROOT!, 'public/data/scans');
+mkdirSync(scans, { recursive: true });
+for (const [name, draw] of k.carvings) {
+  const stone = new FineKit();
+  stone.one('carving', () => draw(stone));
+  give(scans, name, stone.layers().flatMap(l => l.parts), STUFF);
+}
 await paintRetable(k, process.env.ROOT!);
 const parts = k.layers().flatMap((l) => l.parts);
 const count = parts.reduce((s, p) => s + p.pos.length / 9, 0);

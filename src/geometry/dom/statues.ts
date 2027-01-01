@@ -34,6 +34,7 @@ export const half = (scan: string) => HALF[scan];
 /** no two alike stand near each other, as far as there are enough */
 export function stands(figures: Figure[]): Stand[] {
   figures = figures.map((f) => {
+    if (f.id.startsWith('dom-carving-')) return f;
     const id = pierSaint(f);
     return id ? { ...f, id } : f;
   });
@@ -41,6 +42,14 @@ export function stands(figures: Figure[]): Stand[] {
   // the ones asked for by name count from the start, so that a double of theirs is not put near them
   for (const f of figures) if (HALF[f.id.replace('~', '')]) done.push({ key: `${f.id.replace('~', '')},1`, at: f.at });
   return figures.filter((f) => !f.inStone).map((given) => {
+    // The cathedral kit supplies these pieces at their actual size and
+    // origin. The material also goes to the indirect light bake.
+    if (given.id.startsWith('dom-carving-')) {
+      const place = new THREE.Matrix4().makeRotationY(given.turn).scale(new THREE.Vector3().setScalar(given.h));
+      place.setPosition(...given.at);
+      const c = new THREE.Color(given.tint);
+      return { scan: given.id, place, tint: new THREE.Vector4(c.r, c.g, c.b, STUFF.indexOf('plain')), cut: -Infinity };
+    }
     // `name~`: seen in a mirror
     const turned = given.id.endsWith('~'), f = turned ? { ...given, id: given.id.slice(0, -1) } : given;
     // a name of a scan means just that one

@@ -4,6 +4,7 @@ import { band, outline as opening, type Tint, type V2, type V3 } from '../heroes
 import { type Head, Tracery } from '../heroes/domTracery';
 import { ASHLAR, DEEPER, FLOOR, type InKit, PALE, pointed, STONE } from './insideKit';
 import { bundle, doors, jambs } from './ornament';
+import { consoleStone } from './consoles';
 import { Ceiling, rib, vault, type Vault } from './vaults';
 
 /**
@@ -101,25 +102,31 @@ export function pier(k: InKit, x: number, d: number, top: number, o: { a?: numbe
       const base = outline(a, b, 48, 1.12);
       skin(k, STONE, base, [[1.14, FLOOR - 0.05], [1.14, 0.62], [1.1, 0.68], [1.08, 0.7], [1.08, 1.08], [1.02, 1.14], [1.04, 1.18], [1, 1.24], [0.86, 1.3]], 35);
       k.solid(base.filter((_, i) => i % 4 === 0).map(([p, q]): V2 => [p * 1.14, q * 1.14]));
-      for (const th of o.saints ?? []) saintOn(k, th, (a * b) / Math.hypot(b * Math.cos(th), a * Math.sin(th)) * (Math.abs(Math.sin(2 * th)) > 0.5 ? 0.86 : 1), Math.round(x * 7 + d * 3 + th * 5), o.up ?? 5.6, o.saints!.length > 2 ? 0.3 : 0.4);
+      const faces = o.saints ?? [];
+      const row = [WEST_END, ...PIERS, GATE, CROSSING, ...CHOIR_PIERS].indexOf(x);
+      // Number the occupied facets around the pier without changing the order
+      // of the scans. The last face meets the first around the back.
+      const around = [...faces].sort((u, v) => u - v);
+      for (const th of faces) {
+        const i = around.indexOf(th);
+        const slot = i === faces.length - 1 && i % 3 === 0 ? 1 : i;
+        const kind = (slot + row + (d < 0 ? 2 : 0) + 3) % 3;
+        const r = (a * b) / Math.hypot(b * Math.cos(th), a * Math.sin(th)) * (Math.abs(Math.sin(2 * th)) > 0.5 ? 0.86 : 1);
+        saintOn(k, th, r, Math.round(x * 7 + d * 3 + th * 5), o.up ?? 5.6, faces.length > 2 ? 0.3 : 0.4, kind);
+      }
     });
   });
 }
 
 const SAINTS = ['dom-heilige-buch', 'dom-heilige-heilige', 'dom-heilige-bischof', 'dom-heilige-schwert', 'dom-heilige-koenig', 'dom-heilige-moench', 'dom-laurentius', 'dom-stephanus', 'dom-michael', 'dom-figur-spruchband'];
 /** saint on a console at a pier, a tall openwork canopy hanging over it */
-function saintOn(k: InKit, th: number, r: number, seed: number, up: number, wide: number) {
+function saintOn(k: InKit, th: number, r: number, seed: number, up: number, wide: number, kind: number) {
   k.one('saint', () => {
     const y = up + (Math.abs(seed) % 3) * 0.28;
     k.at(Math.cos(th) * (r - 0.06), y, Math.sin(th) * (r - 0.06), Math.PI / 2 - th, () => {
-      k.lathe(STONE, [[0.02, -0.46], [0.07, -0.42], [0.07, -0.35], [0.12, -0.32], [0.12, -0.26], [0.19, -0.22], [0.17, -0.17], [0.17, -0.07], [0.23, -0.03], [0.23, 0], [0.01, 0.005]].map(([r, y]): V2 => [r * 1.95, y * 1.95]), 0, 0.31, 12);
+      consoleStone(k, 0.005, 0.31, 0.45, kind);
       canopy(k, 2.22, wide, 3.9);
       k.stand(SAINTS[Math.abs(seed) % SAINTS.length], 0, 0.02, 0.33, 1.86, 0, 'plain:#b0a28e', 0, { back: 0.17, wide: 0.38 });
-      // leaves under the console, on a mask or a coat of arms
-      k.fine(() => {
-        for (const [q, h] of [[-1, 0], [0, 0.05], [1, 0]]) k.at(q * 0.2, -0.52 + h, 0.3 - Math.abs(q) * 0.08, q * 0.5, () => k.bud(STONE, 0, 0, 0, 0.24));
-        k.slab(PALE, [[-0.15, -0.95], [0, -1.12], [0.15, -0.95], [0.15, -0.7], [-0.15, -0.7]], 0.12, 0.2);
-      });
     });
   });
 }

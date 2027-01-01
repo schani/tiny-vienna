@@ -2,6 +2,7 @@ import { AXIS } from '../heroes/domRoof';
 import type { Tint, V2, V3 } from '../heroes/churchKit';
 import { BLACK, BRASS, candle, candlestick, GOLD, GREY, linen, mensa, RED, socle, SPOT, WHITE } from './altars';
 import { FLOOR, type InKit, pointed, STONE } from './insideKit';
+import { chapelCanopy, consoleStone } from './consoles';
 import { rays } from './ornament';
 
 const oak: Tint = 'wood:#5d331e',
@@ -50,47 +51,10 @@ export function westChapels(k: InKit) {
               const y = madonna ? 1.65 : 3.49,
                 h = madonna ? 1.48 : 1.24;
               const id = madonna ? 'schotten-madonna' : a < 0 ? (z < 4 ? 'abbot' : 'leopold') : z < 4 ? 'adalbert' : 'brigitta';
-              k.lathe(
-                STONE,
-                [
-                  [0.08, y - 0.65],
-                  [0.2, y - 0.35],
-                  [0.29, y - 0.29],
-                  [0.3, y - 0.22],
-                  [0.26, y - 0.1],
-                  [0.34, y - 0.08],
-                  [0.34, y],
-                  [0, y],
-                ],
-                0,
-                0.48,
-                8,
-              );
+              const kind = ((a > 0 ? 2 : 0) + (z > 4 ? 1 : 0) + (north ? 1 : 0)) % 3;
+              consoleStone(k, y, 0.48, 0.34, kind, true);
               k.stand(id, 0, y, madonna ? 0.67 : 0.6, h, 0, madonna ? undefined : WHITE);
-              k.lathe(
-                STONE,
-                [
-                  [0.42, y + h + 0.13],
-                  [0.43, y + h + 0.22],
-                  [0.38, y + h + 0.27],
-                  [0.06, y + h + 1.18],
-                ],
-                0,
-                0.46,
-                8,
-              );
-              for (const j of sides)
-                k.lathe(
-                  STONE,
-                  [
-                    [0.085, y + h + 0.19],
-                    [0.085, y + h + 0.5],
-                    [0.01, y + h + 0.89],
-                  ],
-                  j * 0.31,
-                  0.63,
-                  6,
-                );
+              chapelCanopy(k, y + h + 0.13, kind);
             }),
           );
         // Simple benches and prayer desks. Leave the crypt slab uncovered.

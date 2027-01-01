@@ -45,6 +45,8 @@ export interface Flame { at: V3; h: number }
 export class InKit extends DomKit {
   readonly lights: Light[] = [];
   readonly figures: Figure[] = [];
+  /** At bake time repeated carvings share their cluster pages. Otherwise draw them in place. */
+  carvings?: Map<string, (kit: InKit) => void>;
   readonly solids: Solid[] = [];
   readonly flames: Flame[] = [];
   /** heard for every triangle, with the name of the thing it belongs to; for scripts/check_dom.ts */
