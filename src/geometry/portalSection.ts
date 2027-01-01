@@ -2,7 +2,7 @@ import type { ThroughWay } from './throughWays';
 import type { Pt2 } from '../types';
 
 export const riseOf = (way: ThroughWay) => way.finish === 'singer' ? 1.34 : way.finish === 'orderCourt' ? 0.82 : way.width / 2;
-export const springOf = (way: ThroughWay) => way.finish === 'orderGate' ? 1.6 : way.finish === 'domherren' ? 2.6 : way.finish === 'singer' ? 2.54 : way.finish === 'orderCourt' ? 2.38 : way.gilded ? 3.35 : 2.28;
+export const springOf = (way: ThroughWay) => way.finish === 'tea' ? 2.78 : way.finish === 'orderGate' ? 1.6 : way.finish === 'domherren' ? 2.6 : way.finish === 'singer' ? 2.54 : way.finish === 'orderCourt' ? 2.38 : way.gilded ? 3.35 : 2.28;
 export const ceiling = (way: ThroughWay) =>
   way.finish === 'zwettl' ? 3.1 : way.joins ? 2.34 : way.skylight ? 5.35 : way.arcade ? 3.45 : springOf(way) + riseOf(way);
 

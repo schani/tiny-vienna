@@ -1,3 +1,4 @@
+import { teaPassage } from './teaPassage';
 import type { BuildingRecord, Pt2 } from '../types';
 import { Part, type V3 } from './heroes/iconicKit';
 import { pierce } from './openings';
@@ -114,9 +115,9 @@ export function throughHall(way: ThroughWay, house?: BuildingRecord) {
       }
     }
   }
-  const stone = way.finish ? 'slab#a79a86' : 'slab#92877c',
+  const stone = way.finish === 'tea' ? 'terrazzo#8c8277' : way.finish ? 'slab#a79a86' : 'slab#92877c',
     trim = '#c9bca5',
-    plaster = way.finish ? '#e3ddd1' : Number(osm) % 2 ? '#ded5bf' : '#d8c9b4';
+    plaster = way.finish === 'tea' ? 'hall#e1bb72' : way.finish ? '#e3ddd1' : Number(osm) % 2 ? '#ded5bf' : '#d8c9b4';
   const at = (i: number, t: number, y: number): V3 => [
     left[i][0] + t * (right[i][0] - left[i][0]),
     y,
@@ -188,6 +189,12 @@ export function throughHall(way: ThroughWay, house?: BuildingRecord) {
       const q = new Part();
       q.box('metal#493f35', -0.14, 0.14, crown - 0.07, crown, -L / 2 - 0.14, -L / 2 + 0.14, true);
       q.box('lamp#ffedc2', -0.115, 0.115, crown - 0.09, crown - 0.07, -L / 2 - 0.115, -L / 2 + 0.115, true);
+      p.add(q, x, 0, z, yaw);
+      continue;
+    }
+    if (way.finish === 'tea') {
+      const q = new Part();
+      teaPassage(q, L, r, spring);
       p.add(q, x, 0, z, yaw);
       continue;
     }

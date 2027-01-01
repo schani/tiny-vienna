@@ -9,7 +9,7 @@ import { offset } from './rings';
 export interface ThroughWay {
   /** Only after comparing both mouths and the interior with photographs. */
   approved?: boolean;
-  finish?: 'singer' | 'orderGate' | 'orderCourt' | 'zwettl' | 'domherren';
+  finish?: 'tea' | 'singer' | 'orderGate' | 'orderCourt' | 'zwettl' | 'domherren';
   osm: string;
   houses: string[];
   path: Pt2[];

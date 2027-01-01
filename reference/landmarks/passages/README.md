@@ -174,3 +174,14 @@ The remaining 22 stops without a close parallel line fall into these groups.
   approach to the Burggarten terrace, 1172113411 an underground garage
   entrance, 1280011214 a doorstep and 1577511714 the Goethe plinth.
   These sites still need reconciliation with the survey.
+
+### Wollzeile 4, row 19
+
+[Looking through the passage toward the Dom Museum](https://commons.wikimedia.org/wiki/File:20230420.Ansichten_von_Wien.-031.jpg)
+shows the inset panels across the soffits, pale relief around each
+pendant and the continuous dark timber cornice. The street lettering
+runs up the jambs. The radius, pendant drops and display depths are
+estimated from the image. The cabinets use the [Schönbichler shop
+bake](../../../interiors/schoenbichler/sources.md) and foreground
+caddies. The polished floor uses an analytic reflection of the pendant
+and window positions. It does not render a second view of the street.
