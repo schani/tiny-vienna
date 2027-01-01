@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { edgeDepth, OUTLINE, OUTLINE_BOX } from '../outline';
 
-/** Four metres per texel. The code is metres outside plus eight, so a linear
+/** Four metres per texel. The code is metres outside plus forty, so a linear
  * sample can cross zero. Beyond the padding, clamping gives full blur. */
 export function borderField() {
   const { x0, x1, z0, z1 } = OUTLINE_BOX;
   const step = 4, pad = 252, left = x0 - pad, start = z0 - pad;
   const w = Math.ceil((x1 + pad - left) / step), h = Math.ceil((z1 + pad - start) / step);
-  const data = new Uint8Array(w * h).fill(247);
+  const data = new Uint8Array(w * h).fill(215);
   // Only visit the strip around each edge. Mark odd crossings on each row
   // separately so even narrow inlets and re-entrant corners work.
   const cross = new Uint8Array(w * h);
@@ -29,7 +29,7 @@ export function borderField() {
   });
   for (let i = 0, inside = 0; i < data.length; i++) {
     inside ^= cross[i];
-    data[i] = inside ? Math.max(0, 8 - data[i]) : 8 + data[i];
+    data[i] = inside ? Math.max(0, 40 - data[i]) : 40 + data[i];
   }
   const field = new THREE.DataTexture(data, w, h, THREE.RedFormat);
   field.magFilter = field.minFilter = THREE.LinearFilter;
@@ -38,13 +38,15 @@ export function borderField() {
 }
 
 /** Alpha of the finished picture holds the circle of confusion. Make the
- * mip levels from outside samples only. A single sharp iron bar would
+ * mip levels without any of the sharp foreground. A single sharp iron bar would
  * otherwise darken the distant house for many pixels on either side. */
 export const gather = /* glsl */ `
 uniform sampler2D tPicture;
 vec4 outside(ivec2 p) {
   vec4 c = texelFetch(tPicture, min(p, textureSize(tPicture, 0) - 1), 0);
-  float weight = min(1.0, c.a * 16.0);
+  // Sky has a reserved code and a known weight, so on the sky side we
+  // can tell whether any of the far layer has spread into this pixel.
+  float weight = c.a == 1.0 ? 0.75 : min(1.0, c.a * 16.0);
   return vec4(c.rgb * weight, weight);
 }
 void main() {
@@ -63,7 +65,11 @@ vec3 soften(vec4 here) {
   vec2 uv = gl_FragCoord.xy / (2.0 * vec2(textureSize(tOutside, 0)));
   vec4 c = textureLod(tOutside, uv + d, level) + textureLod(tOutside, uv - d, level)
          + textureLod(tOutside, uv + vec2(d.x, -d.y), level) + textureLod(tOutside, uv - vec2(d.x, -d.y), level);
-  return mix(here.rgb, c.rgb / max(c.a, 0.05), smoothstep(0.0, 1.8, radius) * smoothstep(0.05, 0.25, c.a));
+  c *= 0.25;
+  // Pure sky stays untouched, even at the edge of an in-focus roof.
+  // In a mixed footprint use the same colour on both sides of the crest.
+  float share = here.a == 1.0 ? smoothstep(0.755, 0.79, c.a) : smoothstep(0.0, 1.8, radius) * smoothstep(0.01, 0.06, c.a);
+  return mix(here.rgb, c.rgb / max(c.a, 0.01), share);
 }
 `;
 

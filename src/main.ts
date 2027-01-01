@@ -1295,7 +1295,7 @@ async function init() {
     mow(v.zoom > 14 ? { x: v.x, z: v.z, pixel: [660 / v.zoom / pipeline.grid.h, 0], high: THREE.MathUtils.smoothstep(v.zoom, 14, 22) } : null);
     painter.advance(gap);
     pipeline.setEyes(dark(), 0);
-    pipeline.setView(v.zoom, v.elevation, 660 / v.zoom, { x: v.x * Math.cos(v.azimuth) - v.z * Math.sin(v.azimuth), y: (-v.x * Math.sin(v.azimuth) - v.z * Math.cos(v.azimuth)) * Math.sin(v.elevation) }, atmosphere.time, controller.camera);
+    pipeline.setView(v.zoom, v.elevation, 660 / v.zoom, { x: v.x * Math.cos(v.azimuth) - v.z * Math.sin(v.azimuth), y: (-v.x * Math.sin(v.azimuth) - v.z * Math.cos(v.azimuth)) * Math.sin(v.elevation) }, atmosphere.time, controller.camera, atmosphere.look.background);
     pipeline.render((target) => painter.draw(target, controller.camera));
     satellite.update(controller.camera, Number(mix.value) / 100, v.y);
     loading.update(dt);

@@ -14,7 +14,7 @@ function sample(x, z) {
   const u = Math.max(0, Math.min(w - 1, (x - left) * scaleX * w - 0.5));
   const v = Math.max(0, Math.min(h - 1, (z - top) * scaleZ * h - 0.5));
   const row = j => data[j * w + Math.floor(u)] * (1 - u % 1) + data[j * w + Math.ceil(u)] * (u % 1);
-  return row(Math.floor(v)) * (1 - v % 1) + row(Math.ceil(v)) * (v % 1) - 8;
+  return row(Math.floor(v)) * (1 - v % 1) + row(Math.ceil(v)) * (v % 1) - 40;
 }
 let worst = 0, tested = 0;
 OUTLINE.forEach(([ax, az], i) => {
@@ -37,6 +37,6 @@ for (let k = 0; k < data.length; k++) {
     dist = Math.min(dist, (x - a - t * dx) ** 2 + (z - b - t * dz) ** 2);
     if ((b > z) !== (d > z) && x < a + (z - b) * dx / dz) inside = !inside;
   }
-  assert(Math.abs(data[k] - Math.max(0, Math.min(255, 8 + (inside ? -1 : 1) * Math.sqrt(dist)))) <= 0.501);
+  assert(Math.abs(data[k] - Math.max(0, Math.min(255, 40 + (inside ? -1 : 1) * Math.sqrt(dist)))) <= 0.501);
 }
 console.log(w, h, 'texels,', tested, 'samples along the border, largest error', worst.toFixed(2), 'm');

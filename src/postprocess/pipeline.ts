@@ -153,7 +153,7 @@ void inFocus( vec3 mid ) {
   gl_FragColor.rgb = at( side * max( shift, speck * speck * 0.6 ) );
 }
 void main() {
-  vec4 here = textureLod( tPicture, vUv, 0.0 );
+  vec4 here = texelFetch( tPicture, ivec2( gl_FragCoord.xy ), 0 );
   float radius = here.a * uRadius;
   if ( radius < 1.8 ) {
     inFocus( here.rgb );
@@ -245,6 +245,7 @@ export class Pipeline {
         ...this.nooks.uniforms,
         ...borderField(),
         uOutside: { value: false },
+        uPaper: { value: new THREE.Color() },
         tColor: { value: null },
         tDepth: { value: null },
         tNormal: { value: null },
@@ -299,6 +300,7 @@ export class Pipeline {
         uniform sampler2D tBorder;
         uniform vec4 uBorder;
         uniform bool uOutside;
+        uniform vec3 uPaper;
         uniform sampler2D tColor;
         uniform highp sampler2D tDepth;
         uniform sampler2D tNormal;
@@ -542,13 +544,19 @@ ${NOOK_AT}
           ivec2 at = ivec2(floor(place));
           vec2 css = place / uRatio;
           Pixel pC = pixel(at);
-          float radius = 0.0;
+          float radius = 0.0, dissolve = 0.0;
           if (uOutside && pC.depth < 1.0) {
             vec4 h = uWorld * vec4(vec3(vUv, pC.depth) * 2.0 - 1.0, 1.0);
-            float beyond = textureLod(tBorder, (h.xz / h.w - uBorder.xy) * uBorder.zw, 0.0).r * 255.0 - 8.0;
-            // The map has only the six metre ledge. On foot the suburbs reach the horizon.
-            radius = smoothstep(3.0, mix(8.0, 185.0, uFoot), beyond);
-          }
+            float beyond = textureLod(tBorder, (h.xz / h.w - uBorder.xy) * uBorder.zw, 0.0).r * 255.0 - 40.0;
+            if (uFoot > 0.5) radius = smoothstep(3.0, 185.0, beyond);
+            else {
+              // The cut model ends on a ledge. Fade it to the same paper
+              // as the clear pixels before the vertical side begins.
+              radius = smoothstep(-32.0, 0.0, beyond);
+              dissolve = smoothstep(-23.0, 0.0, beyond);
+            }
+            radius = min(radius, 254.0 / 255.0);
+          } else if (uOutside && uFoot > 0.5) radius = 1.0;
           if (pC.depth < 0.99999 && uInside < 0.5) {
             float far = uFoot > 0.5 ? metres(pC.depth) : pC.depth * 4000.0 - 2220.0;
             nook = nookAt(vUv, far, uFoot > 0.5 ? 0.02 + 0.015 * far : 0.25);
@@ -698,6 +706,7 @@ ${NOOK_AT}
             }
           }
 
+          if (dissolve > 0.0) col = mix(col, tonemapColor(uPaper), dissolve);
           // Grade
           // by day light and film do it all
           float graded = max(uInside, uNightFactor);
@@ -755,8 +764,9 @@ ${NOOK_AT}
   }
 
   /** `metres`: height of the view; `pan`: view centre along the screen's axes, in metres */
-  setView(zoom: number, tilt: number, metres: number, pan: { x: number; y: number }, time: number, camera: THREE.Camera) {
+  setView(zoom: number, tilt: number, metres: number, pan: { x: number; y: number }, time: number, camera: THREE.Camera, paper: THREE.Color) {
     const u = this.postMat.uniforms;
+    u.uPaper.value.copy(paper);
     u.uWorld.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
     this.crosswind(camera, time);
     const { h, ratio } = this.grid;
@@ -764,7 +774,7 @@ ${NOOK_AT}
     const m = camera.matrixWorld.elements, t = -m[13] / m[9];
     // A disc round the footprint of the view, including the tallest spire.
     const reach = Math.hypot(metres * this.grid.w / h / 2, metres / 2 + 160) / Math.sin(tilt);
-    u.uOutside.value = edgeDepth(m[12] + t * m[8], m[14] + t * m[10]) < reach + 8;
+    u.uOutside.value = edgeDepth(m[12] + t * m[8], m[14] + t * m[10]) < reach + 40;
     u.uDepthGain.value = Math.max(1, zoom / 3);
     // from the street things have no outlines; figures seen from closer still get theirs back
     const drawn = 1 - 0.9 * THREE.MathUtils.smoothstep(zoom, 9, 36) * (1 - THREE.MathUtils.smoothstep(zoom, 90, 200));
@@ -930,7 +940,7 @@ ${NOOK_AT}
       this.quad.material = this.gatherMat;
       this.renderer.setRenderTarget(this.outside);
       this.renderer.render(this.postScene, this.postCamera);
-      blur.uRadius.value = (u.uFoot.value ? 12 : 4) * this.grid.ratio;
+      blur.uRadius.value = u.uFoot.value ? 12 * this.grid.ratio : THREE.MathUtils.clamp(3 / u.uMetres.value, 4 * this.grid.ratio, 16 * this.grid.ratio);
     }
     blur.tOutside.value = u.uOutside.value ? this.outside.texture : null;
     this.quad.material = this.smoothMat;
