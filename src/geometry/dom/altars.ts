@@ -406,7 +406,13 @@ export function altar(k: InKit, a: Altar) {
     const n = e1 - 0.32;
     const plan: V2[] = [[-B - 0.02, -0.3], [-B - 0.02, 0.8], [-(e2 - 0.3), 0.8], [-(e2 - 0.3), 1], [-n, 1], [-n, 0.42], [n, 0.42], [n, 1], [e2 - 0.3, 1], [e2 - 0.3, 0.8], [B + 0.02, 0.8], [B + 0.02, -0.3]];
     k.mould(a.t, plan, ENTABLATURE(cap, E));
-    k.deck(a.t, plan, up - 0.01);
+    // The two inset panels leave exposed stone between their frames.
+    // Close that wall and the hollow cornice above it, including the soffit.
+    k.quad(a.body, [B, foot - 0.12, -0.3], [-B, foot - 0.12, -0.3], [-B, cap, -0.3], [B, cap, -0.3]);
+    const end = B + 0.02;
+    k.quad(a.t, [end, cap, -0.3], [-end, cap, -0.3], [-end, up, -0.3], [end, up, -0.3]);
+    k.at(0, cap, 0, 0, () => k.deck(a.t, plan, 0), [1, -1, 1]);
+    k.deck(a.t, plan, up);
     k.fine(() => { for (let i = 0; i < 24; i++) { const x = -n + 0.06 + (i * (2 * n - 0.12)) / 23; k.box(a.t, x - 0.025, x + 0.025, cap + E * 0.64, cap + E * 0.74, 0.5, 0.56); } });
     // broken pediment curling up on both sides
     for (const s of [-1, 1]) {
