@@ -1,3 +1,4 @@
+import { guideposts } from './guideposts';
 import { bins } from './litterBin';
 import * as THREE from 'three';
 import { breath, due } from '../render/breath';
@@ -875,11 +876,7 @@ function buildUtilities(group: THREE.Group, data: StreetscapeData, isClear: (x: 
     'info'
   );
   instanced(group, new Kit().turn([[0.07, 0], [0.07, 0.02], [0.04, 0.03], [0.04, 2.6], [0.001, 2.63]], C.steelDark).pad(0.56, 0.76, 0.05, 0.015, C.steelDark, 0, 1.75, 0.06).print('timetable', 0.5, 0.69, 0, 1.75, 0.087), bodyMat, ix.transit || [], true, 'info');
-  const arrow = (dir: number) => {
-    const s = new THREE.Shape([[-0.06, -0.08], [0.76, -0.08], [0.86, 0], [0.76, 0.08], [-0.06, 0.08]].map(([x, y]) => new THREE.Vector2(x * dir, y)));
-    return new THREE.ExtrudeGeometry(s, { depth: 0.025, bevelEnabled: false }).translate(0, 0, -0.0125);
-  };
-  instanced(group, new Kit().turn([[0.09, 0], [0.09, 0.02], [0.04, 0.04], [0.036, 2.75], [0.05, 2.78], [0.03, 2.84], [0.001, 2.87]], C.steelDark).add(arrow(1), '#7a2e34', 0, 2.58, 0.045).add(arrow(-1), '#7a2e34', 0, 2.36, 0.045, 0, 0.5, 0), bodyMat, ix.guidepost || [], true, 'info');
+  guideposts(group, ix.guidepost || [], bodyMat);
 
   // Traffic signals: grey mast, dark head with hoods on a pale backing board, pedestrian head, push button
   const sig = data.signals.filter(([x, z]) => isClear(x, z)).map(([x, z, yaw]) => [x, gy(x, z), z, yaw] as Xf);
