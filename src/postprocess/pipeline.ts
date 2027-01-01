@@ -242,6 +242,7 @@ export class Pipeline {
         uNightFactor: { value: 0.0 },
         uDepthGain: { value: 1.0 },
         uSun: { value: new THREE.Vector3(-0.46, 0.82, 0.34) },
+        uViewSun: { value: new THREE.Vector3() },
         uTime: { value: 0 },
         uRain: { value: 0 },
         uSnow: { value: 0 },
@@ -289,7 +290,7 @@ export class Pipeline {
         uniform float uHighlightStrength;
         uniform float uNightFactor;
         uniform float uDepthGain;
-        uniform vec3 uSun;
+        uniform vec3 uSun, uViewSun;
         uniform vec3 uMist;
         uniform float uRatio, uFog, uTime, uRain, uSnow, uWet, uContrast, uSaturation, uMetres, uTilt;
         uniform vec3 uHorizon, uLift, uGain;
@@ -353,12 +354,13 @@ export class Pipeline {
           bool leafy;
           /** of sheet metal and glass: no worn edges */
           bool sharp;
+          bool narrow;
         };
 
         /** nearest surface in a pixel */
         Pixel pixel(ivec2 p) {
           p = clamp(p, ivec2(0), ivec2(uResolution) - 1) * uSamples;
-          Pixel o = Pixel(vec3(0.0), 2.0, 0.0, false, false);
+          Pixel o = Pixel(vec3(0.0), 2.0, 0.0, false, false, false);
           ivec2 at = p;
           for (int y = 0; y < uSamples; y++)
             for (int x = 0; x < uSamples; x++) {
@@ -376,6 +378,7 @@ export class Pipeline {
           o.gloss = 1.0 - n.a;
           // see G_SHARP in render/shading.ts
           o.sharp = dot(way, way) < 0.8;
+          o.narrow = dot(way, way) < 0.94;
           return o;
         }
         /** light that comes from all around is weaker in corners; alpha: the share of light that comes straight */
@@ -458,48 +461,59 @@ ${NOOK_AT}
           float wide = -here.z * 2.0 * uLens.y / uResolution.y;
           vec4 w = uWorld * vec4(vec3(q / uResolution, p.depth) * 2.0 - 1.0, 1.0);
           w.xyz /= w.w;
-          float radius = 0.036 * (0.6 + 0.8 * patches(vec2(w.x + 0.62 * w.z, w.y + 0.45 * w.z - 0.3 * w.x) * 2.3));
-          float reach = min(radius / wide, 15.0 * uRatio);
-          // close by the round of an edge is wide enough to be seen for the drawn line it is
-          float near = 1.0 - smoothstep(5.0, 11.0, radius / wide / uRatio);
-          if (reach < 1.2 || near <= 0.0) return col;
-          // each dot around counts by its share of the round: if few of them were to stand for all, the edge would be drawn with a ragged brush
-          float mine = max(luma(col), 0.01), sum = 0.0, open = 0.0, all = 0.0;
-          vec2 away = vec2(0.0);
-          // how much of the ring around lies on another side: about half of it at an edge, nearly all of it on a mere line, a joint or a wire
-          float edge = 0.0;
-          for (int k = 0; k < 22; k++) {
-            if (k == 8 && edge < 0.5) return col;
-            float r = k < 8 ? 1.0 : sqrt((float(k) - 7.5) / 14.0) * 0.92, a = (k < 8 ? float(k) * 0.7854 : float(k) * 2.39996);
-            vec2 o = r * reach * vec2(cos(a), sin(a));
+          vec2 stone = vec2(w.x + 0.62 * w.z, w.y + 0.45 * w.z - 0.3 * w.x);
+          float radius = p.narrow ? 0.006 : mix(0.022, 0.031, smoothstep(0.45, 1.55, uEye.y - w.y));
+          radius *= 0.72 + 0.56 * patches(stone * 3.7);
+          float reach = radius / wide;
+          if (reach < 0.8) return col;
+          // Four probes across the projected fillet. For two intersecting planes the
+          // distance to the other plane at tangency is R (1 - cos(angle)).
+          // This gives a continuous profile even when the bevel spans dozens of pixels.
+          float roll = 0.0, light = 1.0;
+          vec3 turn = p.normal;
+          for (int k = 0; k < 4; k++) {
+            vec2 axis = k < 2 ? vec2(1, 0) : vec2(0, 1);
+            vec2 o = axis * (k % 2 == 0 ? 1.0 : -1.0) * (1.45 * reach);
             ivec2 i = clamp(ivec2(q + o), ivec2(0), ivec2(uResolution) - 1);
-            float d = depthAt(i);
-            vec3 to = spot(vec2(i) + 0.5, d) - here;
+            vec3 to = spot(vec2(i) + 0.5, depthAt(i)) - here;
             float off = dot(to, p.normal);
-            all += 1.0;
-            if (length(to) > 5.0 * radius) {
-              if (to.z < 0.0) { open += 1.0; away += o / reach; if (k < 8) edge += 1.0; }
-              continue;
-            }
+            if (off > -0.025 * radius) continue;
             vec3 n = texelFetch(tNormal, i * uSamples, 0).rgb * 2.0 - 1.0;
-            if (dot(n, n) < 0.8) continue;
-            n = normalize(n);
-            float other = (1.0 - smoothstep(0.86, 0.96, dot(n, p.normal))) * (1.0 - smoothstep(0.2, 0.5, off / radius));
-            if (other <= 0.0) continue;
-            if (k < 8) edge += other;
-            vec3 c = tonemapColor(lightAt(i * uSamples));
-            // another paint is no other light
-            vec3 tint = abs(c / max(luma(c), 0.01) - col / mine);
-            float ratio = luma(c) / mine;
-            other *= (1.0 - smoothstep(0.3, 0.6, tint.r + tint.g + tint.b)) * smoothstep(0.25, 0.45, ratio) * (1.0 - smoothstep(2.2, 3.4, ratio));
-            sum += other * (ratio - 1.0);
+            bool surface = dot(n, n) > 0.8;
+            if (surface) n = normalize(n);
+            float bend = 1.0 - dot(n, p.normal);
+            float gap = dot(to, n);
+            if (surface && bend > 0.12 && gap >= -0.05 * radius && gap < radius * bend && dot(to, to) < 16.0 * radius * radius) {
+              float r = 1.0 - max(gap, 0.0) / (radius * bend);
+              if (r <= roll) continue;
+              roll = r;
+              turn = n;
+              // Transfer luminance only, leaving veins, colour and grit on their own stone.
+              float other = luma(tonemapColor(lightAt(i * uSamples)));
+              light = clamp(other / max(luma(col), 0.02), 0.32, 3.1);
+            } else if (off < -1.5 * radius && to.z < 0.0) {
+              // Silhouette or a deep joint. Locate the lip along the probe without
+              // borrowing the colour of whatever happens to be behind it.
+              float lo = 0.0, hi = 1.0;
+              for (int j = 0; j < 4; j++) {
+                float mid = 0.5 * (lo + hi);
+                vec2 at = floor(mix(q, vec2(i) + 0.5, mid)) + 0.5;
+                if (dot(spot(at, depthAt(ivec2(at))) - here, p.normal) < -0.25 * radius) hi = mid;
+                else lo = mid;
+              }
+              float r = 1.0 - (lo + hi) * 0.725;
+              if (r <= roll) continue;
+              roll = r;
+              turn = vec3(normalize(o), 0.0);
+              light = 0.78;
+            }
           }
-          col *= 1.0 + sum / all * (1.0 - 0.8 * smoothstep(4.8, 7.0, edge)) * near * smoothstep(1.2, 3.0, reach);
-          if (open > 0.0) {
-            vec3 bent = normalize(p.normal + vec3(away / all * 2.4, 0.0));
-            float was = 0.45 + 0.55 * max(0.0, dot(p.normal, uSun)), now = 0.45 + 0.55 * max(0.0, dot(bent, uSun));
-            col *= mix(1.0, clamp(now / was, 0.55, 1.35) * (1.0 - 0.22 * open / all), near * smoothstep(1.2, 4.0, reach) * (1.0 - 0.6 * uNightFactor));
-          }
+          if (roll <= 0.0) return col;
+          float t = roll * (0.65 + 0.35 * roll);
+          vec3 bent = normalize(mix(p.normal, turn, 0.5 * t));
+          float sun = max(dot(bent, uViewSun), 0.0) - mix(max(dot(p.normal, uViewSun), 0.0), max(dot(turn, uViewSun), 0.0), 0.5 * t);
+          float worn = patches(stone * 37.0);
+          col *= 1.0 + smoothstep(0.8, 2.2, reach) * (0.5 * t * (light - 1.0) + 0.38 * sun * (1.0 - uNightFactor) + t * (0.14 * worn - 0.028));
           return col;
         }
 
@@ -515,7 +529,7 @@ ${NOOK_AT}
           vec3 raw = colorAt(at);
           vec3 col = raw;
           // the church has real edges, and gets its pictures smoothed over time
-          if (uFoot > 0.5 && uInside < 0.5 && pC.depth < 1.0 && !pC.leafy && !pC.sharp && uOutlineStrength > 0.0) col = rounded(place, pC, col);
+          if (uFoot > 0.5 && uInside < 0.5 && pC.depth < 1.0 && !pC.leafy && !pC.sharp) col = rounded(place, pC, col);
 
           if (uWet > 0.0 && uInside < 0.5 && pC.gloss > 0.04 && (pC.depth < 0.9995 || uFoot > 0.5 && pC.depth < 1.0)) {
             // slow ripples
@@ -740,6 +754,7 @@ ${NOOK_AT}
   setStreet(camera: THREE.PerspectiveCamera | null, zenith: THREE.Color, yaw: number, pitch: number, time: number, gap: number) {
     const u = this.postMat.uniforms;
     u.uFoot.value = camera ? 1 : 0;
+    if (camera) u.uViewSun.value.copy(u.uSun.value).transformDirection(camera.matrixWorldInverse);
     const blur = this.smoothMat.uniforms;
     if (!camera) {
       blur.uOpen.value = 0;

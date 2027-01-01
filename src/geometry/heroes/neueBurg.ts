@@ -149,6 +149,29 @@ export class Part {
     this.quad(m, [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], light);
     if (back) this.quad(m, [x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], light);
   }
+  /** Two matching quoin strips share a 45° bed. Carry each projection to
+   * the mitre and remove all the end caps buried inside the adjoining course. */
+  mitre(end: number) {
+    const side = Math.sign(end);
+    let write = 0;
+    for (let i = 0; i < this.count; i++) {
+      let outside = 0;
+      for (let k = i * 9; k < i * 9 + 9; k += 3) {
+        if (Math.abs(this._pos[k] - end) > 1e-5) continue;
+        this._pos[k] += side * this._pos[k + 2];
+        outside++;
+      }
+      if (outside === 3) continue;
+      if (i !== write) {
+        this._pos.copyWithin(write * 9, i * 9, i * 9 + 9);
+        this._nor.copyWithin(write * 9, i * 9, i * 9 + 9);
+        this._tint[write] = this._tint[i];
+        this._light[write] = this._light[i];
+      }
+      write++;
+    }
+    this.count = write;
+  }
   /** mirrored pair of boxes left and right of the middle */
   pair(m: Tint, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) {
     this.box(m, x0, x1, y0, y1, z0, z1);
@@ -660,11 +683,12 @@ function edge(p: Part, x: number, order: Bay['order']) {
 }
 
 /** rusticated strip over the full height */
-function quoin(w: number, d = 0.45): Part {
+function quoin(w: number, turn: -1 | 0 | 1 = 0, d = 0.45): Part {
   const p = new Part();
   basement(p, w / 2, false);
   p.box('joint', -w / 2, w / 2, BASE, 13.9, 0, d - 0.12);
   p.blocks(-w / 2, w / 2, BASE, 13.88, 0, d + 0.1);
+  if (turn) p.mitre(turn * w / 2);
   p.ledge(-w / 2, w / 2, 0, d);
   p.box('joint', -w / 2, w / 2, NOBILE, ARCHITRAVE, 0, d - 0.12);
   p.blocks(-w / 2, w / 2, NOBILE, ARCHITRAVE - 0.05, 0, d + 0.06);
@@ -1053,16 +1077,15 @@ function rear(p: Part, a: [number, number], b: [number, number]) {
 }
 
 /** front along a line from a to b (left to right seen from outside) */
-function front(p: Part, a: [number, number], b: [number, number], n: number, o: { order: Bay['order']; arches?: 'all' | 'alternate' | 'gabled'; gables?: 'alternate' | 'straight' | 'middle'; quoins?: number; door?: number; brackets?: boolean; terrace?: boolean }) {
+function front(p: Part, a: [number, number], b: [number, number], n: number, o: { order: Bay['order']; arches?: 'all' | 'alternate' | 'gabled'; gables?: 'alternate' | 'straight' | 'middle'; quoins?: number; turns?: 'left' | 'right' | 'both'; door?: number; brackets?: boolean; terrace?: boolean }) {
   const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
   const ry = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
   const put = (q: Part, s: number) => p.add(q, a[0] + ((b[0] - a[0]) * s) / L, 0, a[1] + ((b[1] - a[1]) * s) / L, ry);
   const e = o.quoins ?? 0;
   const w = (L - 2 * e) / n;
   if (e) {
-    const q = quoin(e);
-    put(q, e / 2);
-    put(q, L - e / 2);
+    put(quoin(e, o.turns === 'left' || o.turns === 'both' ? -1 : 0), e / 2);
+    put(quoin(e, o.turns === 'right' || o.turns === 'both' ? 1 : 0), L - e / 2);
   }
   const kinds = new Map<string, Part>();
   for (let i = 0; i < n; i++) {
@@ -1284,9 +1307,9 @@ function hallWing(): Part {
 
   // tall block: corner with the portal, link and garden side
   volume(p, [[63.3, -30.4], [63.3, -40.9], [72.4, -40.9], [72.4, -45.2], [127.1, -45.2], [127.3, -40.2], [131.5, -40.1], [132.4, -24.1], [137.3, -24.4], [137.3, -7.5], [123.9, -7.7], [124.1, -10.4], [70, -10], [70.6, -30.5]], STREET, ROOF, 'slate');
-  front(p, [63.3, -40.9], [63.3, -30.4], 1, { order: 'none', quoins: 1.9, door: 0 });
-  along(quoin(1.2), 63.9, -30.4, 0);
-  front(p, [72.4, -40.9], [63.3, -40.9], 1, { order: 'none', quoins: 1.6 });
+  front(p, [63.3, -40.9], [63.3, -30.4], 1, { order: 'none', quoins: 1.9, turns: 'both', door: 0 });
+  along(quoin(1.2, -1), 63.9, -30.4, 0);
+  front(p, [72.4, -40.9], [63.3, -40.9], 1, { order: 'none', quoins: 1.6, turns: 'right' });
   along(quoin(4.3), 72.4, -43.05, WEST);
   const slit = new Part();
   slit.window(0, 1, 22.4, 24.4, 0.5);
@@ -1602,9 +1625,9 @@ export function buildNeueBurg(data: CityData): HeroModuleResult {
     corps.add(ringEnd(blind, s), -137.5, 0, -11.15 + s * (4.5 * ring + blind / 2), -Math.PI / 2);
   }
   front(corps, [-137.5, -11.15 - 4.5 * ring], [-137.5, -11.15 + 4.5 * ring], 9, { order: 'column', gables: 'middle', brackets: true });
-  front(corps, [-63.3, -41.5], [-70.6, -41.5], 1, { order: 'none', quoins: 1.6 });
-  front(corps, [-63.3, -30.4], [-63.3, -41.5], 1, { order: 'none', quoins: 1.9, door: 0 });
-  corps.add(quoin(1.6), -64.1, 0, -30.4);
+  front(corps, [-63.3, -41.5], [-70.6, -41.5], 1, { order: 'none', quoins: 1.6, turns: 'left' });
+  front(corps, [-63.3, -30.4], [-63.3, -41.5], 1, { order: 'none', quoins: 1.9, turns: 'both', door: 0 });
+  corps.add(quoin(1.6, 1), -64.1, 0, -30.4);
   for (const x of [-77.2, -130.4]) {
     volume(corps, rect(x - 6.7, x + 6.7, -45.4, -41), STREET, ROOF, 'slate');
     corps.add(pavilion(13.4), x, 0, -45.4, Math.PI);
