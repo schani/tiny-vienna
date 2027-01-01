@@ -1,5 +1,6 @@
 import type { Pt2 } from '../../../types';
-import { Part, type Win } from '../../heroes/iconicKit';
+import { portraits } from './portraits';
+import { Part, textWidth, type V3, type Win } from '../../heroes/iconicKit';
 import { hash } from '../palais-ephrussi/kit';
 
 /** Pieces of the Leopold-Figl-Hof: tiled walls, steel windows, balconies with folded panels, shops, the stone relief. */
@@ -178,30 +179,93 @@ export function base(p: Part, x0: number, x1: number, piers: Pt2[], low: Paramet
   p.detail(0.03, () => piers.forEach(([a, b]) => p.box('#8f8676', a, b, 0.2, 0.34, 0, 0.02)));
 }
 
-/**
- * Relief on the lowest balcony towards Morzinplatz, for the victims of National Socialism: stepped blocks like a wall falling to pieces,
- * the year in the middle of the left panel, two gallows beside it. The right half cannot be read in the photographs and repeats the blocks.
- */
+/** Emil Roth's relief on the first balcony. Coordinates on the full
+ * photograph, from the upper left of the parapet. The last date uses
+ * the additive spelling on the stone. */
 export function relief(p: Part, x0: number, x1: number, y0: number, y1: number, z: number): void {
-  const [S, L] = ['#c6b594', '#d2c3a4'];
-  p.box(S, x0, x1, y0, y1, z - 0.2, z, true);
-  p.box(L, x0, x1, y0, y0 + 0.05, z, z + 0.05); p.box(L, x0, x1, y1 - 0.06, y1, z, z + 0.05, true);
-  const field = (a: number, b: number, c: number, d: number, seed: number): void => {
-    // blocks with steps and notches between raised rims
-    const n = Math.round((b - a) / 0.27); const m = Math.max(1, Math.round((d - c) / 0.3)); const [w, h] = [(b - a) / n, (d - c) / m];
-    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
-      const r = hash(i * 1.9 + seed, j * 3.7 + 1); const [x, y] = [a + i * w, c + j * h]; const e = 0.025 + 0.03 * r;
-      p.box(L, x + 0.02, x + w * (r > 0.5 ? 0.92 : 0.68), y + 0.02, y + h * 0.94, z, z + e);
-      p.detail(0.06, () => { p.box(L, x + w * 0.5, x + w * 1.02, y + h * (r > 0.5 ? 0.08 : 0.4), y + h * (r > 0.5 ? 0.36 : 0.8), z, z + e + 0.015); p.flat(S, x + w * 0.3, x + w * 0.44, y + h * 0.02, y + h * 0.2, z + e + 0.002, 0.5); });
+  const stone = '#c6b594', rim = '#d2c3a4';
+  const x = (u: number) => x0 + (x1 - x0) * (u - 31) / 963;
+  const y = (v: number) => y1 - (y1 - y0) * (v - 74) / 90;
+  const block = (a: number, b: number, t: number, d: number, h = 0.053) =>
+    p.box(rim, x(a), x(b), y(d), y(t), z, z + h);
+  const cut = (o: Pt2[], h: number) => p.prism(rim, o.map(([u, v]) => [x(u), y(v)]), z, z + h);
+  p.box('#b2a488', x0, x1, y0, y1, z - 0.2, z, true);
+  block(31, 994, 74, 80);
+  block(31, 994, 159, 164);
+  const grille = (a: number, b: number, t: number, d: number, n: number) => {
+    const pitch = (b - a) / n;
+    for (let i = 0; i < n; i++) {
+      const l = a + pitch * i, r = l + pitch, c = (t + d) / 2;
+      cut([[l + 2, t], [r - 2, t], [r - 2, c - 3], [r, c - 3], [r, c + 3], [r - 2, c + 3],
+        [r - 2, d], [l + 2, d], [l + 2, c + 3], [l, c + 3], [l, c - 3], [l + 2, c - 3]], 0.034);
     }
   };
-  const post = (x: number): void => p.box(L, x - 0.03, x + 0.03, y0 + 0.08, y1 - 0.09, z, z + 0.05);
-  const teethed = (a: number, b: number): void => p.detail(0.05, () => { for (let x = a; x < b - 0.1; x += 0.23) { p.prism(L, [[x, y1 - 0.06], [x + 0.06, y1 - 0.12], [x + 0.12, y1 - 0.06]], z, z + 0.045); p.prism(L, [[x, y0 + 0.05], [x + 0.12, y0 + 0.05], [x + 0.06, y0 + 0.11]], z, z + 0.045); } });
-  teethed(x0 + 0.06, x1 - 0.06);
-  const [lo, hi] = [y0 + 0.13, y1 - 0.14];
-  const year = (a: number): void => { p.box(L, a, a + 2.9, lo + 0.36, lo + 0.4, z, z + 0.045); p.box(L, a, a + 2.9, hi - 0.36, hi - 0.32, z, z + 0.045); p.text('#e0d3b6', 'MCMXXXVIII', a + 1.45, lo + 0.47, hi - lo - 0.9, z, 0.05, 7.2); field(a, a + 2.9, lo, lo + 0.34, a); field(a, a + 2.9, hi - 0.31, hi, a + 4); };
-  const gallows = (x: number): void => { p.box(L, x - 0.3, x + 0.06, hi - 0.12, hi - 0.06, z, z + 0.06); p.box(L, x, x + 0.06, lo, hi, z, z + 0.06); p.limb(L, [x - 0.2, hi - 0.1, z + 0.03], [x - 0.2, hi - 0.38, z + 0.03], 0.016, 0.016, 5); p.detail(0.04, () => p.arc(L, x - 0.2, hi - 0.5, 0.075, 0.12, z, z + 0.05, 0, Math.PI * 2, 14)); };
-  post(x0 + 0.06); field(x0 + 0.12, x0 + 0.92, lo, hi, 1); post(x0 + 1.0); year(x0 + 1.08); post(x0 + 4.06);
-  field(x0 + 4.14, x0 + 5.1, lo, hi, 2); gallows(x0 + 5.5); gallows(x0 + 6.05); post(x0 + 6.3);
-  field(x0 + 6.4, x0 + 9.6, lo, hi, 3); post(x0 + 9.7); field(x0 + 9.8, x1 - 0.14, lo, hi, 5); post(x1 - 0.06);
+  for (const [a, b, date] of [[76, 222, 'MCMXXXVIII'], [817, 953, 'MCMXXXXV']] as const) {
+    grille(a, b, 81, 102, 8);
+    grille(a, b, 137, 158, 8);
+    block(a, b, 102, 105);
+    block(a, b, 134, 137);
+    const h = y(107) - y(132);
+    const pitch = 5 + ((x(b) - x(a)) - textWidth(date, h, 5)) / (date.length - 1) / (h * 0.86 / 7);
+    p.text(rim, date, x((a + b) / 2), y(132), h, z, 0.049, pitch);
+  }
+  for (const [a, b] of [[34, 72], [226, 262], [770, 812], [958, 991]]) {
+    for (let i = 0; i < 3; i++) grille(a, b, 81 + i * 26, 106 + i * 26, 2);
+  }
+  for (const a of [31, 72, 222, 262, 294, 322, 393, 464, 522, 579, 649, 717, 765, 813, 953, 991]) block(a, a + 3, 79, 160);
+  // Two nooses and the sloping blade at the opposite end.
+  for (const [a, t] of [[283, 89], [309, 95]]) {
+    block(a - 15, a + 7, t, t + 2);
+    block(a - 1, a + 1, t, t + 12);
+    const loop = (i: number, r: number): Pt2 => {
+      const angle = i * Math.PI / 10;
+      return [x(a + r * Math.cos(angle)), y(t + 19 + r * 1.45 * Math.sin(angle))];
+    };
+    p.curve(() => {
+      for (let i = 0; i < 20; i++) p.prism(rim, [loop(i, 3.1), loop(i, 4.9), loop(i + 1, 4.9), loop(i + 1, 3.1)], z, z + 0.055);
+    });
+  }
+  cut([[722, 81], [764, 81], [764, 97], [722, 114]], 0.076);
+  block(722, 764, 139, 158, 0.043);
+  for (const [a, b] of [[325, 393], [396, 464], [582, 649], [652, 717]]) block(a, b, 117, 121);
+  p.detail(0.045, () => {
+    // Each portrait row is a separate shallow carving. The low two
+    // bits darken the hollows between the heads.
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+    portraits.forEach((rows, i) => p.curve(() => {
+      const [a, b] = [[325, 393], [396, 464], [582, 649], [652, 717]][i >> 1];
+      const [t, d] = i % 2 ? [121, 159] : [80, 117];
+      const w = rows[0].length - 1, h = rows.length - 1;
+      const grid = rows.map((row, j) => Array.from(row, (c, k): V3 =>
+        [x(a + (b - a) * k / w), y(t + (d - t) * j / h), z + (k && j && k < w && j < h ? 0.003 + (alphabet.indexOf(c) >> 2) * 0.0036 : 0)]));
+      for (let j = 0; j < h; j++) for (let k = 0; k < w; k++) {
+        const light = 0.43 + 0.18 * (alphabet.indexOf(rows[j][k]) & 3);
+        p.quad(stone, grid[j + 1][k], grid[j + 1][k + 1], grid[j][k + 1], grid[j][k], light);
+      }
+    }));
+    for (const v of [80, 121, 159]) for (let a = 328; a < 716; a += 15) {
+      if (a > 460 && a < 580) continue;
+      cut([[a - 2, v], [a + 2, v], [a, v + (v === 159 ? -4 : 4)]], 0.05);
+    }
+  });
+  // The two central fields break the regular grille. Trace the
+  // diagonal rails and projecting hands in the same crop (555 by
+  // 390 pixels, starting at 1900,300 in the original photograph).
+  const trace = (h: number, ...xy: number[]) => {
+    const o: Pt2[] = [];
+    for (let i = 0; i < xy.length; i += 2)
+      o.push([(1900 + xy[i] * 555 / 810) * 1020 / 4264, (300 + xy[i + 1] * 555 / 810) * 1020 / 4264]);
+    cut(o, h);
+  };
+  trace(0.041, 77,53, 101,27, 137,25, 243,169, 203,201, 184,162, 153,130, 137,99, 117,116, 101,215, 79,222, 79,158, 96,144, 79,133);
+  trace(0.046, 122,330, 136,317, 216,396, 260,422, 285,448, 256,490, 230,454, 166,380);
+  trace(0.053, 73,459, 166,406, 170,383, 192,387, 238,363, 250,321, 259,350, 312,321, 327,392, 300,356, 251,380, 247,414, 222,394, 165,424, 160,455, 141,440, 78,475);
+  trace(0.065, 255,493, 291,453, 339,457, 321,477, 333,493, 321,503, 310,489, 318,518, 306,519, 278,493, 299,514, 279,518, 265,512);
+  trace(0.06, 290,303, 408,302, 408,394, 372,366, 331,352);
+  trace(0.048, 431,242, 546,186, 548,157, 564,177, 767,87, 768,113, 701,147, 704,193, 676,159, 539,228, 537,260, 515,243, 451,275, 433,275);
+  trace(0.062, 539,89, 588,82, 646,211, 635,265, 618,288, 593,270, 592,182);
+  trace(0.072, 144,241, 155,224, 226,184, 475,54, 543,21, 566,40, 525,88, 475,118, 398,146, 400,181, 365,211, 337,207, 319,275, 264,274, 243,294, 183,318, 173,347, 150,291);
+  trace(0.081, 148,256, 171,227, 229,226, 245,216, 273,248, 264,271, 238,290, 200,305, 178,307);
+  trace(0.073, 434,445, 460,431, 438,412, 475,397, 520,365, 600,317, 739,288, 763,309, 758,358, 709,393, 644,427, 595,417, 545,438, 483,463, 446,472);
+  trace(0.083, 359,514, 378,497, 481,461, 514,427, 540,412, 594,416, 751,461, 758,485, 748,521, 704,518, 690,501, 644,490, 598,485, 572,514, 539,518, 522,506, 463,526, 405,554, 359,551);
 }
