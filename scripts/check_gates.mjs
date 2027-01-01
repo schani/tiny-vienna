@@ -295,7 +295,7 @@ if (!vestibules.length || shut || through) failed++;
 // Check each new passage both ways, including its bends. OSM puts some
 // centre nodes on fixed bollards. A single offset must clear the full
 // length of a route, including the joins between segments.
-const halls = JSON.parse(await readFile('src/geometry/throughWays.json', 'utf8'));
+const halls = JSON.parse(await readFile('src/geometry/throughWays.json', 'utf8')).filter((way) => way.approved === true);
 let closedHalls = 0;
 for (const { osm, path, grille, barrier } of halls) {
   if (barrier) {

@@ -1,3 +1,4 @@
+import { ways } from '../throughWays';
 import { openLandmark } from '../throughHalls';
 import type { Pt2 } from '../../types';
 import { offset, Part, type Mat, type V3, type Win } from './iconicKit';
@@ -552,5 +553,9 @@ export function buildFerstel(): Part {
   const plain = { wall: WALL, sash: SASH, bay: 3.4, rows: [[4.5, 6.6, 1.2], [8.6, 10.8, 1.2], [13, 15.2, 1.2], [17, 18.8, 1.2]] as Array<[number, number, number]> };
   underRoof(all, FERSTEL, [-345.3, -525.1], north[0], plain);
   underRoof(all, FERSTEL, north[1], [-350.2, -543.9], plain);
+  if (ways.some((way) => way.osm === '184553838' && way.path[0][0] > -330)) return openLandmark(all, 'west/Palais Ferstel');
+  // Original short porch and closed inner door until the northern arm is approved.
+  passage(all, [-321.27, -574.23], [-328.1, -564.4], 3, 5.9, TRIM);
+  all.on([-329.33, -565.26], [-326.87, -563.54], (p, len) => p.flat('#3a2f26', 0, len, 0.2, 5.9, 0));
   return openLandmark(all, 'west/Palais Ferstel');
 }
