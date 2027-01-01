@@ -72,6 +72,7 @@ export const SCENE_SPOTS: Record<'stand' | 'wedding' | 'opera' | 'cathedral', Sp
 };
 
 export interface Folk {
+  stalls: Spot[];
   group: THREE.Group;
   /** people on stage */
   count: () => number;
@@ -365,5 +366,5 @@ export function buildFolk(data: CityData, kiosks: StreetscapeData['kiosks'] = []
     for (const m of Object.values(cast)) if (m.count) m.commit();
   };
 
-  return { group, count: () => Object.values(cast).reduce((n, m) => n + m.count, 0), set, update };
+  return { group, stalls: staff.map(({ x, z }) => ({ x, z, r: 2 })), count: () => Object.values(cast).reduce((n, m) => n + m.count, 0), set, update };
 }

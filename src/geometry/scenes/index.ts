@@ -72,7 +72,7 @@ export function buildScenes(data: CityData, streetscape: StreetscapeData | null,
       fountains.update(dt, view, hidden);
       steam.mesh.visible = view.zoom >= NEAR;
       if (steam.mesh.visible) steam.update();
-      folk.group.visible = view.zoom >= NEAR && folk.count() > 0 && PEOPLE.some(inView);
+      folk.group.visible = view.zoom >= NEAR && folk.count() > 0 && (PEOPLE.some(inView) || folk.stalls.some(inView));
       if (folk.group.visible) folk.update(dt);
       if (!pond.mesh || view.zoom < NEAR || !inView(POND)) return;
       ducks ??= (group.parent?.getObjectByName('ducks') as THREE.InstancedMesh | undefined) ?? null;

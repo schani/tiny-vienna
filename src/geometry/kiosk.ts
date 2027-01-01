@@ -4,6 +4,7 @@ import { bottle, condiments, folded, grill, menu, plates, print, sausageMenu } f
 
 import { fronts, outlying, type Trade } from './kioskSites';
 
+const outlyingById = new Set(Object.values(outlying).map(([id]) => id));
 const trim = 'inox#afa99b', coal = 'inox#322f2a';
 const tradeMenus: Record<Trade, string[][]> = {
   grill: sausageMenu,
@@ -109,6 +110,8 @@ export function kiosk(p: Part, id: string, title: string, ring: Pt2[], front: nu
   const seed = Math.abs(Math.round(ring[0][0] * 37 + ring[0][1] * 11));
   const [trade, body, sign] = fronts[id];
   const soda = id === 'w1201803761', opera = id === 'w1184653264';
+  const rene = id === 'w393966934', market = id === 'w326510989';
+  const kaiser = id === 'w537251665', gold = id === 'w1201803762' || id === 'w1140381276';
   const paint = opera ? 'lamp#dbdedc' : 'food#' + body;
   const centre = (i: number) => ring.reduce((a, v) => a + v[i], 0) / ring.length;
   const cx = centre(0), cz = centre(1);
@@ -126,6 +129,46 @@ export function kiosk(p: Part, id: string, title: string, ring: Pt2[], front: nu
       if (soda) advertising(q, l);
       folded(q, trim, 0, l, 1.055, 1.1, main ? -.48 : -.15, main ? .23 : .055, .007);
       q.box(soda ? trim : paint, 0, l, 2.27, 2.6, -.06, .025, true);
+      // Fixed trade signs, the projecting canopy at Schwarzenbergplatz
+      // and the green ribs of the kiosk at the end of Spiegelgasse.
+      const top = outlyingById.has(id) ? 2.61 : 2.79;
+      q.box(coal, 0, l, 2.605, top, -.05, 0, true);
+      if (gold) {
+        for (const y of [.26, .33, .4, .47, .54, .61, .68, .75, .82, .89, .96, 2.29, 2.34, 2.39, 2.44, 2.49, 2.54])
+          q.box(y > 2 ? 'glow#27967b' : 'inox#20604b', .02, l - .02, y, y + .034, .026, .051, true);
+        q.box(coal, 0, l, 2.81, 3.14, .263, .325, true);
+        print(q, title.toUpperCase(), l / 2, 2.982, .328, l - .18, .143, '#fff1c4');
+        q.box('lamp#ffedd0', 0, l, 1.029, 1.05, .015, .049, true);
+      }
+      if (kaiser) {
+        const n = Math.max(1, Math.round(l / .59));
+        for (let j = 0; j < n; j++) {
+          const x = l * (j + .5) / n, w = .42 * l / n;
+          q.box('food#307345', x - w, x + w, 2.65, 3.019, .265, .31, true);
+          q.flat('food#f0ddb2', x - w * .91, x + w * .91, 2.675, 2.895, .311);
+          print(q, ['BOSNA', 'HOT DOG', 'KÄSEKRAINER', 'BURGER'][(i + j) % 4], x, 2.961, .312, w * 1.84, .055, '#fff1ac');
+          q.ball('food#c77a36', [x, 2.79, .316], [w * .7, .081, .02], 7);
+          q.limb('food#9e3416', [x - w * .78, 2.771, .341], [x + w * .78, 2.806, .341], .025, .022);
+        }
+        if (main) {
+          q.box(coal, 0, l, 3.14, 3.57, .07, .102, true);
+          print(q, 'zum KAISER', l / 2, 3.345, .106, l * .88, .283, '#ffcc3b');
+          for (let j = 0; j < 3; j++)q.tri('glow#ffbf29', [l - .55 + j * .085, 3.57, .112], [l - .458 + j * .085, 3.57, .112], [l - .505 + j * .085, 3.709, .112]);
+        }
+      }
+      if (market) {
+        q.box('food#222b31', 0, l, 2.79, 3.2, .035, .069, true);
+        print(q, main ? 'ZUM HOHEN MARKT' : 'WÜRSTELSTAND', l / 2, 2.986, .071, l * .79, .164, '#faf4de');
+        q.quad(trim, [0, 2.622, .024], [l, 2.622, .024], [l, 2.457, .68], [0, 2.457, .68]);
+      }
+      if (rene && main) {
+        q.box(paint, 0, l, 2.79, 3.154, 0, .086, true);
+        print(q, 'Zum Scharfen René', l / 2, 2.96, .09, l * .91, .21, '#942326');
+        q.quad('food#8d202b', [0, 2.73, .04], [l, 2.73, .04], [l, 2.37, .92], [0, 2.37, .92]);
+        q.box(trim, 0, l, 2.36, 2.41, .903, .93, true);
+        for (let j = 0; j < 16; j++) q.ball('food#892330', [(j + .5) * l / 16, 2.347, .913], [l / 29, .084, .01], 8);
+        for (const x of [.027, l - .027]) q.limb(trim, [x, .04, .902], [x, 2.389, .902], .018, .019);
+      }
       if (soda) {
         for (const y of [2.54, 2.615, 2.69]) folded(q, trim, 0, l, y, y + .052, -.06, .16 + (y - 2.54), .008);
         q.quad(trim, [0, 2.74, .311], [l, 2.74, .311], [l, 3.12, .58], [0, 3.12, .58]);
@@ -134,6 +177,33 @@ export function kiosk(p: Part, id: string, title: string, ring: Pt2[], front: nu
       q.box(trim, 0, l, 2.585, 2.615, -.072, .03, true);
       q.box(coal, 0, .047, 1.1, 2.28, -.048, .011, true);
       if (rear) {
+        // Viewed across the open hatch, the stock room faces inwards.
+        const back = new Part();
+        back.box(coal, .068, l - .068, 1.11, 2.233, -.044, 0, true);
+        const cols = Math.max(2, Math.floor((l - .19) / .173));
+        for (let j = 0; j < 3; j++) {
+          const h = 1.117 + .361 * j;
+          back.box(trim, .067, l - .067, h, h + .021, 0, .174, true);
+          for (let k = 0; k < cols; k++) {
+            if ((k * 17 + j + seed) % 8 === 0) continue;
+            const u = .1 + (l - .2) * (k + .5) / cols, tint = ['food#c49b54', 'food#e7ddca', 'food#902e27', 'food#405f55'][(seed + j + k) % 4];
+            if (food) {
+              if (k < 4 && j > 0) bottle(back, u, h + .021, .091, k + seed + j);
+              else {
+                back.lathe(tint, [[.061, h + .021], [.062, h + .171], [.052, h + .19], [0, h + .19]], u, .092, 8);
+                back.lathe(trim, [[.056, h + .188], [.056, h + .207], [0, h + .207]], u, .092, 8);
+                back.flat('food#ebe1cb', u - .041, u + .041, h + .06, h + .14, .156);
+              }
+            } else if (trade === 'flowers') {
+              back.lathe('food#684c39', [[.045, h + .021], [.068, h + .131], [0, h + .132]], u, .086, 8);
+              for (let t = -1; t <= 1; t++)back.ball(t === 0 ? tint : 'food#43622d', [u + t * .042, h + .207, .084], [.047, .092 - .034 * Math.abs(t), .057], 6);
+            } else {
+              back.box(tint, u - .065, u + .065, h + .021, h + .267, 0, .09, true);
+              back.flat('food#e7d1a9', u - .045, u + .045, h + .08, h + .154, .093);
+            }
+          }
+        }
+        q.add(back, l, 0, -.065, Math.PI);
         q.box(trim, 0, l, 1.1, 2.27, -.05, 0, true);
         q.box(coal, l / 2 - .46, l / 2 + .46, .14, 2.235, .012, .035, true);
         q.box(paint, l / 2 - .44, l / 2 + .44, .155, 2.213, .035, .053, true);
@@ -149,7 +219,7 @@ export function kiosk(p: Part, id: string, title: string, ring: Pt2[], front: nu
         return;
       }
       const mid = l / 2;
-      print(q, opera ? 'ZUR OPER' : title.toUpperCase(), mid, soda ? 2.388 : 2.441, .031, l - .115, soda ? .146 : .185,
+      if (!gold && !rene && !market) print(q, opera ? 'ZUR OPER' : title.toUpperCase(), mid, soda ? 2.388 : 2.441, .031, l - .115, soda ? .146 : .185,
         soda ? '#ab241b' : opera ? '#352515' : '#' + sign);
       if (opera) {
         q.box(coal, .02, l - .02, 2.797, 3.058, .259, .314, true);
