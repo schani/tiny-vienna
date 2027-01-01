@@ -21,11 +21,13 @@ export function graben16Roof(model: RoofModel): RoofModel {
     steps: model.steps.filter((s) => !(street(s.p) && street(s.q) && Math.min(s.bottomP, s.bottomQ) < 30)),
     pieces: model.pieces.filter((o) => !street([o.x, o.z])),
     outline: model.outline.map((ring, k) =>
-      k ? ring : ring.map((e, i) => {
-        if (i < 9 || i > 15) return e;
-        const y = i === 9 || i === 15 ? 24.3 : 29.8;
-        return { ...e, spans: [{ a: 0, b: 1, ya: y, yb: y }] };
-      }),
+      k
+        ? ring
+        : ring.map((e, i) => {
+            if (i < 9 || i > 15) return e;
+            const y = i === 9 || i === 15 ? 24.3 : 29.8;
+            return { ...e, spans: [{ a: 0, b: 1, ya: y, yb: y }] };
+          }),
     ),
   };
 }
@@ -94,11 +96,13 @@ function wing(p: Part, l: Line, left: boolean) {
     if (i) {
       const c = (x + axes[i - 1]) / 2;
       p.box(trim, c - 0.32, c + 0.32, 21.45, 23.82, 0, 0.12);
-      p.ball('#b3a28d', [c, 22.57, 0.12], [0.29, 0.65, 0.105], 10);
-      p.ball(trim, [c, 22.57, 0.18], [0.235, 0.565, 0.11], 10);
-      p.ball(iron, [c, 20.18, 0.14], [0.36, 0.45, 0.24], 10);
-      p.limb(iron, [c, 18.61, 0.12], [c, 20.15, 0.12], 0.045, 0.285, 8);
-      for (const s of [-1, 1]) for (let k = 0; k < 9; k++) p.ball(iron, [c + s * 0.36, 20.16 - k * 0.2, 0.13], [0.048, 0.093, 0.055], 5);
+      p.detail(0.15, () => {
+        p.ball('#b3a28d', [c, 22.57, 0.12], [0.29, 0.65, 0.105], 10);
+        p.ball(trim, [c, 22.57, 0.18], [0.235, 0.565, 0.11], 10);
+        p.ball(iron, [c, 20.18, 0.14], [0.36, 0.45, 0.24], 10);
+        p.limb(iron, [c, 18.61, 0.12], [c, 20.15, 0.12], 0.045, 0.285, 8);
+        for (const s of [-1, 1]) for (let k = 0; k < 9; k++) p.ball(iron, [c + s * 0.36, 20.16 - k * 0.2, 0.13], [0.048, 0.093, 0.055], 5);
+      });
     }
   });
   mosaic(p, left ? w - 0.81 : 0.81, left);
@@ -261,7 +265,9 @@ function facet(p: Part, w: number) {
   p.railing(iron, 0, w, 7.57, 0.92, 0.3, 0.13, 0.024);
   p.box(trim, 0, w, 7.43, 7.57, 0, 0.39);
   p.box(trim, -0.083, 0.083, 20.25, 29.45, 0, 0.14);
-  for (let i = 0; i < 11; i++) p.ball(trim, [0, 29.29 - i * 0.206, 0.15], [0.13 - i * 0.004, 0.113, 0.125], 7);
+  p.detail(0.14, () => {
+    for (let i = 0; i < 11; i++) p.ball(trim, [0, 29.29 - i * 0.206, 0.15], [0.13 - i * 0.004, 0.113, 0.125], 7);
+  });
 }
 
 export function graben16(p: Part, lines: Line[]) {
@@ -289,10 +295,15 @@ export function graben16(p: Part, lines: Line[]) {
   for (const [i, l] of corner.entries()) {
     p.on(l.a, l.b, (q, w) => {
       facet(q, w);
-      const bronze = 'metal#785b40', base = '#53463d', door = i === 4;
+      const bronze = 'metal#785b40',
+        base = '#53463d',
+        door = i === 4;
       q.box(base, 0, w, -0.45, door ? 0.04 : 0.45, 0, 0.13);
       q.shop('watches', 0.055, w - 0.055, door ? 0.04 : 0.45, 3.45, 0.105, {
-        door, frame: bronze, unit: [-offset, length - offset], seed: 0.42,
+        door,
+        frame: bronze,
+        unit: [-offset, length - offset],
+        seed: 0.42,
       });
       for (const x of [0.035, w - 0.035]) q.box(bronze, x - 0.035, x + 0.035, 0, 4.15, 0, 0.155);
       q.box(base, 0, w, 3.45, 4.15, 0, 0.116);
@@ -315,7 +326,15 @@ export function graben16(p: Part, lines: Line[]) {
         b = profile(j + 1);
       for (let k = 1; k < a.length; k++) {
         p.quad(zinc, a[k - 1], b[k - 1], b[k], a[k]);
-        if (k > 1) p.limb(seam, a[k], b[k], 0.032, 0.032, 5);
+        // One turned lip along the fold. Adjacent strips share their endpoints.
+        if (k > 1)
+          p.detail(0.064, () => {
+            const lip = ([x, y, z]: V3): V3 => [x + (x - centre[0]) * 0.016, y + 0.028, z + (z - centre[1]) * 0.016];
+            const up = ([x, y, z]: V3): V3 => [x, y + 0.048, z];
+            p.quad(seam, a[k], b[k], lip(b[k]), lip(a[k]));
+            p.quad(zinc, lip(a[k]), lip(b[k]), up(b[k]), up(a[k]));
+            p.quad(seam, up(a[k]), up(b[k]), b[k], a[k]);
+          });
       }
       p.tri(zinc, a[4], b[4], [centre[0], 31.68, centre[1]]);
     }
