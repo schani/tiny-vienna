@@ -16,6 +16,7 @@ import type { CityData, Pt2 } from '../types';
 import { onGround } from './flora/terraces';
 import { buildFlowerBeds, straussGarden } from './flowerbeds';
 import { buildGrime, type Verge } from './grime';
+import { insideRoad } from './roadRepairs';
 import { gardenPath } from './gardenPaths';
 import { isPaving, pavingMaterial } from './paving';
 import { buildRamps, rampAt, type Ramp } from './ramps';
@@ -1053,6 +1054,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
 
   if (due()) await breath();
   // ---- tram rails: two grooved rails per OSM track, 1435 mm gauge
+  const rails: [Pt2, Pt2][] = [];
   const steel = new Bucket();
   const groove = new Bucket();
   const STEEL = new THREE.Color('#a19f9a');
@@ -1073,6 +1075,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
       const rail = offs(side);
       const gr = offs(side - Math.sign(side) * 0.06);
       for (let i = 0; i < rail.length - 1; i++) {
+        if (near(...pts[i]) || near(...pts[i + 1])) rails.push([rail[i], rail[i + 1]]);
         if (!mine(...pts[i])) continue;
         const y = paintY(rail[i][0], rail[i][1]) - 0.002;
         stroke(steel, rail[i], rail[i + 1], 0.08, y, STEEL);
@@ -1132,6 +1135,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
   if (due()) await breath();
   // ---- cast iron: gullies along curbs, manholes on carriageways, covers in pedestrian zones, tree grates
   const iron = new Bucket();
+  const covers: [number, number, number, number][] = [];
   const IRON = new THREE.Color('#ffffff');
   const lid = (x: number, z: number, a: number, w: number, l: number, row: number, y: number, round = false) => {
     const fx = Math.cos(a),
@@ -1195,7 +1199,10 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
         const s = mine(x, z) ? index.at(x, z) : null;
         if (s && (CARRIAGEWAY.has(s.t) || s.t === 'FZ')) {
           if (ped || s.t === 'FZ') lid(x, z, Math.atan2(dz, dx), 0.62, 0.62, 2, s.y + 0.006);
-          else lid(x, z, 0, 0.33, 0, 1, s.y + 0.006, true);
+          else {
+            lid(x, z, 0, 0.33, 0, 1, s.y + 0.006, true);
+            if (s.key === 'asphalt') covers.push([x, z, -dz, dx]);
+          }
         }
         acc += ped ? 22 + hash(x, z) * 16 : 26 + hash(x, z) * 18;
       }
@@ -1220,7 +1227,13 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
   const passes = (pts: Pt2[]) => pts.some(([x, z], i) => { const [u, v] = pts[Math.max(0, i - 1)]; return Math.max(x, u) > tx0 && Math.min(x, u) < tx1 && Math.max(z, v) > tz0 && Math.min(z, v) < tz1; });
   group.add(
     buildGrime({
-      verges,
+      verges, covers,
+      repairFits(a, b, half) {
+        if (!mine(...a) || !mine(...b)) return false;
+        const s = index.at((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+        return !!s && s.key === 'asphalt' && s.t !== 'TR' && s.t !== 'TS' &&
+          insideRoad(a, b, half, s.outer, s.holes, rails);
+      },
       kerbs: wallList.filter(([, , , , lo, hi, kind]) => kind === 0 && hi > lo),
       roads: data.roads.filter((r) => carKinds.has(r.kind) && passes(r.pts)),
       houses: data.buildings.filter((b) => b.minH < 1 && b.outer.some(([x, z]) => near(x, z))).map((b) => b.outer),
@@ -1229,7 +1242,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
       benches: (flow?.benches ?? []).map(([x, z]) => [x, z]),
       at: (x, z) => {
         const s = mine(x, z) ? index.at(x, z) : null;
-        return s && { y: s.y, driven: CARRIAGEWAY.has(s.t), parking: s.t === 'PA', soft: SOFT.has(s.key) };
+        return s && { y: s.y, driven: CARRIAGEWAY.has(s.t), asphalt: s.key === 'asphalt', parking: s.t === 'PA', soft: SOFT.has(s.key) };
       },
     })
   );

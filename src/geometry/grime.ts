@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Corners } from './growing';
 import { mark } from '../render/shading';
 import type { Pt2 } from '../types';
+import { crossing } from './roadRepairs';
 import { instanced, Kit, type Xf } from './kit';
 
 /** What a city in use leaves on its streets: dirt in the gutters, tyre marks, oil, pigeon droppings, litter and weeds in the joints. */
@@ -19,6 +20,9 @@ export interface GrimeSite {
   verges?: Verge[];
   /** [ax, az, bx, bz, height of the road, height of the pavement]; the road lies to the right */
   kerbs: number[][];
+  /** Centre of each carriageway cover and the normal to its street. */
+  covers?: [number, number, number, number][];
+  repairFits?: (a: Pt2, b: Pt2, half: number) => boolean;
   /** middle lines and widths of the streets cars use */
   roads: Array<{ pts: Pt2[]; width: number }>;
   houses: Pt2[][];
@@ -26,17 +30,17 @@ export interface GrimeSite {
   bins: Pt2[];
   benches: Pt2[];
   /** the surface at a point; `driven`: by cars, `soft`: lawns and beds */
-  at: (x: number, z: number) => { y: number; driven: boolean; parking: boolean; soft: boolean } | null;
+  at: (x: number, z: number) => { y: number; driven: boolean; asphalt?: boolean; parking: boolean; soft: boolean } | null;
 }
 
-const enum Mark { Gutter, Foot, Tyres, Oil, Droppings, Sod, Gravel }
+const enum Mark { Gutter, Foot, Tyres, Oil, Droppings, Sod, Gravel, Seal, Trench }
 /** metres across the strips */
 const WIDTH = { [Mark.Gutter]: 0.9, [Mark.Foot]: 0.75, [Mark.Tyres]: 2.5 };
 
 const PAINT = /* glsl */ `
 float kind = floor( vColor.r * 8.0 + 0.5 );
 vec3 dirt = vec3( 0.036, 0.031, 0.024 );
-float thick = 0.0;
+float thick = 0.0, polish = 0.0;
 float px = max( length( dFdx( vUv ) ), length( dFdy( vUv ) ) );
 if ( kind < 1.5 ) {
   // dust and mud gather against the kerb and the house walls
@@ -64,9 +68,14 @@ if ( kind < 1.5 ) {
   float x = ( vUv.y - 0.5 ) * ${WIDTH[Mark.Tyres].toFixed(2)};
   vec4 broad = texture( gGrain, vec2( vUv.x * 0.017, vColor.g ) ), mid = texture( gGrain, vec2( vUv.x * 0.11, x * 0.8 ) ), fine = texture( gGrain, vec2( vUv.x * 0.3, x * 2.7 ) );
   float wheel = exp( - pow( ( abs( x + 0.12 * ( broad.g - 0.5 ) ) - 0.76 ) / 0.2, 2.0 ) );
-  thick = wheel * ( 0.12 + 0.3 * mid.r ) * ( 0.5 + fine.r );
+  // Tyres flatten the chippings in two continuous bands. Preserve the
+  // shoulders where the grains still break up the reflected sky.
+  if ( vColor.b > 0.5 ) {
+    polish = wheel * ( 0.68 + 0.32 * mid.r );
+    thick = polish * ( 0.23 + 0.2 * mid.r ) * ( 0.85 + 0.3 * fine.r );
+  } else thick = wheel * ( 0.12 + 0.3 * mid.r ) * ( 0.5 + fine.r );
   thick += exp( - x * x * 14.0 ) * 0.34 * smoothstep( 0.4, 0.75, mid.r * 0.6 + broad.r * 0.4 ) * ( 0.4 + fine.r );
-  dirt = vec3( 0.022, 0.021, 0.021 );
+  dirt = mix( vec3( 0.022, 0.021, 0.021 ), vec3( 0.21, 0.216, 0.24 ), smoothstep( 0.0, 0.5, polish ) );
 } else if ( kind < 3.5 ) {
   vec2 q = vUv;
   float edge = length( q ) + 0.9 * ( texture( gGrain, q * 0.19 + vColor.g ).r - 0.5 );
@@ -80,6 +89,47 @@ if ( kind < 1.5 ) {
   float size = 0.12 + 0.2 * fract( h * 17.0 );
   thick = smoothstep( size, size - 0.08, r ) * step( 0.55 + 0.42 * length( vUv ), h ) * 0.85;
   dirt = mix( vec3( 0.28, 0.27, 0.22 ), vec3( 0.72, 0.71, 0.66 ), smoothstep( 0.02, 0.09, r ) );
+} else if ( kind > 6.5 ) {
+  // Metres across the cut and along it (0..1 along tyre strips). Integrate the finite
+  // seal across a pixel, especially when seen nearly along the ground.
+  vec2 q = vUv;
+  vec4 chip = texture( gGrain, q * vec2( 0.43, 0.29 ) + vColor.g );
+  float edge, width, fade = 1.0, branch = 0.0;
+  if ( kind < 7.5 ) {
+    vec2 bend = texture( gGrain, vec2( q.x * 0.095, vColor.g ) ).rg;
+    // Wheel-track fatigue follows the lane. Forks open and die away
+    // along the run of a crack. The blue channel marks these strips.
+    bool track = vColor.b > 0.5;
+    float trail = 0.5 - abs( q.x - 0.5 );
+    vec2 k = texture( gGrain, vec2( q.x * 0.78, vColor.g * 5.3 ) ).rg;
+    edge = q.y + ( track ? 0.35 : 0.1 ) * ( bend.x - 0.5 ) + 0.046 * ( chip.r - 0.5 ) + 0.019 * ( k.x - 0.5 );
+    width = ( 0.003 + 0.005 * vColor.g ) * ( 0.35 + 1.3 * chip.r );
+    fade = smoothstep( 0.16, 0.49, chip.r + 0.4 * ( bend.x - 0.5 ) );
+    if ( track ) fade *= smoothstep( 0.0, 0.12, trail );
+    // Two finer fissures separate from the main break, rejoin it
+    // and die independently. Integrate each side at its own footprint.
+    vec2 fork = edge + ( bend.yx - 0.5 ) * ( track ? 0.23 : 0.09 ) + ( k.yx - 0.5 ) * 0.053;
+    vec2 px = max( vec2( 0.0015 ), 0.62 * fwidth( fork ) );
+    vec2 lines = smoothstep( -px, px, fork + 0.56 * width ) - smoothstep( -px, px, fork - 0.56 * width );
+    lines *= smoothstep( vec2( 0.34 ), vec2( 0.59 ), chip.gr );
+    branch = max( lines.x, lines.y ) * ( track ? smoothstep( 0.025, 0.22, trail ) : 1.0 );
+  } else {
+    // Rounded saw-cut return behind the cover, open towards the kerb.
+    // The seal abrades unevenly where the old asphalt has fretted away.
+    float radius = 0.045 + 0.085 * vColor.g;
+    vec2 d = vec2( 0.045 - q.x, abs( q.y ) - 0.425 - 0.09 * vColor.g ) + radius;
+    edge = length( max( d, 0.0 ) ) + min( max( d.x, d.y ), 0.0 ) - radius;
+    vec2 wear = texture( gGrain, q * 0.088 + 3.17 * vColor.g ).rg;
+    edge += 0.049 * ( wear.r - 0.5 ) + 0.023 * ( chip.r - 0.5 );
+    width = 0.004 + 0.016 * smoothstep( 0.24, 0.74, wear.g + 0.65 * ( chip.g - 0.5 ) );
+    fade = 0.18 + 0.76 * smoothstep( 0.29, 0.62, wear.r + 0.55 * ( chip.g - 0.5 ) );
+  }
+  float span = max( 0.002, 0.6 * fwidth( edge ) );
+  float seal = smoothstep( -span, span, edge + width ) - smoothstep( -span, span, edge - width );
+  float inside = kind > 7.5 ? 1.0 - smoothstep( -span, span, edge ) : 0.0;
+  thick = ( 0.68 * max( fade * seal, branch ) + 0.09 * inside ) * ( 0.83 + 0.34 * chip.g );
+  dirt = vec3( 0.014, 0.013, 0.012 );
+  polish = 0.7 * fade * seal;
 } else {
   // Short turf gives way to packed earth. Use world coordinates across joints.
   vec2 at = ( cameraPosition + ( -vViewPosition ) * mat3( viewMatrix ) ).xz;
@@ -104,14 +154,14 @@ diffuseColor = vec4( dirt, clamp( thick, 0.0, 0.92 ) );
 
 class Strips {
   private readonly corners = new Corners();
-  private corner(x: number, y: number, z: number, u: number, v: number, kind: Mark, seed: number) {
-    this.corners.add(x, y, z, 0, 1, 0, u, v, kind / 8, seed, 0);
+  private corner(x: number, y: number, z: number, u: number, v: number, kind: Mark, seed: number, asphalt: boolean) {
+    this.corners.add(x, y, z, 0, 1, 0, u, v, kind / 8, seed, asphalt ? 1 : 0);
   }
   /** a, b along the strip, c, d opposite b and a */
-  quad(a: Pt2, b: Pt2, c: Pt2, d: Pt2, y: number, [u0, v0, u1, v1]: [number, number, number, number], kind: Mark, seed: number) {
+  quad(a: Pt2, b: Pt2, c: Pt2, d: Pt2, y: number, [u0, v0, u1, v1]: [number, number, number, number], kind: Mark, seed: number, asphalt = false) {
     const up = (b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]) >= 0;
     const A = [a, u0, v0] as const, B = [b, u1, v0] as const, C = [c, u1, v1] as const, D = [d, u0, v1] as const;
-    for (const [[x, z], u, v] of up ? [A, B, C, A, C, D] : [A, C, B, A, D, C]) this.corner(x, y, z, u, v, kind, seed);
+    for (const [[x, z], u, v] of up ? [A, B, C, A, C, D] : [A, C, B, A, D, C]) this.corner(x, y, z, u, v, kind, seed, asphalt);
   }
   mesh(mat: THREE.Material): THREE.Mesh {
     const m = new THREE.Mesh(this.corners.geometry(false), mat);
@@ -255,6 +305,49 @@ export function buildGrime(site: GrimeSite): THREE.Group {
     });
   }
 
+  // Transverse joint seals run between actual kerbs. The short ones
+  // spread out from a cover, the wider cuts connect it to a house.
+  const seal = (x: number, z: number, dx: number, dz: number, seed: number, cover: boolean) => {
+    const hit = crossing(site.kerbs, site.at, x, z, dx, dz);
+    if (!hit) return;
+    const trench = cover && seed > 0.62;
+    const toward = hit.left < hit.right ? -1 : 1;
+    const a = cover ? (trench ? -0.58 : 0.31) : -hit.left + 0.16;
+    const b = (cover ? Math.min(hit.left, hit.right) : hit.right) - 0.16;
+    const half = trench ? 0.59 : 0.13;
+    const corner = (at: number, w: number): Pt2 => {
+      const p = hit.point(cover ? at * toward : at);
+      return [p[0] - w * dz, p[1] + w * dx];
+    };
+    if (b <= a || !site.repairFits?.(corner(a, 0), corner(b, 0), half)) return;
+    strips.quad(corner(a, -half), corner(b, -half), corner(b, half), corner(a, half),
+      hit.y + 0.002, [0, -half, b - a, half], trench ? Mark.Trench : Mark.Seal, seed);
+  };
+  const roll = (x: number, z: number) => {
+    const t = Math.sin(12.9898 * x + 78.233 * z) * 43758.5453;
+    return t - Math.floor(t);
+  };
+  for (const [x, z, dx, dz] of site.covers ?? []) {
+    const seed = roll(x, z);
+    if (seed > 0.24) seal(x, z, dx, dz, seed, true);
+  }
+  // A separate deterministic sequence keeps all litter and tyre marks in place.
+  for (const { pts } of site.roads) {
+    if (pts.length < 2) continue;
+    let at = 4 + 19 * roll(...pts[0]);
+    for (let i = 1; i < pts.length; i++) {
+      const [x, z] = pts[i - 1], [u, v] = pts[i];
+      const length = Math.hypot(u - x, v - z);
+      while (at < length) {
+        const ax = x + at * (u - x) / length, az = z + at * (v - z) / length;
+        const seed = roll(ax, az), angle = Math.atan2(v - z, u - x) + 0.16 * (seed - 0.5);
+        seal(ax, az, -Math.sin(angle), Math.cos(angle), seed, false);
+        at += 6 + 15 * roll(az, ax);
+      }
+      at -= length;
+    }
+  }
+
   // tyre marks in every lane, oil where cars wait
   for (const { pts, width } of site.roads) {
     const lanes = width < 5.2 ? [0] : [-width / 4, width / 4];
@@ -278,7 +371,19 @@ export function buildGrime(site: GrimeSite): THREE.Group {
           const [t0, t1] = [k / n, (k + 1) / n];
           const [x, z] = at((t0 + t1) / 2, 0);
           const here = site.at(x, z);
-          if (here?.driven) strips.quad(at(t0, -1), at(t1, -1), at(t1, 1), at(t0, 1), here.y + 0.005, [u + L * t0, 0, u + L * t1, 1], Mark.Tyres, seed);
+          if (here?.driven) strips.quad(at(t0, -1), at(t1, -1), at(t1, 1), at(t0, 1), here.y + 0.002, [u + L * t0, 0, u + L * t1, 1], Mark.Tyres, seed, here.asphalt);
+          // Fatigue starts under a tyre, never on an arbitrary texture
+          // grid. Use the same offset and direction as the strip above.
+          if (here?.driven && here.asphalt && L / n > 1.4) {
+            const wear = roll(x, z);
+            if (wear < 0.46) {
+              const wheel = (wear < 0.23 ? -0.76 : 0.76) / half, side = 0.32 / half;
+              if (site.repairFits?.(at(t0, wheel), at(t1, wheel), 0.32)) {
+                strips.quad(at(t0, wheel - side), at(t1, wheel - side), at(t1, wheel + side), at(t0, wheel + side),
+                  here.y + 0.003, [0, -0.32, 1, 0.32], Mark.Seal, roll(z, x), true);
+              }
+            }
+          }
           if (here?.driven && chance() < 0.16) patch(x + (chance() - 0.5) * 0.6, z + (chance() - 0.5) * 0.6, here.y + 0.007, 0.2 + chance() * 0.45, Mark.Oil);
         }
         u += L;
@@ -326,7 +431,9 @@ export function dirty(mat: THREE.MeshStandardMaterial): THREE.MeshStandardMateri
   mat.defines = { ...mat.defines, USE_UV: '' };
   mark(mat, 'G_CLEAN');
   mat.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', PAINT);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <color_fragment>', PAINT)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor *= 1.0 - 0.38 * polish;');
   };
   note(mat, 'dirty');
   return mat;

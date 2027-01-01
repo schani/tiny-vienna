@@ -67,7 +67,7 @@ export const PAVING = {
 
 /** mended patches, cracks and sealed seams, chippings */
 export const ASPHALT = {
-  asphalt: { tone: '#74726e', patch: [9, 3.2], cracks: 1, age: [0, 0.55] },
+  asphalt: { tone: '#727176', patch: [9, 3.2], cracks: 1, age: [0, 0.34] },
   guss: { tone: '#7f7c76', patch: [5, 2.2], cracks: 0.85, age: [1, 1] },
   /** the carriageway of Herrengasse: pale concrete in fields (reference/streets/herrengasse/1.jpg) */
   beton: { tone: '#99938a', patch: [5, 3.4], cracks: 0, age: [0, 0.45], fields: true },
@@ -496,6 +496,7 @@ vec3 pave( vec2 at ) {
   vec4 mid = texture( gGrain, at * 0.11 );
   vec4 wide = texture( gGrain, at * 0.019 );
   float pReal = gScanOn[ S_ASPHALT ];
+  bool rolled = pAge.x == 0.0 && pArc.w == 0.0;
   vec4 grit = pReal > 0.0 ? vec4( 0.5 ) : texture( gGrain, at * 1.9 );
   vec3 color;
   Scan skin = gScanNone;
@@ -503,17 +504,20 @@ vec3 pave( vec2 at ) {
   if ( pReal > 0.0 ) {
     float roam = texture( gGrain, at * 0.023 + 0.6 ).r;
     // cast asphalt was spread by hand and rubbed with sand, the other rolled
-    skin = gScan( pAge.x > 0.0 ? S_GUSS : S_ASPHALT, at, pAx, pAy, roam );
-    float torn = pArc.z * smoothstep( 0.25, 0.75, weak ) * gScanOn[ S_CRACKED ];
+    // Fine aggregate in the wearing course. Scale the pixel footprint
+    // with the scan so oblique rays see the same grade of chippings.
+    float scale = rolled ? 1.76 : 1.0;
+    skin = gScan( pAge.x > 0.0 ? S_GUSS : S_ASPHALT, at * scale, pAx * scale, pAy * scale, roam );
+    float torn = pAge.x * pArc.z * smoothstep( 0.25, 0.75, weak ) * gScanOn[ S_CRACKED ];
     if ( torn > 0.0 ) {
       Scan net = gScan( S_CRACKED, at, pAx, pAy, fract( roam + 0.37 ) );
       // between the cracks the old skin goes on
       float crack = smoothstep( 0.42, 0.2, net.up );
       skin = gScanMix( skin, net, torn * max( pAge.x > 0.0 ? 0.15 : 0.45, crack ) );
     }
-    color = pTones[ 0 ] * mix( vec3( 1.0 ), skin.tone, 0.9 ) * ( 1.0 + 0.14 * ( mid.r - 0.5 ) + 0.16 * ( wide.r - 0.5 ) );
-    pOpen = skin.open;
-    pSlope = skin.slope;
+    color = pTones[ 0 ] * mix( vec3( 1.0 ), skin.tone, rolled ? 0.54 : 0.9 ) * ( 1.0 + 0.14 * ( mid.r - 0.5 ) + 0.16 * ( wide.r - 0.5 ) );
+    pOpen = mix( 1.0, skin.open, rolled ? 0.56 : 1.0 );
+    pSlope = skin.slope * ( rolled ? 0.43 : 1.0 );
   } else {
     color = pTones[ 0 ] * ( 1.0 + 0.4 * ( grit.g - 0.5 ) + 0.22 * ( mid.r - 0.5 ) + 0.2 * ( wide.r - 0.5 ) );
     // light chippings
@@ -526,7 +530,8 @@ vec3 pave( vec2 at ) {
     color *= 0.95 + 0.1 * pHash( floor( f ) + 2.5 ).x;
     float cut = min( o.x, o.y );
     color *= 1.0 - 0.6 * smoothstep( 0.008 + fine * 0.6, 0.002, cut ) * min( 1.0, 0.012 / max( fine, 1e-4 ) );
-  } else {
+  } else if ( pAge.x > 0.0 ) {
+    // Cast pavement. Carriageway trench cuts follow utility covers in grime.ts.
     vec3 row = pCell( at.y / pArc.y, 0.42, 5.3 );
     float rShift = pHash( vec2( row.z, 2.0 ) ).x * 5.0;
     vec3 col = pCell( at.x / pArc.x + rShift, 0.42, row.z );
@@ -550,7 +555,7 @@ vec3 pave( vec2 at ) {
     color *= 1.0 - 0.38 * smoothstep( 0.012 + fine, 0.004, abs( seam ) ) * min( 1.0, 0.016 / max( fine, 1e-4 ) );
   }
   // where the ground has given way it breaks into a net of cracks, some filled with tar
-  if ( weak > 0.0 && fine < 0.06 && pReal <= 0.0 ) {
+  if ( pAge.x > 0.0 && weak > 0.0 && fine < 0.06 && pReal <= 0.0 ) {
     vec2 c = pCracks( at + 0.55 * ( mid.rb - 0.5 ) + 0.1 * ( pGrain( at * 0.9, 0.9 ).rb - 0.5 ), 1.5 );
     float tar = step( 0.87, c.y ), open = step( c.y, 0.5 );
     float line = smoothstep( mix( 0.0045, 0.022, tar ) + fine * 0.6, mix( 0.001, 0.014, tar ), c.x ) * max( open, tar );
@@ -606,7 +611,11 @@ vec3 pave( vec2 at ) {
     pSlope.y += 0.3 * sin( ( across - 0.5 ) * 6.2832 * 0.8 );
     float bottom = smoothstep( 0.42, 0.05, abs( across - 0.5 ) + 0.3 * ( mid.r - 0.5 ) );
     tone *= 1.0 - vec3( 0.34, 0.36, 0.4 ) * bottom;
-    tone *= 1.0 - 0.45 * smoothstep( 0.012, 0.002, min( y, 0.3 - y ) );
+    // Tar along the gutter stone. Project the footprint across the seam.
+    float acrossPx = 0.7 * length( vec2( pAx.y, pAy.y ) ) + 0.002;
+    float joint = min( y, 0.3 - y ), tar = 0.009 + 0.005 * mid.r;
+    float seal = smoothstep( -acrossPx, acrossPx, joint + tar ) - smoothstep( -acrossPx, acrossPx, joint - tar );
+    tone *= 1.0 - 0.57 * seal;
   }
   if ( ! gutter ) {
     // the edge is polished by soles and knocked off by wheels
