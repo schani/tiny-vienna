@@ -21,7 +21,7 @@ These hold for every change, in every part of the city, outside and inside. Judg
 ## Truth
 
 11. Look it up first. Shapes, heights and colours follow photos and measured data; be able to show the source.
-12. The whole 1st district gets the same quality.
+12. The whole 1st district gets the same quality. Beyond its border things get blurrier the farther out they are.
 13. People, cars, dogs, trees and candles behave as they do in reality. What is open in reality can be walked through; nothing invisible or misplaced blocks the way. What does not exist in Vienna (steaming manholes) does not exist here.
 14. Use the best methods from research, not makeshifts.
 
