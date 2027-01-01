@@ -7,7 +7,7 @@ import { add, bearing, cross, crisp, headOf, lerp, mul, norm, strand, sub, SIDES
 export const BRONZE = 'dmBronze';
 import { TONES } from '../lib/materials.ts';
 // dark brown bronze, verdigris wherever rain runs
-TONES.dmBronze ??= { base: '#566b61', cav: '#20261f', top: '#8accb4' };
+TONES.dmBronze ??= { base: '#616b65', cav: '#26231f', top: '#8ab9aa' };
 TONES.dmPatina ??= { base: '#6aa08d', cav: '#2b3f37', top: '#93cab5' };
 /** middle of the monument from the laser model; it looks along the square to the south-east, away from the barracks */
 export const DM: Pick<Work, 'place' | 'artist' | 'year' | 'photo' | 'x' | 'z' | 'facing' | 'series'> = { place: 'Deutschmeisterplatz', artist: 'Johannes Benk and Theodor Weber', year: '1906', photo: 'jus-deutschmeister', x: -144.8, z: -1222.85, facing: bearing(34.6) };

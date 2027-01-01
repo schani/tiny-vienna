@@ -41,8 +41,29 @@ function pedestal(s: Sculpt) {
   // chiselled lines
   const onShaft = (y: number) => 0.68 - (0.17 * (y - 5.24)) / 2.06 + 0.002, letters = { depth: 0.012, track: 0.08 };
   for (const [t, y] of [['DIE WIENER', 7.02], ['IHREN', 6.88], ['DEVTSCHMEISTERN', 6.74]] as Array<[string, number]>) letter(s, t, [0, y, onShaft(y)], 0.085, -0.92, BRONZE, letters);
-  letter(s, 'FEUERTAUFE', [0, 1.32, bay(0, 0.19)[2] + 0.002], 0.09, -0.86, BRONZE, letters); letter(s, 'BEI ZENTA 1697', [0, 1.17, bay(0, 0.19)[2] + 0.002], 0.09, -0.95, BRONZE, letters);
-  s.at({ ry: 180 }, () => { letter(s, 'GRAF SORO', [0, 1.32, bay(0, 0.19)[2] + 0.002], 0.09, -0.8, BRONZE, letters); letter(s, 'BEI KOLIN 1757', [0, 1.17, bay(0, 0.19)[2] + 0.002], 0.09, -0.95, BRONZE, letters); letter(s, '1696 - 1896', [0, 3.2, bay(0, -0.13)[2] + 0.006], 0.12, -0.95, BRONZE, { ...letters, bend: 1.9 }); });
+  // The rounded granite tablets project over the bottom of the bronze.
+  // The narrow bevel follows the segmental arch, including its shoulders.
+  const tablet = (inset: number): P2[] => {
+    const w = 0.55 - inset;
+    const arch = Array.from({ length: 21 }, (_, i): P2 => {
+      const t = i / 10 - 1;
+      return [t * w, -(1.72 - inset - 0.145 * t * t)];
+    });
+    return [[-w, -1.06 - inset], ...arch, [w, -1.06 - inset]];
+  };
+  for (const [ry, name, place] of [[0, 'FEUERTAUFE', 'BEI ZENTA 1697'], [180, 'GRAF SORO', 'BEI KOLIN 1757']] as const) {
+    s.at({ ry }, () => {
+      s.at({ rx: 90 }, () => {
+        s.frustum(tablet(0), tablet(0), 1.86, 2.225, G);
+        s.frustum(tablet(0), tablet(0.005), 2.225, 2.237, G);
+        s.frustum(tablet(0.005), tablet(0.016), 2.237, 2.242, G);
+      });
+      const cast = { depth: 0.008, fat: 0.012, track: 0.06 };
+      letter(s, name, [0, 1.51, 2.243], 0.077, ry ? 0.55 : 0.62, '#433d32', cast);
+      letter(s, place, [0, 1.375, 2.243], 0.077, 0.79, '#433d32', cast);
+    });
+  }
+  s.at({ ry: 180 }, () => letter(s, '1696 - 1896', [0, 3.2, bay(0, -0.13)[2] + 0.006], 0.12, -0.95, BRONZE, { ...letters, bend: 1.9 }));
 }
 
 /** Zenta and Kolin are cast on the two curved faces of the drum.
