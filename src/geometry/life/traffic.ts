@@ -12,7 +12,7 @@ import { Crew, type Ridden } from './crew';
 import { COACH_BASE, coachShapes, PAIR, POLE } from './fiaker';
 import { BLOCK, PARKED, ROAD, TRACK, WATER, WalkGrid, polyline, sampleAt, type Polyline } from './grid';
 import { lifeView, unseen, pick, rng } from './kit';
-import { NO_PARK, CROSSING } from './kerbs';
+import { NO_PARK, CROSSING, markingGrid } from './kerbs';
 import { Herd } from './horses';
 import { Path, smoothAt, Trail, type Halt, type PathStyle } from './path';
 import { DESTS } from './rideAtlas';
@@ -149,7 +149,8 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
   group.name = 'traffic';
   const R = rng(4242);
   road.reset();
-  road.crossing = (x, z) => !!(grid.get(x, z) & CROSSING);
+  const paintGrid = markingGrid(grid);
+  road.crossing = (x, z) => !!(paintGrid.get(x, z) & CROSSING);
   const still = new THREE.Group();
   still.name = 'parked';
   const paving = (x: number, z: number) => grid.paving(x, z) + ROAD_Y - 0.2;
@@ -222,7 +223,7 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
     const z0 = grid.oz + (Math.floor((z - dz - grid.oz) / grid.res) + 0.5) * grid.res;
     for (let u = x0; u <= x + dx + grid.res / 2; u += grid.res)
       for (let v = z0; v <= z + dz + grid.res / 2; v += grid.res) {
-        if (!(grid.get(u, v) & (NO_PARK | TRACK | WATER))) continue;
+        if (!(paintGrid.get(u, v) & NO_PARK) && !(grid.get(u, v) & (TRACK | WATER))) continue;
         if (Math.abs((u - x) * fx + (v - z) * fz) <= hl + pad && Math.abs((u - x) * fz - (v - z) * fx) <= hw + pad) return false;
       }
     // Tyres must be on a parkable surface. Bumpers may overhang a low kerb.
@@ -539,7 +540,9 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
       sampleAt(e.line, d + middle, st);
       const x = st.x - st.fz * lat, z = st.z + st.fx * lat;
       const ramp = [-0.5, 0, 0.5].some((o) => rampAt(grid.ramps, x + st.fx * o * FIAKER_LEN, z + st.fz * o * FIAKER_LEN));
-      return !ramp && grid.clearRect(x, z, Math.atan2(st.fx, st.fz), FIAKER_LEN / 2, 0.9, BLOCK | WATER | TRACK | CROSSING);
+      const yaw = Math.atan2(st.fx, st.fz);
+      return !ramp && grid.clearRect(x, z, yaw, FIAKER_LEN / 2, 0.9, BLOCK | WATER | TRACK)
+        && paintGrid.clearRect(x, z, yaw, FIAKER_LEN / 2, 0.9, CROSSING);
     };
     let best = { cap: 0, head: 0, lat: 0 };
     for (const o of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2])

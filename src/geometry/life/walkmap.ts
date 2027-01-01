@@ -138,6 +138,7 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
     const carKinds = new Set(['primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'service']);
     for (const r of data.roads) if (carKinds.has(r.kind)) grid.stampLine(r.pts, r.width, ROAD);
   }
+  markKerbs(grid, T, rd);
   // arcades and passages: first all floors, as those of neighbours run into one another, then what stands on them
   const floors = new Set<number>();
   for (const { open, y } of walks) grid.fillRings(open, (i) => (floors.add(i), (grid.cells[i] &= ~BLOCK), (grid.heights[i] = Math.round(y * 100))));
@@ -192,6 +193,5 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
   if (!bare) for (let k = 0; k < solids.length; k += 3) for (let i = 0; i < solids[k + 2]; i++) grid.cells[solids[k] * grid.w + solids[k + 1] + i] |= BLOCK;
   // Christmas huts, kept clear all year so that nobody has to be moved when they open
   for (const huts of Object.values(HUTS)) for (const [x, z, yaw, w, d] of huts) solid(rectPts(x, z, yaw, w, d));
-  markKerbs(grid, T, rd);
   return grid;
 }

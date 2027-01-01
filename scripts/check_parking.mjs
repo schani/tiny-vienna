@@ -4,6 +4,7 @@ import { scene } from './traffic_scene.mjs';
 import { writeFile } from 'node:fs/promises';
 const [seconds = '400', people = '0'] = process.argv.slice(2);
 const { M, traffic, trams, crowd, T, grid } = await scene(people);
+const markings = M.markingGrid(grid);
 const groups = {};
 function note(group, id, what, p) {
   const stats = groups[group] ??= {};
@@ -34,12 +35,13 @@ const near = roads.map(e => {
   return [Math.min(...xs)-11, Math.min(...zs)-11, Math.max(...xs)+11, Math.max(...zs)+11];
 });
 function touches(p, mask) {
+  const layer = mask === M.TRACK ? grid : markings;
   const spec = M.VEHICLES[p.kind] ?? M.FIAKER;
   const s = Math.sin(p.yaw), c = Math.cos(p.yaw);
   for (let a = -(spec.rear ?? spec.tail); a < spec.front + 0.35; a += 0.35) {
     const d = Math.min(a, spec.front);
     for (const b of [-spec.half, -spec.half/2, 0, spec.half/2, spec.half])
-      if (grid.get(p.x + s*d + c*b, p.z + c*d - s*b) & mask) return true;
+      if (layer.get(p.x + s*d + c*b, p.z + c*d - s*b) & mask) return true;
   }
   return false;
 }
@@ -78,7 +80,7 @@ for (let step = 0; step < +seconds * 30; step++) {
     const standing = d.wait > 1 && d.why !== 'stand';
     if (d.wait > 60 && !['stand','stop'].includes(d.why)) count('jam');
     if (r.cars) {
-      if (standing && grid.get(d.x,d.z) & M.CROSSING) count('noseOnCrossing');
+      if (standing && markings.get(d.x,d.z) & M.CROSSING) count('noseOnCrossing');
       continue;
     }
     const current = path.edge[d.i], e = T.edges[current];

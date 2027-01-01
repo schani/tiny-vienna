@@ -1,8 +1,11 @@
 import type { Pt2 } from '../../types';
 import type { TrafficData } from './types';
-import type { WalkGrid } from './grid';
+import { WalkGrid } from './grid';
 
-// Two spare bits of the walk raster. Neither is an obstacle to a pedestrian.
+// Use the two high bits of the surface index. The obstacle raster is full.
+// This second view shares all three buffers and uses the same drawing and
+// rectangle tests, but its read/write target is the surface raster.
+export const markingGrid = (walk: WalkGrid) => new WalkGrid({ ...walk.parts, cells: walk.surf });
 export const NO_PARK = 64, CROSSING = 128;
 export interface Markings {
   zebras?: number[][];
@@ -19,7 +22,8 @@ const points = (flat: number[]): Pt2[] => {
 
 /** Keep the entire body out of the swept lane, including at short connectors.
  * Buffer the painted stripes themselves, not just the OSM crossing node. */
-export function markKerbs(grid: WalkGrid, T: TrafficData, rd: Markings | null) {
+export function markKerbs(walk: WalkGrid, T: TrafficData, rd: Markings | null) {
+  const grid = markingGrid(walk);
   for (const [, , flags, n, width, , , pts] of T.edges) {
     if (!(flags & 3)) continue;
     const lanes = flags & 8 ? n : 2 * n;
