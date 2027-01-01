@@ -1,3 +1,4 @@
+import { Program } from './rawProgram';
 import * as THREE from 'three';
 import type { Flame, Light } from '../geometry/dom/insideKit';
 import { Clusters, List, setup, type Setup, type Shape, type View } from './clusters';
@@ -39,33 +40,6 @@ const v = (x: unknown) => ({ value: x });
 export function partOf(p: THREE.Vector4, w: number, h: number): THREE.Matrix4 {
   const [sx, sy] = [w / p.z, h / p.w];
   return new THREE.Matrix4().set(sx, 0, 0, sx * (1 - (2 * p.x + p.z) / w), 0, sy, 0, sy * (1 - (2 * p.y + p.w) / h), 0, 0, 1, 0, 0, 0, 0, 1);
-}
-
-/** a program drawn with past three.js */
-export class Program {
-  private readonly at = new Map<string, WebGLUniformLocation | null>();
-  readonly program: WebGLProgram;
-  constructor(private readonly gl: WebGL2RenderingContext, vertex: string, fragment: string) {
-    const p = (this.program = gl.createProgram()!);
-    for (const [type, code] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
-      const s = gl.createShader(type)!;
-      gl.shaderSource(s, code);
-      gl.compileShader(s);
-      gl.attachShader(p, s);
-      gl.deleteShader(s);
-    }
-    gl.linkProgram(p);
-  }
-  check(): void {
-    const { gl, program } = this;
-    if (gl.getProgramParameter(program, gl.LINK_STATUS)) return;
-    throw new Error([gl.getProgramInfoLog(program), ...(gl.getAttachedShaders(program) ?? []).map((s) => gl.getShaderInfoLog(s))].join('\n'));
-  }
-  of(name: string): WebGLUniformLocation | null {
-    if (!this.at.has(name)) this.at.set(name, this.gl.getUniformLocation(this.program, name));
-    return this.at.get(name)!;
-  }
-  matrix(name: string, m: THREE.Matrix4): void { this.gl.uniformMatrix4fv(this.of(name), false, m.elements); }
 }
 
 /** complains when a pass did not come out, or would not on a Mac */
@@ -163,12 +137,12 @@ export class Nave {
     const books = (code: string) => (hall.paint ? withBooks(code, hall) : code);
     const plain = SHAPE_FRAGMENT.replace('if ( vHigh < uCut ) discard;', '');
     this.programs = {
-      shape: new Program(gl, books(SHAPE_VERTEX), books(plain)),
-      cut: new Program(gl, books(SHAPE_VERTEX), books(SHAPE_FRAGMENT)),
-      depth: new Program(gl, SHAPE_VERTEX, DEPTH_FRAGMENT),
-      glass: new Program(gl, GLASS_VERTEX, glass(hall)),
-      picture: new Program(gl, PICTURE_VERTEX, PICTURE_FRAGMENT),
-      through: new Program(gl, PICTURE_VERTEX, through(hall)),
+      shape: Program.acquire(gl, books(SHAPE_VERTEX), books(plain)),
+      cut: Program.acquire(gl, books(SHAPE_VERTEX), books(SHAPE_FRAGMENT)),
+      depth: Program.acquire(gl, SHAPE_VERTEX, DEPTH_FRAGMENT),
+      glass: Program.acquire(gl, GLASS_VERTEX, glass(hall)),
+      picture: Program.acquire(gl, PICTURE_VERTEX, PICTURE_FRAGMENT),
+      through: Program.acquire(gl, PICTURE_VERTEX, through(hall)),
     };
     const blank = (r: number) => { const t = new THREE.Data3DTexture(new Uint8Array([r, r, r, 128]), 1, 1, 1); t.needsUpdate = true; return t; };
     const [red, green, blue] = hall.glsl.white ?? [1, 1, 1];
@@ -603,7 +577,7 @@ export class Nave {
     }
     this.renderer.setRenderTarget(keep);
     await Promise.all(jobs);
-    for (const p of Object.values(this.programs)) p.check();
+    await Promise.all(Object.values(this.programs).map(p => p.check()));
     // three.js only grumbles where a program did not come out, and draws nothing with it
     for (const [name, m] of Object.entries(this.passes)) {
       heed(this.renderer, name, m);
@@ -617,7 +591,7 @@ export class Nave {
     this.clusters.dispose();
     this.lamps?.dispose();
     const { gl } = this;
-    for (const p of Object.values(this.programs)) gl.deleteProgram(p.program);
+    for (const p of Object.values(this.programs)) p.release();
     gl.deleteFramebuffer(this.atlas.frame);
     gl.deleteTexture(this.atlas.depth);
     if (this.pictures) { gl.deleteVertexArray(this.pictures.vao); gl.deleteBuffer(this.pictures.buffer); this.pictures.sheet.dispose(); }
