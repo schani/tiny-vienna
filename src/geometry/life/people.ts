@@ -15,6 +15,7 @@ import type { Road } from './road';
 import type { Mover, TrafficData } from './types';
 import { Under } from './under';
 import { choices, keepWarm } from './citizens';
+import { rotate } from './rotation';
 import { Party } from './party';
 import { PEOPLE } from '../christmas/sites';
 import { hex, outfit, SCARVES, UMBRELLAS, type Role, type Season } from './wardrobe';
@@ -130,7 +131,7 @@ export interface Crowd {
   /** share of the daytime crowd that is out; 0 leaves the night owls */
   setBusy: (share: number) => void;
   setSeason: (season: Season) => void;
-  setRain: (rain: boolean) => void;
+  setRain: (rain: boolean, snow?: boolean) => void;
   addStatic: (kind: StaticKind, x: number, z: number, yaw: number, opts?: { night?: boolean; /** height of the floor under a café chair, relief left out */ floor?: number }) => void;
   /** People who stand together at a Christmas market, each [x, z, yaw]; `floor` as above. Before the guests of the cafés. */
   addParty: (places: number[][], floor: number) => void;
@@ -422,7 +423,8 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
   // ---- people ----
   const agents: Agent[] = [];
   const counts: Record<string, number> = {};
-  let season: Season = 'spring', rain = false;
+  let season: Season = 'spring', rain = false, snow = false;
+  let shades: ReturnType<typeof rotate>;
   const dress = (ag: Agent): void => {
     const look = outfit(rng(ag.seed), ag.w.kind, ag.role, season);
     const r = rng(ag.seed + 5);
@@ -449,6 +451,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     if (ag.w.seat) look.mask &= ~wears(WEAR.SKIRT, WEAR.COAT, WEAR.BACKPACK, WEAR.CROSSBODY, WEAR.CARRIER);
     ag.mask = look.mask >>> 0;
     look.mask = ag.mask;
+    look.who = ag.who;
     ag.w.mesh.dress(ag.w.slot, look);
     const g = hands(ag.mask);
     const x = r();
@@ -705,6 +708,43 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
   const cellOf = (x: number, z: number) => {
     const i = Math.floor((x - OUTLINE_BOX.x0 + 60) / CELL), j = Math.floor((z - OUTLINE_BOX.z0 + 60) / CELL);
     return i < 1 || j < 1 || i >= HW - 1 || j >= HH - 1 ? -1 : j * HW + i;
+  };
+  // Independent routes and tour groups can start on the same paving stone.
+  // Reserve places before the first footfall, even if the clock is paused.
+  // Fixed positions (benches, market tables) take precedence.
+  const spaceStarts = () => {
+    const clear = (x: number, z: number, low: boolean) => {
+      const c = cellOf(x, z);
+      if (c < 0) return true;
+      for (let row = c - HW; row <= c + HW; row += HW)
+        for (let col = row - 1; col <= row + 1; col++)
+          for (let j = head[col]; j >= 0; j = next[j]) {
+            const other = agents[j];
+            if (other.low === low && Math.hypot(other.w.x - x, other.w.z - z) < ELBOWS) return false;
+          }
+      return true;
+    };
+    for (const fixed of [true, false]) agents.forEach(({ w, mode, low, leader }, i) => {
+      if ((mode === 'stand') !== fixed) return;
+      if (!fixed && (!clear(w.x, w.z, low) || (leader >= 0 && !on(low).free(w.x, w.z, SOLID)))) {
+        const g = on(low);
+        const from = leader >= 0 ? agents[leader].w : w;
+        search: for (let d = ELBOWS + .01; d <= 4.6; d += ELBOWS)
+          for (let k = 0; k < 16; k++) {
+            const a = w.yaw + Math.PI * (k / 8 + 0.5);
+            const x = from.x + d * Math.sin(a), z = from.z + d * Math.cos(a);
+            if (!clear(x, z, low) || !g.free(x, z) || (low && !flat(w.x, w.z, x, z))) continue;
+            if (run(from.x, from.z, a, SOLID, d, g) < d) continue;
+            w.x = x;
+            w.z = z;
+            break search;
+          }
+      }
+      const c = cellOf(w.x, w.z);
+      if (c < 0) return;
+      next[i] = head[c];
+      head[c] = i;
+    });
   };
   const locate = () => {
     head.fill(-1);
@@ -1148,6 +1188,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     p[o + P.HEAD_PITCH] = Math.max(0, Math.sin(dog.clock * 0.29) - 0.4) * 0.7;
     if (glides) writeGlide(p, o, dog, dog.glide, legs, 0, 0, 0);
     else {
+      p[o + P.SWAY] = 0;
       writeFeet(p, o, dog.feet, dog, legs, dog.size, dt);
     }
     mesh.put(dog.slot);
@@ -1306,6 +1347,11 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     const frame = Math.max(0, dt);
     now += frame;
     setBodyClock(now);
+    if (!known) {
+      spaceStarts();
+      shades = rotate(agents, season, dress);
+    }
+    shades(now);
     for (; known < agents.length; known++) {
       const { w } = agents[known];
       owners[everyone.indexOf(w.mesh)][w.slot] = known;
@@ -1428,14 +1474,19 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     setSeason: (to) => {
       if (to === season) return;
       season = to;
-      keepWarm(to);
+      keepWarm(to, rain || snow);
       if (to === 'winter') mingle();
       agents.forEach(dress);
+      if (known) shades = rotate(agents, season, dress);
     },
-    setRain: (to) => {
-      if (to === rain) return;
+    setRain: (to, snowy = false) => {
+      if (to === rain && snowy === snow) return;
       rain = to;
+      snow = snowy;
+      keepWarm(season, rain || snow);
+      if (season === 'winter') mingle();
       agents.forEach(dress);
+      if (known) shades = rotate(agents, season, dress);
     },
     addStatic,
     addParty,

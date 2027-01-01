@@ -842,6 +842,15 @@ export class BodyMesh {
     if (this.at[i] >= 0) this.recolor(this.at[i]);
   }
 
+  /** Change only the two cloth colours and the dye bits. Preserve the mug, size and skin. */
+  tint(i: number, top: number, bottom: number, dye: number): void {
+    const at = i * 8, a = this.look;
+    a[at] = (a[at] & 0xff000000) | top;
+    a[at + 1] = (a[at + 1] & 0xff000000) | bottom;
+    a[at + 3] = (a[at + 3] & 0xfcffffff) | (dye << 24);
+    if (this.at[i] >= 0) this.recolor(this.at[i]);
+  }
+
   setMask(i: number, mask: number): void {
     this.look[i * 8 + 7] = mask;
     if (this.at[i] >= 0) this.recolor(this.at[i]);

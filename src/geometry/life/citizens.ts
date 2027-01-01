@@ -218,28 +218,48 @@ export const citizensReady = (): boolean => people.length > 0;
 export const isHere = (who: number): boolean => here[who - 1] === true;
 
 const ofKind: Record<string, number[]> = { man: [], woman: [], child: [] };
-/** bare shoulders or shorts, and short sleeves or a shirt alone */
-const BARE = ['Female_Adult_03', 'Male_Adult_01', 'Female_Child_01', 'Male_Child_02'], LIGHT = ['Female_Adult_01', 'Female_Adult_08', 'Female_Adult_13', 'Female_Adult_17', 'Male_Adult_09', 'Male_Adult_11', 'Male_Adult_16', 'Male_Adult_20', 'Business_Male_06', 'Business_Male_07'];
-/** in a coat, a jacket or thick wool: who stands about in the cold */
-const WARM = ['Female_Adult_04', 'Female_Adult_05', 'Female_Adult_07', 'Female_Adult_09', 'Female_Adult_14', 'Business_Female_01', 'Business_Female_02', 'Business_Female_04', 'Male_Adult_02', 'Male_Adult_03', 'Male_Adult_04', 'Male_Adult_05', 'Male_Adult_07', 'Male_Adult_12', 'Male_Adult_17', 'Male_Adult_18', 'Male_Adult_20', 'Business_Male_01', 'Business_Male_02'];
-let indoors: string[] = [];
-/** who stays at home in the season; whoever is dressed from now on is somebody else */
-export function keepWarm(season: string): void {
-  indoors = season === 'winter' ? [...BARE, ...LIGHT] : season === 'autumn' ? BARE : [];
+// Rocketbox street cast. Keep the original geometry and texture indices even
+// for uniforms: there is no delivery, forestry or gardening job in this crowd.
+const WORK = ['Delivery_Male_01', 'Gardener_Male_01', 'Wood_Male_01'];
+const WET = ['Female_Adult_04', 'Female_Adult_07', 'Female_Adult_14', 'Male_Adult_18'];
+const COATS = ['Female_Adult_09', 'Business_Female_02', 'Male_Adult_03', 'Male_Adult_04', 'Male_Adult_05', 'Male_Adult_17'];
+const BARE = ['Female_Adult_03', 'Male_Adult_01', 'Female_Child_01', 'Male_Child_02'];
+const LIGHT = ['Female_Adult_01', 'Female_Adult_08', 'Female_Adult_13', 'Female_Adult_17', 'Male_Adult_08', 'Male_Adult_09', 'Male_Adult_11', 'Male_Adult_16', 'Male_Adult_20', 'Business_Male_06', 'Business_Male_07'];
+/** Long sleeves for those lingering at the Christmas market. */
+const WARM = [...WET, ...COATS, 'Female_Adult_05', 'Business_Female_01', 'Business_Female_04', 'Male_Adult_02', 'Male_Adult_07', 'Male_Adult_12', 'Business_Male_01', 'Business_Male_02'];
+let indoors = new Set<string>();
+export function keepWarm(season: string, wet = false): void {
+  indoors = new Set(WORK);
+  if (!wet) for (const name of WET) indoors.add(name);
+  if (season === 'summer' || season === 'spring') for (const name of COATS) indoors.add(name);
+  if (season !== 'summer' || wet) for (const name of BARE) indoors.add(name);
+  if (season === 'winter') for (const name of LIGHT) indoors.add(name);
 }
-/** how many real people somebody may be who is dressed for the cold */
-export const choices = (kind: BodyKind): number => ofKind[kind]?.filter((i) => WARM.includes(people[i].name)).length ?? 0;
+keepWarm('spring');
+const warmChoice = (i: number) => WARM.includes(people[i].name) && !indoors.has(people[i].name);
+export const choices = (kind: BodyKind): number => ofKind[kind]?.filter(warmChoice).length ?? 0;
+/** Fabric islands in this scan. Never tint a face or a hand along with the shirt. */
+export const cloth = (who: number): number => {
+  const mean = people[who - 1]?.mean;
+  return mean ? (mean[0] ? 1 : 0) | (mean[1] ? 2 : 0) : 0;
+};
 export interface Guise { /** 1.. */ who: number; dye: number; person: Person }
 /** who somebody is; `r` 0..1 decides; in a costume: a suit whose coat may be dyed */
 export function guise(kind: BodyKind, r: number, suit: boolean, costume = false, warm = false): Guise | null {
   const all = ofKind[kind === 'lady' ? 'woman' : kind === 'costume' ? 'man' : kind] ?? [];
-  const some = kind === 'child' ? all.filter((i) => !indoors.includes(people[i].name)) : warm ? all.filter((i) => WARM.includes(people[i].name)) : all.filter((i) => people[i].name.startsWith('Business') === suit && (!costume || people[i].mean[0] > 0) && !indoors.includes(people[i].name));
+  const some = all.filter((i) => {
+    const { name, mean } = people[i];
+    if (indoors.has(name)) return false;
+    if (kind === 'child') return true;
+    if (warm) return warmChoice(i);
+    return name.startsWith('Business') === suit && (!costume || mean[0] > 0);
+  });
   if (!some.length) return null;
   const x = r * some.length, f = x % 1;
   let i = some[Math.min(some.length - 1, Math.floor(x))];
   // These printed shirts have skin in the same fabric island and cannot
   // take dye. Give their original bright colours less weight in a crowd.
-  if (!warm && !suit && f > 0.23 && ['Female_Adult_01', 'Female_Adult_03', 'Delivery_Male_01'].includes(people[i].name)) {
+  if (!warm && !suit && f > 0.23 && ['Female_Adult_01', 'Female_Adult_03'].includes(people[i].name)) {
     const options = some.filter(j => people[j].mean[0]);
     if (options.length) i = options[Math.floor(f * options.length)];
   }

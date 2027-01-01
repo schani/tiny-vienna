@@ -199,6 +199,9 @@ export class Walker implements Body {
     this.clock += dt;
     const at = this.y === null ? ground : () => ground(this.x, this.z) + this.y!;
     if (!this.settled) {
+      // In a distant pose this slot held the right foot’s forward offset (G.RZ).
+      // Re-entering the view skips land(), even at a standstill.
+      p[o + P.SWAY] = 0;
       setFeet(feet, this, limbs, s, at, this.R() * 2);
       const g = GESTURES[this.gesture];
       for (let i = 0; i < 9; i++) arms[i] = g[i];
@@ -227,7 +230,7 @@ export class Walker implements Body {
       const idle = Math.sin(this.clock * 0.37) + Math.sin(this.clock * 0.23 + 1);
       const sway = feet.sway * 0.022 * (1 - still) + idle * 0.014 * still;
       p[o + P.SWAY] += (sway * (limbs.hip / 0.915) - p[o + P.SWAY]) * Math.min(1, dt * 6);
-      writeFeet(p, o, feet, this, limbs, s, dt);
+      writeFeet(p, o, feet, this, limbs, s, dt, true);
     }
 
     const k = Math.min(1, dt * 4.5);
