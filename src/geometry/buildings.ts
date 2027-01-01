@@ -34,7 +34,7 @@ import { mark } from '../render/shading';
 import { PLINTH } from './terrain';
 import { BLUT_HOUSE, drawBlutYard } from './blutYard';
 import { Part } from './heroes/iconicKit';
-import { hallsByHouse } from './throughWays';
+import { hallsByHouse, openings as passageCuts } from './throughWays';
 import { openFront, throughHall } from './throughHalls';
 import { holesOf, inHole, pierce, stretches } from './openings';
 import type { Hole } from './heroes/hofburgWays';
@@ -1957,6 +1957,17 @@ export function buildBuildings(
       if (best >= 0) portal = { e: best, s: edgeLen(best) * (0.5 + ((bHash % 3) - 1) * 0.2) };
     }
 
+    // A through portal owns its whole reveal. Splitting a bay *after* assigning
+    // a shop leaves parts of its awning, glazing and lettering in the entrance.
+    const passages = passageCuts.get(b.id);
+    if (passages && portal) {
+      const { e, s } = portal;
+      const a = ring[e], b = ring[(e + 1) % n], t = s / edgeLen(e);
+      const x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t;
+      // The invented fallback doorway may be at the other end of the edge.
+      // Retain surveyed entrances that really are separate.
+      if (!streetEnt.length || passages.some((h) => inHole(h, x, z, 0, 1.6))) portal = null;
+    }
     const numbers = numbersByBuilding.get(b.id) ?? [];
     const front = roofs?.models.has(keys[bIdx]) ? frontsMap.get(b.id) : undefined, bare = front?.bare;
     for (const [e, [street, kind]] of streetEdges) {
@@ -1969,6 +1980,16 @@ export function buildBuildings(
       const hn = numbers.find((x) => toRing(x.e) === e) ?? (portal?.e === e ? numbers[0] : undefined);
       // the end of the edge is its left one from the street; what pieces of a front draw themselves is cut out
       const [A, B] = [ring[e], ring[(e + 1) % n]], L = edgeLen(e), cuts = (bare ?? []).flatMap((o) => (typeof o !== 'number' && toRing(o[0]) === e ? [[o[1], o[2]]] : [])).sort((p, q) => p[0] - q[0]);
+      if (passages) {
+        cuts.push(...stretches(B, A, passages));
+        cuts.sort((a, b) => a[0] - b[0]);
+        // A mouth can cross a surveyed bare interval or a bend of the hall.
+        for (let j = cuts.length - 1; j > 0; j--) {
+          if (cuts[j][0] > cuts[j - 1][1]) continue;
+          cuts[j - 1][1] = Math.max(cuts[j - 1][1], cuts[j][1]);
+          cuts.splice(j, 1);
+        }
+      }
       const left = [0, ...cuts.map((c) => c[1])], right = [...cuts.map((c) => c[0]), L];
       const names = (front?.names ?? []).filter((o) => toRing(o[0]) === e);
       const from = (l: number): Pt2 => (l <= 0 ? B : l >= L ? A : [B[0] + ((A[0] - B[0]) * l) / L, B[1] + ((A[1] - B[1]) * l) / L]);
@@ -2091,7 +2112,7 @@ export function buildBuildings(
     if ((shouldSkip && shouldSkip(b)) || roofs?.merged.has(keys[idx])) continue;
     if (b.id === BLUT_HOUSE) blutYard = idx;
     gaps = holesOf(b.id);
-    for (const way of hallsByHouse.get(b.id) ?? []) fronts.push({ part: throughHall(way), index: idx });
+    for (const way of hallsByHouse.get(b.id) ?? []) fronts.push({ part: throughHall(way, b), index: idx });
 
     // Preserve built-in coarse OSM Stephansdom skip even if caller omits shouldSkip
     const isStephansdom = (b.name || '').toLowerCase().includes('stephansdom');

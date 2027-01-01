@@ -1,8 +1,11 @@
+import type { BuildingRecord, Pt2 } from '../types';
 import { Part, type V3 } from './heroes/iconicKit';
 import { pierce } from './openings';
 import { offset } from './rings';
 import type { Hole } from './heroes/hofburgWays';
-import { cutsOf, ways, ceiling, openings, type ThroughWay } from './throughWays';
+import { barrel, ceiling, riseOf, springOf } from './portalSection';
+import { orderWalk } from './orderWalk';
+import { cutsOf, ways, openings, type ThroughWay } from './throughWays';
 
 // Hand-drawn shopfronts have their own surfaces in front of the house
 // wall. Keep the same room coordinates on either side of the entrance.
@@ -49,9 +52,23 @@ function cutPart(p: Part, cuts: Hole[], keepFloor = false) {
   return q;
 }
 
-// Follow the mitres through a bend with the floor, the springing
-// lines and every course of the soffit meeting at the same section.
-export function throughHall(way: ThroughWay) {
+// The two jambs meet an oblique wall at different depths. Project each
+// separately, including in the inner rings of a courtyard house.
+function jamb([x, z]: Pt2, dx: number, dz: number, rings: Pt2[][]): Pt2 {
+  let depth = Infinity;
+  for (const ring of rings) for (let i = 0; i < ring.length; i++) {
+    const [a, b] = ring[i], [u, v] = ring[(i + 1) % ring.length];
+    const det = dx * (v - b) - dz * (u - a);
+    if (Math.abs(det) < 1e-5) continue;
+    const t = ((a - x) * dz - (b - z) * dx) / det;
+    if (t < 0 || t > 1) continue;
+    const d = ((a - x) * (v - b) - (b - z) * (u - a)) / det;
+    if (Math.abs(d) < Math.abs(depth)) depth = d;
+  }
+  return Math.abs(depth) < 1.15 ? [x + dx * depth, z + dz * depth] : [x, z];
+}
+
+export function throughHall(way: ThroughWay, house?: BuildingRecord) {
   const path = way.grille ? [...way.path, way.grille] : way.path;
   const p = new Part(),
     { width, osm } = way,
@@ -77,24 +94,42 @@ export function throughHall(way: ThroughWay) {
     p.add(gate, x, 0, z, Math.atan2(a - x, b - z));
     if (way.barrier === 'grating') return p;
   }
-  const spring = way.skylight || way.arcade || way.joins ? crown : crown - r;
+  const section = barrel(way);
+  const spring = section ? springOf(way) : crown;
   const left = offset(path, -r, false),
     right = offset(path, r, false);
-  const stone = 'slab#92877c',
+  // Keep the threshold at least as long as the walkable centre line.
+  // On an oblique wall one jamb can sit behind the edge of the paving.
+  const sill = [left.slice(), right.slice()];
+  if (house) {
+    const rings = [house.outer, ...house.holes];
+    for (const i of [0, path.length - 1]) {
+      if (i && (way.joins || way.grille)) continue;
+      const [x, z] = path[i], [u, v] = path[i ? i - 1 : 1];
+      const l = Math.hypot(u - x, v - z);
+      for (const [side, edge] of [left, right].entries()) {
+        const [a, b] = jamb(edge[i], (u - x) / l, (v - z) / l, rings);
+        edge[i] = [a, b];
+        if ((a - x) * (u - x) + (b - z) * (v - z) < 0) sill[side][i] = edge[i];
+      }
+    }
+  }
+  const stone = way.finish ? 'slab#a79a86' : 'slab#92877c',
     trim = '#c9bca5',
-    plaster = Number(osm) % 2 ? '#ded5bf' : '#d8c9b4';
+    plaster = way.finish ? '#e3ddd1' : Number(osm) % 2 ? '#ded5bf' : '#d8c9b4';
   const at = (i: number, t: number, y: number): V3 => [
     left[i][0] + t * (right[i][0] - left[i][0]),
     y,
     left[i][1] + t * (right[i][1] - left[i][1]),
   ];
-  // One narrow horizontal strip straddles the crown. This avoids
-  // coincident vertical rays on a long edge at the axis of the vault.
-  const arc = (i: number, j: number) =>
-    at(i, (1 - Math.cos((Math.PI * j) / 33)) / 2, j === 16 || j === 17 ? crown : spring + r * Math.sin((Math.PI * j) / 33));
+  const floor = (i: number, side: number): V3 => [sill[side][i][0], 0.23, sill[side][i][1]];
+  const arc = (i: number, j: number) => {
+    const [across, y] = section![j];
+    return at(i, (across + r) / width, y);
+  };
   for (let i = 0; i + 1 < path.length; i++) {
     const k = i + 1;
-    p.quad(stone, at(i, 0, 0.23), at(i, 1, 0.23), at(k, 1, 0.23), at(k, 0, 0.23));
+    p.quad(stone, floor(i, 0), floor(i, 1), floor(k, 1), floor(k, 0));
     for (const side of way.arcade ? [0] : [0, 1]) {
       const [a, b] = side ? [k, i] : [i, k];
       p.quad(stone, at(a, side, 0.21), at(b, side, 0.21), at(b, side, 0.68), at(a, side, 0.68));
@@ -105,7 +140,7 @@ export function throughHall(way: ThroughWay) {
       [u, v] = path[k],
       L = Math.hypot(u - x, v - z);
     const yaw = Math.atan2(x - u, z - v);
-    if (way.skylight || way.arcade || way.joins) {
+    if (!section) {
       p.quad(way.skylight ? 'glass#abc1cb' : plaster, at(i, 0, crown), at(k, 0, crown), at(k, 1, crown), at(i, 1, crown));
       const q = new Part();
       if (way.skylight) {
@@ -146,6 +181,35 @@ export function throughHall(way: ThroughWay) {
         gate.box(iron, x - w, x + w, 0.25, crown, -0.024, 0.024, true);
       }
       p.add(gate, x + (1.47 * (u - x)) / L, 0, z + (1.47 * (v - z)) / L, yaw);
+    }
+    if (way.finish === 'orderGate') {
+      // The little arched doorway on Stephansplatz has no headroom for
+      // suspended pendants. Its existing glazing frame forms the reveal.
+      const q = new Part();
+      q.box('metal#493f35', -0.14, 0.14, crown - 0.07, crown, -L / 2 - 0.14, -L / 2 + 0.14, true);
+      q.box('lamp#ffedc2', -0.115, 0.115, crown - 0.09, crown - 0.07, -L / 2 - 0.115, -L / 2 + 0.115, true);
+      p.add(q, x, 0, z, yaw);
+      continue;
+    }
+    if (way.finish === 'zwettl') {
+      const q = new Part();
+      // The overhead woodwork of the existing portal ends at 3.10 m.
+      // Beyond it the flat soffit is divided into bays by plaster beams.
+      const n = Math.ceil(L / 4.8);
+      for (let j = 0; j < n; j++) {
+        const t = -L * (j + 0.5) / n;
+        q.box('metal#776a55', -0.25, 0.25, crown - 0.08, crown, t - 0.25, t + 0.25, true);
+        q.box('lamp#ffe6b7', -0.21, 0.21, crown - 0.105, crown - 0.08, t - 0.21, t + 0.21, true);
+        if (j) q.box(plaster, -r, r, crown - 0.18, crown, -L * j / n - 0.12, -L * j / n + 0.12, true);
+      }
+      p.add(q, x, 0, z, yaw);
+      continue;
+    }
+    if (way.finish === 'singer' || way.finish === 'orderCourt') {
+      const q = new Part();
+      orderWalk(q, way, L, spring, riseOf(way));
+      p.add(q, x, 0, z, yaw);
+      continue;
     }
     if (way.joins) continue;
     const bays = Math.max(1, Math.round(L / 5));
@@ -209,17 +273,8 @@ export function throughHall(way: ThroughWay) {
       main.flatMap((w) => cutsOf.get(w)!),
     );
   }
-  if (way.arcade) return p;
+  if (way.arcade || (way.finish && way.finish !== 'domherren')) return p;
   for (const i of [0, path.length - 1]) {
-    if (!way.skylight)
-      for (let j = 0; j < 33; j++) {
-        const a = arc(i, j),
-          b = arc(i, j + 1),
-          c: V3 = [b[0], crown, b[2]],
-          d: V3 = [a[0], crown, a[2]];
-        if (j !== 16 && j !== 15) p.tri(trim, i ? b : a, i ? a : b, c);
-        if (j !== 16 && j !== 17) p.tri(trim, i ? c : a, i ? a : c, d);
-      }
     const q = new Part(),
       [x, z] = path[i],
       [u, v] = path[i ? i - 1 : 1];

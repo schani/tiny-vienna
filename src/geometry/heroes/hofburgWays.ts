@@ -43,7 +43,7 @@ const along = ({ a, b }: Passage) => {
 export const lengthOf = (p: Passage): number => along(p).l;
 
 /** What the walls of a building leave open: along a → b, `hw` to both sides, up to `top`. */
-export interface Hole { a: Pt2; b: Pt2; hw: number; top: number }
+export interface Hole { a: Pt2; b: Pt2; hw: number; top: number; arch?: Pt2[] }
 const hole = (p: Passage, top = p.spring + p.hw, before = 1.5, after = 1.5): Hole => {
   const { d } = along(p);
   return { a: [p.a[0] - d[0] * before, p.a[1] - d[1] * before], b: [p.b[0] + d[0] * after, p.b[1] + d[1] * after], hw: p.hw + 0.04, top };

@@ -15,6 +15,35 @@ The separate steps survey fell from 93 to 67 of 261. Both improvements
 include registering the station entrances in the test as the page does. Do not infer opening hours
 or public access from a clear ray.
 
+## Visual review before opening
+
+Rows are closed by default. Only `"approved": true` activates a passage.
+The two arms of a divided route are separate decisions. Compare both
+mouths, the return through the court and the inside of the passage with
+the photographed building. Run the mesh survey in the same configuration
+as the candidate pictures. A ray down the centre misses clipped awnings.
+
+```
+node scripts/check_gates.mjs
+node scripts/check_through_ways.mjs /tmp/passage-mesh
+node scripts/check_portal_mouths.mjs /tmp/passage-mesh
+node scripts/check_walks.mjs
+```
+
+The last mesh test clips shop triangles to the doorway and checks for
+obstructions from the pavement to the springing across the clear width.
+It also compares the jambs to the surveyed front plans for Stephansplatz
+4, 5 and 6. The other houses still need a visual check of the surround.
+The mesh collector only includes houses named in the active rows.
+`scripts/unapproved_stops.json` records the mapped segments blocked by
+each unreviewed row. Approval restores the stricter route checks.
+
+| Building | Reference and modelling detail |
+| --- | --- |
+| Deutschordenshaus | [Singerstraße doorway](https://commons.wikimedia.org/wiki/File:Deutschordenshaus_4_.JPG), [court entrance](https://commons.wikimedia.org/wiki/File:Deutschordenshaus_Wien_2012_Durchgang_1.jpg) and [cross arch](https://commons.wikimedia.org/wiki/File:Deutschordenshaus_Wien_2012_Durchgang_3.jpg). The measured plan gives the length and direction. The vault rise, spacing of the arches and lantern heights are estimates. |
+| Domherrenhof | [Stephansplatz 5](https://commons.wikimedia.org/wiki/File:Domherrenhof_Stephansplatz_5.jpg). The opening must fit inside the pilasters and below the lunette of the modelled brown stone gate. |
+| Zwettlhof | [Stephansplatz 6](https://commons.wikimedia.org/wiki/File:Zwettlerhof_Wien_Stephansplatz_6.jpg). The timber transoms and two intervening glazed bays determine the clear width and height. The flat soffit behind the transom is an estimate. |
+
 ## Geometry and sources
 
 The osm field of throughWays.json identifies the way in scripts/raw_osm_wide.xml

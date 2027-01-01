@@ -1,3 +1,4 @@
+import { barrel, ceiling } from './portalSection';
 import type { Pt2 } from '../types';
 import type { Hole } from './heroes/hofburgWays';
 import routes from './throughWays.json';
@@ -8,6 +9,7 @@ import { offset } from './rings';
 export interface ThroughWay {
   /** Only after comparing both mouths and the interior with photographs. */
   approved?: boolean;
+  finish?: 'singer' | 'orderGate' | 'orderCourt' | 'zwettl' | 'domherren';
   osm: string;
   houses: string[];
   path: Pt2[];
@@ -37,9 +39,6 @@ export const wayFloors: Pt2[][] = ways.some((way) => way.osm === '184553838') ? 
     [-351.4, -518.8],
   ],
 ] : [];
-export const ceiling = (way: ThroughWay) =>
-  way.joins ? 2.34 : way.skylight ? 5.35 : way.arcade ? 3.45 : (way.gilded ? 3.35 : 2.28) + way.width / 2;
-
 for (const way of ways) {
   const { houses, width } = way;
   const halls = hallsByHouse.get(houses[0]) ?? [];
@@ -67,7 +66,7 @@ for (const way of ways) {
     const left = offset([a, b], hw - 0.12, false),
       right = offset([a, b], 0.12 - hw, false);
     if (i < way.path.length) wayFloors.push([left[0], left[1], right[1], right[0]]);
-    const cut = { a, b, hw, top: ceiling(way) };
+    const cut = { a, b, hw, top: ceiling(way), arch: barrel(way) };
     cuts.push(cut);
     for (const id of houses) {
       const holes = openings.get(id) ?? [];
