@@ -344,6 +344,46 @@ export class Pipeline {
           return pow(max(c, vec3(0.0)), vec3(1.0 / 2.2));
         }
 
+        // Monotone Hermite interpolation of the daylight L* pairs from the
+        // Vienna camera comparison. Each cubic uses t in [0,1] on its interval.
+        float printLightness(float L) {
+          vec4 k;
+          float t;
+          if (L < 3.0) { t = (L - 0.0) / 3.0; k = vec4(0.0, 2.5416667, -0.011079, -0.0305877); }
+          else if (L < 12.0) { t = (L - 3.0) / 9.0; k = vec4(2.5, 7.283237, -0.6904032, 0.4071662); }
+          else if (L < 25.0) { t = (L - 12.0) / 13.0; k = vec4(9.5, 10.2901199, -0.4941043, 0.7039843); }
+          else if (L < 43.0) { t = (L - 25.0) / 18.0; k = vec4(20.0, 15.8038123, 1.1017996, 0.5943882); }
+          else if (L < 57.0) { t = (L - 43.0) / 14.0; k = vec4(37.5, 15.3926702, 3.7309602, -1.6236303); }
+          else if (L < 68.0) { t = (L - 57.0) / 11.0; k = vec4(55.0, 14.1300496, 1.1194235, -0.7494731); }
+          else if (L < 80.0) { t = (L - 68.0) / 12.0; k = vec4(69.5, 15.404157, 0.4820085, -0.8861655); }
+          else if (L < 88.0) { t = (L - 80.0) / 8.0; k = vec4(84.5, 9.1397849, 0.8469055, -1.4866904); }
+          else if (L < 95.0) { t = (L - 88.0) / 7.0; k = vec4(93.0, 5.5768341, -1.564013, 0.4871789); }
+          else if (L < 100.0) { t = (L - 95.0) / 5.0; k = vec4(97.5, 2.7931034, -0.2885878, -0.0045156); }
+          else return 100.0;
+          return k.x + t * (k.y + t * (k.z + t * k.w));
+        }
+
+        // Transform D65 XYZ relative to white. Moving all three Lab roots
+        // by the same amount preserves hue. Only darkened pixels lose chroma.
+        vec3 daylightPrint(vec3 c) {
+          vec3 rgb = mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+          const mat3 xyz = mat3(0.4124564, 0.2126729, 0.0193339,
+                                0.3575761, 0.7151522, 0.1191920,
+                                0.1804375, 0.0721750, 0.9503041);
+          const mat3 srgb = mat3(3.2404542, -0.9692660, 0.0556434,
+                                -1.5371385,  1.8760108, -0.2040259,
+                                -0.4985314,  0.0415560, 1.0572252);
+          const vec3 white = vec3(0.95047, 1.0, 1.08883);
+          vec3 v = xyz * rgb / white;
+          vec3 f = mix(7.787037 * v + 16.0 / 116.0, pow(v, vec3(1.0 / 3.0)), step(vec3(0.00885645), v));
+          float L = max(116.0 * f.y - 16.0, 0.0);
+          float M = printLightness(L);
+          f = (M + 16.0) / 116.0 + (f - f.y) * clamp(M / max(L, 1.0), 0.8, 1.0);
+          v = mix((f - 16.0 / 116.0) / 7.787037, f * f * f, step(vec3(6.0 / 29.0), f));
+          rgb = clamp(srgb * (white * v), 0.0, 1.0);
+          return mix(12.92 * rgb, 1.055 * pow(rgb, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), rgb));
+        }
+
         float luma(vec3 c) {
           return dot(c, vec3(0.299, 0.587, 0.114));
         }
@@ -386,12 +426,13 @@ export class Pipeline {
           /** of sheet metal and glass: no worn edges */
           bool sharp;
           bool narrow;
+          bool captured;
         };
 
         /** nearest surface in a pixel */
         Pixel pixel(ivec2 p) {
           p = clamp(p, ivec2(0), ivec2(uResolution) - 1) * uSamples;
-          Pixel o = Pixel(vec3(0.0), 2.0, 0.0, false, false, false);
+          Pixel o = Pixel(vec3(0.0), 2.0, 0.0, false, false, false, false);
           ivec2 at = p;
           for (int y = 0; y < uSamples; y++)
             for (int x = 0; x < uSamples; x++) {
@@ -408,8 +449,10 @@ export class Pipeline {
           o.normal = o.leafy ? vec3(0.0, 0.0, 1.0) : normalize(way);
           o.gloss = 1.0 - n.a;
           // see G_SHARP in render/shading.ts
-          o.sharp = dot(way, way) < 0.8;
-          o.narrow = dot(way, way) < 0.94;
+          // Baked shop interiors encode a normal of length 0.85.
+          o.captured = abs(dot(way, way) - 0.7225) < 0.017;
+          o.sharp = !o.captured && dot(way, way) < 0.8;
+          o.narrow = !o.captured && dot(way, way) < 0.94;
           return o;
         }
         /** light that comes from all around is weaker in corners; alpha: the share of light that comes straight */
@@ -749,6 +792,9 @@ ${NOOK_AT}
 
           vec2 vigUv = vUv * 2.0 - 1.0;
           col *= 1.0 - dot(vigUv, vigUv) * 0.042;
+          // Retain the existing exposure of lit panes and interior scenes.
+          float daylight = (1.0 - uInside) * (1.0 - uNightFactor);
+          if (daylight > 0.0 && !pC.captured) col = mix(col, daylightPrint(col), daylight);
           // hides the steps of 8-bit colour in the sky and in fog
           col += (hash(vec2(at) + 0.5) - 0.5) / 255.0;
 

@@ -1695,6 +1695,10 @@ vOut = normalize( vec3( normal.x, 0.0, normal.z ) );`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n${SEEN}${INTERIOR}${ROOM}`)
       .replace('#include <color_fragment>', PANE)
+      // Distinguish captured display pixels from the painted frame without
+      // a further attachment. See pixel() in the camera pass.
+      .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+if ( vInterior > 0. && open > 0.5 ) gNormalOut.rgb = ( gNormalOut.rgb - 0.5 ) * 0.85 + 0.5;`)
       // the glass is clean and mirrors the street and the sky, the frame is painted
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix( 0.26, isOrthographic ? 0.3 : 0.06, open );')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance = lit;');
