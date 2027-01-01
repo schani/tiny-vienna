@@ -92,7 +92,7 @@ def field(rings, w, h):
             # Bound the change where two corners share a cell (serifs).
             delta = pair[ok]-dist[idx,None]
             rgb[idx,:2] += np.clip(delta,-.48,.48)
-            rgb[idx,2] -= orient*np.maximum(0,.45-np.abs(dist[idx])*.3)
+            # Blue remains the true Euclidean distance for the chisel normal.
             nearest[idx] = radius[idx]
     return np.uint8(np.clip(np.dstack((.5+rgb.reshape(h,w,3)/6,scan(12)))*255+.5,0,255))
 

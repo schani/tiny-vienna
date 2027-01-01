@@ -12,7 +12,7 @@ export interface Glyph {
   u: number;
   v: number;
   size: number;
-  angle: number;
+
 }
 
 const cells: Record<string, number[]> = atlas.cells;
@@ -33,7 +33,7 @@ export function compose(text: string, face: Hand, width: number, height: number,
   for (const c of chars) {
     if (c) {
       const [u, v, w, h, left, low] = c;
-      draw({ x: (cursor + left + w / 2) * size, y: (low + h / 2 - (top + bottom) / 2) * size, w, h, u, v, size, angle: 0 });
+      draw({ x: (cursor + left + w / 2) * size, y: (low + h / 2 - (top + bottom) / 2) * size, w, h, u, v, size });
     }
     cursor += advance(c);
   }
@@ -58,17 +58,29 @@ export function typeSheet() {
 // its pyramid before a pixel spans a stem. Never mip signed distances.
 export const TYPE_GLSL = /* glsl */ `
 uniform sampler2D uType;
-vec3 cutLetter(vec2 coord, vec2 dx, vec2 dy) {
+// The third channel carries the Euclidean distance, including beyond
+// corners. The derivative of the median would jump at colour changes.
+// A centred stencil rounds off the bottom of the cut and its terminals.
+float depthType(vec2 p) { return textureLod(uType,p,0.).b; }
+vec3 cutLetter(vec2 coord, vec2 dx, vec2 dy, float radius) {
   vec2 dim = vec2(${atlas.width}., ${atlas.height}.);
   vec2 uv = coord / dim;
   float pixel = max(length(dx),length(dy));
   vec3 d = textureLod(uType,uv,0.).rgb;
   float sd = (max(min(d.r,d.g), min(max(d.r,d.g),d.b)) - .5) * 6.;
-  vec2 slope = vec2(dFdx(sd), dFdy(sd));
-  float fill = clamp(.5 + sd/max(.001,length(slope)),0.,1.);
   float area = textureGrad(uType,uv,dx/dim,dy/dim).a;
-  float near = 1. - smoothstep(.5,1.25,pixel);
-  return vec3(mix(area, fill, near), slope * near * (1. - smoothstep(.45,1.7,abs(sd))) / max(.001,length(slope)));
+  float close = 1. - smoothstep(.45,1.25,pixel);
+  float outline = clamp(.5 + sd / max(.001, length(vec2(dFdx(sd),dFdy(sd)))),0.,1.);
+  vec2 normal = vec2(0.);
+  if (close > .0 && sd > -pixel) {
+    vec2 stepUV = vec2(max(.65,radius)) / dim;
+    vec2 grad = vec2(depthType(uv+vec2(stepUV.x,0))-depthType(uv-vec2(stepUV.x,0)),
+                     depthType(uv+vec2(0,stepUV.y))-depthType(uv-vec2(0,stepUV.y))) * (3./max(.65,radius));
+    vec2 slope = vec2(dot(dx,grad),dot(dy,grad));
+    float bevel = 1.-smoothstep(.3,1.65,abs(d.b-.5)*6.);
+    normal = slope * (close*bevel/max(length(slope),pixel*.5+.0001));
+  }
+  return vec3(mix(area,outline,close),normal);
 }`;
 
 export function engraved(m: THREE.MeshStandardMaterial) {
@@ -78,16 +90,16 @@ export function engraved(m: THREE.MeshStandardMaterial) {
       .then((t) => (uniform.value = t))
       .catch(console.warn);
     shader.vertexShader =
-      'attribute vec2 aChisel; varying vec4 vType;\n' +
-      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvType = vec4(uv,aChisel);');
+      'attribute vec3 aChisel; varying vec4 vType; varying float vRadius;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvType = vec4(uv,aChisel.xy); vRadius=aChisel.z;');
     shader.fragmentShader =
       TYPE_GLSL +
-      '\nvarying vec4 vType;\n' +
+      '\nvarying vec4 vType; varying float vRadius;\n' +
       shader.fragmentShader
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
-        vec3 glyph = cutLetter(vType.xy,dFdx(vType.xy),dFdy(vType.xy));
+        vec3 glyph = cutLetter(vType.xy,dFdx(vType.xy),dFdy(vType.xy),vRadius);
         diffuseColor.a *= glyph.x;
         diffuseColor.rgb *= 1. - .32 * max(0.,-vType.z) * glyph.x;
         if (diffuseColor.a < .001) discard;`,

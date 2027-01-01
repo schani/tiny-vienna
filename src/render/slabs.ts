@@ -72,7 +72,7 @@ vec3 inscription(vec3 place, inout vec3 n) {
   vec4 glyph=texelFetch(uLayout,cell+ivec2(1,0),0);
   vec2 delta=(place.xy-loc.xy)*loc.z;
   vec2 dx=dFdx(place.xy),dy=dFdy(place.xy);
-  vec3 type=cutLetter(glyph.xy+delta,dx*loc.z,dy*loc.z);
+  vec3 type=cutLetter(glyph.xy+delta,dx*loc.z,dy*loc.z,.09*loc.z);
   if(row<0. || row>=shape.z || loc.z==0. || any(lessThan(delta,vec2(0.))) || any(greaterThan(delta,glyph.zw))) type=vec3(0.);
   vec2 slope=normalize(vec2(1.e-6)+dx*type.y+dy*type.z)*length(type.yz);
   n=normalize(n+.7*type.x*(cross(vec3(0,1,0),n)*slope.x+vec3(0,slope.y,0)));
