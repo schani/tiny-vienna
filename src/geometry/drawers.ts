@@ -48,11 +48,18 @@ export async function recall(drawer: string, have: ReadonlySet<string>, open: (k
   const bytes = await open(drawer);
   if (!bytes) return null;
   const built = await uncrate<Built>(bytes);
+  // Several textures can use the same picture. The shipped drawer hands
+  // out the very same buffer for that key and decoding consumes it.
+  const decoded = new Map<string, Promise<Uint8Array | null>>();
   const pictures = await Promise.all(built.parcel.textures.map(async (t) => {
     if (t.data || !t.mark || have.has(t.mark)) return true;
-    const found = await open(`${t.whole ? 'small' : 'picture'} ${t.mark}`);
-    if (found) t.data = await uncrate<Uint8Array>(found);
-    return !!found;
+    const key = `${t.whole ? 'small' : 'picture'} ${t.mark}`;
+    const previous = decoded.get(key);
+    if (!previous) decoded.set(key, open(key).then(found => found && uncrate<Uint8Array>(found)));
+    const data = await decoded.get(key);
+    // The page releases each texture separately after upload.
+    if (data) t.data = previous ? data.slice() : data;
+    return !!data;
   }));
   return pictures.every(Boolean) ? built : null;
 }

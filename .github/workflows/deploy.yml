@@ -32,7 +32,7 @@ jobs:
       - name: Check street-level edges and overlapping plinths
         run: node scripts/check_edges.mjs
       - name: Check that every landmark reaches the page
-        run: node scripts/check_parcels.mjs
+        run: node scripts/check_parcels.mjs && node scripts/check_memory.mjs
       # the parts of the opening view, ready to draw; without them each browser builds them itself
       - run: node scripts/bake_parts.mjs dist 4
         timeout-minutes: 8
