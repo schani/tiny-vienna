@@ -1,3 +1,4 @@
+import { panels as streetIndex, type Panel } from './press';
 import * as THREE from 'three';
 import { countUses } from '../render/compact';
 import { crate, cratesReady } from '../render/crate';
@@ -80,6 +81,7 @@ export type Work =
 /** Part of the city whose fine shapes come and go together. */
 export interface PieceNote { error: number; key: string; box: Box; /** height above the ground */ top: number; bytes: number; /** meshes in it */ count: number; /** only for views in which a pixel is at most so many metres wide */ upTo: number }
 export interface Built {
+  panels?: Panel[];
   parcel: Parcel;
   pieces: PieceNote[];
   /** numbers of materials: windows, windows of landmarks and shops, lamps, halos of lamps */
@@ -342,8 +344,9 @@ export class Workshop {
       group.traverse((o) => {
         if (o.name === 'lamps-wall') tagMesh(o as THREE.Mesh, (x, z) => footprints.nearest(x, z, 2));
       });
+      const panels = streetIndex(group);
       await this.lay(group, 'furniture', fine, null, true);
-      return { group, extra: { globes: [lampGlobeMat], halos: [lampHaloMat] }, lamps: cityLamps(group, lampGlobeMat, [], thingGround), seats, chairs };
+      return { group, panels, extra: { globes: [lampGlobeMat], halos: [lampHaloMat] }, lamps: cityLamps(group, lampGlobeMat, [], thingGround), seats, chairs };
     } finally {
       setStreetscapeSurfaces(null);
     }

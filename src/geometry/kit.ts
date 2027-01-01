@@ -3,7 +3,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { setShapes } from '../render/detail';
 import { joined } from './joined';
-import { cellOf, printMat, type Print } from './prints';
+import { printMat } from './press';
+import { cellOf, type Print } from './prints';
 
 export type P3 = [number, number, number];
 export type Xf = [x: number, y: number, z: number, yaw: number, scale?: number];
@@ -150,15 +151,31 @@ export class Kit {
   }
 
   /** print round an upright drum, from angle `a0` to `a1` (0: facing +z) */
-  wrap(name: Print, r: number, h: number, y: number, a0: number, a1: number, x = 0, z = 0, sx = 1, sz = 1): this {
-    return this.label(new THREE.CylinderGeometry(r, r, h, Math.max(6, Math.round(((a1 - a0) / 6.28) * 40)), 1, true, a0, a1 - a0).scale(sx, 1, sz), name, x, y, z, 0, 0);
+  wrap(name: Print, r: number, h: number, y: number, a0: number, a1: number, x = 0, z = 0, sx = 1, sz = 1, paste = false): this {
+    const g = new THREE.CylinderGeometry(r, r, h, Math.max(6, Math.ceil((a1-a0) * (paste ? 16 : 10))), paste ? 12 : 1, true, a0, a1-a0).scale(sx,1,sz);
+    if (paste) {
+      // Paper lifts slightly where a sheet overlaps an older one. Keep
+      // the frayed silhouette in the mesh rather than staining the ink.
+      const { position: p, uv } = g.attributes;
+      for (let i = 0; i < p.count; i++) {
+        const u = uv.getX(i), v = uv.getY(i), t = u*72 + a0*87 + v*42;
+        const edge = Math.max(Math.abs(u-0.5),Math.abs(v-0.5)) === 0.5;
+        const curl = edge ? 0.002 + 0.002 * Math.sin(t) : 0.00045 * Math.cos(t);
+        const a = a0 + u*(a1-a0) + (u === 1 || u === 0 ? 0.003 * Math.sin(t*19) : 0);
+        p.setXYZ(i,(r+curl)*Math.sin(a),p.getY(i) + (v === 1 || v === 0 ? 0.002 * Math.sin(t*3) : 0),(r+curl)*Math.cos(a));
+      }
+      g.computeVertexNormals();
+    }
+    return this.label(g, name, x, y, z, 0, 0);
   }
 
   private label(g: THREE.BufferGeometry, name: Print, x: number, y: number, z: number, ry: number, rx: number): this {
     const [u0, v0, u1, v1] = cellOf(name);
     const uv = g.getAttribute('uv');
     for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + (u1 - u0) * uv.getX(i), v0 + (v1 - v0) * uv.getY(i));
-    this.prints.push((g.index ? g.toNonIndexed() : g).applyMatrix4(M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, 0, 'YXZ')), S.set(1, 1, 1))));
+    const strip = (g.index ? g.toNonIndexed() : g).applyMatrix4(M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, 0, 'YXZ')), S.set(1, 1, 1)));
+    strip.userData.design = name;
+    this.prints.push(strip);
     return this;
   }
 
@@ -178,7 +195,19 @@ export class Kit {
   }
 
   printed(): THREE.BufferGeometry | null {
-    return this.prints.length ? finish(this.prints) : null;
+    if (!this.prints.length) return null;
+    const g = finish(this.prints);
+    // Used only while building the street index, before tiling.
+    g.userData.designs = this.prints.map(strip => {
+      const { position, normal } = strip.attributes;
+      const p = new THREE.Vector3(), n = new THREE.Vector3(), v = new THREE.Vector3();
+      for (let i = 0; i < position.count; i++) {
+        p.add(v.fromBufferAttribute(position, i));
+        n.add(v.fromBufferAttribute(normal, i));
+      }
+      return { p: p.divideScalar(position.count), n: n.normalize(), name: strip.userData.design };
+    });
+    return g;
   }
 }
 

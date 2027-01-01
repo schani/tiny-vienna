@@ -51,7 +51,8 @@ const TRIMS = {
   leaves: [0, 128, 448, 448],
   barred: [448, 128, 256, 320],
   vacant: [704, 128, 288, 288],
-  menu: [704, 416, 128, 160],
+  menu: [0, 576, 384, 448],
+  cafeMenu: [384, 676, 384, 348],
   granite: [832, 416, 128, 128],
   /** polished stone: shading.ts puts the grain into it and lets the street show in it */
   polish: [896, 896, 128, 128],
@@ -197,18 +198,30 @@ function drawTrim(k: Trim, c: Ctx, w: number, h: number) {
       c.font = '13px Arial, sans-serif';
       c.fillText('Geschäftslokal', 143, 154);
       break;
-    case 'menu':
+    case 'cafeMenu':
+    case 'menu': {
       paint(c, across([[0, '#8a6a3a'], [0.4, '#d9b870'], [1, '#6e5228']]), 0, 0, w, h);
-      paint(c, '#fbf7ea', 9, 9, w - 18, h - 18);
+      paint(c, '#fbf7ea', 10, 10, w - 20, h - 20);
+      c.strokeStyle = '#92663c';
+      c.strokeRect(18, 18, w - 36, h - 36);
+      const cafe = k === 'cafeMenu';
+      const dishes = cafe ?
+        [['Kleiner Brauner','3,60'],['Wiener Melange','4,90'],['Einspänner','5,60'],['Heiße Schokolade','5,40'],['Apfelstrudel','6,20'],['Topfenstrudel','6,40']] :
+        [['Frittatensuppe','5,90'],['Grießnockerlsuppe','6,20'],['Krautfleckerl','13,80'],['Wiener Saftgulasch','18,90'],['Tafelspitz','25,60'],['Wiener Schnitzel','26,90'],['Erdäpfelsalat','4,80'],['Kaiserschmarrn','12,40']];
       c.fillStyle = '#3a2a20';
       c.textAlign = 'center';
-      c.font = 'italic 600 19px Georgia, serif';
-      c.fillText('Speisen', w / 2, 34);
-      for (let i = 0; i < 9; i++) {
-        paint(c, 'rgba(58,42,32,.62)', 20, 47 + i * 11, 36 + r() * 26, 2.6);
-        paint(c, 'rgba(58,42,32,.62)', 94, 47 + i * 11, 13, 2.6);
+      c.font = 'italic 600 37px Georgia, serif';
+      c.fillText(cafe ? 'Kaffee & Mehlspeisen' : 'Wiener Küche', w / 2, 66, w - 70);
+      for (const [i, [dish, price]] of dishes.entries()) {
+        const y = 109 + i * (h-145) / dishes.length;
+        c.textAlign = 'left';
+        c.font = '500 24px Georgia, serif';
+        c.fillText(dish, 35, y, 225);
+        c.textAlign = 'right';
+        c.fillText(price + ' €', w - 35, y, 82);
       }
       break;
+    }
     case 'plateShort': {
       // enamel plate: white rim on blue
       const e = 7;

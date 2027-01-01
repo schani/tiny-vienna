@@ -11,110 +11,151 @@ const SERIF = '"Hoefler Text", Garamond, "Times New Roman", serif';
 const SLAB = '"Superclarendon", Clarendon, Rockwell, "Roboto Slab", Georgia, serif';
 const JUGEND = '"Arts and Crafts", "Herculanum", "Papyrus", "Skia", Optima, "Gill Sans", sans-serif';
 
+// On a magnified poster, reserve alpha for the type. Leave a little of
+// the substrate in the canvas to retain the unpremultiplied colour.
+export const separateInk = new WeakSet<Ctx>();
+
 /** a line of text, squeezed to `max` */
 function line(x: Ctx, s: string, px: number, py: number, font: string, color: string, max?: number, align: CanvasTextAlign = 'left') {
   x.font = font;
   x.fillStyle = color;
   x.textAlign = align;
   x.textBaseline = 'alphabetic';
-  x.fillText(s, px, py, max);
+  if (separateInk.has(x)) {
+    x.save();
+    x.globalCompositeOperation = 'destination-out';
+    x.globalAlpha = 0.9;
+    x.fillText(s, px, py, max);
+    x.restore();
+  } else x.fillText(s, px, py, max);
 }
 const fill = (x: Ctx, c: string, w: number, h: number) => {
   x.fillStyle = c;
   x.fillRect(0, 0, w, h);
 };
-/** rows of small print */
-function rows(x: Ctx, px: number, py: number, w: number, n: number, step: number, size: number, color: string) {
-  x.fillStyle = color;
-  for (let i = 0; i < n; i++) x.fillRect(px, py + i * step, w * (0.62 + 0.38 * Math.abs(Math.sin(i * 2.4 + px))), size);
+// A small sheet remains visible at street distance while a fresh impression
+// is made for the pair of panels nearest the eye.
+let proofs: ImageBitmap | undefined;
+export async function preparePrints() {
+  if (!proofs && typeof createImageBitmap === 'function') {
+    const url = new URL('./proofs.webp', import.meta.url);
+    proofs = await fetch(url).then(r => r.blob()).then(b => createImageBitmap(b)).catch(() => undefined);
+  }
+}
+function art(x: Ctx, detail: ImageBitmap | undefined, i: number, y: number, h: number) {
+  if (detail) x.drawImage(detail, 0, y, 300, h);
+  else if (proofs) x.drawImage(proofs, i * 300, 0, 300, 420, 0, y, 300, h);
 }
 
-/** [width, height, drawing] of each print, in texels */
-const SHEET = {
-  // posters after reference/streets/items/litfasssaeule/furn-1..4.jpg and items/city-light/furn-1.jpg
+function slogan(...words: string[]): [number, number, (x: Ctx, w: number, h: number) => void] {
+  return [210, 100, (x, w, h) => {
+    fill(x, '#e96417', w, h);
+    x.fillStyle = '#df8820';
+    x.fillRect(1, 1, 191, 77);
+    words.forEach((s, i) => line(x, s, 7, 23 + 23 * i, `800 20px ${ROUND}`, '#fffdf7', i === 2 ? 160 : 180));
+    line(x, 'Stadt', 7, 88, `700 7px ${SANS}`, '#fff');
+    line(x, 'Wien', 7, 95, `700 7px ${SANS}`, '#fff');
+    ['Abfallwirtschaft,', 'Straßenreinigung', 'und Fuhrpark'].forEach((s, i) => line(x, s, 32, 87 + 4 * i, `500 3.6px ${SANS}`, '#fff'));
+    x.fillStyle = '#fff';
+    x.fillRect(29, 82, 0.45, 13);
+    x.fillRect(173, 60, 19, 18);
+    line(x, '48', 174, 74, `italic 900 14px ${ROUND}`, '#144a87', 17);
+    line(x, '8', 182, 74, `italic 900 14px ${ROUND}`, '#bd2427', 9);
+    x.fillStyle = '#fff';
+    x.fillRect(193, 75, 6, 7);
+    x.fillStyle = '#ce251d';
+    x.fillRect(195.6, 75, 0.8, 7);
+    x.fillRect(193, 77, 6, 0.8);
+    // Abrasion near the edge where the bucket is handled.
+    for (let i = 0; i < 48; i++) {
+      x.fillStyle = i % 3 ? '#f5ead997' : '#73381573';
+      x.fillRect(176 + 12 * Math.sin(i * 11), 44 + 6 * Math.cos(i * 3), 0.4 + i % 2, 0.3 + (i % 3) * 0.42);
+    }
+  }];
+}
+
+export const SHEET = {
   jubilee: [300, 420, (x, w, h) => {
     fill(x, '#f6f5f0', w, h);
     x.fillStyle = '#1f93a8';
     x.fillRect(0, 14, w, 13);
-    ['170 Jahre', 'Litfaßsäule!'].forEach((s, i) => line(x, s, w / 2, 130 + i * 50, `500 46px ${SANS}`, '#1f93a8', w - 26, 'center'));
+    ['170 Jahre', 'Litfaßsäule!'].forEach((s, i) => line(x, s, w / 2, 145 + i * 50, `500 46px ${SANS}`, '#1f93a8', w - 26, 'center'));
     line(x, 'Ich bin KultUR gut', w / 2, 236, `500 22px ${SANS}`, '#2f3b40', w - 40, 'center');
     line(x, 'und 170 Jahre.', w / 2, 264, `400 22px ${SANS}`, '#2f3b40', w - 40, 'center');
-    x.fillRect(20, h - 34, w - 40, 2);
+    x.fillRect(20, h - 42, w - 40, 1);
+    line(x, '1855   /   2025', 20, 399, `700 10px ${SANS}`, '#1f93a8');
+    line(x, 'KULTURFORMAT', 280, 399, `500 10px ${SANS}`, '#1f93a8', 100, 'right');
   }],
-  holbein: [300, 420, (x, w, h) => {
-    const g = x.createLinearGradient(0, 0, w, h);
-    g.addColorStop(0, '#3e7273');
-    g.addColorStop(1, '#2b5557');
+  holbein: [300, 420, (x, w, h, image?: ImageBitmap) => {
+    fill(x, '#183d3b', w, h);
+    art(x, image, 0, -7, 442);
+    const g = x.createLinearGradient(0, 205, 0, h);
+    g.addColorStop(0, '#170d0800');
+    g.addColorStop(1, '#160f0aea');
     x.fillStyle = g;
-    x.fillRect(0, 0, w, h);
-    x.fillStyle = '#4a2c20';
-    x.beginPath();
-    x.moveTo(170, h);
-    x.bezierCurveTo(150, 300, 176, 250, 196, 214);
-    x.bezierCurveTo(170, 190, 168, 140, 206, 118);
-    x.bezierCurveTo(250, 98, 286, 122, 290, 170);
-    x.lineTo(w, 220);
-    x.lineTo(w, h);
-    x.fill();
-    x.fillStyle = '#c08a68';
-    x.beginPath();
-    x.ellipse(214, 182, 25, 35, 0.1, 0, 7);
-    x.fill();
-    x.fillStyle = '#2a1712';
-    x.beginPath();
-    x.ellipse(228, 142, 58, 22, 0.12, 0, 7);
-    x.fill();
-    line(x, 'KUNST', 280, 34, `500 17px ${SANS}`, '#e8e4da', 120, 'right');
-    line(x, 'HISTORISCHES', 280, 53, `500 17px ${SANS}`, '#e8e4da', 130, 'right');
-    line(x, 'MUSEUM WIEN', 280, 72, `500 17px ${SANS}`, '#e8e4da', 130, 'right');
-    ['Holbein', 'Burgkmair', 'Dürer'].forEach((s, i) => line(x, s, 26, 296 + i * 43, `400 44px ${SERIF}`, '#f2eee4'));
+    x.fillRect(0, 205, w, h - 205);
+    line(x, 'KUNSTHISTORISCHES MUSEUM WIEN', 18, 25, `600 10px ${SANS}`, '#f4ebde', 256);
+    ['Holbein', 'Burgkmair', 'Dürer'].forEach((s, i) => line(x, s, 16, 267 + i * 44, `400 46px ${SERIF}`, '#fff7e8', 265));
+    x.fillStyle = '#dec799';
+    x.fillRect(18, 368, 264, 0.6);
+    line(x, 'RENAISSANCE IM NORDEN', 18, 385, `600 11px ${SANS}`, '#f7e9cb');
+    line(x, '19. MÄRZ – 30. JUNI 2024', 18, 402, `500 10px ${SANS}`, '#f7e9cb');
+    line(x, 'KHM.AT', 282, 402, `700 10px ${SANS}`, '#f7e9cb', 70, 'right');
   }],
   concert: [300, 420, (x, w, h) => {
-    fill(x, '#141314', w, h);
-    line(x, 'Sonntag 19.10.', 22, 50, `600 30px ${SANS}`, '#f2efe8');
-    line(x, 'KOGAN', 22, 118, `400 62px ${SERIF}`, '#e9dfc4');
-    rows(x, 22, 150, 210, 5, 20, 7, '#a9a49a');
-    x.fillStyle = '#c23b34';
-    x.beginPath();
-    x.arc(210, 290, 52, 0, 7);
-    x.fill();
-    line(x, 'Wiener Musikverein', 22, h - 28, `600 24px ${SANS}`, '#f2efe8', w - 44);
+    fill(x, '#171b27', w, h);
+    for (let i = 0; i < 37; i++) {
+      x.strokeStyle = i % 5 ? '#b74a39' : '#eabb73';
+      x.lineWidth = 0.82;
+      x.beginPath();
+      x.ellipse(232, 120, 40 + i * 2.6, 100, 0.1 + i * 0.08, 0, Math.PI * 2);
+      x.stroke();
+    }
+    line(x, 'WIENER MUSIKVEREIN', 18, 26, `600 12px ${SANS}`, '#f8edcc');
+    ['Johann', 'Strauss'].forEach((s, i) => line(x, s, 14, 174 + i * 55, `italic 60px ${SERIF}`, '#fff4dc'));
+    line(x, '1825   —   2025', 18, 260, `600 18px ${SANS}`, '#eabb73');
+    ['An der schönen blauen Donau, op. 314', 'Kaiser-Walzer, op. 437', 'Ouvertüre zu Die Fledermaus'].forEach((s, i) => line(x, s, 18, 306 + i * 19, `500 13px ${SANS}`, '#f9eddf'));
+    line(x, 'Goldener Saal', 18, 391, `400 23px ${SERIF}`, '#eabb73');
+    line(x, 'musikverein.at', 282, 390, `500 10px ${SANS}`, '#f8edcc', 84, 'right');
   }],
-  museum: [300, 420, (x, w, h) => {
-    fill(x, '#2aa5bd', w, h);
-    x.fillStyle = '#e9e4d8';
-    x.beginPath();
-    x.moveTo(0, 0);
-    x.lineTo(w, 0);
-    x.lineTo(w, 150);
-    x.quadraticCurveTo(170, 240, 0, 196);
-    x.fill();
-    x.fillStyle = '#1e2426';
-    x.beginPath();
-    x.ellipse(110, 82, 40, 54, -0.2, 0, 7);
-    x.fill();
-    x.fillStyle = '#d9b64a';
-    x.beginPath();
-    x.moveTo(140, 130);
-    x.quadraticCurveTo(230, 90, 290, 40);
-    x.quadraticCurveTo(250, 140, 150, 170);
-    x.fill();
-    line(x, 'Wien Museum', 22, 262, `500 32px ${ROUND}`, '#fff', w - 44);
-    line(x, 'WIEN. MEINE', 22, 330, `600 40px ${ROUND}`, '#fff', w - 44);
-    line(x, 'GESCHICHTE', 22, 374, `600 40px ${ROUND}`, '#fff', w - 44);
+  museum: [300, 420, (x, w, h, image?: ImageBitmap) => {
+    fill(x, '#123b4a', w, h);
+    art(x, image, 1, 0, 301);
+    line(x, 'GUSTAV KLIMT    /    EMILIE FLÖGE    /    1902', 14, 318, `500 8px ${SANS}`, '#f2c974');
+    line(x, 'Wien Museum', 12, 361, `700 38px ${SANS}`, '#fff', 276);
+    line(x, 'WIEN. MEINE GESCHICHTE', 14, 386, `600 16px ${SANS}`, '#ead8b7', 270);
+    line(x, 'Karlsplatz 8   •   1040 Wien', 14, 407, `500 10px ${SANS}`, '#fff');
   }],
-  // items/waste-bin/furn-1,2.jpg
-  binJoke: [210, 100, (x, w, h) => {
-    fill(x, '#ef7d22', w, h);
-    x.fillStyle = '#dd9a2c';
-    x.fillRect(6, 6, w - 24, 66);
-    ['A ECHTER', 'WIENER HAUT', 'NIX RUNTER!'].forEach((s, i) => line(x, s, 13, 25 + i * 21, `800 20px ${ROUND}`, '#fff'));
-    rows(x, 12, 80, 60, 3, 6, 2.5, '#fff');
+  binJoke: slogan('A ECHTER', 'WIENER HAUT', 'NIX RUNTER!'),
+  family: slogan('ICH', 'GEHÖRE', 'ZUR FAMÜLLIE.'),
+  missed: slogan('ICH HAB’', 'DICH', 'verMIST.'),
+  ash: [120, 62, (x, w, h) => {
+    fill(x, '#e87b1d', w, h);
+    ['Host an', 'Tschick?'].forEach((s, i) => line(x, s, w / 2, 28 + 19 * i, `700 17px ${ROUND}`, '#fff', 82, 'center'));
   }],
-  binPhone: [420, 90, (x, w, h) => {
-    fill(x, '#ef7220', w, h);
-    line(x, 'Misttelefon', w / 2, 38, `800 35px ${ROUND}`, '#fff', 200, 'center');
-    line(x, '☎ 546 48', w / 2, 76, `800 35px ${ROUND}`, '#fff', 180, 'center');
+  sticker: [58, 72, (x, w, h) => {
+    fill(x, '#e1e3dd', w, h);
+    x.strokeStyle = '#242830';
+    x.lineWidth = 1.4;
+    for (let i = 0; i < 12; i++) {
+      x.beginPath();
+      x.moveTo(29, 51);
+      x.lineTo(6 + 4 * i, 15 + 17 * Math.abs(Math.cos(i * 0.7)));
+      x.stroke();
+    }
+    line(x, 'WIEN', 29, 11, `900 12px ${DIN}`, '#272932', 46, 'center');
+    line(x, '1010', 29, 66, `700 14px ${DIN}`, '#272932', 46, 'center');
+  }],
+  binPhone: [420, 66, (x, w, h) => {
+    fill(x, '#e85813', w, h);
+    line(x, 'Misttelefon', 210, 26, `800 25px ${ROUND}`, '#fff', 144, 'center');
+    line(x, '☎ 546 48', 198, 56, `800 23px ${ROUND}`, '#fff', 116, 'center');
+    x.fillStyle = '#fff';
+    // qrencode -m 0 https://www.wien.gv.at/umwelt/ma48/
+    const code = [0x1fc44f7f, 0x10488641, 0x1752205d, 0x1749875d, 0x1749925d, 0x10477f41, 0x1fd5557f, 0x121e00, 0x1df139c4, 0x181b8149, 0xbe751c7, 0x98ded52, 0xc466bcb, 0x109e4ce9, 0x940992b, 0x19aa3d0a, 0x196d08eb, 0xcaf89cd, 0x127340e3, 0xa1ded0a, 0x116659f0, 0x1e5317, 0x1fd0835b, 0x105a3919, 0x175939f1, 0x17439f17, 0x175f4239, 0x1051db52, 0x1fda7d3b];
+    code.forEach((row,j) => {
+      for (let i=0;i<code.length;i++) if (row & (1 << (code.length-1-i))) x.fillRect(261+i,32+j,1,1);
+    });
   }],
   // items/post-box/furn-1.jpg
   post: [120, 100, (x, w, h) => {
@@ -125,7 +166,11 @@ const SHEET = {
     x.strokeStyle = '#8b8d8e';
     x.lineWidth = 1.2;
     for (let i = 0; i < 4; i++) x.strokeRect(6, 30 + i * 11, w - 12, 11);
-    rows(x, 6, 82, 100, 2, 7, 2.5, '#7d8083');
+    ['Montag – Freitag', 'Samstag', 'Sonn- und Feiertag', 'Standort'].forEach((s, i) => {
+      line(x, s, 9, 38 + i * 11, `600 6px ${SANS}`, '#282929', 64);
+      line(x, ['17:00', '12:00', '–', '1010 Wien'][i], 110, 38 + i * 11, `500 6px ${SANS}`, '#282929', 35, 'right');
+    });
+    line(x, 'Briefkastenleerung   •   post.at', 6, 87, `600 7px ${SANS}`, '#24262a', 108);
   }],
   // items/phone-booth/furn-1.jpg
   telekom: [220, 60, (x, w, h) => {
@@ -193,7 +238,11 @@ const SHEET = {
     fill(x, '#ef8a1d', w, h);
     x.fillStyle = '#d7d8d5';
     x.fillRect(12, 6, 78, 104);
-    rows(x, 18, 14, 64, 14, 7, 2.6, '#53585c');
+    ['WIENER LINIEN', 'Ihre Auswahl', '1 Fahrt WIEN', '24 Stunden WIEN', '7 Tage WIEN', 'Weitere Tickets', 'Zurück'].forEach((s, i) => {
+      x.fillStyle = i === 0 ? '#cd2837' : '#f3f1e9';
+      x.fillRect(16, 11 + 14 * i, 70, 11);
+      line(x, s, 19, 19 + 14 * i, `600 6px ${SANS}`, i ? '#353b47' : '#fff', 64);
+    });
     x.fillStyle = '#e9e4ef';
     x.fillRect(26, 120, 42, 26);
     x.fillStyle = '#33363a';
@@ -217,7 +266,16 @@ const SHEET = {
     x.fillStyle = '#d3222c';
     x.fillRect(0, 0, w, 26);
     line(x, 'Wiener Linien', 8, 19, `700 16px ${SANS}`, '#fff');
-    for (let i = 0; i < 3; i++) rows(x, 8 + i * 41, 38, 32, 16, 8.4, 2.8, '#5b6066');
+    // Wiener Linien, line 43, Schottentor, stop 1345 (7 January 2027).
+    line(x, '43    Schottentor  ›  Neuwaldegg', 7, 39, `700 8px ${SANS}`, '#252735', 116);
+    line(x, 'Sonn- und Feiertag   /   ab 7. Jänner 2027', 7, 50, `600 5.5px ${SANS}`, '#252735', 115);
+    const departures = ['20  40','00  20  40','00  20  38  53','08  23  38  53','08  23  38  53','05  15  25  35  45  55','05  15  25  35  45  55','05  15  22  30  37  45  52','00  07  15  22  30  37  45  52','00  07  15  22  30  37  45  55','05  15  25  35  45  55','08  23  38  53'];
+    departures.forEach((minutes, i) => {
+      if (i % 2) { x.fillStyle = '#dfe4e5'; x.fillRect(5, 54 + i * 9, 120, 9); }
+      line(x, ['05','06','07','08','09','10','11','12','13–18','19','20–22','23'][i], 8, 61 + i * 9, `700 6px ${SANS}`, '#b42025', 19);
+      line(x, minutes, 31, 61 + i * 9, `500 6px ${SANS}`, '#20242e', 91);
+    });
+    line(x, 'Auszug   •   Haltestelle 1345   •   wienerlinien.at', 7, 174, `600 5px ${SANS}`, '#252735', 115);
   }],
   map: [220, 260, (x, w, h) => {
     fill(x, '#efe8d6', w, h);
@@ -370,11 +428,20 @@ function lens(x: Ctx, w: number, h: number, heart: string, rim: string) {
 }
 
 const W = 2048, H = 1024, GAP = 6;
+// The four pieces of print on one bin must come into focus together.
+// Their common bounding box is also a cell on the permanent sheet.
+export const BIN = { binJoke: [6,6], family: [228,6], missed: [6,118], ash: [228,118], sticker: [360,118], binPhone: [6,230] };
+export const BIN_W = 444, BIN_H = 302;
 /** places on the sheet: x, y, w, h */
 const PLACE = (() => {
   const out = {} as Record<Print, [number, number, number, number]>;
-  let x = GAP, y = GAP, row = 0;
+  for (const [key,[u,v]] of Object.entries(BIN)) {
+    const name = key as keyof typeof BIN;
+    out[name] = [u,v,SHEET[name][0],SHEET[name][1]];
+  }
+  let x = BIN_W + GAP, y = GAP, row = BIN_H;
   for (const [name, [w, h]] of (Object.entries(SHEET) as Array<[Print, [number, number, unknown]]>).sort((a, b) => b[1][1] - a[1][1])) {
+    if (name in BIN) continue;
     if (x + w + GAP > W) {
       x = GAP;
       y += row + GAP * 2;
@@ -384,7 +451,7 @@ const PLACE = (() => {
     x += w + GAP * 2;
     row = Math.max(row, h);
   }
-  if (y + row > H) console.warn('The sheet of prints is too small');
+  if (y + row + GAP > H) throw Error('The sheet of prints is too small');
   return out;
 })();
 
@@ -392,6 +459,10 @@ const PLACE = (() => {
 export function cellOf(name: Print): [number, number, number, number] {
   const [x, y, w, h] = PLACE[name];
   return [x / W, 1 - (y + h) / H, (x + w) / W, 1 - y / H];
+}
+
+export function impressionCell(name: Print): [number, number, number, number] {
+  return name in BIN ? [0,1 - BIN_H/H, BIN_W/W,1] : cellOf(name);
 }
 
 let sheet: THREE.CanvasTexture | undefined;
@@ -418,9 +489,6 @@ export function printSheet(): THREE.CanvasTexture {
   }
   return (sheet = smooth(c, false));
 }
-
-let paper: THREE.MeshStandardMaterial | undefined;
-export const printMat = () => (paper ??= new THREE.MeshStandardMaterial({ map: printSheet(), roughness: 0.6 }));
 
 const PW = 340, PH = 112;
 /**

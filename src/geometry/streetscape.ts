@@ -1,3 +1,4 @@
+import { bins } from './litterBin';
 import * as THREE from 'three';
 import { breath, due } from '../render/breath';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -5,7 +6,8 @@ import { bush, hedge, plantMat } from './trees';
 import { setShapes } from '../render/detail';
 import { mark } from '../render/shading';
 import { CLOSE, instanced, instancedM, Kit, still, type P3, type Xf } from './kit';
-import { plateEnamel, printMat, printSheet, type Print } from './prints';
+import { printMat, printed } from './press';
+import { preparePrints, plateEnamel, printSheet, type Print } from './prints';
 import { buildRailings, RUNS } from './railings';
 import { createLetterAtlas, letterMaterial, measure, type Setting } from './shopLetters';
 import { terraceLevel } from './terrace';
@@ -226,6 +228,7 @@ export async function buildStreetscape(
   group.name = 'streetscape';
 
   if (due()) await breath();
+  await preparePrints();
   buildLamps(group, data, isClear, lampGlobeMat, lampHaloMat);
   if (due()) await breath();
   buildSeatingAndBins(group, data, isClear);
@@ -588,19 +591,7 @@ function buildSeatingAndBins(group: THREE.Group, data: StreetscapeData, isClear:
     if ((v === 'post' || v === 'steel') && !isClear(x, z)) continue;
     (binXf[v] ||= []).push([x, gy(x, z), z, yaw]);
   }
-  const hood = (k: Kit, oz: number, y: number) => {
-    const GREY = '#a5abb0', D = 0.76;
-    k.turn([[0.2, y - 0.4], [0.225, y - 0.385], [0.225, y - 0.36], [0.215, y - 0.345], [0.213, y + 0.16], [0.2, y + 0.25], [0.165, y + 0.33], [0.1, y + 0.385], [0.001, y + 0.4]], GREY, 0, 0, oz, 1, D);
-    // mouth, lying on the slope of the hood
-    k.add(new THREE.TorusGeometry(0.1, 0.012, 8, 32).scale(1.25, 0.85, 1), '#e8662a', 0, y + 0.285, oz + 0.122, -0.72)
-      .add(new THREE.CircleGeometry(0.1, 32).scale(1.25, 0.85, 1), '#33251d', 0, y + 0.284, oz + 0.12, -0.72);
-    k.wrap('binJoke', 0.2165, 0.17, y + 0.07, -0.85, 0.85, 0, oz, 1, D).wrap('binPhone', 0.2175, 0.12, y - 0.26, -1.55, 1.55, 0, oz, 1, D);
-    k.cyl(0.022, 0.022, 0.26, '#eceae4', 0.185, y + 0.27, oz - 0.1).cyl(0.0235, 0.0235, 0.09, '#ee8a2a', 0.185, y + 0.36, oz - 0.1);
-    return k;
-  };
-  instanced(group, hood(new Kit().turn([[0.06, 0], [0.06, 0.02], [0.032, 0.03], [0.032, 1.25]], C.steelDark, 0, 0, -0.03), 0.14, 0.82), bodyMat, binXf.post || [], true, 'bin-post');
-  instanced(group, hood(new Kit().pad(0.06, 0.3, 0.12, 0.01, C.steelDark, 0, 0.95, 0.09), 0.29, 0.95), bodyMat, binXf.lamp || [], true, 'bin-lamp');
-  instanced(group, hood(new Kit().pad(0.2, 0.3, 0.07, 0.01, C.steelDark, 0, 0.95, 0.035), 0.22, 0.95), bodyMat, binXf.wall || [], true, 'bin-wall');
+  bins(group, binXf, hash);
   // the drum's rim rises from the front to the back
   const slant = (r: number, y0: number, y1: number, rise: number, open: boolean, n: number) => {
     const g = new THREE.CylinderGeometry(r, r, y1 - y0, n, 1, open).translate(0, (y0 + y1) / 2, 0);
@@ -744,11 +735,14 @@ function buildAdvertising(group: THREE.Group, data: StreetscapeData, isClear: (x
     plate(0.035, 0.19, 0.48, '#f4f1ea');
     plate(0.16, 0.035, 0.48, '#f4f1ea');
   }
-  for (const [name, a0, a1] of shaft) column.wrap(name, 0.586, 1.52, 1.78, a0, a1);
+  for (const [name, a0, a1] of shaft) {
+    column.add(new THREE.CylinderGeometry(0.582,0.582,1.538,28,1,true,a0-0.009,a1-a0+0.018),'#dfd6c8',0,1.779,0);
+    column.wrap(name, 0.586, 1.52, 1.78, a0, a1, 0, 0, 1, 1, true);
+  }
   instanced(group, column, bodyMat, classic, true, 'litfass');
 
   // illuminated rotating column: glass drum lit from inside, steel foot and cap
-  const lamplit = () => new THREE.MeshStandardMaterial({ map: printSheet(), emissive: new THREE.Color('#ffffff'), emissiveMap: printSheet(), emissiveIntensity: 0.05, roughness: 0.4 });
+  const lamplit = () => printed(new THREE.MeshStandardMaterial({ map: printSheet(), emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0.05, roughness: 0.4 }));
   const backlit = lamplit();
   const litShell = new Kit()
     .turn([[0.72, 0], [0.72, 0.06], [0.69, 0.1], [0.68, 0.4], [0.71, 0.44], [0.66, 0.46]], C.steelDark)
@@ -1190,7 +1184,7 @@ function buildTransit(group: THREE.Group, data: StreetscapeData, isClear: (x: nu
     }
   }
   const lines = boards.printed();
-  if (lines) group.add(new THREE.Mesh(lines, new THREE.MeshStandardMaterial({ map: printSheet(), emissive: '#ffffff', emissiveMap: printSheet(), emissiveIntensity: 0.9, roughness: 0.4 })));
+  if (lines) group.add(new THREE.Mesh(lines, printed(new THREE.MeshStandardMaterial({ map: printSheet(), emissive: '#ffffff', emissiveIntensity: 0.9, roughness: 0.4 }))));
   still(group, solid, bodyMat);
   still(group, glass, paneMat, false);
   still(group, lit, glow, false);

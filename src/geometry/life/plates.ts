@@ -1,37 +1,51 @@
 import * as THREE from 'three';
 
-/** Number plates of Vienna with invented numbers, four across and sixteen down; below them what stands on a taxi. A car takes what is left of `CUT` from one and the rest from another: 32 for thousands of cars showed the same number twice in a street. */
-
-const W = 256, H = 56, COLS = 4, ROWS = 16;
-/** between the third figure and the fourth, as a share of the width */
-const CUT = 0.6;
-/** for the shader: colour of a plate at `at`, for a car with the number `seed` between 0 and 1 */
+/** One full-width Vienna header, six rows of individual sorts, then the
+ * taxi roof. Sampling single glyphs leaves room for four times the original
+ * linear resolution. A car gets the same invented number front and back. */
+const W = 256, H = 56, ROWS = 7, SCALE = 4;
+const sorts = '0123456789ABCDEFGHJKLMNPRSTUVWXYZ';
 export const PLATE_AT = /* glsl */ `
 vec3 plateAt( sampler2D all, float seed, vec2 at ) {
-  vec2 size = vec2( ${COLS}.0, ${ROWS + 1}.0 ), p = clamp( at, 0.01, 0.99 );
-  float k = floor( fract( seed * ( p.x < ${CUT} ? 83.17 : 719.63 ) ) * ${COLS * ROWS}.0 );
-  return textureGrad( all, ( vec2( mod( k, size.x ), ${ROWS}.0 - floor( k / size.x ) ) + p ) / size, dFdx( at ) / size, dFdy( at ) / size ).rgb;
+  vec2 p = clamp(at, 0.01, 0.99) * vec2(256., 56.);
+  vec2 dx = dFdx(at) / vec2(1.,8.), dy = dFdy(at) / vec2(1.,8.);
+  float pos = (p.x - 94.) / 26.;
+  if (pos >= 0. && pos < 6.) {
+    float i = floor(pos);
+    float part = fract(seed * (83.17 + 19.71 * i + i*i*71.37));
+    float digits = fract(seed * 37.1) > 0.5 ? 4. : 5.;
+    float k = i >= digits ? 10. + floor(part * ${sorts.length - 10}.)
+              : i == 0. ? 1. + floor(part * 9.) : floor(part * 10.);
+    p.x = (mod(k,6.) + 0.5) * (256./6.) + (fract(pos)-0.5)*26.;
+    p.y -= 56. * (1. + floor(k/6.));
+  }
+  return textureGrad(all, (p + vec2(0.,392.)) / vec2(256.,448.), dx, dy).rgb;
 }`;
-/** and of a taxi's sign */
-export const TAXI_AT = `vec2( ${COLS}.0, ${ROWS + 1}.0 )`;
+export const TAXI_AT = 'vec2(1.,8.)';
 let made: THREE.CanvasTexture | null = null;
 
 export function plates(): THREE.Texture {
   if (made) return made;
   const canvas = document.createElement('canvas');
-  [canvas.width, canvas.height] = [W * COLS, H * (ROWS + 1)];
+  [canvas.width, canvas.height] = [W * SCALE, H * (ROWS + 1) * SCALE];
   const c = canvas.getContext('2d')!;
-  let seed = 77;
-  const roll = (n: number) => (seed = (seed * 16807) % 2147483647) % n;
-  const letters = 'ABCDEFGHJKLMNPRSTUVWXYZ';
-  for (let k = 0; k < COLS * ROWS; k++) {
+  c.scale(SCALE, SCALE);
+  for (let k = 0; k < ROWS; k++) {
     c.save();
-    c.translate((k % COLS) * W, Math.floor(k / COLS) * H);
+    c.translate(0, k * H);
     c.fillStyle = '#e9eae6';
     c.fillRect(0, 0, W, H);
     // red, white and red above and below
     c.fillStyle = '#c4161c';
     for (const y of [1.5, 5.5, H - 7.5, H - 3.5]) c.fillRect(0, y, W, 2);
+    if (k > 0) {
+      c.fillStyle = '#15161a';
+      c.textAlign = 'center';
+      c.font = '700 41px "DIN Alternate", "Roboto Condensed", "Arial Narrow", Arial, sans-serif';
+      for (let j = 0; j < 6; j++) c.fillText(sorts[(k-1)*6+j] ?? '', (j+0.5)*W/6, 43, 22);
+      c.restore();
+      continue;
+    }
     c.fillStyle = '#12307f';
     c.fillRect(0, 0, 25, H);
     c.fillStyle = '#f5d312';
@@ -52,10 +66,6 @@ export function plates(): THREE.Texture {
     c.fillRect(78, 17, 3, 23);
     c.fillRect(72, 25, 15, 3);
     c.fillStyle = '#15161a';
-    c.textAlign = 'right';
-    c.fillText(`${1 + roll(9)}${roll(10)}${roll(10)}`, W * CUT - 1.5, 43, 60);
-    c.textAlign = 'left';
-    c.fillText(roll(3) ? `${roll(10)}${roll(10)} ${letters[roll(23)]}` : `${roll(10)} ${letters[roll(23)]}${letters[roll(23)]}`, W * CUT + 1.5, 43, 92);
     c.restore();
   }
   c.fillStyle = '#f7d21c';
