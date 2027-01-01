@@ -71,7 +71,7 @@ for (const { name, transmission, min, max } of sites) {
 // A window contributes once, through a local light, even after the markers
 // have been transformed into world coordinates for packing.
 const { Group, Mesh, PlaneGeometry } = await import('three');
-const { cityLamps } = await import('../src/render/lamps.ts');
+const { cityLamps, displayLights } = await import('../src/render/lamps.ts');
 const shop = new Group();
 shop.position.set(10, 2, -5);
 const marker = new Mesh(new PlaneGeometry(3, 1.3));
@@ -85,3 +85,23 @@ assert.equal(shop.children.length, 0);
 assert.ok(Math.abs(lamps[0].z + 4.2) < 1e-5);
 assert.ok(Math.abs(lamps[0].y - 3.77) < 1e-5);
 assert.ok(lamps[0].reach < 9);
+
+// An independently modelled display has no marker. Its two triangles
+// emit once, including when the pane is rotated and the room is baked.
+const { Float32BufferAttribute } = await import('three');
+const pane = new Mesh(new PlaneGeometry(2, 1.2).toNonIndexed());
+pane.rotateY(Math.PI / 2);
+pane.geometry.setAttribute('aRoom', new Float32BufferAttribute([2, 1.2, 0, 1], 4));
+pane.geometry.setAttribute('aShop', new Float32BufferAttribute([1, -70, 0.3, 0], 4));
+shop.add(pane);
+pane.geometry.setAttribute('aBld', new Float32BufferAttribute([3], 1));
+const displays = () => displayLights(shop, i => i * 1.5, () => 0);
+const light = displays();
+assert.equal(light.length, 1);
+assert.ok(Math.abs(light[0].y - 5) < 1e-5);
+assert.ok(Math.abs(light[0].x - 11) < 1e-5 && Math.abs(light[0].z + 5) < 1e-5);
+pane.geometry.attributes.aRoom.setZ(0, 8388608);
+assert.equal(displays().length, 0);
+pane.geometry.attributes.aRoom.setZ(0, 0);
+pane.geometry.setAttribute('aFoot', new Float32BufferAttribute([0, 0], 2));
+assert.equal(displays().length, 0);

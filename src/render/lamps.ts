@@ -44,3 +44,48 @@ export function cityLamps(ground: THREE.Object3D, glow: THREE.Material | null, s
   }
   return out;
 }
+
+// Read the original panes before terrain strips aFoot and the shape
+// builder transfers its position buffers. A building tag stores index + 1.
+export function displayLights(root: THREE.Object3D, base: (i: number) => number, street: (x: number, z: number) => number): GridLamp[] {
+  const out: GridLamp[] = [];
+  root.updateMatrixWorld(true);
+  root.traverse(o => {
+    const mesh = o as THREE.Mesh;
+    if (mesh.isMesh && mesh.geometry.hasAttribute('aRoom')) paneLights(mesh, out, base, street);
+  });
+  return out;
+}
+
+// Hand-built fronts have real display panes but no shopfront generator
+// markers. The generated panes carry aFoot and already have a source.
+// As in rememberPanes, recover the centre from the first triangle's UV,
+// including split and arched displays. A pane may span many triangles.
+function paneLights(mesh: THREE.Mesh, out: GridLamp[], base: (i: number) => number, street: (x: number, z: number) => number): void {
+  const g = mesh.geometry;
+  const { aRoom: room, aShop: shop, aFoot, aBld, position, normal, uv } = g.attributes;
+  if (!room || !shop || aFoot || !uv || !normal) return;
+  const outward = new THREE.Vector3();
+  const end = Math.min(g.drawRange.start + g.drawRange.count, g.index?.count ?? position.count);
+  const previous = new THREE.Vector3(Infinity, Infinity, Infinity);
+  for (let k = g.drawRange.start; k < end; k += 3) {
+    const i = g.index ? g.index.getX(k) : k;
+    const r = room.count === 1 ? 0 : i;
+    const w = room.getX(r), h = room.getY(r);
+    if (w <= 0 || h <= 0 || room.getZ(r) >= 8388608) continue; // empty glazing
+    outward.fromBufferAttribute(normal, normal.count === 1 ? 0 : i).normalize();
+    p.fromBufferAttribute(position, i);
+    const along = (0.5 - uv.getX(i)) * w;
+    p.x += along * outward.z;
+    p.z -= along * outward.x;
+    p.y += (0.5 - uv.getY(i)) * h;
+    // Put the equivalent point on the street side of the wall in the
+    // coarse occlusion grid. Split windows share power by glazed area.
+    p.addScaledVector(outward, 1).applyMatrix4(mesh.matrixWorld);
+    const b = aBld ? aBld.getX(aBld.count === 1 ? 0 : i) - 1 : -1;
+    p.y += b >= 0 || mesh.userData.rigid ? base(b) : street(p.x, p.z);
+    if (p.distanceToSquared(previous) < 0.0001) continue;
+    previous.copy(p);
+    out.push({ x: p.x, y: p.y, z: p.z, color: '#ffe2b4', power: Math.min(1.5, w * h * 0.45), reach: 7 });
+  }
+}

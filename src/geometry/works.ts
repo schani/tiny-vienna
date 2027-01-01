@@ -5,7 +5,7 @@ import { countUses } from '../render/compact';
 import { crate, cratesReady } from '../render/crate';
 import { free } from '../render/free';
 import type { GridLamp } from '../render/lightGrid';
-import { cityLamps } from '../render/lamps';
+import { cityLamps, displayLights } from '../render/lamps';
 import { lanternLight } from './fronts/lanterns';
 import { loadFrontsFor } from './fronts/load';
 import { recipesOf, redraw, wipe } from '../render/recipes';
@@ -272,7 +272,7 @@ export class Workshop {
       tile = [gx * SQUARE, gz * SQUARE, (gx + 1) * SQUARE, (gz + 1) * SQUARE];
     }
     foldRoofs(group);
-    this.raise(group, footprints, new Set(wanted), 'house', (m) =>
+    const displays = this.raise(group, footprints, new Set(wanted), 'house', (m) =>
       tile
         ? quarter(m, tile, SQUARE / 2, 120000).forEach((q) => {
             const piece = `${id} ${squareOf(q, tile, SQUARE / 2)}`;
@@ -284,7 +284,7 @@ export class Workshop {
       const building = footprints.nearest(c.x, c.z, 3);
       return { ...c, y: c.y + buildingBase(building), building };
     });
-    return { group, extra: { windows: emissiveMaterials, hero: kitMaterials }, lamps: [...cityLamps(new THREE.Group(), null, [group], groundHeight), ...lights.map(({ index, lantern }) => lanternLight(lantern, buildingBase(index)))], chimneys };
+    return { group, extra: { windows: emissiveMaterials, hero: kitMaterials }, lamps: [...displays, ...cityLamps(new THREE.Group(), null, [group], groundHeight), ...lights.map(({ index, lantern }) => lanternLight(lantern, buildingBase(index)))], chimneys };
   }
 
   private shops({ data, records, shops, roofs, facades, footprints }: Open, fine: Pieces) {
@@ -304,21 +304,24 @@ export class Workshop {
         return mat;
       });
     });
-    this.raise(stands, footprints, new Set(records.keys()), 'house', finish);
+    const displays = this.raise(stands, footprints, new Set(records.keys()), 'house', finish);
     const replaced = new Set(this.site.replaced);
     const hero: THREE.MeshStandardMaterial[] = [];
     const fronts = buildHeroShopfronts(data.buildings, shops, (b) => replaced.has(b.id), hero);
+    displays.push(...displayLights(fronts, buildingBase, groundHeight));
     raiseBuildings(fronts, 'landmark', finish);
     group.add(stands, fronts);
-    return { group, extra: { windows: [...lit, ...emissiveMaterials], hero }, lamps: cityLamps(new THREE.Group(), null, [group], groundHeight) };
+    return { group, extra: { windows: [...lit, ...emissiveMaterials], hero }, lamps: [...displays, ...cityLamps(new THREE.Group(), null, [group], groundHeight)] };
   }
 
-  private raise(group: THREE.Group, footprints: Footprints, own: Set<number>, kind: 'house', finish: (m: THREE.Mesh) => void): void {
+  private raise(group: THREE.Group, footprints: Footprints, own: Set<number>, kind: 'house', finish: (m: THREE.Mesh) => void): GridLamp[] {
     group.updateMatrixWorld(true);
     group.traverse((o) => {
       if ((o as THREE.Mesh).isMesh) tagMesh(o as THREE.Mesh, (x, z) => footprints.nearest(x, z, 6, own));
     });
+    const displays = displayLights(group, buildingBase, groundHeight);
     raiseBuildings(group, kind, finish);
+    return displays;
   }
 
   private async landmark({ data, buildings, footprints }: Open, work: Work & { kind: 'landmark' }, fine: Pieces) {
@@ -344,6 +347,7 @@ export class Workshop {
     });
     mergeStatic(group);
     foldRoofs(group);
+    const displays = displayLights(group, buildingBase, groundHeight);
     raiseBuildings(group, 'landmark');
     group.updateMatrixWorld(true);
     countUses(group);
@@ -356,9 +360,9 @@ export class Workshop {
     });
     return {
       group,
-      lamps: work.id === 'iconic/w202489567' ? [[-109.25, 223.45], [-111.7, 226.7], [-112.8, 221.6]].map(([x, z]) => ({
+      lamps: [...displays, ...(work.id === 'iconic/w202489567' ? [[-109.25, 223.45], [-111.7, 226.7], [-112.8, 221.6]].map(([x, z]) => ({
         x, z, y: groundHeight(x, z) + 2.72, color: '#ffdfac', power: 2.3, reach: 7, down: true,
-      })) : [],
+      })) : [])],
       extra: { hero: hero.emissiveMaterials.filter((m) => shown.has(m)) },
       // the houses leave out the cathedral by its name
       replaced: work.id.startsWith('stephansdom/') ? [] : [...hero.skipIds, ...buildings.filter(mine).map((b) => b.id)],
