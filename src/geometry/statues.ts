@@ -2,6 +2,7 @@ import { need } from '../need';
 import * as THREE from 'three';
 import { breath, due } from '../render/breath';
 import { release } from '../render/compact';
+import type { Horizon } from '../render/horizon';
 import type { Area } from '../render/detail';
 import type { BuildingRecord } from '../types';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
@@ -66,7 +67,7 @@ async function farPart(from: number, to: number): Promise<ArrayBuffer> {
 export interface Statues {
   group: THREE.Group;
   /** picks near or far shapes for a view */
-  select: (view: { camera?: THREE.PerspectiveCamera; zoom: number; target: THREE.Vector3; azimuth: number; elevation: number }, hidden: (r: StatueRecord) => boolean, shown: StatueRecord | null, fine?: boolean) => void;
+  select: (view: { camera?: THREE.PerspectiveCamera; horizon?: Horizon | null; zoom: number; target: THREE.Vector3; azimuth: number; elevation: number }, hidden: (r: StatueRecord) => boolean, shown: StatueRecord | null, fine?: boolean) => void;
   /** Fetches the shapes that the views need, the first view first, then those around, and lets go of others when they become too many. `prefetch`: also fetch statues outside the current views. */
   look: (views: Array<{ x: number; z: number; area: Area }>, zoom: number, prefetch?: boolean) => void;
   /** nothing is missing in the first two views last looked at */
@@ -81,6 +82,7 @@ interface Slot {
   r: StatueRecord;
   g: THREE.Group;
   centre: THREE.Vector3;
+  bounds: THREE.Box3;
   /** World-space spacing divided by the allowed error in physical pixels. */
   detail: number;
   detailed?: boolean;
@@ -108,9 +110,10 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
     g.updateMatrixWorld(true);
     const [near, far] = r.lods;
     const centre = new THREE.Vector3(...near.c).applyMatrix4(g.matrixWorld);
+    const bounds = new THREE.Box3(new THREE.Vector3(...near.lo), new THREE.Vector3(...near.hi)).applyMatrix4(g.matrixWorld);
     const size = Math.max(...near.hi.map((v, i) => v - near.lo[i])) * g.scale.x;
     // A few flat reliefs have no far scan. Ask for them at 32 pixels across.
-    slots.push({ r, g, centre, detail: size / (far.n ? 2.4 * Math.sqrt(far.n) : 32) });
+    slots.push({ r, g, centre, bounds, detail: size / (far.n ? 2.4 * Math.sqrt(far.n) : 32) });
     group.add(g);
   }
   group.traverse((o) => {
@@ -259,7 +262,7 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
       })
       .catch(() => (slot.loading = false));
   };
-  const select: Statues['select'] = ({ camera, zoom, target, azimuth, elevation }, hidden, shown, fine = false) => {
+  const select: Statues['select'] = ({ camera, horizon, zoom, target, azimuth, elevation }, hidden, shown, fine = false) => {
     const close = zoom >= NEAR_ZOOM;
     // generous half view width in metres at this zoom
     const reach = 700 / zoom + 30;
@@ -283,7 +286,9 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
         slot.detailed = undefined;
         inReach = close && from.copy(slot.g.position).sub(target).projectOnPlane(back).length() < reach;
       }
-      if (slot.g.visible && inReach && !slot.near && !slot.loading) loadNear(slot);
+      // A turn may reveal any side of the street, but cannot reveal a scan
+      // entirely behind another building. Keep its distant mesh available.
+      if (slot.g.visible && inReach && !slot.near && !slot.loading && !horizon?.hidesBox(slot.bounds)) loadNear(slot);
       const showNear = (slot.detailed ?? inReach) && !!slot.near;
       if (slot.near) slot.near.visible = showNear;
       if (slot.far) slot.far.visible = !showNear;
