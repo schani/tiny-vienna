@@ -118,7 +118,7 @@ export function throughHall(way: ThroughWay, house?: BuildingRecord) {
   }
   const stone = way.finish === 'tea' ? 'terrazzo#8c8277' : way.finish ? 'slab#a79a86' : 'slab#92877c',
     trim = '#c9bca5',
-    plaster = way.finish === 'tea' ? 'hall#e1bb72' : way.finish ? '#e3ddd1' : Number(osm) % 2 ? '#ded5bf' : '#d8c9b4';
+    plaster = way.finish === 'tea' ? 'teavault#e1bb72' : way.finish ? '#e3ddd1' : Number(osm) % 2 ? '#ded5bf' : '#d8c9b4';
   const at = (i: number, t: number, y: number): V3 => [
     left[i][0] + t * (right[i][0] - left[i][0]),
     y,

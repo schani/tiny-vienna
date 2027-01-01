@@ -1,4 +1,4 @@
-import { teaFloor } from '../teaFloor';
+import { teaSurface } from '../teaFloor';
 import type { BuildingArchetype } from '../../palette';
 import { frontPaint } from '../../palette';
 import * as THREE from 'three';
@@ -480,7 +480,7 @@ function dress(kind: string, usual: () => THREE.MeshStandardMaterial): THREE.Mes
   let m = skins.get(kind);
   if (m) return m;
   if (kind === '') mark((m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 })), 'G_PLASTER');
-  else if (kind === 'terrazzo') m = teaFloor();
+  else if (kind === 'terrazzo' || kind === 'teavault') m = teaSurface(kind === 'teavault');
   else if (kind === 'sash') m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 });
   else if (kind === 'stain') {
     m = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });

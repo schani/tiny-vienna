@@ -7,9 +7,10 @@ import { ways } from './throughWays';
 // the first reflection is a case or one of the four pendants, never
 // the buildings across the street. Intersect their planes in metres.
 // No environment capture or additional texture is needed.
-export function teaFloor() {
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.29 });
+export function teaSurface(vault: boolean) {
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: vault ? 0.88 : 0.29 });
   mark(material, 'G_CLEAN', 'G_NO_SNOW');
+  if (vault) material.defines = { ...material.defines, TEA_VAULT: '' };
   const way = ways.find((w) => w.finish === 'tea');
   if (!way) return material;
   const [[x, z], [u, v]] = way.path;
@@ -24,6 +25,20 @@ export function teaFloor() {
       vec2 pTea = cameraPosition.xz - eyeTea.xz - teaAxis.xy;
       vec2 forwardTea = teaAxis.zw, acrossTea = vec2(-forwardTea.y, forwardTea.x);
       vec2 floorTea = vec2(dot(pTea, acrossTea), dot(pTea, forwardTea));
+      float pitchTea = (teaRoom.y - 1.36) * 0.25;
+      float offsetTea = floorTea.y - 0.68;
+      float nearTea = clamp(floor(offsetTea / pitchTea), 0., 3.);
+      vec2 deltaTea = vec2(floorTea.x, offsetTea - (nearTea + 0.5) * pitchTea);
+      #ifdef TEA_VAULT
+      // Distance to the globe below the crown. Derive the vertical
+      // offset from the barrel itself, independent of the terrain datum.
+      float rTea = teaRoom.x + 0.144;
+      float hTea = sqrt(max(0., rTea * rTea - floorTea.x * floorTea.x));
+      float dropTea = hTea - rTea + 0.852;
+      float dTea = dot(deltaTea, deltaTea) + dropTea * dropTea;
+      float cosineTea = (floorTea.x * floorTea.x + hTea * dropTea) / (rTea * sqrt(max(0.01, dTea)));
+      outgoingLight += vec3(0.18,0.093,0.026) * max(0.,cosineTea) / (0.45 + dTea);
+      #else
       vec2 rayTea = -vec2(dot(eyeTea.xz, acrossTea), dot(eyeTea.xz, forwardTea)) / max(0.04, eyeTea.y);
       float toCase = (teaRoom.x - sign(rayTea.x) * floorTea.x) / max(0.001, abs(rayTea.x));
       float alongCase = floorTea.y + rayTea.y * toCase;
@@ -33,16 +48,26 @@ export function teaFloor() {
       float paneTea = smoothstep(0.59,0.80,toCase) * (1. - smoothstep(2.05,2.30,toCase))
                     * smoothstep(1.17,1.38,edgeTea) * smoothstep(0.03,0.20,jambTea);
       vec2 lampTea = floorTea + rayTea * teaRoom.z;
-      float pitchTea = (teaRoom.y - 1.36) * 0.25;
       float slotTea = clamp(floor((lampTea.y - 0.68) / pitchTea), 0., 3.);
       lampTea.y -= 0.68 + (slotTea + 0.5) * pitchTea;
       float haloTea = exp(-dot(lampTea, lampTea) * 6.5) * smoothstep(2.9,3.15,toCase);
+      // The same four pendants illuminate the stone directly. Their
+      // pool of light stays fixed while the reflection moves with the eye.
+      float poolTea = pow(1. + dot(deltaTea, deltaTea) / (teaRoom.z * teaRoom.z), -1.5);
+      outgoingLight += vec3(0.044,0.025,0.011) * poolTea;
       float shineTea = 0.05 + 0.16 * pow(1. - max(0., normalize(eyeTea).y), 3.);
       vec2 grainsTea = floorTea * 210.;
       float chipTea = fract(52.982 * fract(dot(floor(grainsTea), vec2(0.06711,0.00584))));
       float fineTea = 1. - smoothstep(0.28,1.1,length(fwidth(grainsTea)));
       outgoingLight *= 1. + fineTea * (step(0.87,chipTea) * 0.48 - step(chipTea,0.12) * 0.43);
       outgoingLight += vec3(1.,0.72,0.39) * shineTea * (paneTea * 0.67 + haloTea * 1.75);
+      // Centre expansion joint and transverse joints across the bay ends.
+      vec2 seamTea = abs(vec2(floorTea.x, fract(offsetTea / pitchTea + 0.5) - 0.5));
+      seamTea.y *= pitchTea;
+      vec2 widthTea = max(vec2(0.0002), fwidth(floorTea));
+      vec2 jointTea = clamp((0.004 - seamTea) / widthTea + 0.5, 0., 1.) * min(vec2(1.), 0.008 / widthTea);
+      outgoingLight *= 1. - 0.52 * max(jointTea.x, jointTea.y);
+      #endif
       #include <opaque_fragment>
       `,
     );

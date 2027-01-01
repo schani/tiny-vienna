@@ -45,7 +45,9 @@ function casework(p: Part, width: number, side: number) {
       const t = start + k * 0.16, h = 1.05 + ((k + pick) % 3) * 0.039;
       p.lathe(tins[(pick + Math.floor(k / 2)) % tins.length], [[0.054, 0.91], [0.054, h - 0.022], [0.046, h]], t, 0.079, 10);
       p.lathe(brass, [[0.048, h], [0.048, h + 0.015], [0, h + 0.015]], t, 0.079, 10);
-      p.flat('hall#dfc692', t - 0.027, t + 0.027, 0.958, 1.018, 0.134);
+      const kind = ['ASSAM', 'EARL GREY', 'CEYLON', 'SENCHA'][(pick + Math.floor(k / 2)) % tins.length];
+      p.box('hall#dfc692', t - 0.039, t + 0.039, 0.958, 1.018, 0.113, 0.134, true);
+      p.text(dark, kind, t, 0.983, kind.length > 6 ? 0.01 : 0.014, 0.134, 0.0006, 6.1);
     }
   }
 }
