@@ -476,7 +476,7 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   float crust = 1.0 - smoothstep( 0.0, 0.75, washedFace + 0.25 * run );
   float drip = smoothstep( 0.01, 0.18, run ) * ( 0.2 + 0.8 * cover ) * ( 1.0 - abs( n.y ) );
   float foot = 1.0 - smoothstep( 0.0, 0.85, above + 0.45 * run );
-  float damp = max( 0.65 * foot, max( n.y, -n.z ) * open );
+  float damp = max( 0.55 * foot, max( n.y * ( 0.33 + 0.67 * cover ), -n.z ) * open );
   float film = damp * smoothstep( 0.54, 0.73, blot.r + 0.55 * run + 0.45 * speckle );
   float soil = ( 0.12 * crust + 0.30 * drip + 0.29 * foot ) * ( 0.75 + 0.5 * blot.r );
   // A linear shoulder preserves the order of stones across the transition.
