@@ -11,6 +11,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { MeshoptEncoder } from 'meshoptimizer/encoder';
+import { MeshoptDecoder } from 'meshoptimizer/decoder';
+import { matchFar } from './colour.mjs';
 import { Sculpt, type MeshData } from './lib/sculpt.ts';
 import { appendScan } from './scans/read.ts';
 import type { Work } from './lib/work.ts';
@@ -293,7 +295,7 @@ if (!isMainThread) {
     rmSync(nearDir, { recursive: true, force: true });
     mkdirSync(nearDir);
     const bins: Buffer[] = [];
-    await MeshoptEncoder.ready;
+    await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
     let off = 0;
     let nearBytes = 0;
     const shown = all.map((w) => w.work).filter((w) => !w.hidden);
@@ -306,6 +308,7 @@ if (!isMainThread) {
       nearBytes += fine.bin.length;
       const thinned = preserveFar ? { bin, lod: far } : thin(bin, far, 0.09);
       const small = pack(thinned.bin, thinned.lod, STEP[1]);
+      matchFar(fine, small, MeshoptEncoder);
       bins.push(small.bin);
       off += small.bin.length;
       return { ...meta, credit: credits[work.photo] ?? null, lods: [fine.lod, { ...small.lod, off: off - small.bin.length }] };
