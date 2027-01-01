@@ -1,3 +1,4 @@
+import { rimSeat } from './michaelerplatzPlan';
 import { hands, handCorner, fitHands } from './clockHands';
 import { guideposts } from './guideposts';
 import { bins } from './litterBin';
@@ -539,7 +540,7 @@ function buildSeatingAndBins(group: THREE.Group, data: StreetscapeData, isClear:
   const benches: Record<string, Xf[]> = {};
   const decks = deckGrates(data);
   for (const [x, z, yaw, v] of data.benches) {
-    if (!isClear(x, z)) continue;
+    if (!isClear(x, z) || rimSeat(x, z)) continue;
     if (v === 'graben' && decks.some(([gx, gz]) => Math.hypot(gx - x, gz - z) < 1.6)) continue;
     (benches[v] ||= []).push([x, gy(x, z), z, yaw]);
   }
@@ -584,6 +585,7 @@ function buildSeatingAndBins(group: THREE.Group, data: StreetscapeData, isClear:
   const seg: Xf[] = [];
   const segS: number[] = [];
   for (const bl of data.benchLines) {
+    if (rimSeat(...bl.pts[0])) continue;
     for (let i = 0; i < bl.pts.length - 1; i++) {
       const [ax, az] = bl.pts[i];
       const [bx, bz] = bl.pts[i + 1];

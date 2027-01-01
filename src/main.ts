@@ -378,6 +378,7 @@ async function init() {
   };
 
   const highlights = new THREE.Group();
+  highlights.add(trees.stumps);
   scene.add(highlights);
   const seasonal = new THREE.Group();
   scene.add(seasonal);

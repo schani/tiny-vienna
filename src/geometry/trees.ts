@@ -2,10 +2,9 @@ import { need } from '../need';
 import { feasts } from './christmas/firs';
 import * as THREE from 'three';
 import type { RoadRecord, TreeRecord } from '../types';
-import { isYoungBedTree } from './life/walkmap';
+import { bedAt, rootLevel } from './michaelerplatzPlan';
 import type { Focus } from './cutaway';
 import { groundHeight } from './terrain';
-import { moveInstance } from '../render/detail';
 import { mark } from '../render/shading';
 import catalogue from './flora/models.json';
 import { Field, type Stand } from './flora/field';
@@ -21,6 +20,8 @@ import type { Season } from '../render/sky';
 
 export interface Trees {
   group: THREE.Group;
+  /** Shown only while the map cuts away trees in front of the selection. */
+  stumps: THREE.InstancedMesh;
   /** autumn leaves */
   litter: THREE.Group;
   /** cuts down the trees between the camera and `focus`; null lets them all stand */
@@ -333,7 +334,7 @@ function denseMips(full: HTMLCanvasElement): HTMLCanvasElement[] {
 /** heading of the limes on the Albertina terrace */
 const TERRACE = -Math.atan2(4.56, 3.73);
 
-const STUMP = new THREE.Matrix4(), NONE = new THREE.Matrix4().makeScale(0, 0, 0);
+const STUMP = new THREE.Matrix4();
 
 export function buildTrees(known: TreeRecord[], rise: (t: TreeRecord) => number = (t) => groundHeight(t.x, t.z), house: (x: number, z: number) => boolean = () => false, roads: RoadRecord[] = []): Trees {
   const group = new THREE.Group();
@@ -381,15 +382,15 @@ export function buildTrees(known: TreeRecord[], rise: (t: TreeRecord) => number 
       const { model, place, h, r, foot } = firs[i - standing.length];
       return void slots.push({ girth: 1, clear: models[model].clear, model, place, scale: r / models[model].r, r, top: foot + h, luck: 0.4, stump: 0 });
     }
-    const young = isYoungBedTree(t), base = young ? BED_TOP + rise(t) : footOf(t);
-    const r = young ? 1.1 + R() * 0.2 : t.r, h = young ? 4.4 : t.h;
+    const bed = bedAt(t.x, t.z), young = bed >= 0, base = young ? rootLevel(bed) + rise(t) : footOf(t);
+    const r = young ? 1.1 + R() * 0.2 : t.r, h = young ? (bed < 3 ? 6.1 : 5.15) : t.h;
     // the one of its kind that has to be stretched least; among equals chance decides
     let best = -1, least = Infinity;
     // slim ones are of the kinds that grow so
     const { girth, look } = entryOf(t), broad = kinds[i].grows.some((g) => ['lime', 'maple', 'plane', 'chestnut', 'feather', 'vase', 'hackberry'].includes(g));
     // the lowest have small shoots: a taller one pressed down to their height would be a lump of large ones
     // Use the open whorls only for named pines. Cedars and unnamed conifers can share their needle atlas.
-    const ways = t.s === 'pinus' ? ['blackPine'] : !young && h < 4.2 && kinds[i].grows.includes('young') ? ['small'] : look === 'slim' && r < h * 0.35 ? ['column'] : girth > 0.42 && broad && h > 12 && r > 4 ? ['old'] : r < h * 0.12 && r > 1.4 && kinds[i].grows[0] !== 'clipped' && !kinds[i].grows.includes('column') ? [...kinds[i].grows, 'column'] : kinds[i].grows;
+    const ways = young && bed < 3 ? ['column'] : t.s === 'pinus' ? ['blackPine'] : !young && h < 4.2 && kinds[i].grows.includes('young') ? ['small'] : look === 'slim' && r < h * 0.35 ? ['column'] : girth > 0.42 && broad && h > 12 && r > 4 ? ['old'] : r < h * 0.12 && r > 1.4 && kinds[i].grows[0] !== 'clipped' && !kinds[i].grows.includes('column') ? [...kinds[i].grows, 'column'] : kinds[i].grows;
     for (const k of ways.flatMap((w) => byKind.get(w) ?? [])) {
       const m = models[k], up = Math.log(h / m.h), wide = Math.log(r / m.r);
       const d = Math.abs(up) + Math.abs(wide) + 0.8 * Math.abs(up - wide) + R() * 0.35;
@@ -408,7 +409,7 @@ export function buildTrees(known: TreeRecord[], rise: (t: TreeRecord) => number 
     }
     o.updateMatrix();
     // by a roadway a lorry has to pass under them; elsewhere a person
-    const near = t.y !== undefined || t.conifer || young ? Infinity : i >= own ? 5 : fromRoad(t.x, t.z), want = near < 5 ? Math.min(4.6, h * 0.36) : near < Infinity ? Math.min(3.2, h * 0.3) : 0;
+    const near = t.y !== undefined || t.conifer || young ? Infinity : i >= own ? 5 : fromRoad(t.x, t.z), want = young ? 2.22 : near < 5 ? Math.min(4.6, h * 0.36) : near < Infinity ? Math.min(3.2, h * 0.3) : 0;
     // The alley is cut parallel to the walk. Keep the first fork at the
     // height of a 9.5 m chestnut when stretching the trained crown.
     const clear = avenue ? (2.78 + 0.34 * R()) / sy : Math.max(model.clear, Math.min(want / sy, model.h * 0.45));
@@ -439,7 +440,7 @@ export function buildTrees(known: TreeRecord[], rise: (t: TreeRecord) => number 
     return c;
   };
 
-  const standOf = ({ model, place, r, top, scale, luck, girth, clear }: (typeof slots)[number], i: number): Stand => ({ girth, clear, model, still: feast(i), matrix: place, reach: r * 1.15, top: top + 0.5, scale, falls: !['pine', 'blackPine', 'yew', 'fir'].includes(models[model].kind), bark: barkAt(kinds[i].bark), barkTone: 0.85 + 0.3 * luck });
+  const standOf = ({ model, place, r, top, scale, luck, girth, clear }: (typeof slots)[number], i: number): Stand => ({ girth, clear, model, still: feast(i), matrix: place, reach: r * 1.15, top: top + 0.5, scale, falls: !['pine', 'blackPine', 'yew', 'fir'].includes(models[model].kind), bark: barkAt(kinds[i].bark), barkTone: bedAt(trees[i].x, trees[i].z) >= 0 ? 1.75 : 0.85 + 0.3 * luck });
   const field = new Field(slots.map(standOf), models, leaf, wood, year.uBare, year.uTurn, SPARE);
   group.add(field);
   const groundLeaf: Record<string, string> = { elm: 'ulmus', goldenrain: 'fraxinus' };
@@ -459,10 +460,8 @@ export function buildTrees(known: TreeRecord[], rise: (t: TreeRecord) => number 
   trees.forEach((_, i) => paint(i, 'summer'));
   // what is left of a tree that was cut down for the view
   const stumps = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1.25, 1, 12).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: '#8f8069', roughness: 0.95 }), trees.length);
-  trees.forEach((_, i) => stumps.setMatrixAt(i, NONE));
-  stumps.computeBoundingSphere();
-  group.add(stumps);
-  addTreeBeds(group, trees.filter(isYoungBedTree));
+  stumps.count = 0;
+  stumps.visible = false;
 
   let from = './data/';
   const load = async (renderer: THREE.WebGLRenderer, base: string): Promise<void> => {
@@ -492,10 +491,19 @@ export function buildTrees(known: TreeRecord[], rise: (t: TreeRecord) => number 
     let touched = false;
     for (const i of new Set([...cut, ...next])) {
       if (cut.has(i) === next.has(i)) continue;
-      const { place, stump } = slots[i], gone = next.has(i);
+      const gone = next.has(i);
       field.hide(i, gone || (feast(i) && !winter));
-      moveInstance(stumps, i, gone && !feast(i) ? STUMP.makeScale(stump, 0.35, stump).setPosition(place.elements[12], place.elements[13], place.elements[14]) : NONE);
       touched = true;
+    }
+    if (touched) {
+      stumps.count = 0;
+      for (const i of next) if (!feast(i)) {
+        const { place, stump } = slots[i];
+        stumps.setMatrixAt(stumps.count++, STUMP.makeScale(stump, 0.35, stump).setPosition(place.elements[12], place.elements[13], place.elements[14]));
+      }
+      stumps.visible = stumps.count > 0;
+      stumps.instanceMatrix.needsUpdate = true;
+      stumps.computeBoundingSphere();
     }
     cut = next;
     return touched;
@@ -506,7 +514,7 @@ export function buildTrees(known: TreeRecord[], rise: (t: TreeRecord) => number 
     now = season;
     trees.forEach((_, i) => feast(i) && field.hide(i, !winter || cut.has(i)));
     if (season === 'autumn' && !litter.children.length)
-      litter.add(...fallenLeaves(trees.flatMap((t, i) => (i >= own || !kinds[i].autumn[0] || isYoungBedTree(t) ? [] : [{ x: t.x, z: t.z, leaf: groundLeaf[kinds[i].leaf] ?? kinds[i].leaf, r: slots[i].r, top: slots[i].top, base: footOf(t), color: tint(i, 'autumn', col).clone() }])), from));
+      litter.add(...fallenLeaves(trees.flatMap((t, i) => (i >= own || !kinds[i].autumn[0] || bedAt(t.x, t.z) >= 0 ? [] : [{ x: t.x, z: t.z, leaf: groundLeaf[kinds[i].leaf] ?? kinds[i].leaf, r: slots[i].r, top: slots[i].top, base: footOf(t), color: tint(i, 'autumn', col).clone() }])), from));
     litter.visible = season === 'autumn';
     year.uTurn.value = season === 'autumn' ? 1 : 0;
     year.uLeft.value = { spring: 0.7, summer: 1, autumn: 1, winter: 1 }[season];
@@ -532,43 +540,5 @@ export function buildTrees(known: TreeRecord[], rise: (t: TreeRecord) => number 
     abroad = yes;
     for (let i = own; i < trees.length; i++) field.hide(i, !yes);
   };
-  return { group, litter, keepClear, setSeason, load, more, outside };
-}
-
-// Michaelerplatz 2024 redesign: young staked trees in raised round beds with light stone rims
-// (reference/streets/michaelerplatz/4,9,10.jpg; positions from the Baumkataster).
-const BED_TOP = 0.78;
-
-function addTreeBeds(group: THREE.Group, young: TreeRecord[]) {
-  if (!young.length) return;
-  const part = (geo: THREE.BufferGeometry, color: string, place: (m: THREE.Object3D, t: TreeRecord, k: number) => void, per = 1) => {
-    const mesh = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.85 }), young.length * per);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    const o = new THREE.Object3D();
-    young.forEach((t, i) => {
-      for (let k = 0; k < per; k++) {
-        o.position.set(t.x, 0, t.z);
-        o.rotation.set(0, 0, 0);
-        o.scale.set(1, 1, 1);
-        place(o, t, k);
-        o.position.y += groundHeight(t.x, t.z) + (t.off ?? 0);
-        o.updateMatrix();
-        mesh.setMatrixAt(i * per + k, o.matrix);
-      }
-    });
-    group.add(mesh);
-  };
-  part(new THREE.CylinderGeometry(1.5, 1.5, 0.5, 56), '#d8d3c7', (o) => (o.position.y = BED_TOP - 0.25));
-  part(new THREE.CylinderGeometry(1.32, 1.32, 0.06, 56), '#6f7d45', (o) => (o.position.y = BED_TOP + 0.01));
-  // three stakes leaning in, tied to the trunk, plus a cross-brace
-  part(new THREE.CylinderGeometry(0.035, 0.04, 2.2, 10), '#a07d55', (o, _t, k) => {
-    const a = (k / 3) * Math.PI * 2;
-    o.position.set(o.position.x + Math.cos(a) * 0.55, BED_TOP + 1.05, o.position.z + Math.sin(a) * 0.55);
-    o.rotation.set(Math.sin(a) * 0.14, 0, -Math.cos(a) * 0.14);
-  }, 3);
-  part(new THREE.TorusGeometry(0.42, 0.025, 8, 36), '#a07d55', (o) => {
-    o.position.y = BED_TOP + 1.7;
-    o.rotation.x = Math.PI / 2;
-  });
+  return { group, stumps, litter, keepClear, setSeason, load, more, outside };
 }

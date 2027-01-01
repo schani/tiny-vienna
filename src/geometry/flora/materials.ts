@@ -898,7 +898,10 @@ void main() {
     vec2 lean = texture( uBarkForm, uvw ).ag * 2.0 - 1.0;
     normal = normalize( normal + ( t * s * lean.x - u * s * lean.y ) * mix( 1.15, 0.3, young ) );
   }
-  vec3 bark = look.rgb * abs( vTone );
+  // Reserved above the natural bark range (0.85–1.15). Limewash
+  // follows the actual trunk, including its bend and bark relief.
+  bool limed = vTone > 1.5;
+  vec3 bark = look.rgb * ( limed ? 1.0 : abs( vTone ) );
   bark = mix( bark, vec3( dot( bark, vec3( 0.4, 0.5, 0.1 ) ) ) * vec3( 1.0, 0.91, 0.8 ), 0.6 * young );
   // old bark in the city is grey more than brown
   bark = mix( bark, vec3( dot( bark, vec3( 0.35, 0.55, 0.1 ) ) ) * vec3( 1.06, 1.03, 0.97 ), 0.8 - 0.35 * young );
@@ -909,6 +912,10 @@ void main() {
     // The height scan gives the deep grooves between plates of bark.
     float fissure = mix( 0.28, 1.0, smoothstep( 0.17, 0.66, look.a ) );
     bark = look.rgb * abs( vTone ) * fissure * ( yew ? vec3( 0.32, 0.16, 0.13 ) : vec3( 0.17, 0.137, 0.115 ) );
+  }
+  if ( limed ) {
+    float paint = 1.0 - smoothstep( 1.81, 1.87, vSkin.w + .09 * look.a );
+    bark = mix( bark, vec3( .66, .64, .565 ) * ( .57 + .58 * look.a ), .86 * paint );
   }
   vec3 nW0 = nonPerturbedNormal * mat3( viewMatrix );
   // algae on the side away from the sun and low down, a stain from the wet foot

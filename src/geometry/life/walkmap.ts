@@ -1,3 +1,4 @@
+import { outlines, raised, rimSeat } from '../michaelerplatzPlan';
 import { markKerbs, type Markings } from './kerbs';
 import khm from '../landmarks/khm.json';
 import nhm from '../landmarks/nhm.json';
@@ -92,9 +93,6 @@ export const rectPts = (x: number, z: number, yaw: number, w: number, d: number)
 export const deckGrates = (ss: StreetscapeLite) =>
   (ss.treeGrates ?? []).filter(([x, z]) => (ss.benches ?? []).some(([bx, bz, , v]) => v === 'graben' && Math.hypot(bx - x, bz - z) < 1.6));
 
-/** Michaelerplatz 2024 plantings: young trees in raised round beds (r 1.5 m). */
-export const isYoungBedTree = (t: { x: number; z: number }) => t.x > -272 && t.x < -218 && t.z > -236 && t.z < -186;
-
 /** Masts with flags on the pavement of the Josefsplatz, drawn with the front of the Redoute, see fronts/streets/josefsplatz.ts. */
 const MASTS: Pt2[] = [[-247.52, -55.46], [-244.21, -58.02], [-240.9, -60.58]];
 
@@ -174,7 +172,7 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
   for (const t of data.tramLines) grid.stampLine(t, 2.8, TRACK);
   for (const t of data.trees) grid.stampCircle(t.x, t.z, 0.45, BLOCK);
   for (const [x, z] of MASTS) grid.stampCircle(x, z, 0.6, BLOCK);
-  for (const t of data.trees) if (isYoungBedTree(t)) grid.stampCircle(t.x, t.z, 1.8, BLOCK);
+  outlines.forEach((ring, i) => { if (raised(i)) solid(ring); });
   for (const s of statues) {
     const lo = s.lods[0]?.lo ?? [-1, 0, -1], hi = s.lods[0]?.hi ?? [1, 0, 1];
     // A facade ornament or a clock spanning a street has no pedestal.
@@ -195,7 +193,7 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
     // Foot radii of buildBollardsAndBikes in streetscape.ts.
     grid.parts.posts = ss.bollards?.map(([x, z, , kind]) => [x, z, kind === 'stone' ? 0.24 : kind === 'rising' ? 0.17 : kind === 'fixed' ? 0.115 : 0.09]);
     const rect = (x: number, z: number, yaw: number, w: number, d: number) => solid(rectPts(x, z, yaw, w, d));
-    for (const [x, z, yaw] of ss.benches ?? []) if (clear(x, z)) rect(x, z, yaw, 2.2, 0.8);
+    for (const [x, z, yaw] of ss.benches ?? []) if (!rimSeat(x, z) && clear(x, z)) rect(x, z, yaw, 2.2, 0.8);
     // Only stands present in the building data have a body. The survey also lists counters without one.
     kioskExtras(ss.kiosks ?? [], clear,
       (x, z, yaw) => rect(x + 0.1 * Math.sin(yaw), z + 0.1 * Math.cos(yaw), yaw, 2.2, 0.5),

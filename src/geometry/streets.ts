@@ -1,3 +1,5 @@
+import { michaelerplatzBeds } from './michaelerplatzBeds';
+import { bedAt, trunks } from './michaelerplatzPlan';
 import { bowlInsert, gardenBeds } from './elisabethPlan';
 import { cutDetails } from './cutDetails';
 import places from './pavingPlaces.json';
@@ -258,6 +260,9 @@ async function survey(detail: RoadsDetail, data: CityData, tile: Tile | null) {
       || (m === 'GP' && bowlInsert(cx, cz, 0.2));
     let key = matKey(t, m, cx, cz);
     let a = ang;
+    // The survey splits the clover into three raised flower polygons.
+    // Retain their substrate, but plant the continuous bed just once.
+    if (key === 'flower' && trunks.some(row => row.some(([x, z]) => Math.hypot(x - cx, z - cz) < 3.3))) key = 'soil';
     if (t === 'RW' && onRing(cx, cz)) key = 'bikegreen';
     if (key === 'granite') {
       const street = namedStreetAt(cx, cz);
@@ -364,7 +369,9 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
 
   if (mine(-590, -345)) group.add(buildFlowerBeds(gardenBeds(), surfTex('soil').tex));
   if (mine(678.7, 255)) group.add(straussGarden(surfTex('soil').tex));
-  group.add(buildFlowerBeds(own.filter((s) => s.key === 'flower' || s.key === 'shrub').map((s) => ({ outer: s.outer, holes: s.holes, y: s.y, shrubs: s.key === 'shrub' })), surfTex('soil').tex));
+  const beds = michaelerplatzBeds(group, mine);
+  for (const s of own) if (s.key === 'flower' || s.key === 'shrub') beds.push({ outer: s.outer, holes: s.holes, y: s.y, shrubs: s.key === 'shrub' });
+  group.add(buildFlowerBeds(beds, surfTex('soil').tex));
 
   const verges: Verge[] = [];
   const tmpC = new THREE.Color();
@@ -1186,6 +1193,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
     }
   }
   for (const t of onGround(data.trees)) {
+    if (bedAt(t.x, t.z) >= 0) continue;
     const s = mine(t.x, t.z) ? index.at(t.x, t.z) : null;
     if (s && !SOFT.has(s.key) && !gardenPath(s.m, s.y) && !CARRIAGEWAY.has(s.t)) lid(t.x, t.z, 0, 1.4, 1.4, 3, s.y + 0.007);
   }

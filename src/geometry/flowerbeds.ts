@@ -17,6 +17,8 @@ export interface Bed {
   holes: Pt2[][];
   y: number;
   shrubs: boolean;
+  /** Clear width of an independently modelled border around grass and herbs. */
+  wild?: number;
   formal?: boolean;
   strauss?: boolean;
 }
@@ -357,7 +359,7 @@ export function buildFlowerBeds(beds: Bed[], soil: THREE.Texture): THREE.Group {
     const has = (x: number, z: number) => within(x, z, rings[0]) && !rings.slice(1).some((h) => within(x, z, h));
 
     // the edge: blocks of stone with a chamfer, mitred at the corners
-    rings.forEach((r, k) => {
+    if (!bed.wild) rings.forEach((r, k) => {
       const turn = Math.sign(area(r)) * (k ? -1 : 1);
       const into = r.map((p, i): Pt2 => {
         const a = r[(i + r.length - 1) % r.length], b = r[(i + 1) % r.length];
@@ -382,7 +384,9 @@ export function buildFlowerBeds(beds: Bed[], soil: THREE.Texture): THREE.Group {
     const S = bed.shrubs ? 0.6 : 0.4, [xs, zs] = [0, 1].map((k) => rings[0].map((p) => p[k])), x0 = Math.min(...xs) - S, z0 = Math.min(...zs) - S;
     const nx = Math.ceil((Math.max(...xs) - x0) / S) + 1, nz = Math.ceil((Math.max(...zs) - z0) / S) + 1;
     const lump = (x: number, z: number) => 0.022 * (Math.sin(x * 7.3 + z * 3.1) * Math.sin(z * 8.9 - x * 2.3) + 0.6 * Math.sin(x * 17.1 + 1.3) * Math.sin(z * 15.7));
-    const heap = (x: number, z: number, d: number) => bed.y + 0.07 + 0.2 * THREE.MathUtils.smoothstep(d, 0.05, 1.5) + lump(x, z) * Math.min(1, d * 4);
+    const heap = (x: number, z: number, d: number) => bed.wild
+      ? bed.y + 0.031 * Math.min(1, d) + lump(x, z) * 0.45 * Math.min(1, d * 3)
+      : bed.y + 0.07 + 0.2 * THREE.MathUtils.smoothstep(d, 0.05, 1.5) + lump(x, z) * Math.min(1, d * 4);
     const grid: Array<{ p: V; in: boolean; on: boolean; n: V }> = [], W = nx + 1;
     for (let j = 0; j <= nz; j++)
       for (let i = 0; i <= nx; i++) {
@@ -414,13 +418,21 @@ export function buildFlowerBeds(beds: Bed[], soil: THREE.Texture): THREE.Group {
         const px = x + (R() - 0.5) * step * 0.45, pz = z + (R() - 0.5) * step * 0.45;
         if (!has(px, pz)) continue;
         const d = nearest(px, pz)[2];
-        if (d < RIM.wide + (bed.shrubs ? 0.24 : 0.09)) continue;
+        if (d < (bed.wild ?? RIM.wide) + (bed.shrubs ? 0.24 : 0.09)) continue;
         widest = Math.max(widest, d);
         spots.push([px, pz, d]);
       }
     const middle = widest > 0.9 ? Math.min(0.95, widest * 0.5) : widest > 0.55 ? 0.5 : Infinity;
     for (const [x, z, d] of spots) {
       const y = heap(x, z, d) - 0.012, yaw = R() * 6.283;
+      if (bed.wild) {
+        if (R() < 0.17) continue;
+        const size = 0.72 + 0.53 * R();
+        if (R() < 0.26) grow(`shrub${pick(3)}`, x, y + 0.072 * size, z, yaw, 0.157 * size, 0.12 * size);
+        else grow('sedge', x, y, z, yaw, size);
+        if (R() < 0.06) grow('spike0', x, y, z, yaw, 0.64 * size);
+        continue;
+      }
       if (bed.shrubs) {
         const s = 0.36 + 0.2 * R() + 0.12 * Math.min(1, d / 2);
         grow(`shrub${(seed + (R() < 0.2 ? 1 : 0)) % 3}`, x, y + s * 0.72, z, yaw, s, s * (0.85 + 0.3 * R()));
@@ -484,6 +496,18 @@ export function buildFlowerBeds(beds: Bed[], soil: THREE.Texture): THREE.Group {
     ...LEAVES.map((c, i) => [`shrub${i}`, bush('ovate', c, 71 + i, 64, 0.42), bush('ovate', c, 71 + i, 12, 1.0), plantMat(), null] as (typeof kinds)[number]),
     ['box', bush('ovate', '#3d5a2c', 81, 26, 0.6), bush('ovate', '#3d5a2c', 81, 7, 1.2), plantMat(), ['winter']],
   ];
+  if (grown.has('sedge')) {
+    const tuft = (few: boolean) => {
+      const blades = new Petals(), random = rng(418);
+      for (let i = 0; i < (few ? 7 : 23); i++) {
+        const a = i * 2.4, r = random() * 0.08, h = 0.16 + random() * 0.23;
+        blades.leaf([r * Math.sin(a), -0.025, r * Math.cos(a)], a, 0.044 + 1.2 * r, few ? 0.042 : 0.014, h, 1.4 * r, '#393b17',
+          ['#898c46', '#787c37', '#ab9d63', '#576326'][i % 4], few ? 2 : 3);
+      }
+      return blades.done();
+    };
+    kinds.push(['sedge', tuft(false), tuft(true), petals, null]);
+  }
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), tint = new THREE.Color(), R = rng(5);
   for (const [name, near, far, mat, times] of kinds) {
     const list = grown.get(name);
