@@ -1,4 +1,6 @@
-// Run with Node. Exercise the same raw GL allocations as the renderer without creating a WebGL context.
+// node scripts/check_memory.mjs [dist]
+// Pass a baked site to check all shipped parts and the fine meshes they describe.
+// Exercise the same raw GL allocations as the renderer without creating a WebGL context.
 import assert from 'node:assert/strict';
 import { buildSync, stop } from 'esbuild';
 import * as THREE from 'three';
@@ -41,4 +43,64 @@ async function check() {
   }
   console.log('Shadow targets returned all textures, framebuffers and renderer properties.');
 }
-try { await check(); } finally { await stop(); }
+
+// Optional production build argument. Read each shipped section once. The headers
+// include the decoded byte counts of fine shapes built later on the visitor's machine.
+async function checkParts(dist) {
+  const { readFile } = await import('node:fs/promises');
+  const { join } = await import('node:path');
+  const { unload } = await load('src/geometry/shipped.ts');
+  const read = file => readFile(join(dist, 'parts', file));
+  const { common, parts } = JSON.parse(await read('index.json'));
+  const shared = new Blob([await read(common)]);
+  const fine = [], totals = {};
+  for (const [id, file] of parts) {
+    const crates = await unload(new Blob([await read(file)]), shared);
+    const raw = crates.get(id);
+    const length = new DataView(raw).getUint32(0, true);
+    const [notes, text] = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 8, length)));
+    const { pieces } = JSON.parse(text);
+    const key = id.split(' ')[0], kind = ['houses', 'ground', 'shops', 'furniture', 'walk'].includes(key) ? key : 'landmark';
+    const row = totals[kind] ??= { sections: 0, decoded: 0, fine: 0, largest: 0 };
+    row.sections++;
+    for (const note of notes) row.decoded += note.length * globalThis[note.$].BYTES_PER_ELEMENT;
+    for (const p of pieces) {
+      row.fine += p.bytes;
+      row.largest = Math.max(row.largest, p.bytes);
+      fine.push({ ...p, id });
+    }
+  }
+  console.table(totals);
+  // Decimal MB. First column includes all arrays decoded with the base
+  // part. The second bounds its fine data on disk after unpacking, summed
+  // across the city. The last bounds the largest individual fetch.
+  const budgets = {
+    houses: [285, 1770, 46], landmark: [120, 790, 50], ground: [38, 84, 10],
+    shops: [3, 5, 2], furniture: [19, 23, 3], walk: [60, 0, 0],
+  };
+  for (const [kind, limits] of Object.entries(budgets)) {
+    assert.ok(totals[kind], 'missing ' + kind);
+    for (const [i, key] of ['decoded', 'fine', 'largest'].entries()) {
+      assert.ok(totals[kind][key] <= limits[i] * 1e6, kind + ' ' + key + ' exceeds ' + limits[i] + ' MB');
+    }
+  }
+  // Only the shipped subset is available offline. Night and day use the
+  // same geometry. Keep the budgets independent of the order of visits.
+  const samples = [[131.67, -229.15], [313.9, -439.6], [281.8, -464.8], [168.4, -275.8], [-263, 203], [-290.98, 308.67]];
+  for (const [x, z] of samples) {
+    const bytes = fine.reduce((sum, { box: [l, t, r, b], bytes, upTo, id }) => {
+      if (id.startsWith('stephansdom/') && Math.hypot(x - 205, z + 285) < 210) return sum;
+      const distance = Math.hypot(Math.max(l - x, x - r, 0), Math.max(t - z, z - b, 0));
+      return sum + (distance < (upTo < 0.1 ? 145 : 220) ? bytes : 0);
+    }, 0);
+    console.log(x, z, bytes);
+    assert.ok(bytes <= 550e6, 'fine geometry budget at ' + [x, z]);
+  }
+}
+
+try {
+  await check();
+  if (process.argv[2]) await checkParts(process.argv[2]);
+} finally {
+  await stop();
+}
