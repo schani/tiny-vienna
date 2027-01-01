@@ -23,6 +23,18 @@ const circle = (n: number, at: (a: number) => V3, a0 = 0, a1 = TAU): V3[] => Arr
 
 /** how far from its middle the openwork under the basket stands, a share `v` of the way down */
 const foot = (v: number, top: number): number => 0.27 + (top - 0.27) * (1 - Math.max(0, v) ** 1.7) * (1 - 0.18 * Math.sin(v * Math.PI));
+/** A crocket rises clear of its stem and folds back over a hollow. The two pairs of lobes have a raised vein between them. */
+function crocket(k: InKit, [x, y, z]: V3, angle: number, size: number) {
+  const s = Math.sin(angle), c = Math.cos(angle);
+  const width = [0, 0.14, 0.36, 0.23, 0.42, 0.34, 0.17, 0.23, 0];
+  k.net(CARVED, 8, 8, (i, j) => {
+    const t = j / 8, a = (i * TAU) / 8, u = Math.sin(a), v = Math.cos(a);
+    const across = size * width[j] * u, along = size * (Math.sin(2.1 * t) + 0.07 * u * u * Math.sin(t * TAU));
+    const out = size * (0.50 * t * t + width[j] * (0.38 * v + 0.23 * Math.max(v, 0) ** 8 - 0.32 * u * u));
+    return [x + s * along + c * across, y + c * along - s * across, z + out];
+  });
+}
+
 /** stone blossom: a ball of leaves with holes in them */
 function blossom(k: InKit, t: Tint, [x, y, z]: V3, r: number) {
   k.at(x, y, z, 0, () => {
@@ -54,7 +66,8 @@ function pulpit(k: InKit, x: number, d: number) {
           const [a, b] = [A(u + ((v - u) * q) / 2), A(u + ((v - u) * (q + 1)) / 2)];
           k.quad(CARVED, P(1.1, a, y), P(R, a, y), P(R, b, y), P(1.1, b, y));
         }
-        k.quad(CARVED, P(1.1, A(v), y1), P(R, A(v), y1), P(R, A(v), y), P(1.1, A(v), y));
+        // The riser faces down the flight, towards decreasing angles.
+        k.quad(CARVED, P(1.1, A(v), y1), P(1.1, A(v), y), P(R, A(v), y), P(R, A(v), y1));
         k.fine(() => k.tube(CARVED, [P(R + 0.03, A(u), y + 0.01), P(R + 0.03, A(v), y + 0.01), P(R + 0.03, A(v), y1 + 0.01)], 0.032, 6));
       }
       // the string that hides the ends of the steps, a roll along its foot
@@ -74,22 +87,53 @@ function pulpit(k: InKit, x: number, d: number) {
       const n = 9;
       k.either(() => {
         for (let i = 0; i < n; i++) {
-          const c = ((i + 0.5) * long) / n, r = 0.335, m = 0.565, legs = i % 2 ? 4 : 3, roll = i * 0.55;
+          const c = ((i + 0.5) * long) / n, r = 0.32, m = 0.565, legs = i % 2 ? 4 : 3, spin = legs === 3 ? 1 : -1, roll = i * 0.55;
+          // Undo the fall of the stair inside each roundel. Its rim stays circular in elevation.
+          const wheelFace = (s: number, v: number, out: number) => Q(s, v + (s - c) * (top - base) / long, out);
           const arc = (e: (q: number) => number, a: (q: number) => number, q = 14): V2[] => Array.from({ length: q + 1 }, (_, j): V2 => [c + Math.cos(a(j / q)) * e(j / q), m + Math.sin(a(j / q)) * e(j / q)]);
-          k.rib(CARVED, arc(() => r, (q) => q * TAU, 40), Q, 0.062, 0.05);
+          k.rib(CARVED, arc(() => r, (q) => q * TAU, 40), wheelFace, 0.062, 0.05);
           for (let q = 0; q < legs; q++) {
             // each spoke sets out from the hub, swings round and runs into the rim; between two of them lies a fish bladder with a cusp
             const t = (q * TAU) / legs + roll;
-            k.rib(CARVED, arc((f) => r * f, (f) => t + 1.15 * Math.sin(f * 1.7) - 0.25 * f), Q, 0.044, 0.042);
-            k.rib(CARVED, arc((f) => r * (0.93 - 0.42 * Math.sin(f * Math.PI)), (f) => t + 1.0 + (TAU / legs) * (0.1 + 0.62 * f), 10), Q, 0.026, 0.03);
-            k.rib(CARVED, arc((f) => r * (0.5 + 0.2 * f), (f) => t + 1.35 + 0.45 * f, 6), Q, 0.02, 0.026);
+            k.rib(CARVED, arc((f) => r * f, (f) => t + spin * (1.15 * Math.sin(f * 1.7) - 0.25 * f)), wheelFace, 0.044, 0.042);
+            // A pair of concave arcs meet in one cusp, with both heels let into the rim.
+            for (const side of [-1, 1]) {
+              const mid = t + spin * (0.91 + Math.PI / legs);
+              const cusp = arc((f) => r * (0.56 + 0.44 * f ** 1.7), (f) => mid + side * (Math.PI / legs) * 0.81 * (1 - (1 - f) ** 2), 10);
+              k.rib(CARVED, cusp, wheelFace, 0.034, 0.038);
+            }
           }
           k.at(...Q(c, m), Math.atan2(Q(c, m)[0], Q(c, m)[2]), () => { for (const e of [-1, 1]) k.ball(CARVED, [0, 0, e * 0.03], [0.036, 0.036, 0.024], 8); });
           for (const e of [-1, 1]) for (const f of [-1, 1]) k.rib(CARVED, [[c + ((e * long) / n) * 0.5, m + f * 0.12], [c + ((e * long) / n) * 0.44, m + f * 0.24], [c + ((e * long) / n) * 0.3, m + f * 0.36]], Q, 0.03, 0.035);
           k.rib(CARVED, [[c + long / n / 2, 0.2], [c + long / n / 2, 0.93]], Q, 0.034, 0.045);
         }
-        // toads and lizards creep along the rail
-        for (let i = 0; i < 9; i++) { const s = ((i + 0.4) * long) / 9; const c = Q(s, 1.12); k.ball(CARVED, c, [0.055, 0.035, 0.05], 8); k.ball(CARVED, Q(s - 0.07, 1.13), 0.028, 6); for (const [e, o] of [[-0.05, 0.06], [0.05, 0.06], [-0.05, -0.06], [0.05, -0.06]]) k.limb(CARVED, c, Q(s + e, 1.09, o), 0.014, 0.01, 4); }
+        // The animals climb the cap of the rail. Both pairs of feet turn over its edges.
+        for (let i = 0; i < n; i++) {
+          const s = ((i + 0.39) * long) / n, lizard = i % 2 === 0;
+          const at = (x: number, y: number, z: number): V3 => Q(s + x, 1.084 + y, z + 0.023 * Math.sin(14 * x + i));
+          const neck = lizard ? -0.115 : -0.071;
+          const body = lizard ? 0.13 : 0.085;
+          // A long tapering body or the toad's broad, humped back
+          k.net(CARVED, 16, 12, (a, b) => {
+            const t = (a / 16) * Math.PI, r = Math.sin(t), g = (b / 12) * TAU;
+            return at(body * Math.cos(t), 0.021 + r * (0.012 + Math.cos(g) * (lizard ? 0.033 : 0.052)), r * Math.sin(g) * (lizard ? 0.037 : 0.058));
+          });
+          k.ball(CARVED, at(neck, 0.035, 0), [0.056, 0.031, lizard ? 0.038 : 0.054], 9);
+          if (lizard) {
+            const tail = (j: number) => at(0.074 + j * 0.029, 0.011 - 0.011 * j / 10, 0.035 * Math.sin(j * 0.54));
+            for (let j = 0; j < 10; j++) k.limb(CARVED, tail(j), tail(j + 1), 0.024 - j * 0.002, 0.022 - j * 0.002, 7);
+          }
+          for (const side of [-1, 1]) {
+            k.ball(CARVED, at(neck - 0.017, 0.055, side * (lizard ? 0.022 : 0.034)), 0.011, 7);
+            for (const leg of [-1, 1]) {
+              const x = leg * body * 0.53, r = leg > 0 && !lizard ? 0.033 : 0.017;
+              const knee = at(x - 0.036 * leg, 0.023, side * 0.071), ankle = at(x + 0.015 * leg, -0.024, side * 0.083);
+              k.limb(CARVED, at(x, 0.031, side * 0.02), knee, r, 0.016, 8);
+              k.limb(CARVED, knee, ankle, 0.016, 0.009, 7);
+              for (const toe of [-1, 0, 1]) k.limb(CARVED, ankle, at(x + toe * 0.018, -0.048, side * 0.07), 0.005, 0.003, 5);
+            }
+          }
+        }
       }, () => { for (let i = 0; i < n; i++) { const c = ((i + 0.5) * long) / n; k.tube(CARVED, circle(10, (a) => Q(c + Math.cos(a) * 0.35, 0.565 + Math.sin(a) * 0.35)), 0.04, 4); k.tube(CARVED, [Q(c - 0.35, 0.565), Q(c + 0.35, 0.565)], 0.03, 3); k.tube(CARVED, [Q(c, 0.2), Q(c, 0.93)], 0.03, 3); } });
       // wall under the stair on the inner side, and the man at the window
       k.at(...P(R - 0.1, -0.1, 0), Math.PI / 2 + 0.1, () => {
@@ -128,6 +172,33 @@ function pulpit(k: InKit, x: number, d: number) {
             }
             if (father) {
               k.stand(father, 0, y + 0.015, -0.09, 1.25, 0, CARVED, 0, { back: 0 });
+              // Three projecting gables over each reader. Behind their cusps the stone is cut right through.
+              k.fine(() => {
+                // Tie the outer canopy back to the hanging bosses on the inner arch.
+                for (const q of [-1, 1]) {
+                  const boss: V3 = [q * 0.254, y + 1.028, 0.058];
+                  k.rib(CARVED, [[0.254, 1.028], [0.244, 1.10], [0.20, 1.149], [0.165, 1.18]], (u, v, z) => [q * u, y + v, 0.058 + z + (v - 1.028) * 0.48], 0.042, 0.042);
+                  for (let j = 0; j < 6; j++) crocket(k, boss, j * TAU / 6, 0.056);
+                }
+                for (const bay of [-1, 0, 1]) {
+                  const cx = bay * 0.33, rise = bay ? 0.265 : 0.385;
+                  const arch = (u: number, v: number, out: number): V3 => [cx + u, y + T - 0.09 + v * rise, 0.22 + out - Math.abs(u) * 0.43 - Math.abs(cx + u) * 0.15];
+                  for (const q of [-1, 1]) {
+                    const path: V2[] = [[0.165, 0], [0.16, 0.21], [0.146, 0.39], [0.118, 0.53], [0.072, 0.68], [0.025, 0.85], [0, 1]];
+                    const side = (p: V2[]): V2[] => p.map(([u, v]) => [u * q, v]);
+                    k.rib(CARVED, side(path), arch, 0.034, 0.037);
+                    k.rib(CARVED, side(path.map(([u, v]): V2 => [u * 0.84, v * 0.84])), arch, 0.015, 0.022);
+                    k.rib(CARVED, side([[0.164, 0], [0.121, 0.15], [0.065, 0.19], [0.035, 0.26], [0, 0.43]]), arch, 0.021, 0.024);
+                    k.rib(CARVED, side([[0.135, 0.32], [0.113, 0.26], [0.081, 0.24], [0.049, 0.31], [0.043, 0.49], [0, 0.63]]), arch, 0.013, 0.016);
+                    for (const [u, v] of path.slice(2, 6)) crocket(k, arch(q * u, v, 0.013), q * 0.97, 0.069);
+                    const spring = arch(q * 0.165, 0, 0);
+                    k.tube(CARVED, [spring, arch(q * 0.165, 0.05, -0.15)], 0.024, 8);
+                    if (q > 0 || bay === -1) k.ball(CARVED, spring, 0.033, 8);
+                  }
+                  k.rib(CARVED, [[0, 0.28], [0, 1.17]], arch, 0.023, 0.031);
+                  k.bud(CARVED, ...arch(0, 1.1, 0), 0.083);
+                }
+              });
               const ledge: V2[] = [[-w - 0.03, 0.03], [-0.05, 0.36], [0.05, 0.36], [w + 0.03, 0.03]];
               k.mould(CARVED, ledge, [[-0.42, y - 0.34], [-0.2, y - 0.3], [-0.15, y - 0.27], [-0.14, y - 0.24], [-0.2, y - 0.2], [-0.11, y - 0.155], [-0.07, y - 0.13], [-0.06, y - 0.1], [-0.12, y - 0.065], [-0.02, y - 0.025], [0.015, y], [0.02, y + 0.03], [-0.03, y + 0.05]]);
               k.deck(CARVED, ledge, y + 0.045);
@@ -153,7 +224,18 @@ function pulpit(k: InKit, x: number, d: number) {
               k.rib(CARVED, mirror([[1, 0.8], [0.82, 0.87], [0.62, 0.95], [0.4, 0.95], [0.2, 0.88], [0, 0.78]].map(([u, v]): V2 => [u * w, v]), q), S, 0.05, 0.055);
               // the arch crosses its neighbour and goes on a little
               k.rib(CARVED, mirror([[1, 0], [0.99, 0.3], [1, 0.6], [1, 0.98]].map(([u, v]): V2 => [u * w, v]), q), S, 0.055, 0.075);
-              k.fine(() => { for (const [u, v] of [ogee[1], ogee[3], ogee[5], ogee[7]]) { const [x, h, z] = S(u * q, v - 0.035, 0.05); k.bud(CARVED, x, h, z, 0.1); } });
+              k.fine(() => {
+                // A branch twists out from behind the moulding and splits into two sprays.
+                const branch = (u: number, v: number, out: number) => S(u * q, v, out);
+                k.tube(CARVED, ogee.map(([u, v], j) => branch(u, v, 0.047 + 0.018 * Math.sin(j * 1.6))), 0.016, 7);
+                for (const [u, v] of [ogee[1], ogee[3], ogee[5], ogee[7]]) {
+                  const root = branch(u, v, 0.05), fork = branch(u + 0.05, v - 0.043, 0.089);
+                  k.tube(CARVED, [root, fork, branch(u + 0.09, v - 0.1, 0.093)], 0.013, 7);
+                  crocket(k, root, q * 0.82, 0.09);
+                  crocket(k, fork, q * 1.55, 0.076);
+                  crocket(k, fork, -q * 0.17, 0.079);
+                }
+              });
             }
             blossom(k, CARVED, S(0, -0.02, 0.11), 0.085);
             blossom(k, CARVED, S(0, 0.79, 0.06), 0.055);
