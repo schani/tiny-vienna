@@ -44,7 +44,25 @@ async function check() {
   assert.deepEqual(b.data, picture);
   assert.notEqual(a.data.buffer, b.data.buffer);
   const { poolStatic, pool, shapesOf, disposeScan, taskFor } = await load('src/render/shapes.ts');
-  const { onGrid } = await load('src/render/streetGrid.ts');
+  const { packPaint, paintShader } = await load('src/render/tints.ts');
+  const tint = { arrays: [new Float32Array(0), new Uint16Array(65536 * 4), new Int8Array(65536 * 4)] };
+  for (let i = 0; i < 65536; i++) tint.arrays[1].set([i, i, i, i % 32768], i * 4);
+  packPaint(tint, [
+    { name: 'color', at: 1, stride: 4, size: 3, normalized: true, offset: 0 },
+    { name: 'aBld', at: 1, stride: 4, size: 1, offset: 3 },
+    { name: 'normal', at: 2, stride: 4, size: 4, offset: 0 },
+  ]);
+  assert.equal(tint.arrays[1].byteLength, 65536 * 4);
+  const srgb = v => 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
+  for (let i = 0; i < 65536; i++) {
+    const j = 4 * i;
+    assert.equal(tint.arrays[1][j + 3] + (-1 - tint.arrays[2][j + 3]) * 256, i % 32768);
+    assert.ok(Math.abs(srgb((tint.arrays[1][j] / 255) ** 2) - srgb(i / 65535)) < 0.8);
+  }
+  const { onGrid, gridShader } = await load('src/render/streetGrid.ts');
+  const patched = paintShader(gridShader('attribute float aBld;\nfloat squash(){return aBld;}\nvoid main() {gl_Position = vec4(position, 1.0);}'));
+  assert.ok(patched.indexOf('#define aBld') > 0 && patched.indexOf('#define aBld') < patched.indexOf('float squash'));
+  assert.ok(patched.indexOf('#define position') > 0 && patched.indexOf('#define position') < patched.indexOf('gl_Position'));
   const layout = [{ name: 'position', at: 0, size: 3, stride: 3, offset: 0, normalized: false }];
   const plan = { layout, constants: [] };
   const edge = [31.9999, -0.071, -32.0003];

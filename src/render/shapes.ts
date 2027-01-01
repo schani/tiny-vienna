@@ -1,3 +1,4 @@
+import { painted } from './tints';
 import { rememberPanes } from '../geometry/shopFolk';
 import * as THREE from 'three';
 import { bufferOf, handOver, release, strideOf } from './compact';
@@ -266,10 +267,15 @@ export function poolStatic(meshes: THREE.Mesh[], scans = false): void {
 }
 
 /** One geometry for each chunk; they share their buffers. `last`: the page lets go of those once the graphics card has them. */
-export function shapesOf({ arrays, index, chunks, shared, runs }: Welded, { layout, constants }: Result, last = true): THREE.BufferGeometry[] {
+export function shapesOf(w: Welded, { layout, constants }: Result, last = true): THREE.BufferGeometry[] {
+  const { arrays, index, chunks, shared, runs } = w;
   if (arrays[0] instanceof Uint16Array) {
     layout = layout.map(p => p.name === 'position' ? { ...p, stride: 4 } : p);
     layout.push({ name: 'aStreetTile', at: 0, size: 1, stride: 4, offset: 3, normalized: false });
+  }
+  if (painted.has(w)) {
+    const normal = layout.find(p => p.name === 'normal')!;
+    layout = [...layout, { name: 'aStreetPaintBits', at: normal.at, size: 1, stride: 4, offset: 3, normalized: false }];
   }
   const buffers = arrays.map((array, i) => shared?.buffers[i]?.buffer ?? new THREE.InterleavedBuffer(array, layout.find((l) => l.at === i)!.stride));
   const bases = arrays.map((_, i) => shared?.buffers[i]?.base ?? 0);

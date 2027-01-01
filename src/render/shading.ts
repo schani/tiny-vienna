@@ -1,3 +1,4 @@
+import { paintShader } from './tints';
 import { gridShader } from './streetGrid';
 import { streamBed } from './stream';
 import { waves, WATER_LIGHT, WATER_PARS, WATER_SURFACE } from './waves';
@@ -1374,7 +1375,7 @@ Object.defineProperty(THREE.Material.prototype, 'onBeforeCompile', {
       } finally {
         nesting--;
       }
-      if (!nesting && !(this as THREE.RawShaderMaterial).isRawShaderMaterial) shader.vertexShader = gridShader(shader.vertexShader);
+      if (!nesting && !(this as THREE.RawShaderMaterial).isRawShaderMaterial) shader.vertexShader = paintShader(gridShader(shader.vertexShader));
       if (this.defines?.G_STREAM !== undefined) G.gStreamBed.value ??= streamBed();
       if (this.defines?.G_WATER !== undefined) G.gWaves.value ??= waves();
       Object.assign(shader.uniforms, G, SCANS);

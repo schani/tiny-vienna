@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Lod } from '../geometry/mergeStatic';
 import { breath, due } from './breath';
 import { compact, countUses, release } from './compact';
+import { packPaint } from './tints';
 import { onGrid } from './streetGrid';
 import { free } from './free';
 import { disposeScan, isDense, pool, poolStatic, retainScan, shapesOf, sketch, type Shaper } from './shapes';
@@ -405,6 +406,7 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
   let arrivals = 0;
   const pack = (mesh: THREE.Mesh, w: Welded | null, result: Result) => {
     if (!w || !(mesh.material as THREE.MeshStandardMaterial).isMeshStandardMaterial || mesh.userData.moves || mesh.matrixWorld.getMaxScaleOnAxis() > 2) return;
+    packPaint(w, result.layout);
     onGrid(w, result.layout);
   };
   const made = (s: Split, w: Welded | null, result: Result) => {
