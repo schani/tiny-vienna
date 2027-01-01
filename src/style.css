@@ -73,6 +73,31 @@ body {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
 }
 
+/* the source code, at the right end of the title */
+.github {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-left: auto;
+  border-radius: 8px;
+  flex: none;
+  color: var(--ink);
+}
+
+.github:hover {
+  background: rgba(0, 0, 0, 0.07);
+}
+
+.github:focus-visible {
+  outline: 2px solid var(--ink);
+}
+
+.github svg {
+  width: 21px;
+  height: 21px;
+}
+
 .badge h1 {
   margin: 0;
   font-family: var(--serif);
