@@ -1,0 +1,46 @@
+// While nobody moves and the clock stands, nothing may count as a change of light: every such change has the whole map
+// painted anew, and on foot all the rooms behind the shop windows. One running value among the shared uniforms is enough
+// for that (the phase of the flags cost 11 ms a frame).
+// From a production build, under the browser lock. NODE_PATH must contain playwright-core.
+// node scripts/check_idle.mjs http://localhost:5593
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright-core');
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium', args: ['--use-angle=gl-egl', '--enable-gpu', '--ignore-gpu-blocklist'] });
+let bad = 0;
+try {
+  const page = await browser.newPage({ viewport: { width: 640, height: 420 } });
+  await page.goto(process.argv[2] + '/?x=20&z=-150', { waitUntil: 'commit' });
+  await page.waitForFunction(() => document.body?.dataset.ready === '1', null, { timeout: 90000 });
+  // flags at the Graben, ducks in the Stadtpark, shops by day and by night
+  for (const [name, x, z, azimuth, walk, hour, weather] of [
+    ['map', 20, -150, 0, false, 15, 'clear'], ['graben', 20, -150, 60, true, 15, 'clear'], ['graben at night', 20, -150, 60, true, 22, 'clear'],
+    ['pond', 751, 90, 180, true, 15, 'clear'], ['rain', 20, -150, 240, true, 15, 'rain'],
+  ]) {
+    const { looks, still, frames, names } = await page.evaluate(async ([x, z, azimuth, walk, hour, weather]) => {
+      const T = __tinyWien, { G, stage } = T, pause = (ms) => new Promise((r) => setTimeout(r, ms));
+      T.setWeather(weather);
+      T.setClock(hour);
+      if (walk) T.setWalk(true, x, z, (azimuth * Math.PI) / 180);
+      else { T.setWalk(false); T.controller.flyTo(x, z, 5, 0.6); }
+      // the light grid, the weather and the shapes take their time
+      for (let last = -1, calm = 0, i = 0; i < 45 && calm < 3; i++) {
+        await pause(700);
+        calm = stage.look === last ? calm + 1 : 0;
+        last = stage.look;
+      }
+      const from = stage.look, values = () => Object.fromEntries(Object.entries(G).filter(([, u]) => typeof u.value === 'number').map(([k, u]) => [k, u.value])), before = values();
+      let frames = 0, still = 0;
+      for (const end = performance.now() + 2500; performance.now() < end; frames++) {
+        await new Promise(requestAnimationFrame);
+        if (stage.rooms.stillFrames) still++;
+      }
+      const after = values();
+      return { looks: stage.look - from, still, frames, names: Object.keys(after).filter((k) => after[k] !== before[k]) };
+    }, [x, z, azimuth, walk, hour, weather]);
+    const shops = name.startsWith('graben');
+    if (looks || (shops && still < frames * 0.8)) bad++;
+    console.log(name.padEnd(16), `${looks} changes of light in ${frames} frames`, shops ? `rooms at rest in ${still}` : '', 'running:', names.join(' '));
+  }
+} finally { await browser.close(); }
+console.log(bad ? `${bad} views are painted anew while nothing changes` : 'at rest');
+process.exit(bad ? 1 : 0);

@@ -431,7 +431,8 @@ export class Stage {
   /** the light changes with the clock, the weather and the lamps */
   private noticeLight(): void {
     const { sky, fill, sun, direction } = this.lights;
-    const { gTime: _t, gWind: _w, gAir: _air, gDrift: _drift, gClouds: _c, gVeil: _v, gClose: _n, gHaze: _h, ...steady } = G;
+    // What moves by itself is no change of light: it would have the map and the rooms behind the shop windows painted anew every frame.
+    const { gTime: _t, gWind: _w, gAir: _air, gDrift: _drift, gClouds: _c, gVeil: _v, gClose: _n, gHaze: _h, gCloth: _cloth, gSwimming: _ducks, ...steady } = G;
     let i = 0, changed = false;
     const see = (v: number) => {
       if (!(Math.abs(v - this.seen[i]) < 0.004)) {
@@ -445,6 +446,7 @@ export class Stage {
       if (typeof value === 'number') see(value);
       else if ((value as THREE.Color)?.isColor) seeColor(value as THREE.Color);
     }
+    for (const { value } of [G.gSolar, G.gWindowUse, G.gDome]) value.toArray().forEach(see);
     seeColor(sky.color);
     seeColor(sky.groundColor);
     seeColor(sun.color);
