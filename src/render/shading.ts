@@ -1483,10 +1483,10 @@ swap('lights_fragment_begin', 'getDirectionalLightInfo( directionalLight, direct
     reflectedLight.directDiffuse += RECIPROCAL_PI * directLight.color * backSun * pass;
   #endif
   #ifdef G_ROSE
-    // Light through a waxy leaf has passed through the pigment twice.
+    // Leaf tissue transmits yellow-green light and absorbs most of the blue.
     // Screen it with the same cloud and shadow tests as direct sunlight.
     float backLeaf = max( 0., -dot( geometryNormal, directLight.direction ) );
-    reflectedLight.directDiffuse += RECIPROCAL_PI * directLight.color * material.diffuseColor * vec3( .34, .29, .065 ) * backLeaf;
+    reflectedLight.directDiffuse += RECIPROCAL_PI * directLight.color * material.diffuseColor * vec3( .49, .45, .093 ) * backLeaf;
   #endif
   #ifdef G_SCULPTURE
     float paleSun = min( reflectedLight.directDiffuse.r, min( reflectedLight.directDiffuse.g, reflectedLight.directDiffuse.b ) );
@@ -1516,7 +1516,10 @@ chunk.lights_fragment_maps += /* glsl */ `
 #ifdef G_ROSE
   // The neighbouring leaflets occlude blue skylight, especially inside
   // the crown. Keep the narrow glint of direct sun on the upper cuticle.
-  irradiance *= vec3( .63, .54, .32 );
+  // The undersides see light scattered back by the lawn. Scale with
+  // ambient irradiance so the bounce follows cloud cover and dusk.
+  float lawnView = .5 - .5 * gN.y;
+  irradiance *= vec3( .63, .54, .32 ) + lawnView * vec3( .53, .52, .14 );
 #elif defined( G_LEAF ) && NUM_DIR_LIGHTS > 0
   // sun through the leaves
   irradiance += directionalLights[ 0 ].color * gCloud( gW.xz ) * 0.3 * max( 0.0, 0.25 - dot( geometryNormal, directionalLights[ 0 ].direction ) );

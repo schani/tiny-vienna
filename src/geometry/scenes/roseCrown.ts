@@ -276,11 +276,11 @@ export function roseHead(habit: number, fine: boolean) {
           roll = R() * 1.37 - 0.68;
         const size = (0.089 + R() * 0.046) * (fine ? 1 : 2.26);
         const tone =
-          young && k > 6 ? (k > 10 ? '#782a1c' : k > 8 ? '#86501b' : '#80761d') : k < 4 ? '#28300d' : R() < 0.55 ? '#465416' : '#717d1c';
+          young && k > 6 ? (k > 10 ? '#782a1c' : k > 8 ? '#86501b' : '#80761d') : k < 4 ? '#394416' : R() < 0.55 ? '#465416' : '#717d1c';
         // Interior leaflets see little of the sky. Outer and upper shoots
         // pick up much more sun, even on the same branch.
         const exposure = 0.19 + 1.9 * at.y + 1.58 * Math.hypot(at.x, at.z);
-        const light = (0.44 + 0.76 * R()) * THREE.MathUtils.clamp(exposure, 0.13, 1.35);
+        const light = (0.56 + 0.64 * R()) * (0.41 + 0.94 * THREE.MathUtils.clamp(exposure / 1.35, 0, 1));
         if (!fine && k !== 10 && !(k === 6 && j % 3 === 0)) continue;
         const start = b.pos.length / 3;
         const cols = fine && k >= 9 ? 3 : 2;
@@ -292,7 +292,7 @@ export function roseHead(habit: number, fine: boolean) {
               .clone()
               .add(radial(t, size * v * Math.cos(lift), size * v * (Math.sin(lift) - 0.12)))
               .add(radial(t + Math.PI / 2, size * s * Math.cos(roll), size * (s * Math.sin(roll) + (cols === 3 ? Math.abs(s) * 0.27 : 0))));
-            b.add(p, tone, light * (0.61 + 0.39 * v), u, v);
+            b.add(p, tone, light * (0.74 + 0.26 * v), u, v);
           }
         b.strip(start, cols);
       }

@@ -199,12 +199,12 @@ function wear(post: Kit) {
   post.add(patch, '#604733', 0, 0.019, 0.02);
   for (let i = 0; i < 3; i++) {
     const a = i * 2.4 + 0.12,
-      r = 0.09 + R() * 0.22;
+      r = 0.14 + R() * 0.34;
     post.add(
       new THREE.CircleGeometry(0.014, 6),
-      i === 0 ? '#705127' : '#96814a',
+      i === 0 ? '#704122' : '#976739',
       Math.sin(a) * r,
-      0.017,
+      0.025,
       Math.cos(a) * r,
       -Math.PI / 2,
       0.18,
@@ -224,9 +224,9 @@ function litter(group: THREE.Group, mat: THREE.Material, standards: Xf[], colour
       r = 0.12 + R() * 0.31;
     petals.add(
       new THREE.CircleGeometry(0.012 + 0.006 * R(), 7),
-      '#ebd9bd',
+      j % 3 === 0 ? '#a33746' : '#ebd9bd',
       Math.sin(a) * r,
-      0.016,
+      0.023,
       Math.cos(a) * r,
       -Math.PI / 2,
       0.23 * R(),
