@@ -18,6 +18,10 @@ export function winding(parts: number[][], labels: string[], all: boolean) {
   const start = [0];
   for (const p of parts) start.push(start[start.length - 1] + p.length / 9);
   const seen = new Uint8Array(start[start.length - 1] + 1);
+  const scan = new Uint16Array(seen.length);
+  labels.forEach((label, i) => {
+    if (label.includes('/=')) scan.fill(i + 1, start[i] + 1, start[i + 1] + 1);
+  });
   const hits = new Uint16Array(seen.length);
   const cuts = [[-5, 26, 51], [4], [-10.5, 0.8, 12.1]];
   for (let w = 0; w < 3; w++) {
@@ -55,6 +59,13 @@ export function winding(parts: number[][], labels: string[], all: boolean) {
     for (const { face, depth } of ends) for (let q = 0; q < face.length; q++) {
       const f = face[q];
       if (f && depth[q] > 0.2) {
+        // A section can start inside a statue (e.g. the high altar at 4 m).
+        // Both rays then leave the same scan through its inner faces. Keep
+        // testing a lone back face and all rays arriving from outside.
+        if (f < 0 && scan[-f]) {
+          const opposite = face[q < width * height ? q + width * height : q - width * height];
+          if (opposite < 0 && scan[-opposite] === scan[-f]) continue;
+        }
         seen[Math.abs(f)] |= f < 0 ? 2 : 1;
         if (f < 0 && hits[-f] < 16) hits[-f]++;
       }
