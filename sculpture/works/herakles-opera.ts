@@ -818,55 +818,12 @@ export default works(
     photo: 'herakles-antaeus',
     series: DEEDS,
     clear: 3,
-    build: (s) =>
-      hofGroup(s, false, () => {
-        const m = 'marble';
-        // broken rock between his feet, a thistle spreading its leaves over the front
-        crag(s, [0.0, 0.36, -0.12], [0.33, 0.4, 0.2], { m, n: 6, seed: 6, cell: 0.03 });
-        s.ell([0.0, 0.15, -0.02], [0.44, 0.07, 0.3], { m, k: 0.04 });
-        s.detail(() => {
-          for (let i = 0; i < 8; i++) {
-            const a = (-172 + i * 23.5) * R;
-            const d: V3 = [Math.cos(a), Math.sin(a), 0];
-            const l = 0.17 + 0.05 * (i % 2);
-            s.tube([add([-0.05, 0.4, 0.05], mul(d, 0.02)), add([-0.05, 0.4, 0.11], mul(d, l * 0.5)), add([-0.05, 0.39, 0.11], mul(d, l * 0.8)), add([-0.05, 0.38, 0.09], mul(d, l))], [0.01, 0.024, 0.016, 0.005], { m, k: 0.002, squash: [[0, 0, 1], 0.5] });
-          }
-          for (let i = 0; i < 12; i++) s.ball([-0.05 + Math.sin(i * 2.4) * 0.011 * Math.sqrt(i), 0.44 + Math.cos(i * 2.4) * 0.011 * Math.sqrt(i), 0.115 - 0.0025 * i], 0.017, { m, k: 0.005 });
-        }, 0.024, 0.7);
-        // Hercules, legs planted wide, his head against Antaeus' side, arms locked round his thighs
-        const h = fig(s, [-0.12, 0, 0.0], 32, {
-          girth: 1.3, muscle: 2.3, hair: 'curly', beard: 'curly', lean: 14, side: -20, twist: 8, head: { yaw: -4, pitch: 30, tilt: 2 }, headScale: 1.12, neck: -0.01, toes: 14, level: 0.8, locks: { vol: 1.4 },
-          pelvis: [-0.17, 1.05, 0.0],
-          footR: [-0.42, 0.2, 0.2], kneeR: [-0.6, 0, 0.8], footL: [0.36, 0.2, 0.04], kneeL: [0.5, 0, 0.8],
-          handR: [0.31, 1.55, 0.3], elbowR: [-0.1, -0.8, 1], handL: [0.36, 1.42, 0.0], elbowL: [0.5, -0.4, -0.6],
-        });
-        // Antaeus lifted off the ground, crying out, pushing down on Hercules' head, his left arm flung out
-        const a = fig(s, [0.19, 0.2, 0.12], -8, {
-          girth: 1.2, muscle: 2.2, hair: 'curly', beard: 'curly', shout: true, age: 0.5, lean: -4, side: 25, twist: 4, head: { pitch: -22, yaw: 34, tilt: 10 }, neck: 0.01, headScale: 1.12, locks: { vol: 1.7 }, traits: { frown: 1.2 },
-          pelvis: [0.1, 1.42, 0.12],
-          footR: [0.34, 0.9, 0.42], kneeR: [-1, 0.1, 0.7], footL: [0.4, 0.5, 0.0], kneeL: [0.2, 0, 1],
-          handR: add(h.head, [0.07, 0.19, 0.0]), elbowR: [-0.9, 0.7, -0.4], palmR: { palm: [-0.35, -1, 0.0], dir: [-0.9, 0.1, 0.45], curl: 0.55, spread: 0.6 }, handL: [1.0, 2.1, 0.1], elbowL: [0, -1, -0.2],
-        });
-        // Hercules' cloak streaming out behind him to the left
-        s.detail(() => drape(s, [
-          [add(h.shoulderR, [-0.02, 0.06, -0.06]), add(h.neck, [0.0, 0.02, -0.12]), add(h.shoulderL, [0.0, 0.04, -0.12])],
-          [[-0.45, 1.24, -0.02], [-0.28, 1.2, -0.2], [0.02, 1.2, -0.22]],
-          [[-0.56, 0.96, 0.04], [-0.4, 0.88, -0.18], [-0.08, 0.86, -0.24]],
-          [[-0.68, 0.68, 0.1], [-0.48, 0.56, -0.08], [-0.2, 0.6, -0.2]],
-        ], { m, folds: 5, amp: 0.085, top: 0.5, seed: 4, hem: 0.14, drift: 1, thick: 0.034 }), 0.022, 0.8);
-        // drapery slipping off Antaeus' hips, billowing at the right and hanging between them
-        s.detail(() => drape(s, [
-          [add(a.pelvis, [0.14, 0.14, 0.04]), add(a.pelvis, [0.18, 0.12, -0.04]), add(a.pelvis, [0.08, 0.1, -0.14])],
-          [[0.42, 1.36, 0.06], [0.5, 1.32, -0.06], [0.34, 1.3, -0.18]],
-          [[0.46, 1.12, 0.04], [0.56, 1.12, -0.08], [0.38, 1.08, -0.2]],
-          [[0.34, 0.98, 0.0], [0.42, 0.96, -0.1], [0.3, 0.92, -0.18]],
-        ], { m, folds: 5, amp: 0.065, top: 0.7, seed: 2, hem: 0.1, drift: 1, thick: 0.034 }), 0.022, 0.8);
-        s.detail(() => drape(s, [
-          [[-0.06, 0.98, 0.1], [0.06, 1.02, 0.16], [0.3, 1.06, 0.06]],
-          [[-0.05, 0.84, 0.13], [0.06, 0.88, 0.16], [0.26, 0.96, 0.05]],
-          [[-0.02, 0.66, 0.14], [0.04, 0.74, 0.14], [0.2, 0.88, 0.04]],
-        ], { m, folds: 4, amp: 0.05, top: 0.6, seed: 7, hem: 0.1, drift: 1, thick: 0.03 }), 0.022, 0.8);
-      }, undefined, 1.2, 0.03),
+    build: (s) => {
+      // The two wrestlers, hanging cloth and carved support form one scan.
+      s.tone = 'limestone';
+      const top = hofPedestal(s, 'limestone');
+      s.piece(() => s.slab([0, top + 0.105, 0], [2.1, 0.21, 1.84], 0.035), 0.024);
+    },
   },
   {
     id: 'herakles-busiris',

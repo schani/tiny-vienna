@@ -1,9 +1,10 @@
-"""Find detached details on the two pairs of freestanding marble groups.
+"""Find detached details on freestanding sculptural groups.
 
 Run with Python, NumPy and SciPy. The source format is in sculpture/scans/read.ts.
-Each close cast should form one cluster on each side of the plinth. Sample the
-edges and centres too, since a sculpted stem can end inside a coarse triangle.
-This is a proximity check at 11 mm, not a test for watertightness.
+For paired groups, check proximity at 11 mm on each side of the plinth.
+Sample edges and centres too, since a stem can end inside a coarse triangle.
+For a single carving, check mesh connectivity, edge orientation and contact
+with the plinth at both levels of detail.
 """
 import gzip
 from pathlib import Path
@@ -45,6 +46,30 @@ def check(name):
         raise ValueError(f'{name} needs one connected group on each side')
 
 
+def check_wrestlers():
+    """A joined carving, including the flower, must stand on both feet and the rock."""
+    with gzip.open(SCANS / 'herakles-antaeus.gz') as data:
+        for level in ('close', 'distant'):
+            n, count = struct.unpack('<II', data.read(8))
+            points = np.frombuffer(data.read(6 * n), '<i2').reshape(-1, 3) / 4000
+            data.read(6 * n)  # normals and colours
+            faces = np.frombuffer(data.read(4 * count), '<u4').reshape(-1, 3)
+            a, b = faces.ravel(), np.roll(faces, 1, axis=1).ravel()
+            edges = coo_matrix((np.ones(count, dtype=np.int32), (a, b)), shape=(n, n)).tocsr()
+            if connected_components(edges, directed=False, return_labels=False) != 1:
+                raise ValueError(f'{level} wrestlers have a detached part')
+            if (edges != edges.T).nnz or np.any(edges.data != 1) or edges.diagonal().any():
+                raise ValueError(f'{level} wrestlers have an open, reversed or shared edge')
+            # Top of the 2.10 by 1.84 m slab on the Reichskanzleitrakt pedestal.
+            x, y, z = points.T
+            planted = (y <= 2.40) & (abs(x) < 1.05) & (abs(z) < .92)
+            for part, lo, hi in [('right foot', -1.05, -.75), ('rock', -.5, .2), ('left foot', .45, 1.05)]:
+                if not (planted & (x > lo) & (x < hi)).any():
+                    raise ValueError(f'{level} {part} misses the slab')
+            print('herakles-antaeus', level, count // 3, 'triangles, one closed group')
+
+
 if __name__ == '__main__':
+    check_wrestlers()
     for source in ('elisabeth-brunnen.gz', 'mozart-cast.gz'):
         check(source)
