@@ -282,16 +282,7 @@ const RAD = Math.PI / 180;
 /** unit vector [x,z] for a bearing in the local frame (0 = +Z front, 90 = +X) */
 const dir2 = (deg: number): P2 => [Math.sin(deg * RAD), Math.cos(deg * RAD)];
 
-/** Triangle with truncated corners: faces at 0/120/240 deg (distance rf), corner cuts at 60/180/300 (distance rc). */
-function triPlan(rf: number, rc: number): P2[] {
-  const L = Array.from({ length: 6 }, (_, i) => ({ n: dir2(i * 60), d: i % 2 ? rc : rf }));
-  return L.map((a, i) => {
-    const b = L[(i + 1) % 6];
-    const det = a.n[0] * b.n[1] - a.n[1] * b.n[0];
-    return [(a.d * b.n[1] - b.d * a.n[1]) / det, (a.n[0] * b.d - b.n[0] * a.d) / det] as P2;
-  });
-}
-/** Same, but the three faces bow inward: corner faces of half-width w at distance rc, face middles pulled in to rmid. */
+/** Truncated triangle with three inward-bowing faces: corner faces of half-width w at distance rc, face middles pulled in to rmid. */
 function concavePlan(rc: number, w: number, rmid: number, n = 10): P2[] {
   const out: P2[] = [];
   for (let k = 0; k < 3; k++) {
@@ -1824,38 +1815,10 @@ export default works(
       });
 
       // ------------------------------------------------ pyramid of clouds
-      const puff = (c: V3, r: V3, n: number, size: number, seed: number) => {
-        s.ell(c, mul(r, 0.8), { k: 0.03 });
-        for (let i = 0; i < n; i++) {
-          const v = 1 - ((i + 0.5) / n) * 2, a = i * 2.39996 + seed, w = Math.sqrt(1 - v * v), q = size * (0.72 + 0.5 * Math.abs(Math.sin(i * 12.9 + seed * 4.1)));
-          s.ell(add(c, [Math.cos(a) * w * r[0], v * r[1], Math.sin(a) * w * r[2]]), [q * 1.1, q * 0.82, q], { k: 0.012 });
-        }
-      };
-      const C1 = 15.77;
-      s.frustum(triPlan(0.81, 1.04), triPlan(0.3, 0.36), 6.91, C1, ST2);
-      // spilling over the cornice, swelling under the angels
-      for (const a of [...FACES, ...CORNERS]) {
-        const [dx, dz] = dir2(a), corner = CORNERS.includes(a);
-        s.piece(() => {
-          if (corner) {
-            puff([dx * 1.94, 7.15, dz * 1.94], [0.55, 0.24, 0.52], 11, 0.3, a);
-            for (const [r, y, w, h, q] of [[1.38, 7.61, 0.55, 0.45, 0.31], [1.08, 8.37, 0.44, 0.5, 0.31], [1.1, 9.14, 0.46, 0.42, 0.29]]) puff([dx * r, y, dz * r], [w, h, w], 12, q, a + y);
-            for (let i = 0; i < 5; i++) { const b = a + (i - 2) * 11, [ex, ez] = dir2(b); const rr = 2.32 - Math.abs(i - 2) * 0.13; s.ell([ex * rr, 6.96 - (i % 2) * 0.12, ez * rr], [0.2, 0.26, 0.2], { k: 0.04 }); }
-          } else {
-            puff([dx * 1.06, 7.05, dz * 1.06], [0.85, 0.36, 0.5], 12, 0.32, a);
-            puff([dx * 1.02, 7.8, dz * 1.02], [0.66, 0.5, 0.5], 12, 0.36, a + 3);
-            puff([dx * 1.05, 8.45, dz * 1.05], [0.46, 0.28, 0.42], 9, 0.28, a + 5);
-          }
-        }, 0.07);
-      }
-      // the narrow upper part winds upward with gaps between its banks
+      // Three banks on each level turn out above the cornice, then wind
+      // in alternating directions behind the angels. The continuous stone
+      // shell and the heads share the untextured cast.
       const axis = (y: number): P2 => [0.24 * Math.sin(y * 1.5), 0.24 * Math.cos(y * 1.5)];
-      for (let t = 0; t < 4; t++) s.piece(() => {
-        for (let i = 0; i < 4; i++) {
-          const y = 9.7 + (t * 4 + i) * 0.4, u = (y - 9.7) / 6, [ax, az] = axis(y), g = 0.85 - 0.3 * u, b = dir2((t * 4 + i) * 137);
-          puff([ax + b[0] * 0.22, y, az + b[1] * 0.22], [g * 0.72, 0.3, g * 0.72], 9, 0.36 - 0.08 * u, i + t * 9);
-        }
-      }, 0.062);
       for (const [a, r, y, h] of [[20, 2.35, 7.3, 0.27], [98, 2.2, 7.35, 0.27], [140, 2.35, 7.25, 0.27], [218, 2.2, 7.4, 0.27], [262, 2.35, 7.3, 0.27], [338, 2.2, 7.4, 0.27], [8, 1.55, 10.3, 0.24], [250, 1.2, 10.7, 0.24], [130, 1.2, 10.9, 0.24], [305, 0.85, 14.5, 0.25], [75, 0.8, 14.3, 0.25]]) { const [dx, dz] = dir2(a); cherubHead(s, [dx * r * 0.77, y + (y > 13 ? 1 : 0.2), dz * r * 0.77], [dx, 0.1, dz], h, ST, 1, 1.7); }
 
       // ------------------------------------------------ the nine angels
