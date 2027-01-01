@@ -13,7 +13,7 @@ import { mark } from '../../render/shading';
 import { free } from '../../render/free';
 
 import feet from './neueBurgFeet.json';
-import { NEUE_BURG_STEPS, ORIGIN, TURN } from './neueBurgSite';
+import { NEUE_BURG_STEPS, ORIGIN, RAMPS, TURN } from './neueBurgSite';
 
 export { NEUE_BURG_STEPS, ORIGIN, TURN };
 
@@ -1753,24 +1753,62 @@ export function buildNeueBurg(data: CityData): HeroModuleResult {
   flight(frontSteps, 18.8, 5.04, feet.square);
   stairs.add(frontSteps, 0, 0, -18.4, Math.PI);
   centre.box('grey', -9.4, 9.4, STREET, sill, -18.4, -14, true);
-  for (const s of [-1, 1]) {
-    // curved drive climbing to the side arch
-    const path = new THREE.CatmullRomCurve3([[10, -8.6], [16, -9.4], [23, -14], [28.5, -21], [31, -28]].map(([x, z]) => new THREE.Vector3(s * x, 0, z))).getSpacedPoints(16);
-    const at = path.map((c, i) => {
-      const t = path[Math.min(16, i + 1)].clone().sub(path[Math.max(0, i - 1)]).normalize();
-      const y = sill - (sill - STREET - 0.03) * Math.max(0, (i - 2) / 14);
-      return { l: [c.x - t.z * 3, c.z + t.x * 3], r: [c.x + t.z * 3, c.z - t.x * 3], y };
-    });
-    for (let i = 0; i < 16; i++) {
-      const [a, b] = [at[i], at[i + 1]];
-      const top = (e: number[], y: number): V3 => [e[0], y, e[1]];
-      centre.quad('shade', top(a.l, a.y), top(b.l, b.y), top(b.r, b.y), top(a.r, a.y));
-      for (const k of ['l', 'r'] as const) {
-        const w = new Part();
-        const L = Math.hypot(b[k][0] - a[k][0], b[k][1] - a[k][1]);
-        w.box('rustic', -L / 2 - 0.1, L / 2 + 0.1, STREET, (a.y + b.y) / 2 + 0.75, -0.25, 0.25, true);
-        w.box('trim', -L / 2 - 0.1, L / 2 + 0.1, (a.y + b.y) / 2 + 0.75, (a.y + b.y) / 2 + 0.95, -0.34, 0.34, true);
-        centre.add(w, (a[k][0] + b[k][0]) / 2, 0, (a[k][1] + b[k][1]) / 2, Math.atan2(-(b[k][1] - a[k][1]), b[k][0] - a[k][0]));
+  // The drives and the front flight stand on the same rigid base. Their feet
+  // follow the crossfall of the square, measured by scripts/build_steps.mjs.
+  for (const { side, sections } of RAMPS) {
+    const foot = side < 0 ? feet.rampWest : feet.rampEast;
+    const last = sections.length - 1;
+    const edge = (i: number, k: number) => {
+      const [x, z] = sections[i][k];
+      const a = sections[Math.max(i - 1, 0)][k], b = sections[Math.min(i + 1, last)][k];
+      const dx = b[0] - a[0], dz = b[1] - a[1];
+      const sign = side * (k ? -1 : 1), q = sign / Math.hypot(dx, dz);
+      const t = Math.max(0, i - 4) / (last - 4);
+      // Most of the drop is just below the landing. The final turn
+      // runs almost level with the forecourt.
+      const y = sill + (foot[k] - sill - 0.012) * t - 0.27 * Math.sin(Math.PI * t);
+      return (offset: number, up: number): V3 => [x - dz * q * offset, up === -Infinity ? -1.12 : y + up, z + dx * q * offset];
+    };
+    const face = (sign: number, m: Tint, a: V3, b: V3, c: V3, d: V3, light = 1) => {
+      if (sign > 0) stairs.quad(m, a, b, c, d, light);
+      else stairs.quad(m, d, c, b, a, light);
+    };
+    // Cross section from the outer foot over the coping to the inner kerb.
+    const profile: [number, number, Tint][] = [
+      [-0.32, -Infinity, 'rustic'], [-0.32, 0.12, 'grey'], [-0.27, 0.17, 'rustic'],
+      [-0.27, 0.96, 'joint'], [-0.33, 1.01, 'trim'], [-0.35, 1.03, 'trim'],
+      [-0.35, 1.13, 'trim'], [-0.33, 1.15, 'trim'], [0.33, 1.15, 'trim'],
+      [0.35, 1.13, 'trim'], [0.35, 1.03, 'shade'], [0.27, 0.96, 'rustic'],
+      [0.27, 0.14, 'grey'], [0.56, 0.14, 'grey'], [0.59, 0.11, 'shade'], [0.59, -0.03, 'shade'],
+    ];
+    // Close the ends under the piers and at the landing. Split the profile at
+    // each overhang so that the cap does not cut across the recessed shaft.
+    for (const i of [0, last]) for (const k of [0, 1]) {
+      const at = edge(i, k), sign = side * (k ? -1 : 1) * (i ? 1 : -1);
+      const cap = (a: number, ...rest: number[]) => {
+        const p = (j: number) => at(profile[j][0], profile[j][1]);
+        for (let j = 1; j < rest.length; j++) {
+          const b = p(rest[j - 1]), c = p(rest[j]);
+          stairs.tri('rustic', p(a), sign > 0 ? b : c, sign > 0 ? c : b);
+        }
+      };
+      face(sign, 'rustic', at(-0.32, -Infinity), at(-0.32, 0.12), at(0.27, 0.14), at(0.27, -Infinity));
+      cap(12, 1, 2, 3, 11);
+      cap(11, 3, 4, 5, 10);
+      cap(5, 6, 9, 10);
+      cap(6, 7, 8, 9);
+      face(sign, 'grey', at(0.27, -0.03), at(0.27, 0.14), at(0.59, 0.11), at(0.59, -0.03));
+      cap(12, 13, 14);
+    }
+    for (let i = 0; i < last; i++) {
+      const a = edge(i, 0), b = edge(i, 1), c = edge(i + 1, 1), d = edge(i + 1, 0);
+      face(side, 'grey', a(0.48, 0), b(0.48, 0), c(0.48, 0), d(0.48, 0), 0.77);
+      for (const k of [0, 1]) {
+        const from = k ? b : a, to = k ? c : d;
+        for (let j = 1; j < profile.length; j++) {
+          const [u, v, m] = profile[j - 1], [w, y] = profile[j];
+          face(k ? -side : side, m, from(u, v), from(w, y), to(w, y), to(u, v), 0.97 + 0.025 * Math.sin(8 * i + k));
+        }
       }
     }
   }

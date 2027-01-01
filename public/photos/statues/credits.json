@@ -1803,5 +1803,15 @@
   "artist": "Gryffindor",
   "license": "CC BY-SA 3.0",
   "page": "https://commons.wikimedia.org/wiki/File:Stephansdom_Wien_16.JPG"
+ },
+ "neueburg-loewe-rechts": {
+  "artist": "Andreas Praefcke",
+  "license": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wien_Neue_Burg_L%C3%B6we.jpg"
+ },
+ "neueburg-loewe-links": {
+  "artist": "Rəcəb Yaxşı",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Neue_Burg_202309_(5).jpg"
  }
 }
