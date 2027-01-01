@@ -456,6 +456,7 @@ export function drawFront(plan: FrontPlan, ring: Pt2[], toRing: (e: number) => n
   // where the attic stands free above the house it has a thickness and a back
   if (plan.back) for (const path of paths(lines, plan.back.line)) p.run(path, [[0, plan.top], [-0.45, plan.top], [-0.45, plan.top - plan.back.down]], plan.wall);
   for (const o of plan.members) member(p, plan, lines, o, pieces);
+  plan.finish?.(p, lines);
   if (plan.drop) reachDown(p, ...plan.drop);
   return p;
 }
