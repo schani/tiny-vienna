@@ -434,26 +434,28 @@ export function stairs(p: Part): void {
   for (let i = 0; i < n; i++) {
     const y = HALL - h * (i + 1);
     const z = Z + 1 + 0.34 * (i + 1);
-    const wide = i > 11 ? 1.25 + (i - 12) * 0.34 : -1.0;
+    const wide = i > 11 ? 1.25 + (i - 12) * 0.34 : -1.69;
     const [a, b] = [-wide, L + wide];
     p.box(i > 11 ? C.granite : G, a, b, y - 0.02, y + h, Z + 0.9, z, false, 0.96 + 0.06 * ((i * 5) % 3));
     // rounded nosing casts the thin shadow under each tread
     p.box('#c2c1bb', a, b, y + h - 0.045, y + h, z, z + 0.035);
   }
   for (const s of [-1, 1]) {
-    const x = s < 0 ? -0.35 : L + 0.35;
+    // End stones centred 7.2 m either side of the axis, front at
+    // 68.35 m in the 2025 orthophoto and 2015 laser section.
+    const x = s < 0 ? 0.75 : L - 0.75;
     const M = C.granite;
     const [a, b] = [x - 0.95, x + 0.95];
-    p.box(M, a - 0.08, b + 0.08, FOOT, FOOT + 0.3, 8.0, 10.7, true);
-    p.box(M, a, b, FOOT + 0.3, 1.28, 8.1, 10.6, true);
-    p.box(M, a - 0.08, b + 0.08, 1.28, 1.38, 8.0, 10.7, true);
-    p.box(M, a - 0.18, b + 0.18, 1.38, 1.56, 7.9, 10.8, true);
-    p.box(M, a - 0.06, b + 0.06, 1.56, 1.66, 8.02, 10.68, true);
-    for (const f of [-1, 1]) p.on(f < 0 ? [a, 8.3] : [b, 10.4], f < 0 ? [a, 10.4] : [b, 8.3], (q, l) => frame(q, M, 0.1, l - 0.1, FOOT + 0.45, 1.12, 0, 0.06, 0.03));
+    p.box(M, a - 0.08, b + 0.08, FOOT, FOOT + 0.3, 7.15, 9.85, true);
+    p.box(M, a, b, FOOT + 0.3, 1.28, 7.25, 9.75, true);
+    p.box(M, a - 0.08, b + 0.08, 1.28, 1.38, 7.15, 9.85, true);
+    p.box(M, a - 0.18, b + 0.18, 1.38, 1.56, 7.05, 9.95, true);
+    p.box(M, a - 0.06, b + 0.06, 1.56, 1.66, 7.17, 9.83, true);
+    for (const f of [-1, 1]) p.on(f < 0 ? [a, 7.45] : [b, 9.55], f < 0 ? [a, 9.55] : [b, 7.45], (q, l) => frame(q, M, 0.1, l - 0.1, FOOT + 0.45, 1.12, 0, 0.06, 0.03));
     // low wall back to the portico, the lamp on it
-    p.box(M, x - 0.55, x + 0.55, FOOT, 1.16, Z + 0.8, 8.1, true);
-    p.box(M, x - 0.65, x + 0.65, 1.16, 1.34, Z + 0.7, 8.1, true);
-    lampColumn(p, x, 1.34, 7, 0);
+    p.box(M, x - 0.55, x + 0.55, FOOT, 1.16, Z + 0.8, 7.25, true);
+    p.box(M, x - 0.65, x + 0.65, 1.16, 1.34, Z + 0.7, 7.25, true);
+    lampColumn(p, x, 1.34, 6.54, 0);
   }
   // iron handrails on the steps
   for (const x of [L / 2 - 2.4, L / 2 + 2.4]) {
