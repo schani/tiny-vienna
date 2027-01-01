@@ -1023,6 +1023,7 @@ export default works(
   },
   {
     id: 'oelberg',
+    preserveFar: true, // The small heads are closed components below the speck threshold.
     name: 'Ölberg an der Michaelerkirche',
     place: 'Michaelerkirche, south wall in the passage to the Habsburgergasse',
     artist: '',
@@ -1162,7 +1163,8 @@ export default works(
         for (const [a, b, c] of [[975, 1615, 0.45], [905, 1930, 0.5]]) s.ell(P(a, b, zr + c), [0.07, 0.05, 0.04], { m: skin, k: 0.02, rz: 25 });
         s.slab([0, 1.5, 0.85], [5, 5, 2], 0.01, { cut: true, k: 0.004 });
       }, 0.024);
-      // Judas leads the soldiers over the ledge
+      // Judas and the soldiers share a row of painted portrait casts.
+      s.castHeads = true;
       {
         const z = zr + 0.34, k = 0.39;
         const steel = '#6d7468', olive = '#6f7052';
@@ -1172,6 +1174,7 @@ export default works(
         const bearer = m(945, 1105, -0.02, [-0.6, 0, 0.8], olive, { fineHands: true, holdR: [-0.15, 1, 0], gripRadius: 0.023, dress: 'tunic', hat: 'cap', hatTone: '#a8925a', beard: 'full', footR: P(935, 1200, z + 0.05), footL: P(985, 1200, z - 0.04), handR: P(890, 1100, z + 0.1), handL: P(905, 1085, z + 0.14) });
         fig(P(1020, 1290, z - 0.03), [0.0, 1, 0.1], [-0.8, 0, 0.7], 0.42, '#4d5b62', { dress: 'tunic', hat: 'cap', hatTone: '#8a7f55', footL: P(985, 1385, z + 0.04), footR: P(960, 1370, z - 0.03), kneeL: [-1, 0.3, 0.3], kneeR: [-1, 0.3, 0], handL: P(985, 1255, z + 0.12), handR: P(975, 1240, z + 0.05) });
         for (const [px, py, hat, c] of [[1025, 1085, 'cap', '#5b6250'], [1190, 1080, 'morion', steel], [1300, 1085, 'morion', '#5a6058'], [1095, 1070, 'cap', '#7a5a45'], [1125, 1035, 'cap', '#8d5b3e'], [1330, 1090, undefined, olive]] as Array<[number, number, string | undefined, string]>) by(P(px, py, z - 0.12), [-0.5, 0, 1], k * 1.04, c, px, { hat, hatTone: c, beard: px % 2 ? 'full' : undefined, hair: 'short', skin: '#a98a6c' });
+        s.castHeads = false;
         for (const [px, py, c] of [[455, 1130, '#c9bb96'], [430, 1070, '#7b5a40'], [480, 1075, '#6b6a4c'], [435, 1285, '#8f9890'], [470, 1300, '#8a5545'], [410, 1330, '#6a7a58']] as Array<[number, number, string]>) by(P(px, py, zr + 0.24), [px % 2 ? 0.7 : -0.5, 0, 1], 0.23, c, px + py, { hair: 'long' });
         by(P(700, 840, zr + 0.2), [0.5, 0, 1], 0.34, '#86463d', 4, { hair: 'long' });
         by(P(750, 850, zr + 0.18), [-0.8, 0, 1], 0.3, '#50563f', 7, { hair: 'short' });
@@ -1589,6 +1592,7 @@ export default works(
   },
   {
     id: 'pestsaeule',
+    preserveFar: true, // The small heads are closed components below the speck threshold.
     name: 'Pestsäule (Dreifaltigkeitssäule)',
     place: 'Graben',
     artist: 'Matthias Rauchmiller, Johann Bernhard Fischer von Erlach, Paul Strudel',
@@ -1607,7 +1611,9 @@ export default works(
       const DARK = '#2a2622';
       const G = 'gold';
       s.tone = ST;
-      s.nearTris = 172000;
+      // The scanned necks overlap the shoulders. Keep Leopold’s own face, wig and crown.
+      s.castHeads = true;
+      s.nearTris = 151000;
       s.farTris = 34000;
       s.headFocus = 2;
       const FACES = [0, 120, 240];
@@ -1774,6 +1780,7 @@ export default works(
       });
 
       // ------------------------------------------------ Leopold I kneeling on the ledge, looking up to the Trinity
+      s.castHeads = false;
       s.at({ pos: [0.12, 4.5, 2.36], scale: 1.27 }, () => {
         s.piece(() => {
           s.slab([-0.05, 0.08, 0.1], [0.78, 0.16, 0.72], 0.07, { k: 0.02 });
@@ -1796,6 +1803,7 @@ export default works(
           s.ball([-0.39, 1.08, 0.4], 0.034, { m: G, k: 0.004 });
           s.limb([-0.3, 0.86, 0.43], [-0.18, 1.0, 0.42], 0.018, 0.018, { m: G, k: 0.004 });
         }, 0.018);
+        s.castHeads = true;
         // putto bearing the imperial crown
         s.at({ pos: [-0.72, 0, 0.16], ry: 14, scale: 0.6 }, () => {
           s.piece(() => {

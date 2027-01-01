@@ -65,7 +65,7 @@ const gable: Record<string, [Pose, Do]> = {
   }],
   // 3: long hair, both hands raised with a banderole
   g3: [front({ hair: 'long', locks: { vol: 1.2, wave: 0.015 }, beard: 'short', head: { yaw: 16, pitch: -4 }, traits: { nose: 1.15 }, handR: [-0.06, 1.46, 0.26], elbowR: [-1, -0.2, 0.3], fineHands: true, holdR: [-0.7, 1, 0], gripRadius: 0.014, handL: [0.24, 1.2, 0.25], elbowL: [1, -0.6, 0], holdL: [-0.48, 1, 0] }), (c, C) => {
-    const { s, j } = c; toes(c); arms(c, C, 1, { seed: 4, r: [0.09, 0.085, 0.08], drop: 0.05 }); arms(c, C, -1, { seed: 7, r: [0.09, 0.085, 0.08], drop: 0.05 }); robe(s, C, { prof: MAN, hem: HEM, bumps: [arm(-1), arm(1, 0.03), [28, 0.52, 0.13, 0.3, 0.04]], layers: [gownL({ seed: 25, belt: 1.13, h: 0.04 }), crossed(-1, { seed: 7, low: 0.34, h: 0.05 })] });
+    const { s, j } = c; toes(c); for (const side of SIDES) arms(c, C * 0.55, side, { seed: side > 0 ? 4 : 7, r: [0.09, 0.085, 0.08], drop: 0.035, cuffDepth: 0.009, amp: 0.009 }); robe(s, C, { prof: MAN, hem: HEM, bumps: [arm(-1), arm(1, 0.03), [28, 0.52, 0.13, 0.3, 0.04]], layers: [gownL({ seed: 25, belt: 1.13, h: 0.04 }), crossed(-1, { seed: 7, low: 0.34, h: 0.05 })] });
     // Gather the strip in each fist and open it again between them.
     const g = j.gripR, h = j.gripL;
     const strip = [

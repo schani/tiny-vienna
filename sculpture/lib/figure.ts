@@ -258,7 +258,8 @@ export function human(s: Sculpt, o: HumanOpt = {}): Joints {
     if (dress !== 'robe' && dress !== 'gown')
       for (const sx of [-1, 1]) s.ell(add(pelvis, applyR(Rh, [sx * 0.066 * g, -0.03, -0.08 * g])), [0.068 * g, 0.08, 0.055 * g], { m: dress === 'nude' ? skin : cloth, k: 0.05 });
     // ------------------------------------------------ neck
-    s.limb(neck, head, 0.056 * g, 0.052, { m: skin, k: 0.035 });
+    if (s.castHeads) s.limb(lerp(chest, neck, 0.65), lerp(neck, head, 0.38), 0.087 * g, 0.058 * hh, { m: skin, k: 0.035 });
+    else s.limb(neck, head, 0.056 * g, 0.052, { m: skin, k: 0.035 });
 
     // ------------------------------------------------ arms
     let GL = AL;
@@ -516,14 +517,14 @@ export function human(s: Sculpt, o: HumanOpt = {}): Joints {
     const hair = o.hair ?? (child ? 'curly' : 'short');
     const covered = hair === 'long' || hair === 'allonge' || hair === 'bob' || hair === 'wavy' || hair === 'wig' || hair === 'queue' || o.hat === 'hood';
     const inHead = <R>(fn: () => R) => (fine ? own(fn) : fn());
-    inHead(() => {
+    if (!s.castHeads) inHead(() => {
       if (fine) s.limb(lerp(neck, head, 0.3), H(0, -0.05, -0.012), 0.044 * g, 0.046, { m: skin, k: 0.03 });
       sculptHead(s, H, HB, hh, skin, { fem, child, age: o.age ?? 0, shout: !!o.shout, ears: !covered, traits: o.traits });
     });
     s.focus(H(0, -0.01, 0.045), 0.15 * hh);
     // hair and hats need less resolution than the face
     const hc2 = Math.min(bodyCell, hc * 1.3);
-    if (hair !== 'bald' && hair !== 'none' || o.beard) own(() => sculptHair(s, H, HB, hh, hairT, hair, o.beard, child, o.locks), hc);
+    if (!s.castHeads && ((hair !== 'bald' && hair !== 'none') || o.beard)) own(() => sculptHair(s, H, HB, hh, hairT, hair, o.beard, child, o.locks), hc);
     if (o.hat) own(() => sculptHat(s, H, HB, hh, o.hat!, o.hat === 'halo' ? o.hatTone ?? 'gold' : o.hatTone ?? hairT, skin, neck, look, hUp, o.locks?.roomy), hc2);
 
     return { head, neck, chest, pelvis, shoulderL: SL, shoulderR: SR, elbowL: EL, elbowR: ER, handL: AL, handR: AR, gripL: GL, gripR: GR, kneeL: KL, kneeR: KR, footL: FL, footR: FR, look, headUp: hUp };

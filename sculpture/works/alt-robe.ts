@@ -104,7 +104,7 @@ export function hang(s: Sculpt, C: number, at: V3, o: { len: number; w?: number;
   s.detail(() => s.at({ pos: at, ry: o.ry, rx: o.rx, rz: o.rz }, () => s.shape(f, [0, -L / 2, 0], Math.hypot(L / 2, Math.max(w0, w1) / 2, A) + 0.03, { k: 0.008, m: o.m })), C * 0.55, 0.8);
 }
 /** sleeve from shoulder to wrist with folds winding round it; r = radii at shoulder, elbow, wrist; `drop` = how far its mouth sags */
-type Sleeve = { r?: V3; amp?: number; n?: number; seed?: number; to?: number; drop?: number; cuff?: boolean; m?: string; /** folds running lengthwise instead of round the limb: their number */ long?: number; twist?: number };
+type Sleeve = { cuffDepth?: number; r?: V3; amp?: number; n?: number; seed?: number; to?: number; drop?: number; cuff?: boolean; m?: string; /** folds running lengthwise instead of round the limb: their number */ long?: number; twist?: number };
 export function arms(c: Fig, C: number, sg: Side, o: Sleeve = {}) {
   const { j } = c, S = sg > 0 ? j.shoulderL : j.shoulderR; tubeCloth(c.s, C, [S[0] - sg * 0.035, S[1] - 0.012, S[2]], sg > 0 ? j.elbowL : j.elbowR, sg > 0 ? j.handL : j.handR, o);
 }
@@ -117,7 +117,7 @@ export function tubeCloth(s: Sculpt, C: number, S: V3, E: V3, W0: V3, o: Sleeve 
     const t = (at[k] + u * (at[k + 1] - at[k])) / L, d = Math.sqrt(b), R0 = t < tE ? r[0] + (r[1] - r[0]) * ss(0, tE, t) : r[1] + (r[2] - r[1]) * ss(tE, 1, t), e = norm(sub(P[k + 1], P[k])), px = x - P[k][0], py = y - P[k][1], pz = z - P[k][2], h = px * e[0] + py * e[1] + pz * e[2], v: V3 = [px - h * e[0], py - h * e[1], pz - h * e[2]], g = cross(e, ref), cs = (v[0] * ref[0] + v[1] * ref[1] + v[2] * ref[2]) / (d || 1), sn = (v[0] * g[0] + v[1] * g[1] + v[2] * g[2]) / (d || 1);
     // folds: closest in the crook of the arm, running out over the elbow and the shoulder
     const near = Math.exp(-(((t - tE) / 0.2) ** 2)), ph = Math.PI * (n * (t + 0.045 * Math.sin(t * 17 + q)) + 0.85 * sn * (t < tE ? 1 : -1) + 0.35 * Math.sin(3 * sn + q) + q * 0.3), am = A * (0.75 + 0.7 * near * (0.5 + 0.5 * cs)) * (0.65 + 0.35 * Math.sin(t * 23 + q * 2 + sn)), fo = o.long ? A * (Math.abs(Math.sin(0.5 * o.long * (Math.atan2(sn, cs) + (o.twist ?? 0.6) * t + 0.25 * Math.sin(t * 7 + q)) + q)) * 1.6 - 0.6) * (0.6 + 0.7 * t) : am * (Math.pow(Math.abs(Math.sin(ph)), 0.75) * 1.6 - 0.6), sag = (o.drop ?? 0) * ss(tE, 1, t) * Math.max(0, -v[1] / (d || 1)), rim = o.cuff === false ? 0 : 0.006 * ss(0.965, 0.985, t);
-    const D0 = (d - R0 - fo - sag - rim) * 0.72; return Math.max(D0, ((x - W[0]) * e1[0] + (y - W[1]) * e1[1] + (z - W[2]) * e1[2]) * 0.9, -Math.max((d - R0 - sag + 0.016) * 0.8, -((x - W[0]) * e1[0] + (y - W[1]) * e1[1] + (z - W[2]) * e1[2]) - 0.045)); };
+    const D0 = (d - R0 - fo - sag - rim) * 0.72; return Math.max(D0, ((x - W[0]) * e1[0] + (y - W[1]) * e1[1] + (z - W[2]) * e1[2]) * 0.9, -Math.max((d - R0 - sag + 0.016) * 0.8, -((x - W[0]) * e1[0] + (y - W[1]) * e1[1] + (z - W[2]) * e1[2]) - (o.cuffDepth ?? 0.045))); };
   const e1 = norm(sub(P[P.length - 1], P[P.length - 2]));
   s.detail(() => s.shape(f, cc, Math.max(Math.hypot(...sub(S, cc)), Math.hypot(...sub(E, cc)), Math.hypot(...sub(W, cc))) + 0.15 + (o.drop ?? 0), { k: 0.012, m: o.m }), C * 0.6, 0.8);
 }
