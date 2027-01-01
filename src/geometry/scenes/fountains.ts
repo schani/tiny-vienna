@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { mark } from '../../render/shading';
 import type { Pt2 } from '../../types';
 import type { StatueRecord } from '../statues';
+import { basinWall, spouts, POOL } from '../landmarks/wienfluss/ground';
+import { axis as riverAxis, edge as riverEdge } from '../landmarks/wienfluss/plan.json';
 import pond from '../landmarks/stadtpark-teich/plan.json';
 import { liftOf } from '../landmarks/water/height';
 import { waterAt } from '../landmarks/water/plan';
@@ -16,7 +18,7 @@ import { buildSheets, SLOTS, type Sheet } from './water';
 
 const G = 9.81;
 /** across a ribbon */
-const STEPS = 22;
+const STEPS = 32;
 const KIND = { STREAM: 0, FOAM: 1, DROP: 2 } as const;
 
 const inside = (o: Pt2[], x: number, z: number): boolean => {
@@ -96,6 +98,9 @@ export function buildFountains(statues: StatueRecord[]): Fountains {
   const sheets: Sheet[] = [];
   let odd = 0.37;
   const rnd = () => (odd = (odd * 9301 + 0.49297) % 1);
+  // Radius, in metres. Fine mist follows the smallest streams, with an
+  // occasional heavier bead. A short exposure stretches these along velocity.
+  const bead = () => 0.00065 + 0.0026 * rnd() ** 1.7;
   wet.forEach((r, slot) => {
     const f = FOUNTAINS[r.id];
     parts = [[], [], []];
@@ -116,14 +121,15 @@ export function buildFountains(statues: StatueRecord[]): Fountains {
     for (const j of f.jets ?? []) {
       const { t, wet: inWater } = landing(j, pools);
       const radius = (j.r ?? 0.01) * scale, a = j.a ?? [0, -G, 0], breaks = j.breaks ?? 0.6, white = j.white ?? 0.35;
-      // the ribbon of a jet that shoots up ends at its peak, where it has become spray
-      const peak = j.v[1] > 3 ? (j.v[1] / -a[1]) * 0.98 : t;
-      add(place(j.from), spin(j.v), Math.min(peak, t), spin(a), [KIND.STREAM, radius, breaks, white], slot);
+      // Flight continues over the crest to the receiving water. Narrow
+      // spouts stay coherent longer than the aerated vertical sprays.
+      const rising = j.v[1] > 3;
+      add(place(j.from), spin(j.v), t, spin(a), [KIND.STREAM, radius, rising ? Math.min(0.29, breaks) : breaks, white], slot);
       const pace = Math.hypot(...j.v);
       for (let k = 0; k < (j.spray ?? 8); k++) {
         const wide = 0.05 + pace * 0.045;
         const v = j.v.map((c, i) => c * (i === 1 ? 1 - rnd() * 0.06 : 1) + (rnd() - 0.5) * 2 * wide * (i === 1 ? 0.4 : 1));
-        add(place(j.from), spin(v), fall({ ...j, v: v as [number, number, number] }, pointAt(j, t)[1]), spin(a), [KIND.DROP, (0.005 + 0.006 * rnd() * rnd()) * scale * (white > 0.8 ? 1.25 : 1), peak < t ? 0.3 : breaks * 0.8, 0.8], slot);
+        add(place(j.from), spin(v), fall({ ...j, v: v as [number, number, number] }, pointAt(j, t)[1]), spin(a), [KIND.DROP, bead() * scale, rising ? 0.22 : breaks * 0.8, 0.8], slot);
       }
       if (!inWater) continue;
       const p = pointAt(j, t);
@@ -136,7 +142,7 @@ export function buildFountains(statues: StatueRecord[]): Fountains {
       const n = Math.round(THREE.MathUtils.clamp(force * 2.6, 5, 22));
       for (let k = 0; k < n; k++) {
         const b = rnd() * 6.283, out = (0.15 + 0.6 * rnd()) * (0.4 + force * 0.09), up = (0.5 + rnd()) * (0.55 + force * 0.13);
-        add(at, [Math.sin(b) * out, up, Math.cos(b) * out], (2 * up) / G, [0, -G, 0], [KIND.DROP, 0.0045 + 0.005 * rnd() * rnd(), -1, 0.9], slot);
+        add(at, [Math.sin(b) * out, up, Math.cos(b) * out], (2 * up) / G, [0, -G, 0], [KIND.DROP, bead(), -1, 0.9], slot);
       }
     }
     parts.flat().forEach((write) => write());
@@ -162,10 +168,10 @@ export function buildFountains(statues: StatueRecord[]): Fountains {
       const speed = far * (0.82 + 0.33 * rnd()) / time;
       const vx = Math.cos(angle) * speed, vz = Math.sin(angle) * speed;
       add(start, [vx, up, vz], time, [0, -G, 0], [KIND.STREAM, 0.012, 0.42, 0.76], slot);
-      for (let j = 0; j < 17; j++) {
+      for (let j = 0; j < 36; j++) {
         const v = up * (0.93 + 0.11 * rnd());
         add(start, [vx + 0.46 * (rnd() - 0.5), v, vz + 0.46 * (rnd() - 0.5)], 2 * v / G,
-          [0, -G, 0], [KIND.DROP, 0.008 + 0.009 * rnd(), 0.36, 0.84], slot);
+          [0, -G, 0], [KIND.DROP, bead(), 0.28, 0.84], slot);
       }
       if (k % 2 === 0) add(at(x + vx * time, z + vz * time), [0, 0, 0], 1, [0, 0, 0], [KIND.FOAM, 0.84, 0, 0.7], slot);
     }
@@ -176,6 +182,27 @@ export function buildFountains(statues: StatueRecord[]): Fountains {
   parts.flat().forEach((write) => write());
 
   const pondEnd = index.length;
+  // The three threads on the Wien portal used to be solid quads. The
+  // outlet sits just outside the lime crust. Account for the same ground
+  // correction as the masonry at both ends of each short fall.
+  const riverLift = liftOf(riverAxis as Pt2[], riverEdge as Pt2[][]);
+  parts = [[], [], []];
+  for (const s of spouts) {
+    const [[x, z], [u, v]] = basinWall(s);
+    const origin = [x + u * 0.26, -2.21, z + v * 0.26];
+    origin[1] += riverLift(origin[0], origin[1], origin[2]);
+    const a = x + u * 0.52, b = z + v * 0.52, y = POOL + riverLift(a, POOL, b);
+    const t = Math.sqrt(2 * (origin[1] - y) / G), out = 0.26 / t;
+    add(origin, [u * out, 0, v * out], t, [0, -G, 0], [KIND.STREAM, 0.024, 0.54, 0.4], wet.length);
+    add([a, y + 0.012, b], [0, 0, 0], 1, [0, 0, 0], [KIND.FOAM, 0.32, 0, 0.68], wet.length);
+    for (let k = 0; k < 18; k++) {
+      add(origin, [u * out + 0.24 * (rnd() - 0.5), 0, v * out + 0.24 * (rnd() - 0.5)], t,
+        [0, -G, 0], [KIND.DROP, bead(), 0.44, 0.86], wet.length);
+    }
+  }
+  parts.flat().forEach(write => write());
+  const portalEnd = index.length;
+
   // Share the pond's always-open slot. Both sprays use the actual height of
   // the nozzle above the water for the downward half of the flight.
   const fans = rathausPools.map(({ x, z, ring, y, id }) => {
@@ -189,11 +216,11 @@ export function buildFountains(statues: StatueRecord[]): Fountains {
       const far = (central ? 1.65 : north ? 2.6 : 3.8) * (0.93 + rnd() * 0.14);
       const vx = Math.sin(angle) * far / flight(up), vz = Math.cos(angle) * far / flight(up);
       const source = [x, level + 0.9, z];
-      add(source, [vx, up, vz], up / G, [0, -G, 0], [KIND.STREAM, central ? 0.036 : 0.014, 0.39, 0.85], wet.length);
-      for (let j = 0; j < 26; j++) {
+      add(source, [vx, up, vz], flight(up), [0, -G, 0], [KIND.STREAM, central ? 0.021 : 0.009, 0.24, 0.52], wet.length);
+      for (let j = 0; j < (central ? 140 : 72); j++) {
         const v = up * (0.84 + rnd() * 0.2);
-        add(source, [vx + (rnd() - 0.5) * 0.47, v, vz + (rnd() - 0.5) * 0.47], flight(v),
-          [0, -G, 0], [KIND.DROP, 0.009 + rnd() * 0.014, 0.26, 0.88], wet.length);
+        add(source, [vx + (rnd() - 0.5) * 0.73, v, vz + (rnd() - 0.5) * 0.73], flight(v),
+          [0, -G, 0], [KIND.DROP, bead(), 0.16 + 0.12 * rnd(), 0.86], wet.length);
       }
       add([x + vx * flight(up), level + 0.012, z + vz * flight(up)], [0, 0, 0], 1,
         [0, 0, 0], [KIND.FOAM, 0.61, 0, 0.74], wet.length);
@@ -212,8 +239,9 @@ export function buildFountains(statues: StatueRecord[]): Fountains {
   g.setIndex(index);
 
   const clock = { value: 0 }, pixel = { value: 0.01 }, gust = { value: 0.4 };
+  const resolution = { value: 1 };
   const uHidden = { value: new Float32Array(SLOTS) };
-  const running = new THREE.Mesh(g, streamMaterial({ uClock: clock, uPixel: pixel, uGust: gust, uHidden, uNoise: { value: softNoise() } }));
+  const running = new THREE.Mesh(g, streamMaterial({ uClock: clock, uPixel: pixel, uResolution: resolution, uGust: gust, uHidden, uNoise: { value: softNoise() } }));
   running.name = 'streams';
   running.frustumCulled = false;
   running.receiveShadow = true;
@@ -227,7 +255,8 @@ export function buildFountains(statues: StatueRecord[]): Fountains {
     update: (dt, { x, z, zoom }, hidden) => {
       if (!group.visible) return;
       clock.value = (clock.value + dt) % 3600;
-      pixel.value = 660 / zoom / Math.max(1, window.innerHeight * Math.min(2, window.devicePixelRatio));
+      resolution.value = Math.max(1, window.innerHeight * Math.min(2, window.devicePixelRatio));
+      pixel.value = 660 / zoom / resolution.value;
       wet.forEach((r, i) => (uHidden.value[i] = hidden(r) ? 1 : 0));
       const reach = 700 / zoom + 10;
       let first = Infinity, end = 0;
@@ -239,6 +268,10 @@ export function buildFountains(statues: StatueRecord[]): Fountains {
       if (Math.hypot(x - 750, z - 137) < reach + 26) {
         first = Math.min(first, starts[wet.length]);
         end = pondEnd;
+      }
+      if (Math.hypot(x - 663, z - 348) < reach + 6) {
+        first = Math.min(first, pondEnd);
+        end = portalEnd;
       }
       for (const fan of fans) {
         if (Math.hypot(x - fan.x, z - fan.z) > reach + 6) continue;
@@ -266,7 +299,7 @@ attribute vec4 aSpeed, aPull, aLook;
 attribute vec2 aCorner;
 attribute float aSlot;
 uniform vec3 gAir;
-uniform float uClock, uPixel, uGust, uHidden[ ${SLOTS} ];
+uniform float uClock, uPixel, uResolution, uGust, uHidden[ ${SLOTS} ];
 varying vec4 vRun, vLook;
 varying vec3 vAcross;
 vec3 sRight, sNormal;`
@@ -278,6 +311,9 @@ vec3 toRight = vec3( viewMatrix[ 0 ][ 0 ], viewMatrix[ 1 ][ 0 ], viewMatrix[ 2 ]
 vec3 spot = position;
 float seed = aPull.w, life = aSpeed.w, size = aLook.y, fade = 1.0;
 sRight = toRight;
+float pixel = projectionMatrix[ 2 ][ 3 ] < 0.0
+  ? 2.0 * max( 0.01, dot( cameraPosition - spot, toEye ) ) / ( projectionMatrix[ 1 ][ 1 ] * uResolution )
+  : uPixel;
 vRun = vec4( aCorner, 0.0, 0.0 );
 vec3 pull = aPull.xyz;
 pull.xz += gAir.xy * ( aLook.x < 0.5 ? 0.075 : 0.32 );
@@ -289,13 +325,14 @@ if ( aLook.x < 0.5 ) {
   spot += aSpeed.xyz * t + 0.5 * pull * t * t;
   float sway = t * ( 0.018 + 0.02 * uGust ) * ( 1.0 + 0.12 * first );
   spot += sway * vec3( sin( left * 11.0 + seed * 40.0 ) + 0.6 * sin( left * 23.0 + seed * 9.0 ), 0.0, cos( left * 9.3 + seed * 21.0 ) );
-  size *= clamp( sqrt( ( first + 0.5 ) / ( quick + 0.5 ) ), 0.6, 1.5 ) * ( 1.0 + 1.5 * smoothstep( aLook.z * 0.7, 1.0, aCorner.y ) * ( 0.4 + aLook.w ) );
-  if ( aSpeed.y > 3.0 ) size = aLook.y * ( 1.0 + 3.0 * aCorner.y * aCorner.y );
-  float thin = max( size, uPixel * 0.75 );
-  fade = max( 0.3, size / thin );
+  // Conservation of volume in the clear core, then a widening plume.
+  float broken = smoothstep( aLook.z * 0.7, aLook.z + 0.28, aCorner.y );
+  size *= clamp( sqrt( ( first + 0.5 ) / ( quick + 0.5 ) ), 0.57, 1.6 ) * ( 1.0 + 1.9 * broken );
+  float thin = max( size, pixel * 0.82 );
+  fade = min( 1.0, size / thin );
   size = thin * 1.7;
   vec3 side = cross( v / max( quick, 1e-3 ), toEye );
-  sRight = length( side ) > 0.05 && aSpeed.y < 3.0 ? normalize( side ) : toRight;
+  sRight = length( side ) > 0.05 ? normalize( side ) : toRight;
   spot += sRight * aCorner.x * size;
   vRun = vec4( aCorner.x * 1.7, aCorner.y, left, seed );
 } else if ( aLook.x < 1.5 ) {
@@ -305,19 +342,18 @@ if ( aLook.x < 0.5 ) {
   float turn = uClock / life + seed * 17.0, age = fract( turn ), t = age * life;
   vec3 v = aSpeed.xyz + pull * t;
   spot += aSpeed.xyz * t + 0.5 * pull * t * t;
-  fade = smoothstep( aLook.z - 0.12, aLook.z + 0.12, age ) * smoothstep( 1.0, 0.97, age );
-  float thin = max( size, uPixel * 0.6 );
-  fade *= clamp( size / thin * 1.4, 0.25, 1.0 );
+  fade = smoothstep( aLook.z - 0.12, aLook.z + 0.12, age ) * ( 1.0 - smoothstep( 0.94, 1.0, age ) );
+  float thin = max( size, pixel * 0.94 );
+  fade *= min( 1.0, size / thin * 1.65 );
   vec2 way = vec2( dot( v, toRight ), dot( v, vec3( viewMatrix[ 0 ][ 1 ], viewMatrix[ 1 ][ 1 ], viewMatrix[ 2 ][ 1 ] ) ) );
   float quick = length( way );
   vec2 along = quick > 0.01 ? way / quick : vec2( 0.0, 1.0 );
   // the eye sees fast drops as short strokes
-  vec2 c = along * aCorner.y * ( thin + quick * 0.006 ) + vec2( along.y, - along.x ) * aCorner.x * thin;
+  vec2 c = along * aCorner.y * ( thin + quick * ( 0.0016 + 0.0028 * seed ) ) + vec2( along.y, - along.x ) * aCorner.x * thin;
   spot += toRight * c.x + vec3( viewMatrix[ 0 ][ 1 ], viewMatrix[ 1 ][ 1 ], viewMatrix[ 2 ][ 1 ] ) * c.y;
 }
 if ( uHidden[ int( aSlot ) ] > 0.5 ) spot = vec3( 0.0, - 1e4, 0.0 );
-// a jet that shoots up is marked by -1: it ends in the air
-vLook = vec4( aLook.x < 0.5 && aSpeed.y > 3.0 ? - 1.0 : aLook.x, aLook.z, aLook.w, fade );
+vLook = vec4( aLook.x, aLook.z, aLook.w, fade );
 vAcross = ( viewMatrix * vec4( sRight, 0.0 ) ).xyz;
 vec3 objectNormal = vec3( 0.0, 1.0, 0.0 );`
       )
@@ -341,16 +377,20 @@ vec3 sBend;`
     // the pattern lies along the moment each part left the spout, so it falls with the water
     vec4 fine = texture2D( uNoise, vec2( left * 1.9 + seed, seed * 7.0 + vRun.x * 0.05 ) );
     vec4 broad = texture2D( uNoise, vec2( left * 0.83 + seed * 3.0, seed * 5.0 + vRun.x * 0.02 ) );
-    float torn = smoothstep( vLook.y * 0.6, 1.0, s );
-    float across = vRun.x - ( broad.g - 0.5 ) * ( 0.5 + torn );
-    float edge = 1.0 + ( fine.r - 0.5 ) * ( 0.5 + 1.6 * torn );
-    float soft = max( 0.28, fwidth( vRun.x ) * 0.8 );
-    float body = 1.0 - smoothstep( edge - soft, edge + soft * 0.4, abs( across ) );
-    float gap = smoothstep( - 0.14, 0.1, mix( fine.g, broad.r, 0.4 ) - 0.62 * smoothstep( vLook.y, 1.15, s ) - 0.05 );
-    float round_ = clamp( across / edge, - 1.0, 1.0 );
-    float glass = 0.34 + 0.4 * round_ * round_ + 0.5 * smoothstep( 0.52, 0.72, fine.r );
-    diffuseColor.a = body * gap * vLook.w * clamp( mix( glass, 0.72 + 0.5 * ( fine.g - 0.5 ), max( white * 0.8, torn * 0.5 ) ), 0.0, 1.0 ) * smoothstep( 1.0, vLook.x < - 0.5 ? 0.8 : 0.985, s );
-    diffuseColor.rgb = mix( vec3( 0.72, 0.8, 0.82 ), vec3( 0.95 ), max( white, torn ) );
+    float torn = smoothstep( vLook.y * 0.62, vLook.y + 0.24, s );
+    float across = vRun.x - ( broad.g - 0.5 ) * ( 0.33 + 1.3 * torn );
+    float edge = max( 0.21, 0.89 + ( fine.r - 0.5 ) * ( 0.51 + 2.3 * torn ) );
+    float soft = max( 0.13, fwidth( vRun.x ) * 0.79 );
+    float body = 1.0 - smoothstep( edge - soft, edge + soft * 0.36, abs( across ) );
+    float round_ = clamp( across / edge, -1.0, 1.0 );
+    float glint = smoothstep( 0.51, 0.77, fine.r + 0.13 * round_ );
+    // Ropes separate into individual lobes moving with the water. Keep
+    // a little backlit haze between them where the spray is densest.
+    float ropes = smoothstep( 0.44, 0.66, fine.g * 0.6 + broad.r * 0.4 + 0.085 * sin( 11.0 * across + broad.b * 8.0 ) );
+    float clearCore = 0.085 + 0.19 * white + 0.34 * round_ * round_ + 0.21 * glint;
+    float spray = ( 0.06 + 0.43 * ropes ) * ( 0.56 + white ) * ( 1.0 - smoothstep( 0.43, 0.96, s ) );
+    diffuseColor.a = body * vLook.w * mix( clearCore, spray, torn ) * ( 1.0 - smoothstep( 0.94, 1.0, s ) );
+    diffuseColor.rgb = mix( vec3( 0.28, 0.39, 0.41 ), vec3( 0.88, 0.93, 0.95 ), max( glint, torn ) );
     float tilt = clamp( round_ + ( fine.b - 0.5 ) * 1.6, - 0.95, 0.95 );
     sBend = vAcross * tilt + vec3( 0.0, ( fine.a - 0.5 ) * 0.9, sqrt( 1.0 - tilt * tilt ) );
   } else if ( vLook.x < 1.5 ) {
@@ -364,7 +404,7 @@ vec3 sBend;`
       vec2 at = vRun.xy * ( 1.0 - 0.45 * age ) + vec2( floor( turn ) * 0.37, vRun.w * 5.0 );
       churn += ( texture2D( uNoise, at * 0.9 ).r * 0.45 + texture2D( uNoise, at * 2.3 + 0.4 ).g * 0.55 ) * ( 1.0 - abs( age * 2.0 - 1.0 ) );
     }
-    float foam = smoothstep( 0.42, 0.95, churn + 0.55 * exp( - r * r * 14.0 ) - r * 0.45 ) * smoothstep( 0.9, 0.3, r ) * white;
+    float foam = smoothstep( 0.42, 0.95, churn + 0.36 * exp( - r * r * 16.0 ) - r * 0.45 ) * ( 1.0 - smoothstep( 0.28, 0.86, r ) ) * white;
     // rings run outwards and fade
     float wave = 0.0;
     for ( int i = 0; i < 3; i ++ ) {
@@ -372,7 +412,7 @@ vec3 sBend;`
       float off = ( r - 0.08 - age * 0.86 ) / 0.045;
       wave += off * exp( - off * off ) * ( 1.0 - age ) * ( 1.0 - age );
     }
-    wave *= 2.0 * smoothstep( 1.0, 0.8, r );
+    wave *= 2.0 * ( 1.0 - smoothstep( 0.8, 1.0, r ) );
     vec3 up = ( viewMatrix * vec4( normalize( vec3( - way.x * wave * 0.6, 1.0, - way.y * wave * 0.6 ) ), 0.0 ) ).xyz;
     float crest = max( 0.0, wave ), dip = max( 0.0, - wave );
     diffuseColor.rgb = mix( mix( vec3( 0.04, 0.06, 0.06 ), vec3( 0.75, 0.83, 0.83 ), step( 0.0, wave ) ), vec3( 0.93 ), foam / max( 1e-3, foam + 0.2 * ( crest + dip ) ) );
@@ -390,8 +430,12 @@ vec3 sBend;`
       )
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize( sBend );')
       // light also comes through the water from behind
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * ( gHorizon + gZenith ) * gSkyPower * 0.1;');
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * ( gHorizon + gZenith ) * gSkyPower * 0.1;
+#if NUM_DIR_LIGHTS > 0
+  float back = max( 0.0, -dot( normalize( vViewPosition ), directionalLights[ 0 ].direction ) );
+  totalEmissiveRadiance += 0.17 * pow( back, 4.0 ) * directionalLights[ 0 ].color * diffuseColor.rgb;
+#endif`);
   };
-  mat.customProgramCacheKey = () => 'tiny-wien-streams-v1';
+  mat.customProgramCacheKey = () => 'tiny-wien-streams-v2';
   return mat;
 }

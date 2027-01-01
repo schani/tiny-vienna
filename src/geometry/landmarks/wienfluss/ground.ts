@@ -56,6 +56,20 @@ export const BACK: Pt2[] = [[658.35, 353.7], [658.8, 351.8], [659.4, 350.2], [66
 export const SILL: [Pt2, Pt2] = [[659.2, 355.3], [669.9, 342.1]];
 export const POOL = -3.72;
 
+// The crusts of lime and the live streams take their bearings from the same wall.
+export const spouts = [0.33, 0.52, 0.71];
+const basinDistances = [0];
+BACK.forEach((a, i) => { if (i) basinDistances.push(basinDistances[i - 1] + Math.hypot(a[0] - BACK[i - 1][0], a[1] - BACK[i - 1][1])); });
+const basinLength = basinDistances[basinDistances.length - 1];
+export function basinWall(fraction: number): [Pt2, Pt2] {
+  const s = fraction * basinLength;
+  const i = Math.max(1, basinDistances.findIndex((v) => v >= s));
+  const k = (s - basinDistances[i - 1]) / (basinDistances[i] - basinDistances[i - 1]);
+  const [a, b] = [BACK[i - 1], BACK[i]];
+  const l = basinDistances[i] - basinDistances[i - 1];
+  return [[a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]];
+}
+
 /** foot of the walls, below the bed */
 export const BED = -8.9;
 /** inner edge of the stairs, from the right bank round the head to the left bank */

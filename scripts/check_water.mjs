@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 
 const require = createRequire(import.meta.url);
 const bundle = buildSync({ stdin: { resolveDir: process.cwd(), contents: `
+  export { FOUNTAINS } from './src/geometry/scenes/fountainWater';
   export { buildFountains } from './src/geometry/scenes/fountains';
   export { buildPond } from './src/geometry/scenes/pond';
   export { pools } from './src/geometry/scenes/pools';
@@ -40,6 +41,35 @@ for (const { id, x, z, r, ring, y } of pools) {
   const target = Math.abs(THREE.ShapeUtils.area(ring.map(([x, z]) => new THREE.Vector2(x, z))));
   assert.ok(Math.abs(area - target) < 0.01, 'missing or inverted water ' + id);
 }
+// A full arc must still be moving downward when it lands. Inspect the
+// actual buffers, including the pond jets and the two Rathauspark fans.
+const works = require('../public/data/statues.json');
+const streams = mod.exports.buildFountains(works).group.getObjectByName('streams');
+const { aSpeed, aPull, aLook, aCorner, aSlot } = streams.geometry.attributes;
+const sizes = new Map();
+let arcs = 0;
+for (let i = 0; i < aLook.count; i++) {
+  if (aCorner.getX(i) !== -1) continue;
+  const slot = aSlot.getX(i);
+  if (aLook.getX(i) === 0 && aCorner.getY(i) === 0) {
+    const life = aSpeed.getW(i);
+    assert.ok(Number.isFinite(life) && life > 0 && aPull.getY(i) < 0);
+    assert.ok(aSpeed.getY(i) + life * aPull.getY(i) < 0, 'cut off stream in slot ' + slot);
+    arcs++;
+  }
+  if (aLook.getX(i) === 2 && aCorner.getY(i) === -1) {
+    if (!sizes.has(slot)) sizes.set(slot, []);
+    sizes.get(slot).push(2000 * aLook.getY(i));
+  }
+}
+const sources = works.filter(w => mod.exports.FOUNTAINS[w.id]);
+assert.equal(arcs, 3 + 30 + 46 + sources.reduce((n, w) => n + (mod.exports.FOUNTAINS[w.id].jets?.length ?? 0), 0));
+for (const [slot, mm] of sizes) {
+  assert.ok(new Set(mm).size > mm.length / 2 && Math.max(...mm) < 8, 'oversized or identical drops ' + slot);
+}
+const drops = [...sizes.values()].flat();
+assert.ok(drops.filter(d => d >= 2 && d <= 6).length > drops.length * 0.6);
+console.log(arcs, 'complete streams and', drops.length, 'drops');
 // Feed the renderer unrotated works so the actual impact rings can be
 // checked against their stone lips in sculptor's coordinates.
 for (const [id, n, y] of [['elisabeth-brunnen', 2, 0.55], ['elisabeth-schale', 1, 1.76], ['uni-kastalia', 1, -1.11], ['tuchmacher', 4, 1.81]]) {
