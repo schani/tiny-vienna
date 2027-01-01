@@ -311,7 +311,7 @@ function grille(k: InKit, a: V2, b: V2, h: number, block = true) {
           const c = -l / 2 + (i + 0.5) * g;
           for (const s of [-1, 1]) {
             k.tube(IRON, Array.from({ length: 15 }, (_, q): V3 => { const t = (q / 14) * 5, r = g * 0.24 * (1 - 0.6 * (q / 14)); return [c + s * (g * 0.24 - Math.cos(t) * r), h + 0.15 + Math.sin(t) * r + 0.06, 0]; }), 0.009, 4);
-            k.tube(IRON, circle(18, (t) => [c + s * g * 0.24 + Math.cos(t) * 0.07, h - 0.11 + Math.sin(t) * 0.07, 0]), 0.007, 4);
+            k.tube(IRON, circle(24, (t) => [c + s * g * 0.24 + Math.cos(t) * 0.07, h - 0.11 + Math.sin(t) * 0.07, 0]), 0.007, 4);
           }
           k.at(c, h + 0.28, 0, 0, () => k.finial(IRON, 0, 0, 0, 0.22));
         }
