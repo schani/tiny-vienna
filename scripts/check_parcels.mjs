@@ -15,7 +15,8 @@ const HEROES = { staatsoper: 'staatsoperAndAlbertina#buildStaatsoperAndAlbertina
 if (process.env.PARCELS) {
   const { out, names } = JSON.parse(process.env.PARCELS);
   mockCanvas();
-  const { load, pack, unpack } = await import(join(out, 'entry.js'));
+  globalThis.requestAnimationFrame = (fn) => setImmediate(() => fn(performance.now()));
+  const { load, pack, unpack, unpackOnFoot } = await import(join(out, 'entry.js'));
   const data = JSON.parse(await readFile(join(root, 'public/data/innere-stadt.json'), 'utf8'));
   for (const name of names) {
     let error = null, meshes = 0;
@@ -26,7 +27,15 @@ if (process.env.PARCELS) {
       // pictures are not drawn here, see mockCanvas: one pixel each
       for (const t of parcel.textures) for (const [k, v] of Object.entries({ ...t, width: 1, height: 1, whole: null, data: new Uint8ClampedArray(4) })) t[k] = typeof v === 'function' ? undefined : v;
       let arrived = 0;
-      unpack(structuredClone(parcel)).group.traverse((o) => { if (o.isMesh) arrived++; });
+      const normal = unpack(structuredClone(parcel)).group.children;
+      const walked = (await unpackOnFoot(structuredClone(parcel))).group.children;
+      for (const [i, mesh] of normal.entries()) {
+        if (mesh.isMesh) arrived++;
+        const other = walked[i];
+        if (mesh.name !== other.name || !mesh.matrix.equals(other.matrix) || mesh.geometry.index?.count !== other.geometry.index?.count ||
+            mesh.geometry.attributes.position?.count !== other.geometry.attributes.position?.count) throw new Error(`mesh ${i} changed when handed over in slices`);
+      }
+      if (walked.length !== normal.length) throw new Error('different number of meshes after slicing');
       if (arrived !== meshes) error = `${meshes} meshes sent, ${arrived} arrived`;
     } catch (e) { error = String(e.stack ?? e).split('\n').slice(0, 4).join(' | '); }
     process.send({ name, meshes, error });
@@ -38,7 +47,7 @@ const own = (await readdir(join(root, 'src/geometry/landmarks'))).filter((f) => 
 const wanted = process.argv.slice(2), names = [...own, ...Object.keys(HEROES)].filter((n) => !wanted.length || wanted.includes(n));
 const out = await mkdtemp(join(tmpdir(), 'parcels-'));
 await build({
-  stdin: { resolveDir: join(root, 'src/geometry'), sourcefile: 'entry.ts', contents: `export { pack, unpack } from './parcel'; export const load = {${names.map((n) => `${JSON.stringify(n)}: async () => (await import(${JSON.stringify(own.includes(n) ? `./landmarks/${n}` : `./heroes/${HEROES[n].split('#')[0]}`)})).${own.includes(n) ? 'default' : HEROES[n].split('#')[1]}`).join(', ')}};` },
+  stdin: { resolveDir: join(root, 'src/geometry'), sourcefile: 'entry.ts', contents: `export { pack, unpack, unpackOnFoot } from './parcel'; export const load = {${names.map((n) => `${JSON.stringify(n)}: async () => (await import(${JSON.stringify(own.includes(n) ? `./landmarks/${n}` : `./heroes/${HEROES[n].split('#')[0]}`)})).${own.includes(n) ? 'default' : HEROES[n].split('#')[1]}`).join(', ')}};` },
   bundle: true, splitting: true, format: 'esm', platform: 'node', outdir: out, entryNames: 'entry', logLevel: 'error',
 });
 const results = [];

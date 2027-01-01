@@ -204,7 +204,8 @@ function common(a: PackedAttribute, name?: string, canFree = true): THREE.Buffer
   }
   const bytes = new Uint8Array(array.buffer, array.byteOffset, array.byteLength);
   let [p, q] = [0x811c9dc5, 0x9e3779b9];
-  for (const v of bytes) {
+  for (let i = 0; i < bytes.length; i++) {
+    const v = bytes[i];
     p = Math.imul(p ^ v, 0x01000193);
     q = Math.imul(q + v, 0x5bd1e995) ^ (q >>> 13);
   }
@@ -220,8 +221,29 @@ function common(a: PackedAttribute, name?: string, canFree = true): THREE.Buffer
   return made;
 }
 
+type Unpacked = { group: THREE.Group; materials: THREE.Material[]; pictures: Set<Picture> };
+
+/** Synchronous for the bake and the parcel check. */
+export function unpack(p: Parcel): Unpacked {
+  const result = openParcel(p, false).next();
+  if (!result.done) throw new Error('unexpected pause opening a parcel');
+  return result.value;
+}
+
+/** Only publish a group once all its meshes and shared attributes agree.
+ * While walking, let a frame start between batches of geometry. */
+export async function unpackOnFoot(p: Parcel): Promise<Unpacked> {
+  const work = openParcel(p, true);
+  for (;;) {
+    const result = work.next();
+    if (result.done) return result.value;
+    await new Promise<number>(resolve => requestAnimationFrame(resolve));
+  }
+}
+
 /** `materials`: by the numbers `pack` gave them */
-export function unpack(p: Parcel): { group: THREE.Group; materials: THREE.Material[]; /** large ones that come only for close views */ pictures: Set<Picture> } {
+function* openParcel(p: Parcel, sliced: boolean): Generator<void, Unpacked> {
+  let since = sliced ? performance.now() : 0;
   const large = new Set<Picture>();
   /** `added`: it lies on its walls in a way of its own */
   const see = (t: PackedTexture, id: string, added?: THREE.Texture) => {
@@ -241,15 +263,21 @@ export function unpack(p: Parcel): { group: THREE.Group; materials: THREE.Materi
     for (const a of Object.values(g.attributes)) countArr(a);
     if (g.index) countArr(g.index);
   }
-  const geometries = p.geometries.map((g, i) => {
+  const geometries: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < p.geometries.length; i++) {
+    if (sliced && i % 8 === 0 && performance.now() - since >= 3) {
+      yield;
+      since = performance.now();
+    }
+    const g = p.geometries[i];
     const geo = new THREE.BufferGeometry();
     for (const [n, a] of Object.entries(g.attributes)) geo.setAttribute(n, repeated.has(i) && !a.per ? common(a, n, uses.get(a.array.buffer) === 1) : attribute(a));
     if (g.index) geo.setIndex(repeated.has(i) ? common(g.index, undefined, uses.get(g.index.array.buffer) === 1) : attribute(g.index));
     geo.groups = g.groups;
     geo.boundingSphere = new THREE.Sphere(new THREE.Vector3().fromArray(g.sphere), g.sphere[3]);
     geo.boundingBox = new THREE.Box3(new THREE.Vector3().fromArray(g.box), new THREE.Vector3().fromArray(g.box, 3));
-    return geo;
-  });
+    geometries.push(geo);
+  }
   const textures = p.textures.map((t) => {
     const name = String(t.props.name ?? '');
     const id = /^stock-/.test(name) ? name : t.mark;

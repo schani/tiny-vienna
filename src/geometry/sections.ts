@@ -8,7 +8,7 @@ import earcut from 'earcut';
 import type { Builders, Kept } from './builders';
 import type { Box } from './cover';
 import { SQUARE } from './houseWorks';
-import { unpack } from './parcel';
+import { unpack, unpackOnFoot } from './parcel';
 import type { Picture } from '../render/pictures';
 import { MIDDLE } from '../outline';
 import type { RoadsDetail } from './streets';
@@ -183,8 +183,8 @@ export class Sections {
         await open;
         // the houses show the pictures that come with the shops
         if (section.work.kind === 'houses') await drawn;
-        await this.put(() => this.order(section), () => {
-          const { group, materials, pictures } = unpack(b.parcel);
+        await this.put(() => this.order(section), async () => {
+          const { group, materials, pictures } = document.body.classList.contains('on-foot') ? await unpackOnFoot(b.parcel) : unpack(b.parcel);
           for (const p of pictures) this.walls.set(p, [...(this.walls.get(p) ?? []), section]);
           for (const note of b.pieces) {
             const [x0, z0, x1, z1] = note.box;
