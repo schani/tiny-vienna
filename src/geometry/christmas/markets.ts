@@ -54,7 +54,7 @@ function counter(k: Kit, w: number, front: number, wood: string, light: string, 
 }
 
 /** Gabled hut of light wood, bulbs along the gable: Am Hof. */
-function gableHut(fine: boolean): THREE.BufferGeometry {
+export function gableHut(fine: boolean): THREE.BufferGeometry {
   const k = new Kit(true), W = 2.8, D = 2.4, f = D / 2 - 0.1, wood = '#a0683a';
   k.paint(wood).boards().box(0, -0.5, 0, W - 0.1, 1.45, 2 * f);
   k.box(0, 0.9, -f + 0.4, W - 0.1, 1.4, 0.8);
@@ -93,7 +93,7 @@ function gableHut(fine: boolean): THREE.BufferGeometry {
 }
 
 /** Brown hut with green trim, fir along the eaves: Freyung. */
-function eaveHut(fine: boolean): THREE.BufferGeometry {
+export function eaveHut(fine: boolean): THREE.BufferGeometry {
   const k = new Kit(true), W = 3, D = 2.4, f = D / 2 - 0.1, wood = '#8a5730', green = '#27452f';
   k.paint(wood).boards().box(0, -0.5, 0, W - 0.08, 1.45, 2 * f);
   k.box(0, 0.9, -f + 0.4, W - 0.08, 1.4, 0.8);
@@ -122,7 +122,7 @@ function eaveHut(fine: boolean): THREE.BufferGeometry {
 }
 
 /** Dark hut with a round-arched front, fir and glowing rings on the roof: Stephansplatz. */
-function archHut(fine: boolean): THREE.BufferGeometry {
+export function archHut(fine: boolean): THREE.BufferGeometry {
   const k = new Kit(true), W = 2.9, D = 2.4, f = D / 2 - 0.12, body = '#4b4139', R = W / 2 - 0.22;
   k.paint(body).boards().box(0, -0.5, 0, W, 1.45, 2 * f);
   k.box(0, 0.9, -f + 0.4, W, 1.65, 0.8);

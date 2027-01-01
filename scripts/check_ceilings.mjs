@@ -1,4 +1,4 @@
-// node scripts/check_ceilings.mjs [--shops] [--fronts] [--interiors] [--routes] [--district] [walk name ...]
+// node scripts/check_ceilings.mjs [--covers] [--shops] [--fronts] [--interiors] [--routes] [--district] [walk name ...]
 // Upward orthographic rays. Rasterise only the XZ footprints of triangles
 // onto sampled walking positions, keeping the first visible face from below.
 import { execFileSync } from 'node:child_process';
@@ -530,6 +530,54 @@ async function interiors() {
   });
 }
 
+async function covers() {
+  const m = await load('street-covers',`
+    export { Group, Mesh, MeshBasicMaterial, BufferGeometry, BufferAttribute, DoubleSide } from 'three';
+    export { gableHut,eaveHut,archHut } from './christmas/markets';
+    export { umbrella } from './streetscape';
+    export { awning } from './fronts/cloth';
+    export { Part } from './heroes/iconicKit';
+    export { buildStands,isStand } from './stands';`);
+  const mat=new m.MeshBasicMaterial();
+  const cloth=new m.MeshBasicMaterial({side:m.DoubleSide});
+  const sample=(x0,x1,z0,z1,eye=1.68,top=4,step=.07)=>{
+    const points=[];
+    for (let x=x0+.013;x<x1;x+=step) for (let z=z0+.017;z<z1;z+=step) points.push({x,z,eye,top});
+    return points;
+  };
+  for (const fine of [true,false]) {
+    const lod=fine?'near':'far';
+    for (const [name,hut,span,depth] of [['Am Hof',m.gableHut,1.35,1.4],['Freyung',m.eaveHut,1.4,1.5],['Stephansplatz',m.archHut,1.38,1.59]]) {
+      // Sample the projection beyond the service counter, clear of the display.
+      survey(name+' hut '+lod,new m.Mesh(hut(fine),mat),sample(-span,span,1.13,depth,1.68,4,.035));
+    }
+    for (const round of [true,false]) {
+      const points=sample(-.49,.49,-.49,.49,-.4,1,.022).filter(({x,z})=>!round || Math.hypot(x,z)<.46);
+      survey((round?'Round':'Square')+' parasol '+lod,new m.Mesh(m.umbrella(fine,round),cloth),points);
+    }
+  }
+  for (const shape of ['basket','open','shut']) {
+    const p=new m.Part();
+    m.awning(p,{shape,d:1.5,m:'#925539',stripe:'#cdbd9d'},-1.5,1.5,3.8,0);
+    const g=new m.BufferGeometry().setAttribute('position',new m.BufferAttribute(p.pos,3));
+    const points=sample(-1.43,1.43,.13,shape==='shut'?.26:1.46,1.64,4,.047)
+      .filter(({x,z})=>shape!=='basket' || x*x+z*z<1.38**2);
+    survey('Awning '+shape,new m.Mesh(g,mat),points);
+    p.free();
+  }
+  const {buildings}=JSON.parse(await readFile('public/data/innere-stadt.json','utf8'));
+  const sites=buildings.filter(m.isStand);
+  if (!sites.length) throw Error('No mapped stand roofs');
+  const stands=m.buildStands(sites,null,()=>[]);
+  for (const {id,outer} of sites) {
+    const xs=outer.map(a=>a[0]), zs=outer.map(a=>a[1]);
+    const points=sample(Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs),2.42,4,.12)
+      .filter(({x,z})=>[[0,0],[.1,0],[-.1,0],[0,.1],[0,-.1]].every(([u,v])=>inside(outer,x+u,z+v)));
+    if (!points.length) throw Error('Empty kiosk footprint '+id);
+    survey('Stand '+id,stands,points);
+  }
+}
+
 async function district() {
   const byModel = new Map();
   for (const [key, footprint] of Object.entries(walks)) {
@@ -593,6 +641,7 @@ try {
   await below();
   await courts();
   await rivers();
+  if (process.argv.includes('--covers')) await covers();
   if (process.argv.includes('--shops')) {
     await bakedShops();
     execFileSync(process.execPath,['scripts/check_shop_ceilings.mjs'],{stdio:'inherit'});

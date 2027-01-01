@@ -109,10 +109,12 @@ function sheet(p: Part, f: Skin, nu: number, nv: number, tint: (u: number, v: nu
   for (const side of [1, -1]) p.curve(() => {
     for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
       const corners = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]];
+      // Keep the 0–2 diagonal on both sides. Reversing all four corners
+      // splits the back along 1–3 and opens a gap on sagging canvas.
+      if (side < 0) [corners[1], corners[3]] = [corners[3], corners[1]];
       const c = corners.map(([a, b]) => f(a / nu, b / nv)), m = tint((i + 0.5) / nu, (j + 0.5) / nv);
-      if (side > 0) p.quad(m, c[0], c[1], c[2], c[3]); else p.quad(m, c[3], c[2], c[1], c[0], back);
+      p.quad(m, c[0], c[1], c[2], c[3], side > 0 ? 1 : back);
       if (bend) {
-        if (side < 0) corners.reverse();
         const [a, b, c, d] = corners.map(([x, y]) => bend(x / nu, y / nv));
         clothFace(p, p.tint.length - 2, [a, b, c]);
         clothFace(p, p.tint.length - 1, [a, c, d]);
