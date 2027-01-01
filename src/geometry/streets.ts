@@ -1,4 +1,4 @@
-import { gardenBeds } from './elisabethPlan';
+import { bowlInsert, gardenBeds } from './elisabethPlan';
 import { cutDetails } from './cutDetails';
 import places from './pavingPlaces.json';
 import { mark } from '../render/shading';
@@ -255,7 +255,7 @@ async function survey(detail: RoadsDetail, data: CityData, tile: Tile | null) {
     // The Mehrzweckkarte also records the pool floor as paving. Lower
     // just this slab and its two plinth inserts below the lily pond.
     const basin = (m === 'GA' && holeFlats.length === 2 && Math.hypot(cx + 596.88, cz + 355.405) < 0.2)
-      || (m === 'GP' && (Math.hypot(cx + 593.18, cz + 357.87) < 0.2 || Math.hypot(cx + 600.55, cz + 353.275) < 0.2));
+      || (m === 'GP' && bowlInsert(cx, cz, 0.2));
     let key = matKey(t, m, cx, cz);
     let a = ang;
     if (t === 'RW' && onRing(cx, cz)) key = 'bikegreen';
@@ -498,6 +498,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
       }
     }
     if (!near((ax + bx) / 2, (az + bz) / 2)) continue;
+    if (kind === 1 && ax > -602 && ax < -592 && bowlInsert(ax, az, 0.8) && bowlInsert(bx, bz, 0.8)) continue;
     const k = L > 0.6 && (nearCut(ax, az) || nearCut(bx, bz) || nearCut((ax + bx) / 2, (az + bz) / 2)) ? Math.ceil(L / 0.4) : 1;
     for (let j = 0; j < k; j++) {
       const [t0, t1] = [j / k, (j + 1) / k];

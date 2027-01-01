@@ -89,6 +89,11 @@ export function elisabethGarden(data: CityData) {
   stone.run(pool.ring, section.map(([d, h]) => [d, h + base]), ['#a59d89', '#e4dac4', '#c7bda9', '#aca18c',
     '#e2d7c5', '#dbd0bb', '#ede1c8', '#b7aa91', '#95896d', '#68684a'], true);
   for (const side of [-1, 1]) {
+    // The sculptures start at the street datum, four centimetres
+    // above the water. Continue their square feet down to the pool bed.
+    const foot = new Part();
+    foot.box('#857f6c', -0.47, 0.47, 0.028, 0.202, -0.47, 0.47, true);
+    put(foot, side * 4.55, 0);
     const a = -side * Math.PI / 2;
     put(trellis(), side * 14.53, 0, a);
     ivy(side * 14.53, 0, a, 15.6, 4.43);
@@ -113,7 +118,8 @@ export function elisabethGarden(data: CityData) {
   // Planted screen behind the existing marble exedra.
   for (let i = -12; i <= 12; i++) {
     const a = i * 0.115, u = 7.38 * Math.sin(a), v = -9.65 - 7.38 * Math.cos(a);
-    bush(u, v, 0.95, 6.6 + random() * 0.52);
+    const h = 6.18 + random() * 0.38;
+    for (let j = 0; j < 3; j++) bush(u, v, 0.95, h * 0.44, 0.23 + j * h * 0.28);
     ivy(u, v, -a, 0.89, 5.84);
   }
   const pads = new Part();

@@ -5,6 +5,11 @@ import type { Bed } from './flowerbeds';
 // down the lawn, from the midpoint of the two freestanding bowls.
 export const gardenPoint = (u: number, v: number): Pt2 => [-597.1 + Math.cos(Math.PI / 6) * u + v / 2, -355.71 - u / 2 + Math.cos(Math.PI / 6) * v];
 
+// Survey inserts under the two bowls. Their independent kerb outlines
+// belong below the surface along with the old paving.
+export const bowlInsert = (x: number, z: number, radius: number) =>
+  Math.hypot(x + 593.18, z + 357.87) < radius || Math.hypot(x + 600.55, z + 353.275) < radius;
+
 // The two rows mapped as ordinary park trees are clipped columns.
 export function isYew({ x, z }: { x: number; z: number }) {
   if (Math.abs(x + 583) > 24 || Math.abs(z + 331) > 20) return false;
