@@ -37,8 +37,11 @@ async function collect(key) {
     if (n) writeSync(fd, block, 0, n * 4);
     n = 0;
   }
-  const want = (name) =>
-    key === 'dom'
+  // Named landmarks and ordinary houses can share the same passage.
+  const wanted = new Set(process.argv.slice(5));
+  const want = (name) => {
+    if (key === 'passages') return name === 'houses' || wanted.has(name);
+    return key === 'dom'
       ? name.startsWith('stephansdom/')
       : key === 'foot'
         ? name.startsWith('foot/')
@@ -47,6 +50,7 @@ async function collect(key) {
           : key === 'landmarks'
             ? name.startsWith('landmarks/') && (process.argv.length <= 5 || process.argv.slice(5).includes(name.slice(10)))
             : key === name;
+  };
   const audit = (group, label, buildings) => {
     group.updateMatrixWorld(true);
     const matrix = new Matrix4(),
@@ -103,7 +107,7 @@ async function collect(key) {
       full: true,
       want,
       batchSize: 12,
-      houseIds: process.argv.length > 5 ? new Set(process.argv.slice(5)) : undefined,
+      houseIds: wanted.size ? wanted : undefined,
       async start(M, city, roads, all, tasks) {
         if (key === 'grid') {
           const marker = join(out, 'without-sections');

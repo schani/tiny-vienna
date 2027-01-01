@@ -1,3 +1,4 @@
+import { openLandmark } from '../throughHalls';
 import { hands } from '../clockHands';
 import type { Pt2 } from '../../types';
 import { joints, quoins } from './eastKit';
@@ -120,7 +121,7 @@ export function buildJesuitenkolleg(): Part {
   for (const i of [19, 20, 21]) p.on(r[i], r[i + 1], arcade);
   p.on(r[18], r[19], (q, l) => q.flat(COURT, 0, l, 0.2, EAVE, 0));
   turret(p);
-  return p;
+  return openLandmark(p, 'east/Jesuitenkolleg');
 }
 
 const PALE = '#e6ded7';

@@ -1,3 +1,4 @@
+import { openLandmark } from '../throughHalls';
 import type { Pt2 } from '../../types';
 import { pilaster } from './eastKit';
 import { block, foliage, type Plan } from './edgeKit';
@@ -213,5 +214,5 @@ export function buildPalaisHarrach(): Part {
     const [x, z] = along(a, b, s, -4.4);
     dormer(p, x, roofAt(HARRACH, x, z) - 0.2, z, ry, 1.2, 1, 2, TRIM, SHEET, 1, FRAME);
   }
-  return p;
+  return openLandmark(p, 'west/Palais Harrach');
 }

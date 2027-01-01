@@ -1,0 +1,61 @@
+import type { Pt2 } from '../types';
+import type { Hole } from './heroes/hofburgWays';
+import routes from './throughWays.json';
+import { offset } from './rings';
+
+// Centre lines of the covered parts only. Each passage has a single
+// builder, even where it crosses cadastral boundaries between batches.
+export interface ThroughWay {
+  osm: string;
+  houses: string[];
+  path: Pt2[];
+  width: number;
+  skylight?: boolean;
+  gilded?: boolean;
+  arcade?: boolean;
+  joins?: string[];
+  grille?: Pt2;
+}
+export const ways = routes as ThroughWay[];
+export const cutsOf = new Map<ThroughWay, Hole[]>();
+export const openings = new Map<string, Hole[]>();
+// The central court between the two arms of the Ferstelpassage.
+export const wayFloors: Pt2[][] = [
+  [
+    [-357.4, -519.6],
+    [-359.7, -525.3],
+    [-355.9, -530.1],
+    [-349.9, -529.3],
+    [-347.6, -523.6],
+    [-351.4, -518.8],
+  ],
+];
+export const ceiling = (way: ThroughWay) =>
+  way.joins ? 2.34 : way.skylight ? 5.35 : way.arcade ? 3.45 : (way.gilded ? 3.35 : 2.28) + way.width / 2;
+
+for (const way of ways) {
+  const { houses, width } = way;
+  const path = way.grille ? [...way.path, way.grille] : way.path;
+  const hw = width / 2;
+  const cuts: Hole[] = [];
+  cutsOf.set(way, cuts);
+  for (let i = 1; i < path.length; i++) {
+    const [x, z] = path[i - 1],
+      [u, v] = path[i],
+      length = Math.hypot(u - x, v - z);
+    const dx = (u - x) / length,
+      dz = (v - z) / length;
+    const a: Pt2 = [x - dx * 1.2, z - dz * 1.2],
+      b: Pt2 = [u + dx * 1.2, v + dz * 1.2];
+    const left = offset([a, b], hw - 0.12, false),
+      right = offset([a, b], 0.12 - hw, false);
+    if (i < way.path.length) wayFloors.push([left[0], left[1], right[1], right[0]]);
+    const cut = { a, b, hw, top: ceiling(way) };
+    cuts.push(cut);
+    for (const id of houses) {
+      const holes = openings.get(id) ?? [];
+      holes.push(cut);
+      openings.set(id, holes);
+    }
+  }
+}

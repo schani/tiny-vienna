@@ -245,6 +245,28 @@ for (const [x, z, u, v] of vestibules) {
 }
 console.log('Vestibules', shut, 'of', vestibules.length, 'stopped,', through, 'permeable rear doors');
 if (!vestibules.length || shut || through) failed++;
+// Check each new passage both ways, including its bends. OSM puts some
+// centre nodes on fixed bollards. A single offset must clear the full
+// length of a route, including the joins between segments.
+const halls = JSON.parse(await readFile('src/geometry/throughWays.json', 'utf8'));
+let closedHalls = 0;
+for (const { osm, path, grille } of halls) {
+  if (grille) gate('stable yard ' + osm, path.at(-1), grille, true);
+  const free = [0, 0.5, -0.5].some((shift) => {
+    const points = path.map(([x, z], i) => {
+      const a = path[Math.max(0, i - 1)], b = path[Math.min(path.length - 1, i + 1)];
+      const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz);
+      return [x - shift * dz / l, z + shift * dx / l];
+    });
+    return points.every((b, i) => !i || (!trace(points[i - 1], b) && !trace(b, points[i - 1])));
+  });
+  if (!free) {
+    console.log('Stopped hall', osm, path);
+    closedHalls++;
+  }
+}
+console.log('Stopped halls', closedHalls, 'of', halls.length);
+failed += closedHalls;
 console.log('Gate failures', failed);
 if (failed) process.exitCode = 1;
 

@@ -27,12 +27,14 @@ import {
 import { indexFootprints } from './footprints';
 import { Corners } from './growing';
 import { ensureWinding, pointInRing, signedAreaXZ } from './rings';
-import { addRound, type Bend, bendsOf, type Screen, frameOf, reachOf, type Zone } from './corners';
+import { addRound as drawRound, type Bend, bendsOf, type Screen, frameOf, reachOf, type Zone } from './corners';
 import { buildWallClutter, type ClutterWall } from './wallClutter';
 import { once, stocked } from '../render/recipes';
 import { mark } from '../render/shading';
 import { PLINTH } from './terrain';
-import { holesOf, pierce, stretches } from './openings';
+import { ways } from './throughWays';
+import { openFront, throughHall } from './throughHalls';
+import { holesOf, inHole, pierce, stretches } from './openings';
 import type { Hole } from './heroes/hofburgWays';
 import { type OutlineEdge, PieceKind, type RoofFace, type RoofModel, type RoofPiece, RoofMaterial, type Roofs, reverseOutline, roofKeys } from './roofModel';
 import { RIBBON_BASE, type ShopData, type ShopPoi, type StreetEdgeJob, axisLayout, buildShopfronts } from './shopfronts';
@@ -134,6 +136,15 @@ function insetEaves(ring: Pt2[], dist: number): Pt2[] | null {
 
 /** what the walls of the building in hand leave open */
 let gaps: Hole[] | null = null;
+// A corner has its own vertex writer, outside pushTri. A hall sometimes
+// cuts straight through a corner (the octagon in the Van-Swieten-Hof).
+function addRound(b: Bend, zone: Zone, idx: number, tongue = false) {
+  if (gaps) for (const h of gaps) {
+    if (!inHole(h, b.c[0], b.c[1], zone.y0, 0)) continue;
+    zone = { ...zone, v0: zone.v0 + (h.top - zone.y0) / zone.vScale, y0: h.top };
+  }
+  drawRound(b, zone, idx, tongue);
+}
 
 function pushTri(
   mb: MeshBuilder,
@@ -2076,6 +2087,7 @@ export function buildBuildings(
     if (!b.outer || b.outer.length < 3 || brought.has(b.id)) continue;
     if ((shouldSkip && shouldSkip(b)) || roofs?.merged.has(keys[idx])) continue;
     gaps = holesOf(b.id);
+    if (gaps) for (const way of ways) if (way.houses[0] === b.id) fronts.push({ part: throughHall(way), index: idx });
 
     // Preserve built-in coarse OSM Stephansdom skip even if caller omits shouldSkip
     const isStephansdom = (b.name || '').toLowerCase().includes('stephansdom');
@@ -2301,7 +2313,7 @@ export function buildBuildings(
             behind[e] = verges[e] = { ...behind[e], spans: [] };
           }
         }
-        fronts.push({ part, index: idx });
+        fronts.push({ part: openFront(part, b.id), index: idx });
       }
       outer.forEach((p1, e) => {
         const p2 = outer[(e + 1) % nRing];

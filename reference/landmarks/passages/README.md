@@ -1,0 +1,83 @@
+# Covered pedestrian routes in the Innere Stadt
+
+The line survey counts consecutive pairs of nodes, so one short walk can
+produce many stops. In the local OpenStreetMap extract, 125 of the 156
+building_passage segments stopped the walker on 5234fcbf. Of these, 113 hit
+a blocked cell, nine caught a shoulder, and three hit a post. The broad
+category also includes vehicle drives and a disused railway.
+
+The district survey now finds 32 stops (19 blocked cells, seven shoulder
+contacts, six posts). Nine of those have a parallel line through the same
+way. The walking graph went from 1,275 to 1,092 stops in 12,326 segments.
+The separate steps survey stayed at 93 of 261. Do not infer opening hours
+or public access from a clear ray.
+
+## Geometry and sources
+
+The osm field of throughWays.json identifies the way in scripts/raw_osm_wide.xml
+([OpenStreetMap contributors](https://www.openstreetmap.org/copyright)).
+Coordinates in metres follow the city projection. The list names each wall
+that needs cutting, in some cases as many as six cadastral records. The
+first record owns the floor and vault. Short adjoining ways share a hall
+at Blutgasse (236048408), the Deutschordenshaus (345833024), the
+Van-Swieten-Hof (598081478) and Palais Harrach (1008707154 and 1008707155).
+The Kurrentgasse way is split on either side of the yard. At Ferstel the
+two axes meet the open sides of the existing six-sided court.
+
+The openings, columns, doors and lamps are approximate reconstructions.
+Widths are estimates from the front and plan, not a clearance survey. The
+model represents daytime access. It does not switch gates by hour or
+recreate individual risers in the short stepped portions. Where no usable
+interior view was found, a shared plaster vault, stone plinth and open
+leaves stand in for the unrecorded finish. The glazed ceilings approximate
+the photographed roof type at passage scale.
+
+| Place | Evidence used |
+|---|---|
+| Freyung to Herrengasse | [Ferstel passage ribs](https://commons.wikimedia.org/wiki/File:Wien_-_Ferstelpassage_20180511.jpg), [fountain court](https://commons.wikimedia.org/wiki/File:Ferstel_Passage_-_panoramio.jpg), [addresses and access](https://palaisevents.at/palais-ferstel/) |
+| Palais Harrach | [Freyung front](https://commons.wikimedia.org/wiki/File:Wien-Palais-Harrach-2.jpg) and existing surveyed courts |
+| Blutgasse and Fähnrichhof | [white barrel](https://commons.wikimedia.org/wiki/File:Wien_Blutgasse_-_Durchgang.jpg), [permission notice](https://commons.wikimedia.org/wiki/File:Wien_Blutgasse_-_Durchgang_Schild.jpg) |
+| Deutschordenshaus | [doorway](https://commons.wikimedia.org/wiki/File:Deutschordenshaus_Wien_2012_Durchgang_1.jpg), [springing](https://commons.wikimedia.org/wiki/File:Deutschordenshaus_Wien_2012_Durchgang_3.jpg) |
+| Heiligenkreuzerhof | [Durchgang](https://commons.wikimedia.org/wiki/File:Heiligenkreuzerhof_Durchgang_Wien_1010.JPG), [Grashofgasse entrance](https://commons.wikimedia.org/wiki/File:Wien_Heiligenkreuzerhof_Eingang_Grashofgasse.jpg) |
+| Rotgasse | [Van-Swieten-Hof roof](https://commons.wikimedia.org/wiki/File:Van-Swieten-Hof_-_passage.jpg) |
+| Tuchlaubenhof | [glazed passage](https://commons.wikimedia.org/wiki/File:Tuchlaubenhof,_Tuchlauben_7,_7a_Wien_1.JPG) |
+| Stallburg | [Josefsplatz](https://commons.wikimedia.org/wiki/File:Stallburg.Josefsplatz.jpg), [public passage and restricted stable yard](https://www.visitingvienna.com/sights/stallburg/) |
+| Augustinertrakt | [Josefsplatz](https://commons.wikimedia.org/wiki/File:Wien_-_Josefplatz_-_View_SE_along_Hofburg_%27Hofbibliothek%27_towards_Hofburg_%27Augustinertrakt%27.jpg) |
+| Schottenstift | [Freyung](https://commons.wikimedia.org/wiki/File:Wien_Freyung_Schottenstift.jpg) and the landmark's photo ledger |
+| Altes Rathaus | [street entrance](https://commons.wikimedia.org/wiki/File:Wien_Altes_Rathaus.jpg) and the model's survey |
+| Schönlaterngasse | [street](https://commons.wikimedia.org/wiki/File:Wien_01_Sch%C3%B6nlaterngasse_a.jpg) |
+| Ballgasse | [street](https://commons.wikimedia.org/wiki/File:Ballgasse_15.JPG) |
+
+The [city walk](https://www.wien.gv.at/kultur/spaziergang-innenhoefe)
+and [Durchhäuser list](https://de.wikipedia.org/wiki/Liste_von_Durchh%C3%A4usern_in_Wien)
+are additional leads. A street photograph only records the outside.
+
+## Remaining stops by OSM way
+
+- Six centre lines meet fixed posts on 348491117, 349498511, 353893663
+  and 353893669. The two stops on 326630559 are at a kink in the
+  Redoutensaaltrakt. All eight have a free line 50 cm to one side.
+- 1230785498 stops at the grille into the stable yard. The transverse
+  link to the public longitudinal passage is open.
+- 1266588975, 1266588977, 1266588981 and 1332595791 are customer or
+  vehicle drives. 1592988940 is a disused railway. 326831105, 558833257,
+  562528793, 360818417, 1226011514, 1226011519, 725981449 and 264671201
+  are service routes. Vehicle restrictions alone do not establish foot
+  restrictions. These still need individual access checks, particularly
+  the permissive drives and the offset Melkerhof yard entrances.
+- 253360113 meets the modelled rear door in the museum vestibule.
+  388375555 ends inside Palais Hardegg with no onward way at its last
+  node. 424683642 crosses two custom Hofburg wings. 104939933 and
+  345901893 catch a shoulder away from a building footprint. None of
+  these has been certified as an open through route.
+
+## Regression checks
+
+Run `node scripts/check_gates.mjs --list` for the raster, including a
+bidirectional walk of each hall with a single lateral offset for the
+whole walk. Run `node scripts/check_through_ways.mjs /tmp/halls` to
+collect the rendered houses and landmarks, compile the ray kernel, and
+check the floor, roof, clear width, headroom and stable grille. Use
+`--reuse` only when the staged geometry has not changed. These probes
+sample the centre and both shoulders. They do not test street furniture
+geometry or replace a first-person inspection of the finished entrances.

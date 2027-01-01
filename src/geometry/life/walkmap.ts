@@ -1,3 +1,4 @@
+import { wayFloors } from '../throughWays';
 import { spanMasts, lampFoot } from '../lampFeet';
 import { clippedCrown, lawnShrubs } from '../lawnShrubs';
 import { BOOKSHOP_FOOTPRINT } from '../context';
@@ -168,6 +169,13 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
     const floor = rectPts((x + u) / 2 - dx * 0.95, (z + v) / 2 - dz * 0.95, Math.atan2(dx, dz), width - 0.24, depth + 1.3);
     grid.fillRings([floor], (i) => (floors.add(i), (grid.cells[i] &= ~BLOCK)));
   }
+  // Only remove the mapped shell. Furniture, posts and piers are
+  // stamped afterwards and must still stop the walker.
+  for (const floor of wayFloors) grid.fillRings([floor], i => {
+    floors.add(i);
+    grid.cells[i] &= ~BLOCK;
+    grid.heights[i] = 23;
+  });
   // OSM footprints also cover the open end of each Oper pavilion. The
   // stair itself is reserved for the camera below, the vestibules are public.
   // Use the same open edge as glaze() and retain the three real glass walls.
