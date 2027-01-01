@@ -376,7 +376,7 @@ export default works(
       const red = '#6d4a3f';
       const dark = 'bronzeDark';
       s.tone = 'bronze';
-      s.nearTris = 150000;
+      s.nearTris = 135000;
       // pale paving, three red granite steps and the red block
       let y = s.stack([{ w: 7.6, d: 7.6, h: 0.15, m: 'graniteLight' }, { w: 6.2, d: 6.2, h: 0.4, m: red }, { w: 5.2, d: 5.2, h: 0.43, m: red }, { w: 4.2, d: 4.2, h: 0.32, m: red }, { w: 3.25, d: 3.25, h: 0.65, m: red }], 0);
       // bronze base: four projecting corner plinths around recessed faces
@@ -387,57 +387,15 @@ export default works(
       y = b0 + 0.98;
       // medallions between an oak and a laurel branch
       const c0 = b0 + 0.47;
-      const reliefs: Array<() => void> = [
-        () => {
-          // Pegasus springing to the left
-          const o = { k: 0.006 };
-          s.tube(spline([[0.17, -0.03, 0.02], [0.08, -0.0, 0.03], [-0.04, 0.0, 0.03], [-0.11, 0.05, 0.03], [-0.15, 0.12, 0.028], [-0.21, 0.09, 0.024]], 4), [0.03, 0.05, 0.056, 0.058, 0.055, 0.052, 0.05, 0.05, 0.05, 0.05, 0.046, 0.04, 0.034, 0.03, 0.028, 0.028, 0.027, 0.026, 0.024, 0.02, 0.016], o);
-          for (const l of [[[-0.09, -0.02], [-0.17, -0.03], [-0.16, -0.1]], [[-0.07, -0.04], [-0.12, -0.1], [-0.08, -0.15]], [[0.13, -0.05], [0.15, -0.12], [0.21, -0.14]], [[0.1, -0.06], [0.09, -0.13], [0.14, -0.18]]]) s.tube(l.map(([a, b]): V3 => [a, b, 0.025]), [0.026, 0.017, 0.011], o);
-          s.tube(spline([[0.16, 0.0, 0.02], [0.22, 0.03, 0.02], [0.24, -0.04, 0.02]], 3), 0.014, o);
-          for (let i = 0; i < 6; i++) s.limb([-0.02 + i * 0.012, 0.04, 0.035], [0.02 + i * 0.036, 0.2 - i * 0.024, 0.025], 0.016, 0.012, { k: 0.002 });
-        },
-        () => {
-          // Athena in her crested helmet, a pair of owl's wings below
-          s.ell([0, -0.01, 0.02], [0.066, 0.09, 0.06], { k: 0.006 });
-          s.ell([0, 0.07, 0.015], [0.086, 0.09, 0.06], { k: 0.004 });
-          s.tube(spline([[-0.088, 0.03, 0.03], [-0.05, 0.07, 0.066], [0, 0.1, 0.086], [0.05, 0.07, 0.066], [0.088, 0.03, 0.03]], 4), 0.011, { k: 0.003 });
-          s.tube(spline([[0.0, 0.1, 0.075], [0.0, 0.17, 0.06], [0.0, 0.215, 0.02]], 4), 0.02, { k: 0.004 });
-          face([0, -0.005, 0.074], 1.05);
-          for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) s.tube(spline([[sx * (0.066 + i * 0.012), 0.03, 0.04], [sx * (0.082 + i * 0.012), -0.03, 0.035], [sx * (0.062 + i * 0.012), -0.08, 0.035], [sx * (0.08 + i * 0.012), -0.12, 0.025]], 3), 0.0125, { k: 0.002 });
-          s.limb([0, -0.08, 0.02], [0, -0.15, 0.02], 0.045, 0.075, { k: 0.008 });
-          for (const sx of [-1, 1]) for (let i = 0; i < 6; i++) s.limb([sx * 0.045, -0.2 + i * 0.008, 0.012], [sx * (0.23 - i * 0.012), -0.03 - i * 0.028, 0.012], 0.012, 0.016, { k: 0.002 });
-          s.ball([0, -0.205, 0.03], 0.034, { k: 0.004 });
-          for (const sx of [-1, 1]) s.ball([sx * 0.013, -0.2, 0.06], 0.009, { cut: true, k: 0.002 });
-        },
-        () => {
-          // the pelican feeding her young on the nest
-          s.ell([0.0, -0.02, 0.03], [0.09, 0.11, 0.06], { k: 0.01 });
-          s.tube(spline([[0.02, 0.05, 0.05], [0.05, 0.14, 0.05], [0.0, 0.19, 0.055], [-0.035, 0.14, 0.065], [-0.02, 0.03, 0.08]], 4), [0.04, 0.038, 0.034, 0.03, 0.028, 0.028, 0.028, 0.03, 0.03, 0.028, 0.022, 0.018, 0.016, 0.014, 0.012, 0.01, 0.008], { k: 0.005 });
-          for (const sx of [-1, 1]) for (let i = 0; i < 6; i++) s.limb([sx * 0.07, 0.03, 0.03], [sx * (0.12 + 0.1 * Math.sin(0.4 + i * 0.36)), 0.18 - i * 0.055, 0.02], 0.02, 0.015, { k: 0.002 });
-          for (const x of [-0.1, -0.03, 0.06, 0.13]) { s.ell([x, -0.12, 0.045], [0.03, 0.036, 0.03], { k: 0.005 }); s.limb([x, -0.1, 0.055], [x * 0.5, -0.045, 0.07], 0.015, 0.008, { k: 0.003 }); }
-          for (let i = 0; i < 9; i++) s.limb([-0.2 + (i % 3) * 0.02, -0.15 - i * 0.009, 0.03 + (i % 2) * 0.012], [0.2 - (i % 4) * 0.02, -0.16 - ((i * 5) % 9) * 0.009, 0.03 + ((i + 1) % 2) * 0.012], 0.01, 0.01, { k: 0.002 });
-        },
-        () => {
-          // Medusa's head in tossing hair
-          s.ell([0, -0.02, 0.025], [0.084, 0.115, 0.066], { k: 0.006 });
-          face([0, -0.015, 0.084], 1.3);
-          for (let i = 0; i < 13; i++) { const a = -0.75 + (i / 12) * (Math.PI + 1.5); const w = (q: number, d: number, z: number): V3 => [Math.cos(a + d) * q, 0.0 + Math.sin(a + d) * q * 1.05, z]; s.tube(spline([w(0.085, 0, 0.055), w(0.125, 0.2, 0.05), w(0.165, -0.06, 0.035), w(0.205, 0.14, 0.02)], 3), [0.0165, 0.018, 0.018, 0.017, 0.016, 0.015, 0.014, 0.012, 0.009, 0.006], { k: 0.002 }); }
-        },
-      ];
-      const face = (p: V3, k: number) => {
-        const F = (a: number, b: number, c: number): V3 => add(p, [a * k, b * k, c * k]);
-        s.limb(F(0, 0.03, 0.004), F(0, -0.012, 0.018), 0.009 * k, 0.012 * k, { k: 0.004 });
-        for (const sx of [-1, 1]) { s.ell(F(sx * 0.028, 0.018, -0.002), [0.015 * k, 0.009 * k, 0.012 * k], { cut: true, k: 0.004 }); s.tube([F(sx * 0.008, 0.034, 0.004), F(sx * 0.03, 0.038, 0), F(sx * 0.05, 0.028, -0.012)], 0.0065 * k, { k: 0.004 }); }
-        s.ell(F(0, -0.04, 0.006), [0.022 * k, 0.007 * k, 0.012 * k], { k: 0.003 });
-        s.ell(F(0, -0.07, 0.002), [0.016 * k, 0.012 * k, 0.014 * k], { k: 0.005 });
-      };
-      reliefs.forEach((relief, f) => s.at({ ry: f * 90 }, () => {
+      // Clockwise from the Genius, the four bronze medallions show
+      // Pegasus, Athena, the pelican and Apollo. The rims remain separate.
+      s.reliefScan = true;
+      for (let f = 0; f < 4; f++) s.at({ ry: f * 90 }, () => {
         s.piece(() => {
           s.drum([0, c0, 1.2], [0, c0, 1.31], 0.33, { m: dark, k: 0.004 });
           s.ring([0, c0, 1.31], 0.315, 0.022, [0, 0, 1], { m: dark, k: 0.004 });
           for (const sx of [-1, 1]) s.tube(spline([[sx * 0.04, c0 - 0.35, 1.3], [sx * 0.3, c0 - 0.27, 1.3], [sx * 0.42, c0 - 0.02, 1.29], [sx * 0.44, c0 + 0.2, 1.27]], 4), 0.018, { k: 0.004 });
         }, 0.0205);
-        s.piece(() => s.at({ pos: [0, c0, 1.31] }, relief), 0.0135);
         s.nearOnly(() => {
           for (const sx of [-1, 1]) for (let i = 0; i < 24; i++) {
             const t = i / 23;
@@ -449,7 +407,7 @@ export default works(
             if (!oak || i % 3) leaf(s, p, [sx * Math.cos(g), Math.sin(g), 0.35 + 0.25 * (i % 2)], [0, 0.2, 1], oak ? 0.2 : 0.15, oak ? 0.058 : 0.028, 'bronze', oak);
           }
         });
-      }));
+      });
       // die with the inscriptions, stepped pedestals for the niche figures
       y = s.stack([{ w: 1.92, d: 1.92, h: 0.1, m: dark }, { w: 1.8, d: 1.8, h: 0.6, m: dark }, { w: 1.92, d: 1.92, h: 0.08, m: dark }, { w: 1.74, d: 1.74, h: 0.05, m: dark }, { w: 1.62, d: 1.62, h: 0.22, m: dark }], y);
       letter(s, 'SCHILLER', [0, b0 + 1.4, 0.9], 0.107, 0.56, 'bronzeGreen', { face: 'antiqua', depth: 0.02 });

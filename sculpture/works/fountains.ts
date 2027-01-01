@@ -1,3 +1,4 @@
+import { cable } from '../ornament.ts';
 import { add, cross, dot, len, lerp, mul, norm, sub, type V3, applyR } from '../lib/math.ts';
 import { drape, hoop, type DrapeOpt } from '../lib/drape.ts';
 import { human, type HumanOpt, type Joints } from '../lib/figure.ts';
@@ -419,15 +420,34 @@ function grabenFountain(s: Sculpt, saint: 'josef' | 'leopold') {
     const face = (h: number, c: number) => (wide ? h : (h - c / 2) * Math.SQRT2);
     const n = wide ? 5 : 2;
     for (let k = 0; k < n; k++) {
-      const x = (k - (n - 1) / 2) * 0.2;
-      for (let q = 0; q < 7; q++) { const a = 2.6 - q * 0.72; const r = 0.058 - q * 0.0055; s.block([x + Math.cos(a) * r, 1.79 + Math.sin(a) * r, face(0.8, 0.27) + 0.008], [0.046, 0.024, 0.06], st, { rz: ((a - Math.PI / 2) * 180) / Math.PI }); }
-      s.block([x + 0.1, 1.735, face(0.8, 0.27) + 0.008], [0.1, 0.02, 0.06], st);
+      // Graben: a continuous running wave, with the crest rolled back
+      // on itself. Sweep the raised lip into the cove between two curls.
+      const pitch = (wide ? 1.06 : 0.27 * Math.SQRT2) / n;
+      const x = (k - (n - 1) / 2) * pitch, z = face(0.8, 0.27);
+      const curl: P2 = [[-0.5, -0.024], [-0.4, 0.022], [-0.25, 0.052], [-0.08, 0.064],
+        [0.09, 0.059], [0.19, 0.042], [0.2, 0.019], [0.13, 0.002], [0, -0.003],
+        [-0.09, 0.009], [-0.08, 0.023]];
+      const lip = (path: P2) => cable(s, path.map(([u, v]) => [x + u * pitch, 1.79 + v, z]),
+        0.017, { up: [0, 0, 1], flat: 1.65, m: st, n: 6, front: null });
+      lip(curl);
+      lip([[-0.5, -0.024], [-0.31, -0.052], [-0.11, -0.064], [0.11, -0.064], [0.31, -0.052], [0.5, -0.024]]);
     }
     const m = wide ? 14 : 5;
     for (let k = 0; k < m; k++) {
       const x = (k - (m - 1) / 2) * (wide ? 0.076 : 0.07);
       s.block([x, 3.39, face(0.81, 0.27) + 0.018], [0.03, 0.13, 0.036], st);
-      s.block([x, 3.215, face(0.74, 0.25) + 0.012], [0.05, 0.12, 0.03], st, { rx: 43 });
+    }
+    const eggs = wide ? 7 : 3, spacing = (wide ? 0.98 : 0.25 * Math.SQRT2) / eggs;
+    for (let k = 0; k < eggs; k++) {
+      const x = (k - (eggs - 1) / 2) * spacing;
+      s.at({ pos: [x, 3.215, face(0.74, 0.25)], rx: wide ? 43 : 47.4 }, () => {
+        s.lathe([[0, -0.071], [0.19 * spacing, -0.062], [0.33 * spacing, -0.03],
+          [0.37 * spacing, 0.031], [0.31 * spacing, 0.073], [0, 0.073]], st, 8);
+        if (k + 1 < eggs) {
+          const dart = (r: number) => ngon(r, 4, 0, spacing / 2);
+          s.frustum(dart(0.025), dart(0.01), -0.066, 0.065, st);
+        }
+      });
     }
   });
   s.block([0, 3.6, 0], [1.24, 0.18, 1.24], 'graniteLight');

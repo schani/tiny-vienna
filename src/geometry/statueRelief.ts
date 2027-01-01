@@ -12,6 +12,8 @@ const mozart = [
 ];
 
 const slabs = new Map([
+  ['schiller', { area: 4 * 266 * 266, width: 0.601, height: 0.601, top: 2.7205 }],
+  ['erzherzog-karl', { area: 510 * 546, width: 1.60, height: 1.70, top: 3.55 }],
   ['karl-grosse', { area: 620 * 536, width: 4.68, height: 5.055, top: 5.73 }],
   ['leopoldsbrunnen', { area: 464 * 676, width: 0.656, height: 0.956, top: 3.038 }],
   ['elisabeth-stele', { area: 300 * 300, width: 0.51, height: 0.51, top: 1.295 }],
@@ -54,7 +56,17 @@ export function statueReliefs(id: string, mesh: THREE.Mesh, redraw: () => void):
       uv[2 * i + 1] = unit((Number(z < 0) + v) / 2);
       continue;
     }
-    if (wing) {
+    if (id === 'schiller') {
+      // Each quarter turn brings another medallion to the front.
+      const z = mesh.position.z + p.getZ(i) * mesh.scale.z;
+      const alongX = Math.abs(x) > Math.abs(z);
+      const face = alongX ? (x > 0 ? 1 : 3) : (z > 0 ? 0 : 2);
+      const across = alongX ? -Math.sign(x) * z : Math.sign(z) * x;
+      uv[2 * i] = unit((face + THREE.MathUtils.clamp(0.5 + across / width, 0, 1)) / 4);
+    } else if (id === 'erzherzog-karl') {
+      const z = mesh.position.z + p.getZ(i) * mesh.scale.z;
+      uv[2 * i] = unit(0.5 + Math.sign(z) * x / width);
+    } else if (wing) {
       // The curved wings share a 4.1 m radius. Recover arc length from the
       // panel centre, independent of the depth of the carving.
       const angle = Math.atan2(x - wing * 2.3, 4.1 - mesh.position.z - p.getZ(i) * mesh.scale.z);
@@ -77,7 +89,7 @@ export function statueReliefs(id: string, mesh: THREE.Mesh, redraw: () => void):
     g.addGroup(start, end - start, part);
   }
   let gone = false;
-  const metal = lead || drum || id === 'leopoldsbrunnen';
+  const metal = lead || drum || id === 'leopoldsbrunnen' || id === 'schiller' || id === 'erzherzog-karl';
   const prints = panels.map(({ file }) => {
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: metal ? 0.65 : 0.76, metalness: metal ? 0.12 : 0 });
     mark(mat, 'G_CLEAN');
