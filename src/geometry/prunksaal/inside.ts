@@ -1,5 +1,7 @@
 import type { HallKit } from './kit';
+import { figures } from './figures';
 import { floor } from './floor';
+import { furniture } from './furniture';
 import { middle, oval, quarter } from './oval';
 import { floods } from './lamps';
 import { hallDoor, stairs } from './stairs';
@@ -33,6 +35,7 @@ export function layout(k: HallKit, part = 'all') {
   if (part === 'all' || part === 'oval') oval(k, OVAL);
   if (part === 'all' || part === 'lamps') floods(k);
   if (part === 'all' || part === 'floor') floor(k);
+  if (part === 'all' || part === 'things') { figures(k); furniture(k); }
   if (part === 'all' || part === 'stairs') stairs(k);
   if (part === 'all' || part === 'stairs' || part === 'war') hallDoors(k, 'war');
   if (part === 'all' || part === 'peace') hallDoors(k, 'peace');
@@ -51,4 +54,5 @@ export const DRAW: Record<string, (k: HallKit) => void> = {
   quarter: (k) => quarter(k, OVAL['++']),
   middle: (k) => { middle(k); floor(k); hallDoors(k); },
   stairs,
+  things: (k) => { figures(k); furniture(k); },
 };

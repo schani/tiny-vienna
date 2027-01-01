@@ -257,18 +257,20 @@ export function bracket(k: HallKit, out: number, h: number, w = 0.17) {
   k.at(0, -h - 0.02, 0.07, 0, () => { acanthus(k, GOLD, w * 0.95, 0.2, 0.08, 0.8); k.at(0, 0, 0, 0, () => petal(k, GOLD, 0, 0.12, 0.16, 0.05)); });
 }
 
-const NUMERAL: Record<string, V2[][]> = { I: [[[0.5, 0], [0.5, 1]]], V: [[[0, 1], [0.42, 0]], [[0.42, 0], [0.84, 1]]], X: [[[0, 1], [0.8, 0]], [[0, 0], [0.8, 1]]], L: [[[0.1, 1], [0.1, 0]], [[0.1, 0], [0.75, 0]]] };
-/** Roman figures h high in the middle of the origin, painted black: thick down strokes, thin up strokes, serifs */
+// One outline per letter, including its serifs. Overlapping slabs left little
+// triangles along the diagonals where a stroke projected past its serif.
+const NUMERAL: Record<string, V2[]> = {
+  I: [[.04,0],[.38,0],[.38,.04],[.28,.04],[.28,.96],[.38,.96],[.38,1],[.04,1],[.04,.96],[.14,.96],[.14,.04],[.04,.04]],
+  V: [[0,1],[.34,1],[.34,.96],[.25,.96],[.52,.21],[.79,.96],[.69,.96],[.69,1],[.96,1],[.96,.96],[.86,.96],[.5,0],[.43,0],[.09,.96],[0,.96]],
+  X: [[0,0],[.27,0],[.27,.04],[.18,.04],[.43,.43],[.69,.04],[.6,.04],[.6,0],[.96,0],[.96,.04],[.87,.04],[.52,.56],[.79,.96],[.89,.96],[.89,1],[.62,1],[.62,.96],[.72,.96],[.48,.62],[.25,.96],[.34,.96],[.34,1],[0,1],[0,.96],[.07,.96],[.39,.49],[.1,.04],[0,.04]],
+  L: [[0,0],[.79,0],[.83,.21],[.79,.21],[.71,.07],[.25,.07],[.25,.96],[.35,.96],[.35,1],[0,1],[0,.96],[.1,.96],[.1,.04],[0,.04]],
+};
 export function numeral(k: HallKit, text: string, h: number) {
   if (k.mirrored) return k.at(0, 0, 0, 0, () => numeral(k, text, h), [-1, 1, 1]);
-  const wide = (c: string) => (c === 'I' ? 0.42 : 0.92) * h, all = [...text].reduce((s, c) => s + wide(c), 0), t: Tint = 'iron:#17120e';
-  let x = -all / 2;
+  const wide = (c: string) => (c === 'I' ? 0.42 : 1) * h;
+  let x = -[...text].reduce((s, c) => s + wide(c), 0) / 2;
   for (const c of text) {
-    for (const [i, [a, b]] of NUMERAL[c].entries()) {
-      const [p, q]: V2[] = [a, b].map(([u, v]): V2 => [x + (c === 'I' ? 0.21 : 0.04) * h + (c === 'I' ? 0 : u * h), (v - 0.5) * h]), thin = i === 1, w = (thin ? 0.03 : 0.075) * h, l = Math.hypot(q[0] - p[0], q[1] - p[1]), n: V2 = [-(q[1] - p[1]) / l, (q[0] - p[0]) / l];
-      k.slab(t, [[p[0] + n[0] * w, p[1] + n[1] * w], [q[0] + n[0] * w, q[1] + n[1] * w], [q[0] - n[0] * w, q[1] - n[1] * w], [p[0] - n[0] * w, p[1] - n[1] * w]], -0.002, 0.0025);
-      for (const e of [p, q]) if (c !== 'V' || e[1] > 0) k.slab(t, [[e[0] - 0.14 * h, e[1] - 0.02 * h], [e[0] + 0.14 * h, e[1] - 0.02 * h], [e[0] + 0.14 * h, e[1] + 0.02 * h], [e[0] - 0.14 * h, e[1] + 0.02 * h]], -0.002, 0.0025);
-    }
+    k.slab('iron:#17120e', NUMERAL[c].map(([u, v]): V2 => [x + u * h, (v - 0.5) * h]), -0.002, 0.0025);
     x += wide(c);
   }
 }
@@ -426,7 +428,7 @@ export function highCase(k: HallKit, w: number, y0: number, y1: number, text: st
   void n;
   // its cornice stands out over gilt consoles
 {
-    const way: V2[] = [[-w / 2, -0.7], [-w / 2, 0], [w / 2, 0], [w / 2, -0.7]], a = y1 - c, dark: Tint = 'red:#6b4a40', pale: Tint = 'red:#a37e6d';
+    const way: V2[] = [[-w / 2, -0.7], [-w / 2, 0], [w / 2, 0], [w / 2, -0.7]], a = y1 - c, dark: Tint = 'red:#6b4d3b', pale: Tint = 'red:#a38266';
     k.mould(WALNUT, way, [[0, a], [0.03, a], [0.03, a + 0.1], [0.05, a + 0.13], [0.05, a + 0.2], [0, a + 0.2]]);
     // the marble cornice of the hall goes round it
     let h = a + 0.2;
@@ -450,10 +452,15 @@ export function highCase(k: HallKit, w: number, y0: number, y1: number, text: st
   }, [1.12, 1.75, 1.6]);
 }
 
+/** plain polished block of red marble with a gilt slab on it, under all columns and piers */
+function socle(k: HallKit, path: V2[], r: number, y: { socle: number; plinth: number }) {
+  k.mould(BROWN, path, [[0, 0], [0, y.socle - 0.004], [-0.004, y.socle], [-0.02, y.socle]], true);
+  k.mould('gilt:#cf9f45', path, [[-0.02, y.socle], [-0.004, y.socle], [0, y.socle + 0.004], [0, y.plinth - 0.005], [-0.005, y.plinth], [-r + 0.001, y.plinth]], true);
+}
 /** Column of the hall: brown plinth, gilt base, polished shaft with its swelling, gilt capital; `y` its measures from the floor */
-export function pillar(k: HallKit, t: Tint, y: { plinth: number; base: number; neck: number; top: number }, r = 0.52) {
-  const R = r * 1.2 + 0.06;
-  k.mould(BROWN, [[-R, R], [R, R], [R, -R], [-R, -R]], [[0, 0], [0.05, 0], [0.05, 0.1], [0.02, 0.13], [0, 0.15], [0, y.plinth - 0.08], [0.02, y.plinth - 0.06], [0.03, y.plinth - 0.02], [0.02, y.plinth], [-R + 0.001, y.plinth]], true);
+export function pillar(k: HallKit, t: Tint, y: { socle: number; plinth: number; base: number; neck: number; top: number }, r = 0.52) {
+  const R = r * 1.2 + 0.105;
+  socle(k, [[-R, R], [R, R], [R, -R], [-R, -R]], R, y);
   k.at(0, y.plinth, 0, 0, () => base(k, r, y.base - y.plinth));
   const h = y.neck - y.base, prof: V2[] = [[r * 1.06, y.base], [r * 1.06, y.base + 0.04], [r, y.base + 0.1]];
   for (let i = 1; i <= 14; i++) { const u = i / 14; prof.push([r * (1 - 0.145 * u ** 1.9), y.base + 0.1 + (h - 0.24) * u]); }
@@ -462,9 +469,9 @@ export function pillar(k: HallKit, t: Tint, y: { plinth: number; base: number; n
   k.at(0, y.neck, 0, 0, () => capital(k, r * 0.87, y.top - y.neck));
 }
 /** the same as a square pier, half as wide and deep as given */
-export function pier(k: HallKit, t: Tint, y: { plinth: number; base: number; neck: number; top: number }, hx: number, hz: number) {
+export function pier(k: HallKit, t: Tint, y: { socle: number; plinth: number; base: number; neck: number; top: number }, hx: number, hz: number) {
   const P = (d: number): V2[] => [[-hx - d, hz + d], [hx + d, hz + d], [hx + d, -hz - d], [-hx - d, -hz - d]];
-  k.mould(BROWN, P(0.13), [[0, 0], [0.05, 0], [0.05, 0.1], [0.02, 0.13], [0, 0.15], [0, y.plinth - 0.08], [0.02, y.plinth - 0.06], [0.03, y.plinth - 0.02], [0.02, y.plinth], [-Math.min(hx, hz) * 0.9, y.plinth]], true);
+  socle(k, P(0.16), Math.min(hx, hz) + 0.16, y);
   k.at(0, y.plinth, 0, 0, () => base(k, hx, y.base - y.plinth, [hx, hz]));
   k.mould(t, P(0), [[0.03, y.base], [0.03, y.base + 0.04], [0, y.base + 0.09], [0, y.neck - 0.15], [0.02, y.neck - 0.13], [0.05, y.neck - 0.1], [0.055, y.neck - 0.03], [0.02, y.neck], [-Math.min(hx, hz) * 0.9, y.neck]], true);
   k.at(0, y.neck, 0, 0, () => capital(k, hx * 0.94, y.top - y.neck, [hx * 0.92, hz * 0.92]));
