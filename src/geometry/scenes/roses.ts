@@ -97,8 +97,8 @@ function roseHead() {
     const joint: P3 = [x * r * 0.48 + 0.024 * Math.cos(a), h * r * 0.38 - 0.046, z * r * 0.48 - 0.024 * Math.sin(a)];
     b.stem([0, -0.36, 0], joint, 0.005, '#4c522c');
     b.stem(joint, tip, 0.003, '#526332');
-    for (let k = 0; k < 6; k++) {
-      const t = (k + 0.2) / 6;
+    for (let k = 0; k < 8; k++) {
+      const t = (k + 0.2) / 8;
       const at: P3 = [joint[0] + (tip[0] - joint[0]) * t, joint[1] + (tip[1] - joint[1]) * t, joint[2] + (tip[2] - joint[2]) * t];
       const side = a + (k % 2 ? 1 : -1) * (1.05 + R() * 0.56);
       const foot: P3 = [at[0] + 0.046 * Math.sin(side), at[1] + 0.024, at[2] + 0.046 * Math.cos(side)];
@@ -107,8 +107,8 @@ function roseHead() {
         b.leaf(
           foot,
           side + 0.98 * j,
-          0.053 + R() * 0.034,
-          0.038 + R() * 0.018,
+          0.059 + R() * 0.034,
+          0.045 + R() * 0.018,
           0.023 + R() * 0.033,
           0.026 + R() * 0.035,
           '#27452a',
@@ -168,35 +168,82 @@ function distantFlowers(count: number) {
   return b.done();
 }
 
-// Gathered and tied below the graft. The silhouette is creased along the weave.
+// The standards are wrapped in used coffee sacks. Warp and weft step
+// over one another. A darker hem collects moisture at the loose end.
+function burlap() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 256;
+  const ctx = c.getContext('2d')!,
+    R = rng(1782);
+  const image = ctx.createImageData(c.width, c.height);
+  for (let y = 0; y < c.height; y++)
+    for (let x = 0; x < c.width; x++) {
+      const warp = ((x >> 1) + (y >> 1)) % 2;
+      const light = 186 + 35 * (warp ? x % 2 : y % 2) + 29 * R();
+      const stain = Math.max(0, y - 213 + 11 * Math.sin(x * 0.074) + 6 * Math.sin(x * 0.25));
+      image.data.set([light - stain, light - stain * 1.16, light - stain * 1.4, 255], (y * c.width + x) * 4);
+    }
+  ctx.putImageData(image, 0, 0);
+  // The two readable fields on the folded, inverted sack in the winter photograph.
+  ctx.translate(403, 123);
+  ctx.rotate(Math.PI);
+  ctx.font = 'bold 21px monospace';
+  ctx.fillStyle = 'rgba(46,39,26,.58)';
+  ctx.fillText('COSECHA', 0, 0);
+  ctx.fillText('CROP', 0, 23);
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = THREE.RepeatWrapping;
+  const mat = new THREE.MeshStandardMaterial({ map, vertexColors: true, side: THREE.DoubleSide, roughness: 1 });
+  mark(mat, 'G_CLEAN');
+  return mat;
+}
+
 function sack(fine: boolean) {
   const profile = [
-    [0.14, 0.77],
-    [0.079, 0.868],
-    [0.089, 0.871],
-    [0.089, 0.89],
-    [0.078, 0.891],
-    [0.29, 0.98],
-    [0.35, 1.29],
-    [0.31, 1.58],
-    [0.17, 1.68],
-    [0.001, 1.71],
+    [0.17, 0.64],
+    [0.125, 0.773],
+    [0.072, 0.868],
+    [0.085, 0.872],
+    [0.085, 0.893],
+    [0.075, 0.897],
+    [0.24, 0.953],
+    [0.33, 1.09],
+    [0.357, 1.31],
+    [0.316, 1.5],
+    [0.268, 1.61],
+    [0.169, 1.672],
+    [0.001, 1.695],
   ];
   const g = new THREE.LatheGeometry(
     profile.map(([r, y]) => new THREE.Vector2(r, y)),
-    fine ? 32 : 8
+    fine ? 64 : 10
   );
   const p = g.getAttribute('position'),
+    uv = g.getAttribute('uv'),
     col = new THREE.BufferAttribute(new Float32Array(p.count * 3), 3);
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i),
       z = p.getZ(i),
       a = Math.atan2(x, z),
-      h = p.getY(i);
-    const fold = 0.075 * Math.sin(a * 7 + h * 2) + 0.06 * Math.sin(a * 11 - h);
-    p.setXYZ(i, x * (1 + fold), h + 0.034 * Math.sin(a * 3) * Math.hypot(x, z), z * (1 + fold));
-    if (h >= 0.871 && h <= 0.89) col.setXYZ(i, 0.095, 0.058, 0.032);
-    else col.setXYZ(i, 0.37 + fold, 0.244 + fold * 0.9, 0.126 + fold * 0.55);
+      h = p.getY(i),
+      r = Math.hypot(x, z);
+    const t = a + 0.165 * Math.sin(3 * a + h) + 0.086 * Math.sin(5 * a - 2 * h);
+    const gather = Math.cos(t * 15 + h * 2.1) * (0.069 + 0.037 * Math.sin(a * 6 + h * 8)) + 0.034 * Math.sin(22 * a - h * 3);
+    const fold = gather * (0.54 + 0.94 * Math.exp(-Math.abs(h - 0.92) * 5)) + 0.075 * Math.sin(3 * a + 5 * h);
+    const cord = h > 0.87 && h < 0.896,
+      f = cord ? 0 : fold,
+      loose = Math.max(0, 0.86 - h);
+    p.setXYZ(
+      i,
+      x * (1 + f) + loose * 0.59 + 0.084 * (h - 1.22),
+      h + r * (0.12 * Math.sin(2 * a) + 0.048 * Math.cos(5 * a)) + loose * 0.36 * Math.sin(a),
+      z * (1 + f)
+    );
+    uv.setY(i, (h - 0.54) / 1.18);
+    if (cord) col.setXYZ(i, 0.125, 0.098, 0.065);
+    else col.setXYZ(i, 0.366 + f, 0.326 + f, 0.267 + f);
   }
   g.computeVertexNormals();
   return g.setAttribute('color', col);
@@ -207,10 +254,10 @@ export function volksgarten(group: THREE.Group, trees: TreeRecord[]) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.92 });
   mark(mat, 'G_CLEAN');
   const post = new Kit()
-    .bar([0, 0, 0.05], [0, 1.2, 0.05], 0.023, '#365443')
-    .bar([0, 0, 0], [0.021, 0.68, 0], 0.032, '#674935')
-    .bar([0.021, 0.68, 0], [0, 1.25, 0], 0.029, '#705138');
-  for (const h of [0.41, 0.95]) post.box(0.041, 0.018, 0.082, '#37422c', 0.011, h, 0.024);
+    .bar([0, 0, 0.072], [0, 1.2, 0.072], 0.023, '#365443')
+    .bar([0, 0, 0], [-0.009, 0.68, -0.008], 0.032, '#674935')
+    .bar([-0.009, 0.68, -0.008], [0, 1.25, 0], 0.029, '#705138');
+  for (const h of [0.41, 0.95]) post.box(0.036, 0.018, 0.112, '#37422c', -0.004, h, 0.032);
   const poles = instanced(group, post.shape(), mat, standards, true, 'Rosenstöcke')!;
   const stake = new Kit().bar([0, 0, 0], [0, 1.25, 0], 0.045, '#564e35').far();
   setShapes(poles, poles.geometry, stake, 9, stake, stake, 16);
@@ -223,8 +270,21 @@ export function volksgarten(group: THREE.Group, trees: TreeRecord[]) {
   const few = distantFlowers(7);
   setShapes(bloom, bloom.geometry, distantFlowers(4), 11, few, few, 11);
   colours.forEach((k, i) => bloom.setColorAt(i, new THREE.Color(varieties[k][1])));
-  const sacks = standards.map(([x, y, z, a]): Xf => [x, y, z, a + Math.sin(x * z) * 2.7, 0.92 + 0.15 * Math.abs(Math.sin(x + z))]);
-  const jute = instanced(group, sack(true), mat, sacks, true, 'Winterschutz')!;
+  const R = rng(1637),
+    place = new THREE.Matrix4();
+  const jute = instanced(group, sack(true), burlap(), standards, true, 'Winterschutz')!;
+  standards.forEach(([x, y, z, , s = 1], i) => {
+    const tilt = (R() - 0.5) * 0.32,
+      yaw = R() * Math.PI * 2;
+    place.makeRotationY(yaw).multiply(new THREE.Matrix4().makeRotationZ(tilt));
+    place.scale(new THREE.Vector3(0.84 + 0.29 * R(), s, 0.84 + 0.28 * R()));
+    // Lean about the cord, leaving it tied to the stem.
+    const e = place.elements;
+    jute.setMatrixAt(i, place.setPosition(x - e[4] * 0.88, y + (s - e[5]) * 0.88, z - e[6] * 0.88));
+    const tone = 0.78 + 0.34 * R();
+    jute.setColorAt(i, new THREE.Color(tone, tone * (0.9 + 0.1 * R()), tone * (0.83 + 0.2 * R())));
+  });
+  jute.computeBoundingSphere();
   const coarse = sack(false);
   setShapes(jute, jute.geometry, coarse, 8, coarse, coarse, 20);
 
@@ -243,7 +303,7 @@ export function volksgarten(group: THREE.Group, trees: TreeRecord[]) {
   const sign = new THREE.MeshStandardMaterial({ map, side: THREE.DoubleSide });
   mark(sign, 'G_CLEAN');
   labels.forEach((xf, i) => {
-    const g = new THREE.PlaneGeometry(0.24, 0.06).rotateX(-0.27).translate(0, 0.71, 0.063);
+    const g = new THREE.PlaneGeometry(0.24, 0.06).rotateX(-0.27).translate(0, 0.71, 0.087);
     const uv = g.getAttribute('uv');
     for (let j = 0; j < uv.count; j++) uv.setY(j, 1 - (i + 1 - uv.getY(j)) / labels.length);
     instanced(group, g, sign, xf, false, varieties[i][0]);

@@ -112,7 +112,9 @@ export function flowerClock() {
   const minute = hand(1.64, 0.31),
     hour = hand(1.08, 0.25);
   dial.add(crest(), minute, hour);
-  const rim = new THREE.Mesh(hedge(4.8, 0.8, 0.54, '#43631d', 821, 110, 0.27), plantMat());
+  // A dense clipped core under the projecting leaves, including the cut ends.
+  still(group, new Kit().pad(4.74, .72, .46, .065, '#2d481a', 0, -.06, 2.25), metal);
+  const rim = new THREE.Mesh(hedge(4.8, 0.8, 0.54, '#43631d', 821, 152, 0.27), plantMat());
   rim.position.set(0, -0.42, 2.25);
   rim.castShadow = rim.receiveShadow = true;
   group.add(rim);

@@ -110,6 +110,12 @@ export function elisabethGarden(data: CityData) {
       put(tub, side * 12.36, edge * 5.42);
       box(side * 12.36, edge * 5.42, 0.4, 0.93);
     }
+    // Continue the flower plinths through the change of level at the lawn.
+    for (const v of [11.6, 13, 14.4]) {
+      const step = new Part();
+      step.box('#bcb5a3', -.389, .389, -.14, .418, -.389, .389, true);
+      put(step, side * 4.9, v);
+    }
     for (let i = 0; i <= 7; i++) {
       const v = 16.13 + 3.5 * i;
       box(sideAt(side, v) - side * 0.37, v, 0.298 + random() * 0.014, 0.334);
