@@ -21,7 +21,7 @@ const SIDE = 2 * Math.ceil(RING / SQUARE) + 3;
 /** beyond the first a tuft has fewer blades, beyond the second few and wide ones, beyond the third there is no clover */
 const NEAR = 8, MID = 15, HERBS = 16;
 /** blades of a tuft close by, and those that are left further off */
-const BLADES = 420, SOME = 150, FEW = 34;
+const BLADES = 364, SOME = 128, FEW = 32;
 /** milliseconds a frame for new squares */
 const PATIENCE = 0.5;
 
@@ -63,7 +63,7 @@ function blades(n: number): Leafage {
     const [a, q, turn] = [i * 2.4 + R(), Math.sqrt(R()) * 0.42, R() * 6.28];
     // the mower cuts them level, some have been trodden down
     const [x, z, up] = [Math.cos(a) * q, Math.sin(a) * q, 0.35 + 0.76 * R()];
-    const [u, v, lean] = [Math.cos(turn), Math.sin(turn), 0.042 * up * (0.16 + 1.5 * R() * R())];
+    const [u, v, lean] = [Math.cos(turn), Math.sin(turn), 0.056 * up * (0.23 + 1.4 * R() * R())];
     o.tri([x, -0.1, z], [x, -0.1, z], [x - v * lean, up, z + u * lean], [u, v], FOOT, R() < 0.07 ? DRY : GREENS[i % GREENS.length], 0.62 + 0.8 * R(), i < FEW ? 0 : 0.02 + (0.98 * (i - FEW)) / (BLADES - FEW));
   }
   return o;
@@ -75,13 +75,14 @@ function head(o: Leafage, x: number, y: number, z: number, r: number, white: str
 }
 function clover(): Leafage {
   const o = new Leafage(), R = random(5467);
-  for (let i = 0; i < 18; i++) {
-    const [a, q, y] = [i * 2.4 + R(), Math.sqrt((i + 0.5) / 18) * 0.24, 0.037 + 0.044 * R()];
-    const [x, z, turn, r] = [Math.cos(a) * q, Math.sin(a) * q, R() * 6.28, 0.022 + 0.012 * R()];
+  for (let i = 0; i < 9; i++) {
+    const [a, q, y] = [i * 2.4 + R(), Math.sqrt((i + 0.5) / 9) * 0.24, 0.032 + 0.022 * R()];
+    const [x, z, turn, r] = [Math.cos(a) * q, Math.sin(a) * q, R() * 6.28, 0.017 + 0.011 * R()];
     const green = ['#5f8040', '#6c8c49', '#557538'][i % 3];
     for (let k = 0; k < 3; k++) {
       const to = (d: number, s: number): P => [x + Math.cos(turn + k * 2.094 + s) * d, y + d * 0.15, z + Math.sin(turn + k * 2.094 + s) * d];
-      o.tri(to(0.001, 0), to(r, 0.48), to(r, -0.48), none, green, green, 0.95 + 0.2 * R());
+      const base = to(0.001, 0), tip = to(r, 0);
+      for (const side of [-1, 1]) o.tri(base, to(0.78 * r, 0.56 * side), tip, none, green, green, 0.72 + 0.22 * R());
     }
     if (i % 7 === 3) head(o, x + 0.02, y + 0.035, z, 0.011, '#e9e4dc', '#d9cfc8');
   }
@@ -147,7 +148,7 @@ ${SKY_NOISE}${LAWN}`)
 #ifdef TUFTS
   vColor.rgb = mix( vColor.rgb, vec3( 0.42, 0.37, 0.2 ) * ( 0.7 + 0.5 * aHow.z ), smoothstep( 1.0 - uLook.z, 1.15 - uLook.z, fract( aHow.z * 13.0 + position.x * 9.0 ) ) );
   // Dry blades are shaded at their base as well.
-  vColor.rgb *= mix( 0.38, 1.05, vTip );
+  vColor.rgb *= mix( 0.48, 0.72, vTip );
 #endif`)
       .replace('#include <begin_vertex>', `
   float tAway = distance( aAt, cameraPosition ), tSize = aHow.y * uRing.w * ( 1.0 - smoothstep( uRing.z - 8.0, uRing.z, distance( aAt.xz, uRing.xy ) ) );
@@ -155,8 +156,8 @@ ${SKY_NOISE}${LAWN}`)
   tSize *= 1.0 - gSnow * ( 1.0 - 0.55 * aHow.w );
   vec3 transformed = position;
 #ifdef TUFTS
-  float tHigh = mix( 0.074, 0.22, aHow.w ) * ( 0.8 + 0.4 * aHow.z );
-  transformed.xz *= mix( 1.0, 0.6, aHow.w ) * mix( 0.62, 1.0, aHow.y );
+  float tHigh = mix( 0.071, 0.17, aHow.w ) * ( 0.8 + 0.4 * aHow.z );
+  transformed.xz *= mix( 1.0, 0.53, aHow.w ) * aHow.y;
   // thinner and thinner with distance, and where the earth is worn bare
   float tGone = mix( 15.0, 4.0, sqrt( aSide.z ) );
   if ( aSide.z > 0.0 ) tSize *= 1.0 - smoothstep( tGone, tGone * 1.35, tAway );
@@ -168,7 +169,7 @@ ${SKY_NOISE}${LAWN}`)
 #endif
   // Each blade is a non-indexed triangle, its two roots then its tip.
   float tSide = gl_VertexID % 3 == 0 ? -1.0 : ( gl_VertexID % 3 == 1 ? 1.0 : 0.0 );
-  transformed.xz += tSide * aSide.xy * max( 0.0022, 0.62 * ( uLook.x + uLook.y * tAway ) );
+  transformed.xz += tSide * aSide.xy * max( 0.0021, 0.56 * ( uLook.x + uLook.y * tAway ) );
   transformed.xz = tRotate * transformed.xz;
 #ifdef TUFTS
   transformed.xz += gAir.xy * max( 0.0, transformed.y ) * ( 0.29 + 0.07 * sin( gTime * ( 3.0 + aHow.z ) + aHow.x * 31.0 ) );
@@ -309,7 +310,7 @@ export class Turf {
         if (litter || (damp > 0.69 && luck < 0.66)) kind = Sprout.Clover;
         else if (!shade && luck > 0.99 - 0.14 * Math.max(0, damp - 0.52)) kind = Sprout.Daisy;
       }
-      const tall = sod.tall || (kind === Sprout.Clover ? litter : sod.room < 0.84 && sod.room > 0.55);
+      const tall = sod.tall || (kind === Sprout.Clover ? litter : sod.room < 0.92 && sod.room > 0.62);
       buds.push({ x, y: sod.y, z, size: Math.min(1, sod.room) * (0.8 + 0.2 * hash(k, i, j)), tall, kind, turn: hash(k, j, i), tone: hash(i, j, k + 80) });
     }
     let n = slot * MOST;

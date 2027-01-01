@@ -427,9 +427,12 @@ void main() {
   // The light grid already knows the ground colour. A lower tier sees
   // it directly, while another tier between here and the ground cuts it off.
   // Keep scattered light local to the illuminated sprays.
-  if ( ! isOrthographic && s.own.z > 0.5 ) {
-    below *= 1.0 + leaves * below * 2.3;
+  if ( s.own.z > 0.5 ) {
+    below *= 1.0 + leaves * below * 1.35;
     around *= 0.24 + 0.76 * max( sky, below );
+    // Where an enlarged spray stands for many, it also carries the light
+    // that the uppermost layer transmitted to its neighbours.
+    sky = mix( sky, sqrt( sky ), coarse_ );
   }
   vFromUp = up * sky + around;
   vFromDown = down * below + around;
@@ -437,7 +440,7 @@ void main() {
   // every tree has its own time; the tips turn first, and what has lost leaves is further on
   float late = fract( float( s.tree.id ) * 0.618 ) * ( 1.0 - fract( s.tree.paint.w ) );
   float turned = clamp( uTurn * ( 1.9 - 1.7 * late * late ) - 0.6 * s.luck - 0.55 * ( 1.0 - sky ), 0.0, 1.0 );
-  vLit = vec4( exp( - before * 0.6 ) * clouds, sky, turned, s.luck );
+  vLit = vec4( exp( - before * ( 0.6 - 0.22 * coarse_ * s.own.z ) ) * clouds, sky, turned, s.luck );
   #include <fog_vertex>
 }`;
 
@@ -535,7 +538,7 @@ void main() {
   // leaves in the shade are dark and bluish, the young ones at the tips yellower
   leaf *= mix( mix( vec3( 0.63, 0.79, 0.66 ), vec3( 0.89, 0.96, 0.84 ), smoothstep( 0.0, 0.5, vLit.y ) ), vec3( 1.22, 1.08, 0.66 ), smoothstep( 0.45, 0.95, vLit.y ) * smoothstep( 0.55, 0.95, vLit.w ) * ( 1.0 - max( vLit.z, red ) ) );
   // in photographs of crowns red is 0.5 to 0.8 of green and blue 0.15 to 0.3
-  leaf = mix( vec3( dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) ) * mix( vec3( 0.93, 1.01, 0.75 ), vec3( 0.96, 0.52, 0.6 ), red ), leaf, mix( isOrthographic ? 0.42 : 0.76, 0.15, red ) ) * mix( 0.88, 1.0, vCoarse );
+  leaf = mix( vec3( dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) ) * mix( vec3( 0.93, 1.01, 0.75 ), vec3( 0.96, 0.52, 0.6 ), red ), leaf, mix( 0.66, 0.15, red ) ) * mix( 0.88, 1.0, vCoarse );
   // Warm the tips of exposed needles. Only broad leaves get
   // the warm grey mix and the vein contrast of the herbarium scans.
   if ( needles ) {
@@ -549,7 +552,7 @@ void main() {
   // veins that are pale in the light are dark against it
   float petal = step( abs( kind - uBloom - 1.0 ), 1.25 ), vein = mix( pow( clamp( grey / 0.105, 0.5, 2.0 ), - 1.5 ), 1.0, petal );
   vec3 through = leaf * ( needles ? 1.0 : vein ) * mix( mix( mix( vec3( 1.55, 1.56, 0.82 ), vec3( 1.1, 0.6, 0.62 ), red ), vec3( 1.3, 1.2, 0.55 ), vLit.z ), vec3( 0.8, 0.75, 0.75 ), petal ) * ( form.r * form.r ) * 2.0 * ( 1.0 - wood );
-  if ( under && petal < 0.5 ) leaf = mix( leaf, dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) * vec3( 1.08, 1.12, 0.92 ), ( isOrthographic || needles ? 0.4 : 0.2 ) * ( 1.0 - wood ) ) * mix( 1.15, 1.0, wood );
+  if ( under && petal < 0.5 ) leaf = mix( leaf, dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) * vec3( 1.08, 1.12, 0.92 ), ( needles ? 0.4 : 0.24 ) * ( 1.0 - wood ) ) * mix( 1.15, 1.0, wood );
   vec4 diffuseColor = vec4( leaf, 1.0 );
   vec3 totalEmissiveRadiance = vec3( 0.0 );
   float specularStrength = 1.0;
@@ -582,9 +585,9 @@ void main() {
     // The first leaf in the shadow map is opaque. Within the same broadleaf
     // crown let sun through that layer and attenuate it by the baked optical
     // depth. Outside the crown a building or another tree still cuts it off.
-    if ( ! isOrthographic && ! needles ) {
+    if ( ! needles ) {
       vec4 inside = clamp( 1.0 - gap / max( vCrownDepth, 1e-7 ), 0.0, 1.0 );
-      free += ( 1.0 - free ) * inside * ( 0.5 * vLit.x * ( 1.0 - vCoarse ) * ( 1.0 - wood ) * ( 1.0 - gSnow ) );
+      free += ( 1.0 - free ) * inside * ( 0.39 * vLit.x * ( 1.0 - vCoarse ) * ( 1.0 - wood ) * ( 1.0 - gSnow ) );
     }
     shade = mix( 1.0, mix( mix( free.x, free.y, part.x ), mix( free.z, free.w, part.x ), part.y ), q.shadowIntensity );
   }
@@ -605,10 +608,10 @@ void main() {
   }
   // Thin outer leaflets transmit more yellow-green than they reflect.
   // Apply to the direct beam alone so that dark gaps stay dark.
-  if ( ! isOrthographic && ! needles ) {
+  if ( ! needles ) {
     float exposed = ( 1.0 - max( max( red, vLit.z ), max( petal, wood ) ) ) * deep;
-    sun *= 1.0 + exposed * 0.32;
-    through *= 1.0 + exposed * vec3( 0.68, 0.52, 0.03 );
+    sun *= 1.0 + exposed * ( 0.43 * vLit.y - 0.24 );
+    through *= 1.0 + exposed * vLit.y * vec3( 0.46, 0.35, 0.02 );
   }
   gSunPart = RECIPROCAL_PI * sun * ( leaf * max( facing, 0.0 ) * mix( 0.6, 1.0, deep ) + through * max( - facing, 0.0 ) );
   // A card averages many leaf surfaces. Only a fraction share the

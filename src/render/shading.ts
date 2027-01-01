@@ -116,7 +116,7 @@ vec4 gTurf( vec2 p ) {
   // The mower leaves long, faint passes. Keep most of the variation at blade scale.
   vec2 q = mat2( -0.746, 0.666, 0.666, 0.746 ) * ( p - vec2( -416.7, -43.6 ) );
   float pass = gNoise( q * vec2( 0.035, 0.58 ) ), small = gNoise( p * 0.83 ), tuft = gNoise( p * 3.1 + 5.0 );
-  vec3 tint = vec3( 0.79 + 0.09 * pass + 0.12 * small + 0.21 * tuft );
+  vec3 tint = vec3( 0.745 + 0.18 * pass + 0.12 * small + 0.21 * tuft );
   // Closely cropped grass exposes the low moss between clumps in damp
   // hollows. Both ground and geometry follow the same world-space patches.
   if ( ! isOrthographic ) {
@@ -987,10 +987,10 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
         // draw the dark gaps between them. Keep the sunlit base warm and fade
         // to the distant tips while individual blades still cover the ground.
         float away = distance( w, cameraPosition );
-        vec3 tips = vec3( 0.42, 0.45, 0.33 );
+        vec3 tips = vec3( 0.425, 0.48, 0.155 );
         vec3 grass = isOrthographic
-          ? mix( tips, vec3( 0.18, 0.224, 0.18 ), smoothstep( 0.16, 0.56, viewMatrix[ 1 ].z ) )
-          : mix( vec3( 0.39, 0.46, 0.17 ), vec3( 0.32, 0.36, 0.105 ), gBlades * ( 1.0 - smoothstep( 5.0, 15.0, away ) ) );
+          ? mix( tips, vec3( 0.278, 0.32, 0.15 ), smoothstep( 0.16, 0.56, viewMatrix[ 1 ].z ) )
+          : mix( tips, vec3( 0.42, 0.465, 0.11 ), gBlades * ( 1.0 - smoothstep( 5.0, 15.0, away ) ) );
         s.tone = mix( vec3( 1.0 ), s.tone, 0.85 );
         c *= grass * turf.rgb * s.tone;
         // The height scan supplies the interstices when the projected
@@ -1289,8 +1289,8 @@ swap('lights_fragment_begin', 'getDirectionalLightInfo( directionalLight, direct
     // reflected beam. Towards the roots, neighbouring blades screen both.
     float forwardLight = max( 0.0, dot( - geometryViewDir, directLight.direction ) );
     reflectedLight.directDiffuse += RECIPROCAL_PI * directLight.color * material.diffuseColor * vec3( 1.0, 0.93, 0.46 )
-      * vTip * ( 0.15 + 1.25 * forwardLight * forwardLight );
-    reflectedLight.directDiffuse *= 0.42 + 1.12 * vTip;
+      * vTip * ( 0.08 + 0.94 * forwardLight * forwardLight );
+    reflectedLight.directDiffuse *= 0.48 + 0.79 * vTip;
   #endif
   gSunPart = reflectedLight.directDiffuse + reflectedLight.directSpecular;
 #endif

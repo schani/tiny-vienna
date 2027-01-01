@@ -411,7 +411,7 @@ export function buildTrees(known: TreeRecord[], rise: (t: TreeRecord) => number 
     const near = t.y !== undefined || t.conifer || young ? Infinity : i >= own ? 5 : fromRoad(t.x, t.z), want = near < 5 ? Math.min(4.6, h * 0.36) : near < Infinity ? Math.min(3.2, h * 0.3) : 0;
     // The alley is cut parallel to the walk. Keep the first fork at the
     // height of a 9.5 m chestnut when stretching the trained crown.
-    const clear = avenue ? (2.3 + 0.3 * R()) / sy : Math.max(model.clear, Math.min(want / sy, model.h * 0.45));
+    const clear = avenue ? (2.78 + 0.34 * R()) / sy : Math.max(model.clear, Math.min(want / sy, model.h * 0.45));
     const stout = girth ? THREE.MathUtils.clamp(girth / (model.girth * sx), 0.55, 2.4) : 1;
     if (!t.y && !young) crowd(o.matrix, t, sx * model.r, h);
     slots.push({ girth: stout, clear, model: best, place: o.matrix.clone(), scale: sx, r: sx * model.r, top: base + h, luck: R(), stump: 0.12 * sx * Math.sqrt(model.r) });
