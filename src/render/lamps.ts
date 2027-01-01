@@ -79,13 +79,18 @@ function paneLights(mesh: THREE.Mesh, out: GridLamp[], base: (i: number) => numb
     p.x += along * outward.z;
     p.z -= along * outward.x;
     p.y += (0.5 - uv.getY(i)) * h;
-    // Put the equivalent point on the street side of the wall in the
-    // coarse occlusion grid. Split windows share power by glazed area.
-    p.addScaledVector(outward, 1).applyMatrix4(mesh.matrixWorld);
+    // The two-metre grid can still put a source one metre out inside
+    // the wall. At Heiner an extra 65 cm cleared the wall and raised
+    // pavement Y from .0021 to .0214 with all street lamps switched off.
+    p.applyMatrix4(mesh.matrixWorld);
+    outward.transformDirection(mesh.matrixWorld);
+    p.addScaledVector(outward, 1.65);
     const b = aBld ? aBld.getX(aBld.count === 1 ? 0 : i) - 1 : -1;
-    p.y += b >= 0 || mesh.userData.rigid ? base(b) : street(p.x, p.z);
+    // The downlights are above the centre of the display. Divide the
+    // flux across adjoining panes by area, capped for very large windows.
+    p.y += 0.42 + (b >= 0 || mesh.userData.rigid ? base(b) : street(p.x, p.z));
     if (p.distanceToSquared(previous) < 0.0001) continue;
     previous.copy(p);
-    out.push({ x: p.x, y: p.y, z: p.z, color: '#ffe2b4', power: Math.min(1.5, w * h * 0.45), reach: 7 });
+    out.push({ x: p.x, y: p.y, z: p.z, color: '#ffe2b4', power: Math.min(3, w * h * 0.9), reach: 7, down: true });
   }
 }
