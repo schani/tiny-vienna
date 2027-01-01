@@ -1,6 +1,7 @@
 // node scripts/check_memory.mjs [dist]
 // Pass a baked site to check all shipped parts and the fine meshes they describe.
 // Exercise the same raw GL allocations as the renderer without creating a WebGL context.
+import { deflateRawSync } from 'node:zlib';
 import assert from 'node:assert/strict';
 import { buildSync, stop } from 'esbuild';
 import * as THREE from 'three';
@@ -29,7 +30,7 @@ async function check() {
     assert.deepEqual(result.index, index);
   }
   // Ground parcels can reference one shipped image more than once.
-  const { recall } = await load('src/geometry/drawers.ts');
+  const { recall, fetchFine, fetchPicture } = await load('src/geometry/drawers.ts');
   const picture = Uint8Array.from({ length: 60000 }, (_, i) => (i * 41 ^ i >> 2) & 255);
   const built = await crate({ parcel: { textures: [{ mark: 'same' }, { mark: 'same' }] } }, new Map());
   const stored = await crate(picture, new Map());
@@ -43,6 +44,40 @@ async function check() {
   assert.deepEqual(a.data, picture);
   assert.deepEqual(b.data, picture);
   assert.notEqual(a.data.buffer, b.data.buffer);
+  // Repeat the other readers against the same Blob, with backing stores
+  // above the transfer threshold. Each result must survive the other read.
+  const points = Float32Array.from({ length: 24000 }, (_, i) => (i % 12000) / 1024);
+  const fine = new Blob([await crate([points], new Map(), new Map([[points, { step: 1 / 1024, size: 3 }]]))]);
+  const art = new Blob([await crate(picture, new Map(), undefined, true)]);
+  for (const [blob, read, expected] of [
+    [fine, () => fetchFine('', '', '', fine), [points]],
+    [art, () => fetchPicture('', '', art, null), picture],
+  ]) {
+    assert.ok(blob.size > 8192);
+    const both = await Promise.all([read(), read()]);
+    for (const result of both) assert.deepEqual(result, expected);
+  }
+  const { unload } = await load('src/geometry/shipped.ts');
+  const header = Buffer.from(JSON.stringify([['picture', picture.length, [[0, 0, 9000]]]]));
+  const size = Buffer.alloc(4);
+  size.writeUInt32LE(header.length);
+  const shared = new Blob([deflateRawSync(picture.subarray(0, 9000))]);
+  const section = new Blob([deflateRawSync(Buffer.concat([size, header, picture.subarray(9000)]))]);
+  const pairOfParts = await Promise.all([unload(section, shared), unload(section, shared)]);
+  for (const part of pairOfParts) {
+    const bytes = part.get('picture');
+    assert.deepEqual(new Uint8Array(bytes), picture);
+    bytes.transfer(0);
+  }
+  const { encodeRoadsPayload, readRoads, readRoadsContext } = await load('src/geometry/roadsPack.ts');
+  const roads = { surfaces: [], walls: [], zebras: [], context: Array.from({ length: 6000 }, (_, i) => [i, 'grey', i, 1, 0, i]) };
+  const raw = encodeRoadsPayload(roads);
+  for (const file of [new Blob([raw]), new Blob([deflateRawSync(raw)])]) {
+    assert.ok(file.size > 8192);
+    const [full, subset] = await Promise.all([readRoads(file), readRoadsContext(file)]);
+    assert.deepEqual(full, roads);
+    assert.deepEqual(subset, roads.context);
+  }
   const { poolStatic, pool, shapesOf, disposeScan, taskFor } = await load('src/render/shapes.ts');
   const { packPaint, paintShader } = await load('src/render/tints.ts');
   const tint = { arrays: [new Float32Array(0), new Uint16Array(65536 * 4), new Int8Array(65536 * 4)] };

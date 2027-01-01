@@ -36,6 +36,11 @@ try {
   });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
+  // Includes dedicated worker messages. A single decoder warning can mean
+  // a complete ground section was rebuilt during startup.
+  context.on('console', message => {
+    if (['warning', 'error'].includes(message.type())) errors.push(message.location().url + ' ' + message.text());
+  });
   const browser = await context.browser().newBrowserCDPSession();
   const session = await context.newCDPSession(page);
   const measure = async (view) => {
@@ -84,6 +89,7 @@ try {
     ['haus', 131.67, -229.15, 36.62, 38.75, 15], ['night', 131.67, -229.15, 36.62, 38.75, 21],
     ['lugeck', 313.9, -439.6, 144.9, 28, 15], ['lichtensteg', 281.8, -464.8, 147, 32, 15],
     ['west', 168.4, -275.8, -55, 41, 14], ['ring', -263, 203, 41.8, 9, 14], ['goethe', -290.98, 308.67, -27.6, 18, 15],
+    ['park', -401, 220, 25, 6, 15], ['railings', -395, 234, -33, 12, 15],
   ];
   for (const visit of visits) {
     await page.evaluate(([, x, z, az, pitch, hour]) => {
