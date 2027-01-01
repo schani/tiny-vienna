@@ -250,6 +250,9 @@ export const glaze = (p: Part, sash: Mat, wins: Win[], cols: number, rows: numbe
 
 /** wall with windows one above the other */
 export function high(p: Part, m: Mat, x0: number, x1: number, y0: number, y1: number, wins: Win[], deep: number): void {
+  // A bay with no side windows has solid cheeks. With no sill heights
+  // the loop below would leave a gap from the lower to the upper slab.
+  if (!wins.length) return p.wall(m, x0, x1, y0, y1, wins, 0, deep);
   const floors = [...new Set(wins.map((w) => w.lo))].sort((a, b) => a - b);
   let y = y0;
   floors.forEach((lo, i) => { const top = i + 1 < floors.length ? floors[i + 1] - 0.05 : y1; p.wall(m, x0, x1, y, top, wins.filter((w) => w.lo === lo), 0, deep); y = top; });
