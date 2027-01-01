@@ -1,6 +1,7 @@
 // While nobody moves and the clock stands, nothing may count as a change of light: every such change has the whole map
 // painted anew, and on foot all the rooms behind the shop windows. One running value among the shared uniforms is enough
 // for that (the phase of the flags cost 11 ms a frame).
+// The map also has to keep what is drawn live over it: see below.
 // From a production build, under the browser lock. NODE_PATH must contain playwright-core.
 // node scripts/check_idle.mjs http://localhost:5593
 import { createRequire } from 'node:module';
@@ -15,7 +16,7 @@ try {
   for (const [name, x, z, azimuth, walk, hour, weather] of [
     ['map', 20, -150, 0, false, 15, 'clear'], ['graben', 20, -150, 60, true, 15, 'clear'], ['graben at night', 20, -150, 60, true, 22, 'clear'],
     ['pond', 751, 90, 180, true, 15, 'clear'], ['rain', 20, -150, 240, true, 15, 'rain'],
-  ]) {
+  ].filter(([name]) => !process.argv[3] || name === process.argv[3])) {
     const { looks, still, frames, names } = await page.evaluate(async ([x, z, azimuth, walk, hour, weather]) => {
       const T = __tinyWien, { G, stage } = T, pause = (ms) => new Promise((r) => setTimeout(r, ms));
       T.setWeather(weather);
@@ -47,6 +48,31 @@ try {
     if (looks || (shops && still < frames * 0.8)) bad++;
     console.log(name.padEnd(16), `${looks} changes of light in ${frames} frames`, shops ? `rooms at rest in ${still}` : '', 'running:', names.join(' '));
   }
+  // Awnings, parasols and hanging lamps are drawn live over the finished map. While the far picture of the whole city
+  // is painted everything turns to its coarse shape; what hangs must not vanish with that.
+  const hung = await page.evaluate(async () => {
+    const T = __tinyWien, { stage, renderer } = T, pause = (ms) => new Promise((r) => setTimeout(r, ms));
+    T.setWalk(false);
+    T.setSeason('summer');
+    T.setWeather('clear');
+    T.setClock(15);
+    T.controller.flyTo(20, -280, 30, 30, undefined, 34);
+    await pause(9000);
+    const draw = renderer.render, seen = [];
+    renderer.render = function (scene, camera) {
+      const loose = stage.front?.loose;
+      if (loose?.length && loose.every((m) => scene.children.includes(m))) seen.push(loose.filter((m) => m.visible && m.count !== 0).length + '/' + loose.length);
+      return draw.call(this, scene, camera);
+    };
+    // as the painter of the far picture does it; that one itself comes only once all parts of the city are there
+    for (let i = 0; i < 4; i++) { stage.detail.select({ zoom: 1, sharpness: 3, key: `check ${i}`, inside: () => true }); await pause(400); }
+    delete renderer.render;
+    if (renderer.render !== draw) renderer.render = draw;
+    return [...new Set(seen)];
+  });
+  const gone = !hung.length || hung.some((h) => h.split('/')[0] * 1 < h.split('/')[1] * 0.9);
+  if (gone) bad++;
+  console.log('what hangs'.padEnd(16), 'shown of all, in every picture:', hung.join(' '), gone ? 'VANISHES' : '');
 } finally { await browser.close(); }
-console.log(bad ? `${bad} views are painted anew while nothing changes` : 'at rest');
+console.log(bad ? `${bad} faults: views painted anew while nothing changes, or things that vanish` : 'at rest');
 process.exit(bad ? 1 : 0);

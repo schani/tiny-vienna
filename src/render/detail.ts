@@ -51,6 +51,11 @@ export interface DetailView {
 export interface Detail {
   /** Leaves visible what `v` needs. */
   select: (v: DetailView) => void;
+  /**
+   * What waves in the wind (`loose`) is drawn live over the finished picture, while another picture may be in the making that has everything
+   * in its coarse shape, or only what stands in one strip of the map. Shows `loose` as `v` needs it; the result puts it back for the picture.
+   */
+  lend: (loose: THREE.Mesh[], v: DetailView) => () => void;
   /** Another part of the city, in place: its shapes are finished, and the fine ones may still be to come. */
   take: (root: THREE.Object3D) => void;
   /** The fine shapes of one or more pieces have come, in the order of their meshes; `send` may take a while. */
@@ -384,6 +389,9 @@ export function createGrove(root: THREE.Object3D): Grove {
 export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shaper): Detail {
   let splits: Split[] = [];
   const flock: Swarm[] = [];
+  /** the view the instances were chosen for last, and what `lend` found */
+  let last: DetailView | null = null;
+  const lent: { loose: THREE.Mesh[] | null; swarms: Swarm[]; meshes: Array<readonly [THREE.Mesh, THREE.Mesh]> } = { loose: null, swarms: [], meshes: [] };
   const found: THREE.Mesh[] = [];
   const compacted = new Set<THREE.BufferGeometry>();
   for (const r of roots) r.traverse((o) => (o as THREE.Mesh).isMesh && found.push(o as THREE.Mesh));
@@ -573,7 +581,23 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
       });
       meshes.forEach((m) => this.discard(m));
     },
+    lend(loose, v) {
+      if (lent.loose !== loose) {
+        const all = new Set<THREE.Object3D>(loose);
+        lent.loose = loose;
+        lent.swarms = flock.filter(({ mesh }) => all.has(mesh));
+        lent.meshes = splits.filter((s) => !s.guest).flatMap((s) => [...new Set([s.mesh, ...s.near, ...s.far])].filter((m) => all.has(m)).map((m) => [m, s.mesh] as const));
+      }
+      const { swarms: some, meshes } = lent, were = meshes.map(([m]) => m.visible), before = last;
+      for (const swarm of some) choose(swarm, v);
+      for (const [m, { userData }] of meshes) m.visible = !!m.parent && !userData.off;
+      return () => {
+        meshes.forEach(([m], i) => (m.visible = were[i]));
+        if (before) for (const swarm of some) choose(swarm, before);
+      };
+    },
     select(v) {
+      if (!v.massesOnly) last = v;
       if (!v.swarmsOnly) {
         const isFar = v.zoom < FAR_ZOOM, width = v.shade ? Infinity : 1 / v.sharpness;
         // where a level is still to come its block shows the next one

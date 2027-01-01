@@ -1470,7 +1470,8 @@ export class Stage {
     if (!front) return;
     const s = controller.state;
     const inside = this.liveArea();
-    this.grove.select({ zoom: s.zoom, sharpness: this.sharpness(s.zoom), key: `${s.target.x.toFixed(1)} ${s.target.z.toFixed(1)} ${s.zoom.toFixed(3)} ${s.azimuth.toFixed(3)} ${s.elevation.toFixed(3)}`, inside });
+    const near: DetailView = { zoom: s.zoom, sharpness: this.sharpness(s.zoom), key: `${s.target.x.toFixed(1)} ${s.target.z.toFixed(1)} ${s.zoom.toFixed(3)} ${s.azimuth.toFixed(3)} ${s.elevation.toFixed(3)}`, inside };
+    this.grove.select(near);
 
     renderer.autoClear = false;
     const { light } = this.frontSun;
@@ -1518,7 +1519,9 @@ export class Stage {
 
     live.fog = fog;
     live.children = [light, lights.sky, lights.fill, this.parts.grove, ...this.parts.moving, ...front.loose];
+    const back = this.detail.lend(front.loose, { ...near, key: `live ${near.key}` });
     renderer.render(live, camera);
+    if (this.job) back();
     renderer.autoClear = true;
   }
 }
