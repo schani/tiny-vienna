@@ -36,7 +36,7 @@ while (queue.length) {
 }
 const blocked: string[] = [], bare: string[] = [];
 for (const p of seen.values()) {
-  if (p.z > 9) continue;
+  if (p.z > 9 && p.y < 6.2) continue;
   let hit = 0, floor = 1e9;
   for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
     if (i * i + j * j > 5) continue;
@@ -51,7 +51,12 @@ if (process.argv.includes('map')) { // for tuning: how far into the way things r
   for (const [x0, x1, z0, z1] of [[-9, 0, -14, 0], [-56, -40, -11, 4], [8, 12, 3, 6], [18.5, 21.7, 1, 6]]) for (let z = z0; z < z1; z += C) console.log(z.toFixed(1).padStart(6), Array.from({ length: Math.round((x1 - x0) / C) }, (_, i) => { const l = over[cell(x0 + (i + 0.5) * C, z + C / 2)], f = x1 < -42 ? rooms.floor(new Vector3(x0 + i * C, 0.24, z)) : FLOOR; return l?.some((y) => y > f + 0.42 && y < f + 1.75) ? '#' : rooms.free(new Vector3(x0 + (i + 0.5) * C, f, z + C / 2), new Vector3(x0 + (i + 0.5) * C, f, z + C / 2)) ? '.' : ' '; }).join(''));
 }
 const reach = (x: number, z: number, up: number) => [...seen.values()].some((p) => Math.hypot(p.x - x, p.z - z) < 0.3 && (p.y > 6.2 ? 1 : 0) === up);
-for (const [n, x, z, up] of [['passage', -29.6, 2, 0], ['foot of the stairs', -42.4, -8.4, 0], ['landing', -54, -4, 0], ['before the door', -41.8, 0, 1], ['wing of war', -30, 0, 1], ['oval', 0, 5, 1], ['window of the oval', 0, 15.5, 1], ['far end', 37.5, 0, 1]] as Array<[string, number, number, number]>) console.log(`${reach(x, z, up) ? 'reached' : 'NOT REACHED'}  ${n}`);
+let missed = 0;
+for (const [n, x, z, up] of [['passage', -29.6, 2, 0], ['foot of the stairs', -42.4, -8.4, 0], ['landing', -54, -4, 0], ['before the door', -41.8, 0, 1], ['wing of war', -30, 0, 1], ['oval', 0, 5, 1], ['window of the oval', 0, 15.5, 1], ['far end', 37.5, 0, 1]] as Array<[string, number, number, number]>) {
+  const found = reach(x, z, up);
+  if (!found) missed++;
+  console.log(`${found ? 'reached' : 'NOT REACHED'}  ${n}`);
+}
 console.log(`${seen.size} places, ${steep} steps too high, ${one} ways one cannot go back, ${blocked.length} where something stands, ${bare.length} where the floor is not as drawn`);
 for (const [n, l] of [['stands', blocked], ['floor', bare]] as const) for (let i = 0; i < l.length; i += Math.ceil(l.length / 14)) console.log(`  ${n} ${l[i]}`);
-process.exit(blocked.length > 12 || bare.length + steep ? 1 : 0);
+process.exit(blocked.length + bare.length + steep + one + missed ? 1 : 0);

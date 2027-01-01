@@ -44,7 +44,7 @@ const PLAIN_COLOR: Record<string, number[]> = LIBRARY ? { fresco: [0.40, 0.33, 0
 
 async function gather(root: string): Promise<Scene> {
   const from = (f: string, error: number) => triangles(`${root}/public/data/${f}.twg`, error);
-  const plan = JSON.parse(readFileSync(`${root}/public/data/${hall.files.shapes}scene.json`, 'utf8')) as { lights: Light[]; figures: Figure[]; pictures: number[] };
+  const plan = JSON.parse(readFileSync(`${root}/public/data/${hall.files.shapes}scene.json`, 'utf8')) as { lights: Light[]; figures: Figure[]; pictures: number[]; indices?: number[] };
   const things: Array<{ s: Triangles; place?: THREE.Matrix4; tint?: THREE.Vector4 }> = [{ s: await from(`${hall.files.shapes}stone`, 0.02) }, { s: await from(`${hall.files.shapes}panes`, 0.02) }];
   for (const { name, turns } of hall.files.more ?? []) { const s = await from(`${hall.files.shapes}${name}`, 0.02); for (const [x, z] of turns) things.push({ s, place: new THREE.Matrix4().makeScale(x, 1, z) }); }
   const scans = new Map<string, Triangles>();
@@ -54,7 +54,7 @@ async function gather(root: string): Promise<Scene> {
   }
   // place, normal, place on the sheet, stuff, brightness
   const P = plan.pictures, W = 10, corners = P.length / W;
-  things.push({ s: { pos: Float32Array.from({ length: corners * 3 }, (_, i) => P[Math.floor(i / 3) * W + (i % 3)]), nor: Float32Array.from({ length: corners * 3 }, (_, i) => P[Math.floor(i / 3) * W + 3 + (i % 3)]), index: Uint32Array.from({ length: corners }, (_, i) => i),
+  things.push({ s: { pos: Float32Array.from({ length: corners * 3 }, (_, i) => P[Math.floor(i / 3) * W + (i % 3)]), nor: Float32Array.from({ length: corners * 3 }, (_, i) => P[Math.floor(i / 3) * W + 3 + (i % 3)]), index: plan.indices ? Uint32Array.from(plan.indices) : Uint32Array.from({ length: corners }, (_, i) => i),
     col: Uint8Array.from({ length: corners * 4 }, (_, i) => { const o = Math.floor(i / 4) * W; return i % 4 === 3 ? P[o + 8] : Math.sqrt(P[o + 9]) * 255; }), lo: [], hi: [] } });
   const n = things.reduce((m, { s }) => m + s.index.length / 3, 0);
   const [tri, nor, col] = [shared(n * 9), shared(n * 3), shared(n * 3)];

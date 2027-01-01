@@ -1,6 +1,6 @@
 import { type Opening, outline, type Tint, type V2, type V3 } from '../heroes/churchKit';
 import { BROWN, DEEP, GOLD, GREY, type HallKit, LIME, PALE, ROSE, WALNUT, WALNUT_DARK, WALNUT_LIGHT, Way, WHITE } from './kit';
-import { BEAM, BULGES, CASES, COLUMN, END, FRONT, GALLERY, NICHES, ORDER, OUTER, PIER, swell, section, UPPER, VAULT, vault, WALL } from './plan';
+import { BEAM, BULGES, CASES, COLUMN, END, FRONT, FOOT, GALLERY, NICHES, ORDER, OUTER, PIER, swell, section, UPPER, VAULT, vault, WALL } from './plan';
 import { acanthus, bracket, capital, cartouche, cavity, frame, highCase, lowCase, notched, pier, pillar, post, rail, rosette, shell, shelves, swing, turned } from './pieces';
 
 /** One wing of the State Hall, drawn quarter by quarter: x outward along the hall, z outward to the windows. */
@@ -8,7 +8,7 @@ import { acanthus, bracket, capital, cartouche, cavity, frame, highCase, lowCase
 /** reddish mouldings, pale frieze, reddish cornice: the entablature that ties everything together. Profile from the wall outward. */
 export function entablature(k: HallKit, path: V2[], closed = false) {
   const { top, frieze: f, cornice: c, crown: y } = ORDER;
-const m = (t: Tint, p: V2[]) => k.mould(t, path, p, closed), dark: Tint = 'red:#6b4a40', pale: Tint = 'red:#997566';
+const m = (t: Tint, p: V2[]) => k.mould(t, path, p, closed), dark: Tint = 'red:#6b4d3b', pale: Tint = 'red:#99795f';
   /** steps of a height, each standing out over the one below, with a groove under its edge */
   const steps = (y0: number, list: Array<[Tint, number, number]>) => { let h = y0; for (const [t, d, out] of list) { m(t, [[out - 0.05, h], [out - 0.022, h + 0.004], [out - 0.022, h + 0.016], [out, h + 0.02], [out, h + d - 0.012], [out - 0.006, h + d - 0.002], [out - 0.05, h + d]]); h += d; } };
   m(ROSE, [[-0.02, top], [0, top], [0, top + 0.12], [-0.02, top + 0.12]]);
@@ -35,20 +35,27 @@ function bulge(k: HallKit, plan: V2[], leaves: boolean) {
   k.bent(m, 0.09, () => {
     const door: Opening = { x: 0, y: 0, w: 0.94, h: 2.55, top: 'seg' }, eye: Opening = { x: 0, y: 3.62, w: 1.02, h: 1.36, top: 'oval' }, up: Opening = { x: 0, y: GALLERY.floor, w: 1.0, h: 2.9, top: 'seg' };
     const O = (o: Opening, d = 0.24) => ({ ...o, fill: null, deep: d });
-    k.wall(PALE, -l / 2, l / 2, 0, GALLERY.soffit, 0, [O(door), O(eye, 0.03)]);
+    k.wall(PALE, -l / 2, l / 2, 0, GALLERY.soffit, 0, [O(door), O(eye)]);
     k.wall(ROSE, -l / 2, l / 2, GALLERY.soffit, ORDER.top, 0, [O(up)]);
     // plinth and door frame of brown marble with a lintel that swings with the wall
-    for (const s of [-1, 1]) k.at(0, 0, 0, 0, () => { const p: V2[] = s < 0 ? [[-l / 2, 0], [-0.47 - 0.28, 0]] : [[0.47 + 0.28, 0], [l / 2, 0]]; k.mould(BROWN, p, [[0, 0], [0.06, 0], [0.06, 0.52], [0.04, 0.58], [0.015, ORDER.plinth], [0, ORDER.plinth]]); });
+    for (const s of [-1, 1]) k.at(0, 0, 0, 0, () => { const p: V2[] = s < 0 ? [[-l / 2, 0], [-0.47 - 0.28, 0]] : [[0.47 + 0.28, 0], [l / 2, 0]]; k.mould(BROWN, p, [[0, 0], [0.06, 0], [0.06, 0.52], [0.04, 0.58], [0.015, FOOT], [0, FOOT]]); });
     for (const [b, o] of [[0.25, 0.07], [0.2, 0.09], [0.1, 0.075]]) k.surround(BROWN, door, b, -0.02, o);
-    for (const s of [-1, 1]) k.box(BROWN, s * 0.47, s * 0.8, 0, ORDER.plinth + 0.04, -0.05, 0.13);
+    for (const s of [-1, 1]) k.box(BROWN, s * 0.47, s * 0.8, 0, FOOT + 0.04, -0.05, 0.13);
     k.box(BROWN, -0.68, 0.68, 2.72, 3.02, -0.05, 0.07);
     k.mould(BROWN, [[-0.72, -0.02], [-0.72, 0.07], [0.72, 0.07], [0.72, -0.02]], [[0, 2.98], [0.02, 3.0], [0.03, 3.05], [0.09, 3.07], [0.1, 3.12], [0.16, 3.14], [0.2, 3.2], [0.21, 3.25], [0, 3.27]]);
     // bust niche
     k.surround(BROWN, eye, 0.13, -0.03, 0.05);
     k.surround(DEEP, eye, 0.045, -0.03, 0.075);
     k.surround(BROWN, { ...eye, w: eye.w + 0.26, y: eye.y - 0.13, h: eye.h + 0.26 }, 0.025, -0.02, 0.07);
-    const dome = (i: number, j: number): V3 => { const a = (i / 40) * Math.PI * 2, r = j / 12; return [Math.cos(a) * 0.51 * r, eye.y + 0.68 + Math.sin(a) * 0.68 * r, -0.03 - 0.3 * Math.sqrt(1 - r * r)]; };
-    k.net('plaster:#a39f9c', 40, 12, dome, true);
+    // open to the dark well of the stair, whose steps one sees go past behind the bust
+    k.at(0, 0, -0.24, 0, () => {
+      const [y0, y1, d, w] = [3.3, 5.7, -1.25, 0.72];
+      k.quad(LIME, [-w, y0, d], [w, y0, d], [w, y1, d], [-w, y1, d]);
+      k.quad(LIME, [-w, y0, 0], [-w, y0, d], [-w, y1, d], [-w, y1, 0]); k.quad(LIME, [w, y0, d], [w, y0, 0], [w, y1, 0], [w, y1, d]);
+      k.quad(LIME, [-w, y1, d], [w, y1, d], [w, y1, 0], [-w, y1, 0]); k.quad(LIME, [-w, y0, 0], [w, y0, 0], [w, y0, d], [-w, y0, d]);
+      for (let i = 0; i < 9; i++) k.box(GREY, -w, -0.3 + 0.02 * i, y0 + 0.2 + i * 0.19, y0 + 0.245 + i * 0.19, d + 0.05 * i, d + 0.34 + 0.05 * i);
+      k.box(GREY, -0.3, -0.2, y0, y1, d + 0.3, d + 0.4);
+    });
     frameOf(k, notched(l - 0.44, 3.42, 5.24, 0.2));
     k.at(0, eye.y + eye.h + 0.02, 0.07, 0, () => { shell(k, GOLD, 0.1, 0.04, 7); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) turned(k, s * (0.1 + i * 0.1), -0.02 - i * i * 0.02, 0, -s * (1.3 + i * 0.12), () => acanthus(k, GOLD, 0.08, 0.15, 0.03, 0.5)); });
     k.at(0, eye.y + 0.2, 0.0, 0, () => { k.lathe(WHITE, [[0.06, -0.12], [0.2, -0.05], [0.34, 0.03], [0.36, 0.07], [0.33, 0.09], [0, 0.09]], 0, 0, 24, [1, 0.55]); k.at(0, -0.02, 0.16, Math.PI, () => k.at(0, 0, 0, Math.PI, () => { for (let i = -3; i <= 3; i++) turned(k, i * 0.045, 0.0, 0.0, Math.PI - i * 0.22, () => acanthus(k, GOLD, 0.07, 0.17, 0.03, 0.5)); })); });
@@ -57,7 +64,7 @@ function bulge(k: HallKit, plan: V2[], leaves: boolean) {
     // above: door in yellow marble, relief, rounded cornice
     k.surround('marble:#c9a878', up, 0.12, -0.02, 0.045);
     k.surround('marble:#b98f60', { ...up, w: up.w + 0.24, h: up.h + 0.12 }, 0.06, -0.02, 0.07);
-    k.box('marble:#c8bda9', -0.62, 0.62, 9.56, 10.42, -0.02, 0.012);
+    k.box('marble:#c8bca4', -0.62, 0.62, 9.56, 10.42, -0.02, 0.012);
     k.box(ROSE, -0.66, 0.66, 9.52, 9.56, -0.02, 0.03); k.box(ROSE, -0.66, 0.66, 10.42, 10.46, -0.02, 0.03);
     for (const s of [-1, 1]) k.box(ROSE, s * 0.62, s * 0.66, 9.52, 10.46, -0.02, 0.03);
     k.at(0, 9.99, 0.012, 0, () => spray(k, 1.2, 0.82));
@@ -73,14 +80,14 @@ function bulge(k: HallKit, plan: V2[], leaves: boolean) {
         k.quad(LIME, [-0.6, y0, 0], [-0.6, y0, -1.25], [-0.6, y1, -1.25], [-0.6, y1, 0]);
         k.quad(LIME, [0.6, y0, -1.25], [0.6, y0, 0], [0.6, y1, 0], [0.6, y1, -1.25]);
         k.quad(LIME, [-0.6, y1, -1.25], [0.6, y1, -1.25], [0.6, y1, 0], [-0.6, y1, 0]);
-        k.quad('marble:#8d8375', [-0.6, y0 + 0.001, 0.24], [0.6, y0 + 0.001, 0.24], [0.6, y0 + 0.001, -1.25], [-0.6, y0 + 0.001, -1.25]);
-        for (let i = 0; i < 9; i++) k.box('marble:#a59c8d', 0.02 - i * 0.02, 0.6, y0 + i * 0.185, y0 + (i + 1) * 0.185, -0.35 - i * 0.1 - 0.12, -0.35 - i * 0.1);
+        k.quad('marble:#8d8271', [-0.6, y0 + 0.001, 0.24], [0.6, y0 + 0.001, 0.24], [0.6, y0 + 0.001, -1.25], [-0.6, y0 + 0.001, -1.25]);
+        for (let i = 0; i < 9; i++) k.box('marble:#a59b88', 0.02 - i * 0.02, 0.6, y0 + i * 0.185, y0 + (i + 1) * 0.185, -0.35 - i * 0.1 - 0.12, -0.35 - i * 0.1);
         k.lathe(LIME, [[0.13, y0], [0.13, y1]], -0.12, -0.75, 20);
       });
     }
   });
 }
-const frameOf = (k: HallKit, o: V2[], t: Tint = 'marble:#c6bdaf') => k.rib(t, [...o, o[0]], (u, v, out) => [u, v, out], 0.05, 0.028);
+const frameOf = (k: HallKit, o: V2[], t: Tint = 'marble:#c6bca9') => k.rib(t, [...o, o[0]], (u, v, out) => [u, v, out], 0.05, 0.028);
 
 /** floor of the gallery with its moulded edge, panelled underneath, and the rail on it, along `edge` from the end of the hall inward; `back` is where the wall is */
 function gallery(k: HallKit, edge: V2[], back: V2[], cuts: Array<{ at: number; plain?: boolean }>) {
@@ -155,11 +162,11 @@ export function side(k: HallKit, nos: { low: string[]; high: string[]; jamb: str
       k.wall(PALE, -w / 2, w / 2, 0, GALLERY.soffit, 0, [arch]);
       k.sheet(BROWN, outline(arch), [], -0.3);
       for (const [b, o] of [[0.2, 0.05], [0.09, 0.075]]) k.surround(DEEP, arch, b, -0.02, o);
-      k.mould(BROWN, [[-w / 2, 0], [-0.86, 0]], [[0, 0], [0.05, 0], [0.05, 0.56], [0, ORDER.plinth]]);
-      k.mould(BROWN, [[0.86, 0], [w / 2, 0]], [[0, 0], [0.05, 0], [0.05, 0.56], [0, ORDER.plinth]]);
+      k.mould(BROWN, [[-w / 2, 0], [-0.86, 0]], [[0, 0], [0.05, 0], [0.05, 0.56], [0, FOOT]]);
+      k.mould(BROWN, [[0.86, 0], [w / 2, 0]], [[0, 0], [0.05, 0], [0.05, 0.56], [0, FOOT]]);
       k.wall(ROSE, -w / 2, w / 2, GALLERY.floor, ORDER.top, 0);
       k.box('plaster:#a9b09a', -w * 0.28, w * 0.28, GALLERY.floor + 0.4, ORDER.top - 0.35, -0.02, 0.01);
-      for (const s of [-1, 1]) k.box('marble:#c9c2b4', s * (w / 2 - 0.02), s * (w / 2 - 0.3), GALLERY.floor, ORDER.top, -0.02, 0.03);
+      for (const s of [-1, 1]) k.box('marble:#c9c1ae', s * (w / 2 - 0.02), s * (w / 2 - 0.3), GALLERY.floor, ORDER.top, -0.02, 0.03);
       k.at(0, 0, 0.012, 0, () => frame(k, w * 0.56, GALLERY.floor + 0.4, ORDER.top - 0.35, 'plaster:#c9c2a8', 0.05));
     });
   }
@@ -212,7 +219,7 @@ function niches(k: HallKit, nos: string[]) {
         k.box(ROSE, x, x + s * 0.3, 0, 4.55, zc - 0.32, zc);
         const xi = n.x - s * n.half; // where the arch over it stands
         k.box(ROSE, x, x + s * 0.03, GALLERY.floor, 13.4, UPPER + 0.03, 6.94);
-        for (const [y0, y1] of [[6.5, 8.3], [8.5, 12.7]]) k.at(x + s * 0.03, 0, 6.63, (s * Math.PI) / 2, () => frame(k, 0.42, y0, y1, 'red:#997566', 0.03));
+        for (const [y0, y1] of [[6.5, 8.3], [8.5, 12.7]]) k.at(x + s * 0.03, 0, 6.63, (s * Math.PI) / 2, () => frame(k, 0.42, y0, y1, 'red:#99795f', 0.03));
         k.box(ROSE, x - s * 0.02, xi + s * 0.05, GALLERY.floor, 14.9, 6.93, 7.36);
         k.box(DEEP, x + s * 0.05, x + s * 0.2, GALLERY.floor + 0.5, 14.9, 6.88, 6.95);
         k.box(BROWN, x - s * 0.02, xi + s * 0.09, GALLERY.floor, GALLERY.floor + 0.5, 6.9, 7.38);
@@ -245,8 +252,8 @@ function galleries(k: HallKit) {
 /** beam with its two columns, pilasters against the bulging walls, the wall over it closing the vault */
 export function columns(k: HallKit) {
   for (const s of [-1, 1]) {
-    k.at(COLUMN.x, 0, s * COLUMN.z, 0, () => k.one('column', () => pillar(k, 'marble:#c9c4be', ORDER, COLUMN.r)));
-    k.at(COLUMN.x, 0, s * 5.02, 0, () => k.one('pier', () => pier(k, 'marble:#c4bcb1', ORDER, 0.52, 0.42)));
+    k.at(COLUMN.x, 0, s * COLUMN.z, 0, () => k.one('column', () => pillar(k, 'marble:#c9c3b8', ORDER, COLUMN.r)));
+    k.at(COLUMN.x, 0, s * 5.02, 0, () => k.one('pier', () => pier(k, 'marble:#c4bbab', ORDER, 0.52, 0.42)));
   }
   const b = BEAM, y = ORDER.top;
   k.at(0, 0, 0, 0, () => k.roof(ROSE, [[COLUMN.x - b, -y, -5.3], [COLUMN.x + b, -y, -5.3], [COLUMN.x + b, -y, 5.3], [COLUMN.x - b, -y, 5.3]] as V3[]), [1, -1, 1]);
@@ -256,8 +263,8 @@ export function columns(k: HallKit) {
 export function end(k: HallKit, nos: { low: [string, string]; high: [string, string] }) {
   const X = END, back = X + 0.62;
   for (const s of [-1, 1]) {
-    k.at(X + 0.36, 0, s * 2.5, 0, () => k.one('pier', () => pier(k, 'marble:#c4bcb1', ORDER, 0.36, 0.61)));
-    k.at(X + 0.36, 0, s * 5.32, 0, () => k.one('pier', () => pier(k, 'marble:#c4bcb1', ORDER, 0.36, 0.42)));
+    k.at(X + 0.36, 0, s * 2.5, 0, () => k.one('pier', () => pier(k, 'marble:#c4bbab', ORDER, 0.36, 0.61)));
+    k.at(X + 0.36, 0, s * 5.32, 0, () => k.one('pier', () => pier(k, 'marble:#c4bbab', ORDER, 0.36, 0.42)));
   }
   k.at(0, 0, 0, 0, () => k.roof(ROSE, [[X, -ORDER.top, -5.4], [back + 0.1, -ORDER.top, -5.4], [back + 0.1, -ORDER.top, 5.4], [X, -ORDER.top, 5.4]] as V3[]), [1, -1, 1]);
   k.at(back, 0, 0, -Math.PI / 2, () => {
@@ -277,10 +284,10 @@ export function end(k: HallKit, nos: { low: [string, string]; high: [string, str
     const o: Opening = { x: 0, y: 0, w: 2.7, h: 4.72, fill: null, deep: 0.5 };
     k.wall(PALE, -2.0, 2.0, 0, ORDER.top, 0, [o]);
     for (const [b, d] of [[0.42, 0.1], [0.34, 0.16], [0.2, 0.13], [0.08, 0.17]]) k.surround(DEEP, o, b, -0.02, d);
-    for (const s of [-1, 1]) k.box(BROWN, s * 1.33, s * 1.82, 0, ORDER.plinth, -0.02, 0.2);
+    for (const s of [-1, 1]) k.box(BROWN, s * 1.33, s * 1.82, 0, FOOT, -0.02, 0.2);
     // swelling frieze with gilt sprays
     const wide = (y: number) => 1.42 + 0.34 * ((y - 5.1) / 0.75 - 0.5) ** 2 * 4 * ((y - 5.1) / 0.75 > 0.5 ? 1 : 0.4);
-    k.net('marble:#c4bcae', 24, 10, (i, j) => { const y = 5.12 + (j / 10) * 0.76; return [((i / 24) * 2 - 1) * wide(y), y, 0.06 + 0.1 * Math.sin((j / 10) * Math.PI)]; });
+    k.net('marble:#c4bba8', 24, 10, (i, j) => { const y = 5.12 + (j / 10) * 0.76; return [((i / 24) * 2 - 1) * wide(y), y, 0.06 + 0.1 * Math.sin((j / 10) * Math.PI)]; });
     k.at(0, 5.5, 0.17, 0, () => spray(k, 2.1, 0.62));
     k.mould(DEEP, [[-1.62, 0], [-1.62, 0.16], [1.62, 0.16], [1.62, 0]], [[0, 5.86], [0.04, 5.88], [0.05, 5.98], [0.14, 6.02], [0.16, 6.14], [0.3, 6.2], [0.33, 6.34], [0.4, 6.42], [0.42, 6.62], [0.38, 6.69], [-0.1, 6.7]]);
     k.deck(DEEP, [[-1.9, 0.5], [1.9, 0.5], [1.9, 0], [-1.9, 0]], 6.7);

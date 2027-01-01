@@ -187,6 +187,17 @@ export const GLASS = /* glsl */ `  if ( stuff == GLASS || stuff == STAINED ) {
     return;
   }`;
 
+/** Marble of the statues: polished by hands and cloths, warm grey where dust has settled, few dark threads. */
+export const STATUE_: Surface = { is: 'stuff == SKIN', does: /* glsl */ `    s.rough = 0.33 + 0.12 * ( patch_.g - 0.5 ) - 0.08 * smoothstep( 0.0, 0.5, crest.x );
+    s.polish = 0.045;
+    s.wax = 0.12;
+    vec4 b1 = grit( P + 2.0, 1.1 ), b2 = grit( P + 6.0 + 0.1 * b1.gbr, 4.3 );
+    s.base *= 0.90 + 0.16 * cloud.r + 0.16 * ( patch_.r - 0.5 );
+    s.base *= mix( vec3( 1.0 ), vec3( 0.80, 0.72, 0.60 ), 0.55 * smoothstep( 0.46, 0.74, 0.6 * b1.r + 0.4 * b2.g ) );
+    float vein = abs( grit( P + 0.25 * b1.rgb, 0.62 ).r - 0.5 );
+    s.base *= 1.0 - 0.30 * ( 1.0 - smoothstep( 0.0, 0.010 + wide, vein ) ) * smoothstep( 0.4, 0.6, b1.b );
+    endless( s, 0.03, 0.08, 5.0 );` };
+
 /** The marbles of the hall: calmer than the red limestone of the cathedral. Grey shafts of small pale and brown grains, rose and brown mouldings with few white threads. */
 export const POLISHED_: Surface = { is: 'stuff == MARBLE || stuff == RED', does: /* glsl */ `    vec4 a1 = grit( P + 1.0, 0.9 ), a2 = grit( P + 5.0 + 0.11 * a1.gbr, 2.9 ), a3 = grit( P * 1.07 + 2.0 + 0.05 * a1.rgb, 7.1 );
     vec3 bent_ = 0.30 * ( a1.rgb - 0.5 ) + 0.08 * ( a2.rgb - 0.5 );
@@ -200,6 +211,12 @@ export const POLISHED_: Surface = { is: 'stuff == MARBLE || stuff == RED', does:
     // threads of white spar, long and rare
     float thread = abs( 0.74 * grit( P + bent_, 0.27 ).r + 0.20 * a1.g + 0.06 * a3.g - 0.5 );
     s.base = mix( s.base, red ? vec3( 0.50, 0.41, 0.36 ) : paint * 1.35 + 0.05, exp( - thread / ( 0.0010 + 0.004 * some * some + 0.35 * wide ) ) * 0.65 * some );
+    // the emperor's yellow marble: clouds of rust, cracks filled dark, some of them crossing
+    if ( red && paint.r > 0.42 ) {
+      s.base = mix( s.base, paint * vec3( 0.80, 0.62, 0.48 ), 0.55 * smoothstep( 0.52, 0.72, 0.7 * a1.b + 0.3 * a2.r ) );
+      float crack = min( abs( 0.80 * grit( P + 0.7 * bent_, 0.85 ).r + 0.20 * a3.r - 0.5 ), abs( 0.78 * grit( P.zxy + 4.0 + bent_, 1.35 ).g + 0.22 * a3.g - 0.5 ) * 1.4 );
+      s.base *= 1.0 - vec3( 0.55, 0.68, 0.76 ) * exp( - crack / ( 0.0022 + 0.30 * wide ) ) * smoothstep( 0.44, 0.60, a1.g ) * clamp( 0.006 / wide, 0.15, 1.0 );
+    }
     s.rough = 0.15 + 0.16 * patch_.g + 0.10 * smoothstep( 0.55, 0.8, cloud.g );
     s.polish = 0.05;
     s.slope += back( rough_( P, 1.7 ).yz ) * 0.010;

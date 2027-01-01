@@ -7,7 +7,9 @@ import type { V2 } from '../heroes/churchKit';
  * BIBLIOTECA", "Prunksaal Hofbibliothek Wien 2009 PD 20091008 012", all Commons), good to about 0.2 m.
  */
 /** the great order: plinth, gilt base, shaft, capital; then the entablature */
-export const ORDER = { plinth: 0.62, base: 1.02, neck: 10.05, top: 11.35, frieze: 11.76, cornice: 12.46, crown: 13.45 };
+export const ORDER = { socle: 0.98, plinth: 1.16, base: 1.53, neck: 10.05, top: 11.35, frieze: 11.76, cornice: 12.46, crown: 13.45 };
+/** height of the marble along the foot of the walls */
+export const FOOT = 0.62;
 /** columns between the parts of a wing */
 export const COLUMN = { x: 20.1, z: 2.43, r: 0.52 };
 /** half the thickness of the beam over them */
@@ -64,3 +66,28 @@ const ease = (a: number, b: number, v: number) => { const f = Math.max(0, Math.m
 export const back = (deg: number, y: number) => 0.8 * (1 - ease(25, 42, Math.min(Math.abs(deg % 180), 180 - Math.abs(deg % 180)))) * (1 - ease(20.4, 23.8, y));
 /** place on the painted wall and dome at an angle and height */
 export const onDome = (deg: number, y: number): [number, number, number] => { const h = Math.max(0, (y - DOME.y) / DOME.rise), [x, z] = onOval(deg, Math.max(0, 1 - h ** DOME.e) ** (1 / DOME.e)); return [x + Math.sign(x) * back(deg, y), y, z]; };
+
+/** What stands about, for one wing and one side of it; mirrored to the others: x and z of its middle, length and depth, all along x. */
+export const DESKS: Array<[number, number, number]> = [[13.4, 3.45, 2.2], [16.5, 3.45, 2.2], [25.1, 3.45, 2.3], [28.3, 3.45, 2.3], [33.6, 3.45, 2.3]];
+export const GLOBE = { x: 6.95, z: 4.12 }, CASE = { x: 30.6, z: 3.3 }, BOARD = { x: 11.75, z: 3.75 }, WINDOW_CASE = 13.6, STAND = { near: [4.06, 5.3], far: [1.98, 9.32] } as const;
+/** ladders stand across from each other, in one bay here and in another there */
+export const ladderAt = (e: number, s: number): { x: number; z: number; high: number } => (e * s > 0 ? { x: 26.2, z: 4.5, high: 3.29 } : { x: 14.9, z: 4.6, high: 3.05 });
+/** posts of the ropes before a globe, from its middle, for x and z above nought */
+export const ROPES: V2[] = [[-0.95, 0.7], [-0.95, -0.95], [0.72, -0.95]];
+/** the ground all this takes up */
+export function taken(): V2[][] {
+  const out: V2[][] = [], box = (x: number, z: number, hx: number, hz: number) => out.push([[x - hx, z - hz], [x + hx, z - hz], [x + hx, z + hz], [x - hx, z + hz]]);
+  for (const e of [-1, 1]) for (const s of [-1, 1]) {
+    for (const [x, z, l] of DESKS) box(e * x, s * z, l / 2, 0.38);
+    const l = ladderAt(e, s);
+    box(e * l.x, s * l.z, 1.35, 0.45); box(e * CASE.x, s * CASE.z, 0.4, 0.3); box(e * BOARD.x, s * BOARD.z, 0.5, 0.5);
+    box(e * GLOBE.x, s * (GLOBE.z - 0.1), 1, 0.95);
+    box(e * 5.75, s * 2.9, 0.12, 0.085);
+    for (const [x, z] of [STAND.near, STAND.far]) box(e * x, s * z, 0.55, 0.55);
+    // the pairs beside the columns, and chairs before these
+    box(e * COLUMN.x, s * 3.84, 1.27, 0.68); box(e * COLUMN.x, s * 2.43, 1.35, 0.62);
+    // a statue nobody may touch: the bay behind the case
+    if (e > 0) box(0, s * WINDOW_CASE, 0.48, 0.33);
+  }
+  return out;
+}

@@ -35,10 +35,14 @@ export class DomDetail {
   private worker?: Worker;
   private gone = false;
 
-  constructor(private readonly renderer: THREE.WebGLRenderer) {}
+  constructor(private readonly renderer: THREE.WebGLRenderer, private readonly library = false) {}
 
-  near({ x, z }: THREE.Vector3): void {
+  near({ x, y, z }: THREE.Vector3): void {
     for (const i of this.started) if (this.textures[i]) this.blend[i] = Math.min(1, this.blend[i] + 0.06);
+    if (this.library) {
+      if (y > 6 && x > -50) this.image(0, 'prunksaal/print');
+      return;
+    }
     if ((Math.abs(x + 21) < 10 && Math.abs(z) < 12) || (Math.abs(x - 28) < 10 && Math.abs(z) < 10)) this.image(0, 'dom-print');
     if (x < -4 && Math.abs(z) > 4) this.image(3, 'dom-chapel');
     if (this.worker) return;
