@@ -247,7 +247,7 @@ export function volksgarten(group: THREE.Group, trees: TreeRecord[]) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.92 });
   mark(mat, 'G_CLEAN');
   const post = new Kit()
-    .box(0.036, 1.04, 0.012, '#318455', 0, 0.52, 0.072)
+    .box(0.036, 1.04, 0.012, '#34562c', 0, 0.52, 0.072)
     .bar([0, 0, 0], [-0.009, 0.41, -0.008], 0.029, '#766e5a')
     .bar([-0.009, 0.405, -0.008], [0.005, 0.72, 0.004], 0.026, '#656450')
     .bar([0.005, 0.715, 0.004], [0, 0.93, 0], 0.026, '#625747')

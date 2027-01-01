@@ -70,7 +70,9 @@ for (const [k, m] of heads.entries()) {
   forms.add(near.array.slice(0, 24).join(','));
   const mid = mod.exports.shapesIn(f).walk;
   assert.ok(mid.index.count < f.geometry.index.count);
-  for (let j = 0; j < mid.attributes.position.count; j += 24) {
+  const open = mid.attributes.position.count / 8 - 2; // two unopened buds
+  assert.ok(open >= 15 && open <= 40, 'June flush per standard');
+  for (let j = 0; j < mid.attributes.position.count; j += 8) {
     const at = new Vector3().fromBufferAttribute(mid.attributes.position, j);
     let d = Infinity;
     const pt = new Vector3();

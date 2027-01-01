@@ -1461,6 +1461,12 @@ swap('lights_fragment_begin', 'getDirectionalLightInfo( directionalLight, direct
     reflectedLight.directDiffuse *= 1.0 - pass;
     reflectedLight.directDiffuse += RECIPROCAL_PI * directLight.color * backSun * pass;
   #endif
+  #ifdef G_ROSE
+    // Light through a waxy leaf has passed through the pigment twice.
+    // Screen it with the same cloud and shadow tests as direct sunlight.
+    float backLeaf = max( 0., -dot( geometryNormal, directLight.direction ) );
+    reflectedLight.directDiffuse += RECIPROCAL_PI * directLight.color * material.diffuseColor * vec3( .34, .29, .065 ) * backLeaf;
+  #endif
   #ifdef G_SCULPTURE
     float paleSun = min( reflectedLight.directDiffuse.r, min( reflectedLight.directDiffuse.g, reflectedLight.directDiffuse.b ) );
     reflectedLight.directDiffuse *= 1.0 - 0.56 * max( paleSun - 0.19, 0.0 ) / max( paleSun, 0.19 );
@@ -1486,7 +1492,11 @@ chunk.lights_fragment_maps += /* glsl */ `
 #elif defined( G_SPRIG ) && defined( TUFTS )
   if ( ! isOrthographic ) irradiance *= 0.28 + 0.67 * vTip;
 #endif
-#if defined( G_LEAF ) && NUM_DIR_LIGHTS > 0
+#ifdef G_ROSE
+  // The neighbouring leaflets occlude blue skylight, especially inside
+  // the crown. Keep the narrow glint of direct sun on the upper cuticle.
+  irradiance *= vec3( .63, .54, .32 );
+#elif defined( G_LEAF ) && NUM_DIR_LIGHTS > 0
   // sun through the leaves
   irradiance += directionalLights[ 0 ].color * gCloud( gW.xz ) * 0.3 * max( 0.0, 0.25 - dot( geometryNormal, directionalLights[ 0 ].direction ) );
 #endif
@@ -1497,6 +1507,9 @@ chunk.lights_fragment_maps += /* glsl */ `
 #if defined( RE_IndirectSpecular )
   vec3 gR = reflect( - geometryViewDir, geometryNormal ) * mat3( viewMatrix );
   float gDull = 1.0;
+#ifdef G_ROSE
+  gDull = .055 + .31 * smoothstep( .016, .18, material.diffuseColor.g );
+#endif
 #if defined( G_PAVED ) || defined( G_TIMBER )
   // The length of the mean direction measures how concentrated the
   // incident light is. Opposing windows cannot make a single sharp glint.
@@ -1706,7 +1719,7 @@ THREE.Material.prototype.customProgramCacheKey = function (this: THREE.Material)
 };
 
 /** Paving cleared of snow, things kept clean, and so on. */
-export function mark(mat: THREE.Material, ...flags: Array<'G_FLEX' | 'G_HUNG' | 'G_UMBRELLA' | 'G_FLAG' | 'G_CLOTH' | 'G_WATER' | 'G_RIVER' | 'G_INOX' | 'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_GLAZING' | 'G_PANES' | 'G_PANE' | 'G_SHEET' | 'G_TIMBER' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE' | 'G_SPRIG' | 'G_LAWN' | 'G_PATH' | 'G_SOIL' | 'G_CONCRETE' | 'G_SHARP' | 'G_STAIN'>): void {
+export function mark(mat: THREE.Material, ...flags: Array<'G_FLEX' | 'G_HUNG' | 'G_UMBRELLA' | 'G_FLAG' | 'G_CLOTH' | 'G_WATER' | 'G_RIVER' | 'G_INOX' | 'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_ROSE' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_GLAZING' | 'G_PANES' | 'G_PANE' | 'G_SHEET' | 'G_TIMBER' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE' | 'G_SPRIG' | 'G_LAWN' | 'G_PATH' | 'G_SOIL' | 'G_CONCRETE' | 'G_SHARP' | 'G_STAIN'>): void {
   if (flags.includes('G_MIRROR') || flags.includes('G_GLAZING')) flags.push('G_PANES');
   if (flags.includes('G_FLAG') || flags.includes('G_MIRROR') || flags.includes('G_RIVER')) mat.defines = { ...mat.defines, USE_UV: '' };
   mat.defines = { ...mat.defines, ...Object.fromEntries(flags.map((f) => [f, ''])) };

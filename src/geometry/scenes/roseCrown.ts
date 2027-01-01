@@ -54,8 +54,8 @@ export function roseFoliage() {
   blade(64, 53, 0, 51, 16);
   const map = new THREE.CanvasTexture(c);
   map.colorSpace = THREE.SRGBColorSpace;
-  const mat = new THREE.MeshStandardMaterial({ map, vertexColors: true, side: THREE.DoubleSide, roughness: 0.38, alphaTest: 0.41 });
-  mark(mat, 'G_CLEAN', 'G_LEAF');
+  const mat = new THREE.MeshStandardMaterial({ map, vertexColors: true, side: THREE.DoubleSide, roughness: 0.31, alphaTest: 0.41 });
+  mark(mat, 'G_CLEAN', 'G_LEAF', 'G_ROSE');
   return mat;
 }
 
@@ -164,13 +164,28 @@ function flower(f: Crown, tip: THREE.Vector3, a: number, size: number, age: numb
     v = axis.clone().cross(u);
   // Overlapping whorls. Each petal climbs a curved cup, then turns out at
   // the lip. The outer petals unfurl and sag first, leaving a tight heart.
-  const n = fine ? (age < 0.2 ? 10 : 32) : 6;
+  const n = age < 0.2 ? 7 : age > 0.78 ? 16 : 12;
   const point = (t: number, r: number, h: number) =>
     tip
       .clone()
       .addScaledVector(axis, h * size)
       .addScaledVector(u, r * size * Math.cos(t))
       .addScaledVector(v, r * size * Math.sin(t));
+  // A single ruffled cup at street distance. Reuse the same tip and
+  // axis so that a bloom never jumps to another stem as detail changes.
+  if (!fine) {
+    const base = f.add(tip, '#732838');
+    for (let j = 0; j < 6; j++) {
+      const r = (0.32 + age * 0.92) * (j % 2 ? 0.86 : 1);
+      f.add(point(j * Math.PI / 3, r, j % 2 ? 0.68 : 0.83), j % 2 ? '#ffdcd8' : '#fffcf0');
+    }
+    const eye = f.add(point(0, 0, 0.57), '#a34d56');
+    for (let j = 0; j < 6; j++) {
+      const a = base + j + 1, b = base + (j + 1) % 6 + 1;
+      f.index.push(base, b, a, a, b, eye);
+    }
+    return;
+  }
   for (let j = 0; j < n; j++) {
     const t = j * 2.4 + 0.12 * Math.sin(7 * j),
       q = 1 - j / n;
@@ -180,15 +195,8 @@ function flower(f: Crown, tip: THREE.Vector3, a: number, size: number, age: numb
     const height = 0.78 + 0.27 * Math.sin(Math.PI * q) - open * open * 0.52 + 0.058 * Math.sin(t * 5);
     const rim = q < 0.4 ? '#efb5af' : age > 0.9 ? '#ffe8c8' : '#fffaf5';
     const at = f.add(tip, '#712d3b');
-    if (!fine) {
-      f.add(point(t - w, radius, height), rim, 0.79);
-      f.add(point(t, radius, height + 0.13), rim);
-      f.add(point(t + w, radius, height), rim, 0.83);
-      f.index.push(at, at + 1, at + 2, at, at + 2, at + 3);
-      continue;
-    }
-    const rolled = q > 0.72 && age > 0.24;
-    const divisions = rolled ? 11 : 5;
+    const rolled = q > 0.78 && age > 0.24;
+    const divisions = rolled ? 3 : 2;
     for (let k = 0; k <= divisions; k++) {
       const x = (2 * k) / divisions - 1;
       const a = t + x * w,
@@ -217,7 +225,10 @@ export function roseHead(habit: number, fine: boolean) {
   const shoots = [12, 16, 14, 17, 16, 11, 16, 15][habit];
   const lean = [0, 0.1, -0.04, 0.02, -0.03, -0.09, 0.04, 0.07][habit];
   const root = new V(0, -0.32, 0);
-  const blooms = [1, 2, 3, 4, 3, 2, 3, 4][habit];
+  // June flush. Flowers grow from separate shoots, grouped in twos
+  // and threes by the main forks. Leave the strongest new shoots bare.
+  const bloom = rng(1117 + habit * 499);
+  const flush = [4, 5, 4, 6, 3, 4, 5, 4][habit];
   for (let i = 0; i < count; i++) {
     const a = (i * Math.PI * 2) / count + R() * 0.65;
     const elbow = root.clone().add(radial(a - 0.46, 0.035 + 0.052 * R(), 0.069 + 0.054 * R()));
@@ -239,15 +250,16 @@ export function roseHead(habit: number, fine: boolean) {
     } else b.cane(root, fork, r, 0.007, '#655644');
     for (let j = 0; j < shoots; j++) {
       const side = a + (R() - 0.5) * 1.63;
+      const flowering = (j >= 1 && j <= flush && j !== 3) || j === 7;
       const up = j === 0,
         runner = j === 8 && i % 2 === 0;
       const young = (up || runner || j === 3) && R() < 0.46;
       const base = bend.clone().lerp(fork, 0.02 + 0.98 * R());
       // Short shoots fill the heart. The longest extend past the rounded crown.
-      const h = j === 2 ? R() * 0.91 - 0.23 : 2 * R() - 1;
+      const h = flowering ? R() * 1.04 - 0.2 : 2 * R() - 1;
       const d = up ? 0.06 + 0.16 * R() : runner ? 0.41 + 0.064 * R() : (0.23 + 0.125 * R()) * Math.sqrt(1 - h * h);
       const y = up ? 0.372 + R() * 0.107 : runner ? -0.176 + R() * 0.314 : 0.112 + 0.31 * h;
-      const end = radial(side, width * d, y);
+      const end = radial(side, width * d * (flowering ? 1.12 : 1), y + (flowering ? 0.036 : 0));
       end.x += lean * (y + 0.21) * 2;
       const joint = base
         .clone()
@@ -256,7 +268,7 @@ export function roseHead(habit: number, fine: boolean) {
       if (fine) {
         b.cane(base, joint, 0.0056, 0.0039, '#475327');
         b.cane(joint, end, 0.0039, 0.0024, young ? '#785035' : '#617330');
-      } else if (up || runner || j === 2 || j === 5 || j === 4) b.cane(base, end, 0.005, 0.003, '#515a32');
+      } else if (up || runner || flowering || j === 9 || j === 4) b.cane(base, end, 0.005, 0.003, '#515a32');
       for (let k = 0; k < 12; k++) {
         const at = k < 5 ? base.clone().lerp(joint, (k + 0.48) / 5) : joint.clone().lerp(end, (k - 4.7) / 7);
         const t = side + k * 2.4 + R() * 0.7;
@@ -264,8 +276,11 @@ export function roseHead(habit: number, fine: boolean) {
           roll = R() * 1.37 - 0.68;
         const size = (0.089 + R() * 0.046) * (fine ? 1 : 2.26);
         const tone =
-          young && k > 6 ? (k > 10 ? '#925636' : k > 8 ? '#88702e' : '#8e9b38') : k < 4 ? '#284523' : R() < 0.55 ? '#426924' : '#688534';
-        const light = (0.48 + 0.7 * R()) * THREE.MathUtils.clamp(0.74 + at.y * 1.9 + 0.91 * Math.hypot(at.x, at.z), 0.26, 1.36);
+          young && k > 6 ? (k > 10 ? '#782a1c' : k > 8 ? '#86501b' : '#80761d') : k < 4 ? '#28300d' : R() < 0.55 ? '#465416' : '#717d1c';
+        // Interior leaflets see little of the sky. Outer and upper shoots
+        // pick up much more sun, even on the same branch.
+        const exposure = 0.19 + 1.9 * at.y + 1.58 * Math.hypot(at.x, at.z);
+        const light = (0.44 + 0.76 * R()) * THREE.MathUtils.clamp(exposure, 0.13, 1.35);
         if (!fine && k !== 10 && !(k === 6 && j % 3 === 0)) continue;
         const start = b.pos.length / 3;
         const cols = fine && k >= 9 ? 3 : 2;
@@ -281,9 +296,9 @@ export function roseHead(habit: number, fine: boolean) {
           }
         b.strip(start, cols);
       }
-      if ((j === 2 && i < blooms) || (j === 5 && i < 2)) {
-        const age = j === 5 ? 0.11 : i === 3 ? 0.95 : 0.51 + R() * 0.36;
-        flower(f, end, side, 0.049 + R() * 0.016, age, fine);
+      if (flowering || (j === 9 && i < 2)) {
+        const age = j === 9 ? 0.11 : 0.51 + bloom() * 0.45;
+        flower(f, end, side, 0.043 + bloom() * 0.016, age, fine);
       } else if (j === 4 && i === 0) {
         const hip = end.clone().add(radial(side, 0.008, 0.018));
         b.cane(end, hip, 0.006, 0.011, '#bf5224', 5);
