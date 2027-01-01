@@ -1,3 +1,4 @@
+import { museumCases, museumCourt, museumDoors, museumSlabs } from './museumPassage';
 import { domherrenWalk } from './domherrenWalk';
 import { teaPassage } from './teaPassage';
 import type { BuildingRecord, Pt2 } from '../types';
@@ -136,7 +137,7 @@ export function throughHall(way: ThroughWay, house?: BuildingRecord) {
     p.quad(stone, floor(i, 0), floor(i, 1), floor(k, 1), floor(k, 0));
     for (const side of way.arcade ? [0] : [0, 1]) {
       const [a, b] = side ? [k, i] : [i, k];
-      if (way.finish === 'singer' || way.finish === 'orderCourt' || way.finish === 'orderGate') {
+      if (way.finish === 'singer' || way.finish === 'orderCourt' || way.finish === 'orderGate' || way.finish === 'zwettl') {
         const from = at(a, side, 0), to = at(b, side, 0);
         orderWall(p, (t, y) => [from[0] + t * (to[0] - from[0]), y, from[2] + t * (to[2] - from[2])],
           Math.hypot(to[0] - from[0], to[2] - from[2]), spring, from[0]);
@@ -151,6 +152,16 @@ export function throughHall(way: ThroughWay, house?: BuildingRecord) {
       L = Math.hypot(u - x, v - z);
     const yaw = Math.atan2(x - u, z - v);
     const groin = way.finish === 'singer' || way.finish === 'orderCourt';
+    const lay = (paving: Part) => {
+      // Map each paving stone to the actual mitre at either end of this run.
+      for (let j = 0; j < paving.pos.length; j += 3) {
+        const side = (paving.pos[j] + r) / width, t = -paving.pos[j + 2] / L;
+        const a = at(i, side, 0), b = at(k, side, 0);
+        paving.pos[j] = a[0] + t * (b[0] - a[0]);
+        paving.pos[j + 2] = a[2] + t * (b[2] - a[2]);
+      }
+      p.add(paving, 0, 0, 0);
+    };
     if (!section) {
       p.quad(way.skylight ? 'glass#abc1cb' : plaster, at(i, 0, crown), at(k, 0, crown), at(k, 1, crown), at(i, 1, crown));
       const q = new Part();
@@ -199,14 +210,7 @@ export function throughHall(way: ThroughWay, house?: BuildingRecord) {
       const q = new Part();
       const floor = new Part();
       orderSetts(floor, r, L, 0);
-      // Map each sett to the actual mitre at either end of this run.
-      for (let j = 0; j < floor.pos.length; j += 3) {
-        const side = (floor.pos[j] + r) / width, t = -floor.pos[j + 2] / L;
-        const a = at(i, side, 0), b = at(k, side, 0);
-        floor.pos[j] = a[0] + t * (b[0] - a[0]);
-        floor.pos[j + 2] = a[2] + t * (b[2] - a[2]);
-      }
-      p.add(floor, 0, 0, 0);
+      lay(floor);
       if (i === 0) orderReveal(q, r, spring, r, 0.165);
       if (k === path.length - 1) {
         const reveal = new Part();
@@ -227,9 +231,16 @@ export function throughHall(way: ThroughWay, house?: BuildingRecord) {
     }
     if (way.finish === 'zwettl') {
       const q = new Part();
+      const reverse = way.osm === '353893669';
+      if (!reverse) museumCourt(p);
+      if (reverse ? k === path.length - 1 : i === 0) museumDoors(q, r, L, reverse);
+      museumCases(q, r, L, way.osm === '353893662');
       // The overhead woodwork of the existing portal ends at 3.10 m.
       // Beyond it the flat soffit is divided into bays by plaster beams.
       const n = Math.ceil(L / 4.8);
+      const slabs = new Part();
+      museumSlabs(slabs, r, L, n);
+      lay(slabs);
       for (let j = 0; j < n; j++) {
         const t = -L * (j + 0.5) / n;
         q.box('metal#776a55', -0.25, 0.25, crown - 0.08, crown, t - 0.25, t + 0.25, true);

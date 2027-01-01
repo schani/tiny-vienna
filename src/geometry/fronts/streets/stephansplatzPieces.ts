@@ -1,3 +1,5 @@
+import { ways } from '../../throughWays';
+import { museumFront } from '../../museumPassage';
 import interiors from '../../interiors.json';
 import { sitting } from './stephansplatzFigures';
 import { offset, Part, type Mat, type V3, type Win } from '../../heroes/iconicKit';
@@ -825,7 +827,8 @@ export const arcade = (long: number, axes: number[], names: Record<number, strin
     if (i % 2) p.box(dark, x - 0.42, x + 0.42, 2.2, 2.27, z - 0.12, z - 0.06);
   });
   for (const i of gates) {
-    const x = axes[i], h = 1.25, c = 3.7, wood = 'sash#3d2c24';
+    const open = ways.some((way) => way.finish === 'zwettl');
+    const x = axes[i], h = 1.25, c = 3.7, wood = open ? (i === 7 ? 'sash#ab683e' : 'sash#684636') : 'sash#3d2c24';
     // the arch lies in a square surround of the same stone
     const o: Win = { x, w: h * 2, lo: 0, hi: c + h, arch: true }, e = 1.8, high = 5.2, f = z + 0.12;
     p.wall(brown, x - e, x + e, 0, high, [o], f, 0.2);
@@ -836,16 +839,27 @@ export const arcade = (long: number, axes: number[], names: Record<number, strin
     // boards of dark wood fill the arch, below them the gate stands open on the passage
     const lo = 3.1, far = 0.2, dim = 'sash#241b15';
     p.arc(wood, x, c, 0, h, d - 0.01, d, 0, Math.PI, 22); p.flat(wood, x - h, x + h, lo, c, d);
+    if (open) {
+      // The left transom is flush oak. The right has a grid of raised rails.
+      p.box('sash#533328', x - h, x + h, lo - 0.02, lo + 0.14, d, d + 0.08);
+      if (i === 10) {
+        for (const u of [-0.65, 0, 0.65])
+          p.box('sash#513528', x + u - 0.048, x + u + 0.048, lo, c + Math.sqrt(h * h - u * u) - 0.03, d, d + 0.057);
+        p.box('sash#523324', x - 1.21, x + 1.21, 3.967, 4.075, d, d + 0.062);
+      }
+    } else {
     p.detail(0.02, () => { for (let u = -h + 0.16; u < h; u += 0.16) p.flat(dim, x + u - 0.006, x + u + 0.006, lo + 0.1, c + Math.sqrt(Math.max(0, h * h - u * u)) - 0.05, d + 0.003); });
     p.box('sash#33201a', x - h, x + h, lo - 0.02, lo + 0.14, d, d + 0.08); p.box('sash#33201a', x - h, x + h, 3.94, 4.04, d, d + 0.05); p.box('sash#33201a', x - 0.05, x + 0.05, lo, c + h - 0.02, d, d + 0.05);
+    }
     p.flat(dim, x - h, x + h, 0, lo, far - 0.004); p.quad('sash#8a8177', [x - h, 0.02, z], [x + h, 0.02, z], [x + h, 0.1, far], [x - h, 0.1, far]);
     // far end of the passage, lit from the hall on one side
     p.quad('sash#6a4e2f', [x + 0.42, 0.14, far], [x + h, 0.05, far], [x + h, lo, far], [x + 0.42, lo - 0.35, far]); p.quad('sash#3a2b1f', [x - h, 0.05, far], [x - 0.5, 0.14, far], [x - 0.5, lo - 0.35, far], [x - h, lo, far]);
     p.flat('sash#8f8064', x - 0.3, x + 0.32, 0.16, 2.35, far + 0.004); p.flat('glow#d8b67c', x + 0.62, x + 0.98, 1.1, 2.3, far + 0.008); p.flat(dim, x - 0.02, x + 0.03, 0.16, 2.35, far + 0.008);
     // leaves of the gate, folded back against its sides
     for (const s of [-1, 1]) p.box('sash#33201a', Math.min(x + s * h, x + s * (h - 0.09)), Math.max(x + s * h, x + s * (h - 0.09)), 0.04, lo, far, d + 0.02);
-    if (i === 10) { p.box('sash#26324f', x - 0.17, x + 0.17, 4.42, 4.68, d + 0.05, d + 0.07); p.text('sash#e8e6df', '6', x, 4.48, 0.16, d + 0.07, 0.003, 0.3); }
+    if (open || i === 10) { p.box('sash#26324f', x - 0.17, x + 0.17, 4.42, 4.68, d + 0.05, d + 0.07); p.text('sash#e8e6df', '6', x, 4.48, 0.16, d + 0.07, 0.003, 0.3); }
   }
+  if (museumFront(p, a, b, top)) return;
   // the glass front of the museum: dark panes, behind the last two below the lit hall with its stair
   const steel = 'metal#4a4f50', g = 0.7, u = (k: number) => a + ((b - a) * k) / 5, hall = u(3) + 0.06;
   p.box('#3a3d3c', a, b, 0, 4.9, 0, 0.3); for (const x of [a, b]) p.quad('metal#4a4f50', [x, 0, x > a ? g : 0], [x, 0, x > a ? 0 : g], [x, 4.9, x > a ? 0 : g], [x, 4.9, x > a ? g : 0]);

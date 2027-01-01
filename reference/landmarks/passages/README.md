@@ -203,3 +203,22 @@ vault are estimates. The [fourth arch at Stephansplatz 4](https://commons.wikime
 is narrower and lower. Its paving follows the two bends of the surveyed
 path. The photograph shows the front only. The finish round the bend
 is inferred from the other passages.
+
+### Großer Zwettlhof, rows 18 and 21
+
+[Stephansplatz 6](https://commons.wikimedia.org/wiki/File:Wien_01_Dommuseum_a.jpg)
+shows a lighter flush timber transom on the left, a dark panelled one on
+the right and two clear arches in the pale green museum glazing. The
+[reverse view](https://commons.wikimedia.org/wiki/File:Stephansplatz6innenhofunddurchgaenge.jpg)
+and [2018 courtyard photograph](https://commons.wikimedia.org/wiki/File:Wien,_Dommuseum,_Innenhof_--_2018_--_3068.jpg)
+give the frame, cornice and ground-floor proportions. The side and rear
+window spacing is inferred from the surveyed walls. The heights use the
+Stephansplatz 6 survey. The rear door of row 20 remains unverified.
+
+The display cases use the baked shelving of the neighbouring
+Dombuchhandlung. The foreground books have original typographic jackets
+and matching spines. The museum lists Johanna Schwanberg as editor of
+[Zeig mir deine Wunde](https://dommuseum.at/zeigmirdeinewunde_publikationen)
+(2018) and [In aller Freundschaft](https://dommuseum.at/freundschaft_publikation)
+(2024). Stock and placement are inferred. The cases and notices do not
+reproduce the cover illustrations.
