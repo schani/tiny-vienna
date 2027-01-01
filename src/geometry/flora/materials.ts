@@ -323,6 +323,10 @@ Shoot shoot() {
     s.across = cross( s.along, s.face );
   }
 #endif
+  // A horse chestnut's palmate fans hang from the ends of the stalks.
+  // Bend the whole fan in both the shadow and the colour pass.
+  if ( abs( layer - ${catalogue.leaves.findIndex((l) => l.name === 'aesculus')}.0 ) < 0.5 && ! candle )
+    bent.y -= ( 0.12 + 0.14 * s.luck ) * y * y;
   // Yew sprays hang even when represented by a single flat bough.
   if ( yew ) bent.y -= ( 0.12 + 0.18 * s.luck ) * y * y;
   // the tip of a shoot trembles
@@ -420,16 +424,23 @@ void main() {
   float clouds = gCloud( s.root.xz );
   vec3 around = ( up * sky + down * below ) * 0.5 + directionalLights[ 0 ].color * clouds * 0.5 * exp( - before * 0.55 );
   around *= vec3( 0.12, 0.145, 0.075 ) * mix( vec3( 1.0 ), s.tint * vec3( 1.0, 0.75, 1.0 ), uTurn ) * leaves;
-  // The baked sky fraction counts unobstructed rays. With a broad leaf
-  // transmitting half the light, the diffuse optical depth halves too.
-  float diffuseSky = ! isOrthographic && s.own.z > 0.5 ? sqrt( sky ) : sky;
-  vFromUp = up * diffuseSky + around;
+  // The light grid already knows the ground colour. A lower tier sees
+  // it directly, while another tier between here and the ground cuts it off.
+  // Keep scattered light local to the illuminated sprays.
+  if ( s.own.z > 0.5 ) {
+    below *= 1.0 + leaves * below * 1.35;
+    around *= 0.24 + 0.76 * max( sky, below );
+    // Where an enlarged spray stands for many, it also carries the light
+    // that the uppermost layer transmitted to its neighbours.
+    sky = mix( sky, sqrt( sky ), coarse_ );
+  }
+  vFromUp = up * sky + around;
   vFromDown = down * below + around;
   // sun through the crown; sky seen; how far it has turned; luck
   // every tree has its own time; the tips turn first, and what has lost leaves is further on
   float late = fract( float( s.tree.id ) * 0.618 ) * ( 1.0 - fract( s.tree.paint.w ) );
   float turned = clamp( uTurn * ( 1.9 - 1.7 * late * late ) - 0.6 * s.luck - 0.55 * ( 1.0 - sky ), 0.0, 1.0 );
-  vLit = vec4( exp( - before * 0.6 ) * clouds, sky, turned, s.luck );
+  vLit = vec4( exp( - before * ( 0.6 - 0.22 * coarse_ * s.own.z ) ) * clouds, sky, turned, s.luck );
   #include <fog_vertex>
 }`;
 
@@ -527,7 +538,7 @@ void main() {
   // leaves in the shade are dark and bluish, the young ones at the tips yellower
   leaf *= mix( mix( vec3( 0.63, 0.79, 0.66 ), vec3( 0.89, 0.96, 0.84 ), smoothstep( 0.0, 0.5, vLit.y ) ), vec3( 1.22, 1.08, 0.66 ), smoothstep( 0.45, 0.95, vLit.y ) * smoothstep( 0.55, 0.95, vLit.w ) * ( 1.0 - max( vLit.z, red ) ) );
   // in photographs of crowns red is 0.5 to 0.8 of green and blue 0.15 to 0.3
-  leaf = mix( vec3( dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) ) * mix( vec3( 0.93, 1.01, 0.75 ), vec3( 0.96, 0.52, 0.6 ), red ), leaf, 0.42 - 0.27 * red ) * mix( 0.88, 1.0, vCoarse );
+  leaf = mix( vec3( dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) ) * mix( vec3( 0.93, 1.01, 0.75 ), vec3( 0.96, 0.52, 0.6 ), red ), leaf, mix( 0.66, 0.15, red ) ) * mix( 0.88, 1.0, vCoarse );
   // Warm the tips of exposed needles. Only broad leaves get
   // the warm grey mix and the vein contrast of the herbarium scans.
   if ( needles ) {
@@ -541,7 +552,7 @@ void main() {
   // veins that are pale in the light are dark against it
   float petal = step( abs( kind - uBloom - 1.0 ), 1.25 ), vein = mix( pow( clamp( grey / 0.105, 0.5, 2.0 ), - 1.5 ), 1.0, petal );
   vec3 through = leaf * ( needles ? 1.0 : vein ) * mix( mix( mix( vec3( 1.55, 1.56, 0.82 ), vec3( 1.1, 0.6, 0.62 ), red ), vec3( 1.3, 1.2, 0.55 ), vLit.z ), vec3( 0.8, 0.75, 0.75 ), petal ) * ( form.r * form.r ) * 2.0 * ( 1.0 - wood );
-  if ( under && petal < 0.5 ) leaf = mix( leaf, dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) * vec3( 1.08, 1.12, 0.92 ), 0.4 * ( 1.0 - wood ) ) * mix( 1.15, 1.0, wood );
+  if ( under && petal < 0.5 ) leaf = mix( leaf, dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) * vec3( 1.08, 1.12, 0.92 ), ( needles ? 0.4 : 0.24 ) * ( 1.0 - wood ) ) * mix( 1.15, 1.0, wood );
   vec4 diffuseColor = vec4( leaf, 1.0 );
   vec3 totalEmissiveRadiance = vec3( 0.0 );
   float specularStrength = 1.0;
@@ -574,9 +585,9 @@ void main() {
     // The first leaf in the shadow map is opaque. Within the same broadleaf
     // crown let sun through that layer and attenuate it by the baked optical
     // depth. Outside the crown a building or another tree still cuts it off.
-    if ( ! isOrthographic && ! needles ) {
+    if ( ! needles ) {
       vec4 inside = clamp( 1.0 - gap / max( vCrownDepth, 1e-7 ), 0.0, 1.0 );
-      free += ( 1.0 - free ) * inside * ( 0.5 * vLit.x * ( 1.0 - vCoarse ) * ( 1.0 - wood ) * ( 1.0 - gSnow ) );
+      free += ( 1.0 - free ) * inside * ( 0.39 * vLit.x * ( 1.0 - vCoarse ) * ( 1.0 - wood ) * ( 1.0 - gSnow ) );
     }
     shade = mix( 1.0, mix( mix( free.x, free.y, part.x ), mix( free.z, free.w, part.x ), part.y ), q.shadowIntensity );
   }
@@ -594,6 +605,13 @@ void main() {
     // Sunlit tips of Austrian pines turn olive. Keep the blue skylight
     // in the shade and the untinted snow on top of the shoots.
     if ( abs( kind - ${catalogue.leaves.findIndex((l) => l.name === 'pinus')}.0 ) < 0.5 ) sun *= mix( vec3( 1.54, 1.22, 0.91 ), vec3( 1.0 ), max( wood, gSnow ) );
+  }
+  // Thin outer leaflets transmit more yellow-green than they reflect.
+  // Apply to the direct beam alone so that dark gaps stay dark.
+  if ( ! needles ) {
+    float exposed = ( 1.0 - max( max( red, vLit.z ), max( petal, wood ) ) ) * deep;
+    sun *= 1.0 + exposed * ( 0.43 * vLit.y - 0.24 );
+    through *= 1.0 + exposed * vLit.y * vec3( 0.46, 0.35, 0.02 );
   }
   gSunPart = RECIPROCAL_PI * sun * ( leaf * max( facing, 0.0 ) * mix( 0.6, 1.0, deep ) + through * max( - facing, 0.0 ) );
   // A card averages many leaf surfaces. Only a fraction share the
@@ -715,7 +733,11 @@ bool bough( out Bough b ) {
   float r = mix( a.r, z.r, s ), far = mix( a.far, z.far, s );
   b.sky = mix( a.sky, z.sky, s );
   b.solid = 1.0;
-  float swell = a.trunk ? exp( - max( 0.0, at.y ) / ( 0.14 + a.thick * 0.6 ) ) : 0.0, turn = a.thick * 91.0;
+  // Measure the root collar from the soil, independently of the crown's
+  // stretch. The silhouette settles back to the measured girth by 1 m.
+  float height = max( 0.0, at.y * t.scale.y ), turn = a.thick * 91.0;
+  float collar = min( 0.96, 0.32 + a.thick * t.scale.x );
+  float swell = a.trunk ? 1.0 - smoothstep( 0.0, collar, height ) : 0.0;
   b.skin = vec4( 0.0, far, r, a.thick * 6.283 );
   vec3 u = mix( a.side, z.side, s );
   Bent hung = blow( t, a.joint, ( m * vec4( at, 1.0 ) ).xyz, normalize( mat3( m ) * along ), normalize( mat3( m ) * u ) );
@@ -738,7 +760,7 @@ bool bough( out Bough b ) {
   if ( hung.weight < 1.0 ) hung.p += ( 1.0 - hung.weight ) * sway( at * t.scale );
   if ( PATTERN.y < 1.5 ) {
     vec3 p = hung.p, look = lookFrom( p ), side = normalize( cross( hung.x, look ) );
-    float x = corner.x * 2.0 - 1.0, true_ = r * ( 1.0 + swell * 0.5 ) * ( t.scale.x + t.scale.z ) * 0.5;
+    float x = corner.x * 2.0 - 1.0, true_ = r * ( 1.0 + swell * 0.2 ) * ( t.scale.x + t.scale.z ) * 0.5;
 #ifdef HAZE
     // thinner than a dot: a dot wide, and so much of it as there is
     float wide = max( true_, 0.6 / denseAt( p ) );
@@ -762,15 +784,22 @@ bool bough( out Bough b ) {
   vec3 x = hung.x, v = normalize( hung.y - x * dot( hung.y, x ) ), w = cross( x, v );
   // only the half that is turned to the eye is there, and a little more, for old trunks have bulges
   vec3 to = lookFrom( hung.p );
-  float q = atan( dot( to, w ), dot( to, v ) ) + ( corner.x / PATTERN.y - 0.5 ) * ( PATTERN.y > 8.0 ? 3.9 : 3.4 ), way = q / 6.28318, roots = 4.0 + mod( floor( turn ), 3.0 ), lobe = 0.5 + 0.5 * cos( q * roots + turn + 0.7 * sin( q * 2.0 + turn ) );
+  float q = atan( dot( to, w ), dot( to, v ) ) + ( corner.x / PATTERN.y - 0.5 ) * ( PATTERN.y > 8.0 ? 3.9 : 3.4 ), way = q / 6.28318, roots = 4.0 + mod( floor( turn ), 3.0 ), phase = q * roots + turn + 0.7 * sin( q * 2.0 + turn ), lobe = 0.5 + 0.5 * cos( phase );
   // old trunks are not round
   float uneven = a.trunk || a.thick > 0.09 ? 1.0 + 0.045 * sin( q * 3.0 + turn + far * 0.7 ) + 0.03 * sin( q * 5.0 + far * 1.9 ) : 1.0;
   vec3 n = v * cos( q ) + w * sin( q );
   // roots run out from an old trunk like buttresses
-  float run = a.trunk ? exp( - max( 0.0, at.y ) / ( 0.03 + a.thick * 0.28 ) ) * smoothstep( 0.05, 0.3, a.thick ) : 0.0;
-  b.p = hung.p + n * r * ( t.scale.x + t.scale.z ) * 0.5 * uneven * ( 1.0 + swell * ( 0.18 + 0.75 * pow( lobe, 2.5 ) ) + run * 1.5 * pow( lobe, 7.0 ) * ( 0.6 + 0.4 * sin( q * 2.0 + turn * 3.0 ) ) );
+  float ridge = lobe * lobe, reach = swell * ( 0.18 + 0.26 * swell ) * smoothstep( 0.03, 0.24, a.thick );
+  float flare = 0.055 * swell + reach * ridge;
+  if ( a.trunk && a.thick > 0.24 ) {
+    // A local swelling below a scaffold limb on an old trunk.
+    float knot = max( 0.0, cos( q * 2.0 + turn ) ) * ( 1.0 - smoothstep( 0.0, 0.42, abs( at.y - t.raise.y * 0.8 ) ) );
+    uneven += 0.11 * knot * knot;
+  }
+  b.p = hung.p + n * r * ( t.scale.x + t.scale.z ) * 0.5 * uneven * ( 1.0 + flare );
   b.p.y += heap * smoothstep( 0.1, 0.7, n.y );
-  b.n = normalize( n + vec3( 0.0, swell * 0.75, 0.0 ) );
+  // The sides of each rib face away from its crest.
+  b.n = normalize( n + cross( x, n ) * ( reach * roots * lobe * sin( phase ) ) + x * flare );
   b.front = vec3( 0.0 );
   b.round_ = 0.0;
   b.skin.x = way;
@@ -813,6 +842,13 @@ void main() {
   vTone = b.own.z < 0.5 ? -b.bark.x : b.bark.x;
   vLayer = b.bark.y;
   vec2 size = uBarkSize[ int( vLayer + 0.5 ) ];
+  // Older planes shed larger plates. The same scan stretches over fewer
+  // repeats and follows the twists of the stem.
+  if ( abs( vLayer - ${catalogue.barks.findIndex((b) => b.name === 'plane')}.0 ) < 0.5 ) {
+    float old = smoothstep( 0.12, 0.42, skin.w / 6.283 );
+    size *= 1.0 + old * 0.68;
+    skin.y += old * 0.13 * sin( skin.x * 12.566 + skin.y * 1.3 );
+  }
   // the pattern closes round every bough; young ones have a finer one
   float fine = clamp( skin.w / size.x, 0.3, 1.0 ), round_ = max( 1.0, floor( skin.w / ( size.x * fine ) + 0.5 ) );
   vSkin = vec4( skin.x * round_, - skin.y / ( size.y * fine ), skin.z, place.y - b.foot.y );
@@ -862,6 +898,8 @@ void main() {
   bark = mix( bark, vec3( dot( bark, vec3( 0.4, 0.5, 0.1 ) ) ) * vec3( 1.0, 0.91, 0.8 ), 0.6 * young );
   // old bark in the city is grey more than brown
   bark = mix( bark, vec3( dot( bark, vec3( 0.35, 0.55, 0.1 ) ) ) * vec3( 1.06, 1.03, 0.97 ), 0.8 - 0.35 * young );
+  // Plate edges shelter the floor of the furrows even in direct light.
+  if ( ! isOrthographic && vTone > 0.0 ) bark *= mix( 0.36 + 0.76 * smoothstep( 0.19, 0.61, look.a ), 1.0, young );
   if ( vTone < 0.0 ) {
     bool yew = abs( vLayer - ${catalogue.barks.findIndex((b) => b.name === 'cherry')}.0 ) < 0.5;
     // The height scan gives the deep grooves between plates of bark.

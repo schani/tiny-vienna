@@ -68,6 +68,17 @@ const CLIPPED: Kind = { ...KINDS.tilia, grows: ['clipped'] };
 /** leaves for which others stand on the tree; on the ground they are themselves */
 export const DRAWN_AS: Record<string, string> = { robinia: 'sophora', ulmus: 'prunus', betula: 'prunus', vitis: 'acer' };
 
+// Photographs of the standards backed by trained horse chestnuts
+// https://kleinefreude.blogspot.com/2011/06/ . The two surveyed rows on the
+// Ring side have the same dimensions, including spans without species tags.
+const TRAINED: Kind = { ...KINDS.aesculus, grows: ['clipped'] };
+function roseAlley(t: TreeRecord): boolean {
+  if (t.r !== 2.5 || t.h !== 9.5 || (t.s && t.s !== 'aesculus')) return false;
+  const x = t.x + 669.65, z = t.z + 267.2;
+  const u = 0.98163 * x + 0.19081 * z, v = 0.98163 * z - 0.19081 * x;
+  return v > -53 && v < 130 && (Math.abs(u + 26) < 0.5 || Math.abs(u + 32.5) < 0.5);
+}
+
 /** Trees without a name are what grows next to them, else one of the commonest of the district. */
 export function kindsOf(trees: TreeRecord[], luck: (t: TreeRecord) => number): Kind[] {
   const known = (s?: string) => (s ? (KINDS[s] ? s : LIKE[s]) : undefined), near = new Map<string, TreeRecord[]>(), CELL = 30;
@@ -78,6 +89,7 @@ export function kindsOf(trees: TreeRecord[], luck: (t: TreeRecord) => number): K
   const OFTEN = ['acer', 'acer', 'tilia', 'tilia', 'celtis', 'aesculus', 'platanus', 'sophora', 'prunus', 'fraxinus'];
   return trees.map((t) => {
     if (t.y !== undefined && !t.s) return CLIPPED;
+    if (roseAlley(t)) return TRAINED;
     const name = known(entryOf(t).genus ?? t.s);
     if (name) return KINDS[name];
     if (t.conifer) return luck(t) < 0.5 ? KINDS.pinus : KINDS.taxus;

@@ -401,14 +401,17 @@ export function buildTrees(known: TreeRecord[], rise: (t: TreeRecord) => number 
     o.rotation.set((R() - 0.5) * 0.05, R() * Math.PI * 2, (R() - 0.5) * 0.05);
     o.scale.set(sx * (0.94 + R() * 0.12), sy, sx * (0.94 + R() * 0.12));
     if (model.kind === 'blackPine') o.scale.set(sx, sy, sx);
+    const avenue = model.kind === 'clipped' && kinds[i].leaf === 'aesculus';
     if (model.kind === 'clipped') {
-      o.rotation.set(0, TERRACE + (Math.floor(R() * 4) * Math.PI) / 2, 0);
+      o.rotation.set(0, (avenue ? -0.192 : TERRACE) + (Math.floor(R() * 4) * Math.PI) / 2, 0);
       o.scale.set(sx, sy, sx);
     }
     o.updateMatrix();
     // by a roadway a lorry has to pass under them; elsewhere a person
     const near = t.y !== undefined || t.conifer || young ? Infinity : i >= own ? 5 : fromRoad(t.x, t.z), want = near < 5 ? Math.min(4.6, h * 0.36) : near < Infinity ? Math.min(3.2, h * 0.3) : 0;
-    const clear = Math.max(model.clear, Math.min(want / sy, model.h * 0.45));
+    // The alley is cut parallel to the walk. Keep the first fork at the
+    // height of a 9.5 m chestnut when stretching the trained crown.
+    const clear = avenue ? (2.78 + 0.34 * R()) / sy : Math.max(model.clear, Math.min(want / sy, model.h * 0.45));
     const stout = girth ? THREE.MathUtils.clamp(girth / (model.girth * sx), 0.55, 2.4) : 1;
     if (!t.y && !young) crowd(o.matrix, t, sx * model.r, h);
     slots.push({ girth: stout, clear, model: best, place: o.matrix.clone(), scale: sx, r: sx * model.r, top: base + h, luck: R(), stump: 0.12 * sx * Math.sqrt(model.r) });

@@ -55,3 +55,19 @@ export function packJoints(v: DataView, n: number, to: Float32Array, at: number)
     to.set([v.getInt8(o + 10) / 127, v.getInt8(o + 11) / 127, v.getUint8(o + 13) + Math.min(0.999, v.getUint16(o + 8, true) / 65535), v.getUint8(o + 12)], w + 4);
   }
 }
+
+/** Catalogued girth is the radius at 1.3 m. The pipe model adds wood at
+ * every joint, so the packed radii can be larger. Use the first stem,
+ * before the worker inserts the rings below the first fork. */
+export function stemScale(m: Model, v: DataView): number {
+  if (m.clear < 1.3 || m.girth < 0.12) return 1;
+  const height = (i: number) => v.getInt16(i * POINT + 2, true) * REACH / 32767;
+  const radius = (i: number) => v.getUint16(i * POINT + 6, true) * THICKEST / 65535;
+  for (let i = 1; i < m.branches[0]; i++) {
+    if (height(i) < 1.3) continue;
+    const t = (1.3 - height(i - 1)) / (height(i) - height(i - 1));
+    const r = radius(i - 1) * (1 - t) + radius(i) * t;
+    return r > m.girth ? m.girth / r : 1;
+  }
+  return 1;
+}
