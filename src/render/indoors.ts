@@ -57,6 +57,8 @@ export interface Place {
   far(p: THREE.Vector3): number;
   gate: Gate;
   doors: Leaves;
+  /** Approximate footprint, available before the interior and its obstacles arrive. */
+  covers(x: number, z: number): boolean;
   ways(solids: Solid[]): Ways;
   /** how brightly its lamps burn, and how far eyes open in it */
   lamps(m: Moment): number;
@@ -122,6 +124,7 @@ export class Interior {
   private ways: Ways | null = null;
   state: 'out' | 'coming' | 'warming' | 'ready' = 'out';
   private run = 0;
+  private aisle: THREE.Vector3 | null = null;
   private open = 0;
   private thrift = 1;
   /** what the eyes have got used to: 1 in the open */
@@ -154,6 +157,41 @@ export class Interior {
     return this.state === 'ready';
   }
 
+  /** Resolve an initial walking link before the street grid sends it outside the building. */
+  async arrival(x: number, z: number): Promise<number | null> {
+    const p = this.local(x, 0, z);
+    if (!this.is.covers(p.x, p.z)) return null;
+    if (this.state === 'out') await this.fetch();
+    while (this.state === 'warming') {
+      if (this.nave!.warm(6)) this.state = 'ready';
+      else await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    }
+    if (!this.ready || !this.ways) return null;
+    // In the library the reading room is above the street. Try it before the passage.
+    for (const height of [this.hall.visitors?.floor ?? 0, 0]) {
+      p.y = height;
+      p.y = this.ways.floor(p);
+      if (!this.ways.covers(p)) continue;
+      this.aisle = null;
+      if (this.ways.free(p, p) !== true) {
+        // A rounded link can fall just inside the rectangle enclosing a row of
+        // pews. Keep the viewpoint if the aisle is within half a shoulder.
+        for (const [dx, dz] of [[0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2]]) {
+          const q = new THREE.Vector3(p.x + dx, p.y, p.z + dz);
+          if (this.ways.covers(q) && this.ways.free(q, q) === true && this.ways.floor(q) === p.y) {
+            this.aisle = q;
+            break;
+          }
+        }
+        if (!this.aisle) continue;
+      }
+      this.open = this.within = 1;
+      this.is.doors.set(1);
+      return p.y + this.place.elements[13];
+    }
+    return null;
+  }
+
   private async fetch(): Promise<void> {
     const run = ++this.run;
     this.state = 'coming';
@@ -178,6 +216,7 @@ export class Interior {
     this.run++;
     this.nave?.dispose();
     this.nave = this.ways = null;
+    this.aisle = null;
     this.state = 'out';
     this.open = this.within = 0;
     this.exposure = 1;
@@ -236,7 +275,13 @@ export class Interior {
   /** may somebody who stands at `from` walk here? null: the city knows */
   free(x: number, z: number, from: THREE.Vector3): boolean | null {
     if (!this.ways || this.open < 0.6) return null;
-    return this.ways.free(this.local(x, from.y, z), this.local(from.x, from.y, from.z));
+    const to = this.local(x, from.y, z), start = this.local(from.x, from.y, from.z);
+    if (this.aisle) {
+      // Only permit steps towards clear floor and only until we reach it.
+      if (this.ways.free(start, start) === true) this.aisle = null;
+      else if (to.distanceToSquared(this.aisle) <= start.distanceToSquared(this.aisle)) return true;
+    }
+    return this.ways.free(to, start);
   }
   /** height of the floor for somebody at height y, or null outside */
   floor(x: number, y: number, z: number): number | null {

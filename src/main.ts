@@ -931,18 +931,18 @@ async function init() {
   /** how long a frame took before the picture was last made coarser; `spared`: until when that is of no use */
   let was = 0, spared = 0;
   let cutOnMap = false;
-  const setWalk = (on: boolean, x = controller.view.x, z = controller.view.z, azimuth = controller.view.azimuth) => {
+  const setWalk = (on: boolean, x = controller.view.x, z = controller.view.z, azimuth = controller.view.azimuth, floor?: number) => {
     if (on === walk.on) return;
     if (on && !belowKnown()) {
       // quays and subways have to be known before one can stand on them
-      void loadBelow().then(() => setWalk(true, x, z, azimuth));
+      void loadBelow().then(() => setWalk(true, x, z, azimuth, floor));
       return;
     }
     if (on) {
       setSatellite(false);
       clearFollow();
       tour.set(false);
-      if (!walk.enter(x, z, azimuth)) return;
+      if (!walk.enter(x, z, azimuth, floor)) return;
       requestInteriors(walk.at.x, walk.at.z, 0);
       inspectorEl.hidden = true;
       leaveStatue();
@@ -1168,6 +1168,17 @@ async function init() {
   let prev = performance.now();
   let frameCount = 0;
   let wantsWalk = params.has('walk');
+  const startWalk = async () => {
+    if (!statueParam && !(view && presets[view]) && params.has('x') && params.has('z')) {
+      const x = Number(params.get('x')), z = Number(params.get('z')), az = controller.view.azimuth;
+      for (const hall of indoors.halls) {
+        const floor = await hall.arrival(x, z);
+        if (walk.on) return;
+        if (floor !== null) return setWalk(true, x, z, az, floor);
+      }
+    }
+    setWalk(true);
+  };
   /** the light the map was last painted in, and whether it was still being worked out */
   let shone = 0, working = false;
   /** one frame from within the streets */
@@ -1270,7 +1281,7 @@ async function init() {
     prev = now;
     if (wantsWalk && living.grid()) {
       wantsWalk = false;
-      setWalk(true);
+      void startWalk();
     }
     if (frameCount % 120 === 60) canvases.release();
     if (frameCount % 6 === 0) {
