@@ -295,7 +295,8 @@ if (!vestibules.length || shut || through) failed++;
 // Check each new passage both ways, including its bends. OSM puts some
 // centre nodes on fixed bollards. A single offset must clear the full
 // length of a route, including the joins between segments.
-const halls = JSON.parse(await readFile('src/geometry/throughWays.json', 'utf8')).filter((way) => way.approved === true);
+const plans = JSON.parse(await readFile('src/geometry/throughWays.json', 'utf8'));
+const halls = plans.filter((way) => way.approved === true);
 let closedHalls = 0;
 for (const { osm, path, grille, barrier } of halls) {
   if (barrier) {
@@ -339,6 +340,16 @@ if (process.argv.includes('--invisible')) {
 // The city's surface survey classifies each hit. The shipped graph includes
 // the supplementary arcade and quay walks as well as ordinary OSM footways.
 const stops = JSON.parse(await readFile(new URL('./route_stops.json', import.meta.url), 'utf8'));
+// A disabled row restores the original wall. Only accept the exact OSM
+// pairs that stopped with that wall present. Split routes have one record
+// per arm (#1, #2, in plan order). Approval reinstates the open-route test.
+const closures = JSON.parse(await readFile(new URL('./unapproved_stops.json', import.meta.url), 'utf8'));
+for (const [id, key] of Object.entries(closures)) {
+  const [osm, arm = 1] = key.split('#');
+  const plan = plans.filter((way) => way.osm === osm)[Number(arm) - 1];
+  if (!plan) throw Error('Unknown through way ' + key);
+  if (plan.approved !== true) stops[id] = 'Awaiting visual review of ' + key;
+}
 const pending = new Set(Object.keys(stops));
 function survey(label, ways) {
   let count = 0,
