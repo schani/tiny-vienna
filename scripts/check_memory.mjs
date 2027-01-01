@@ -212,8 +212,11 @@ async function checkParts(dist) {
   // Decimal MB. First column includes all arrays decoded with the base
   // part. The second bounds its fine data on disk after unpacking, summed
   // across the city. The last bounds the largest individual fetch.
+  // The MAK and the neighbour of the Franziskanerkirche moved from the
+  // houses to the landmarks in version 102 (41 MB of fine data, 5 MB decoded),
+  // so the houses' limit went down by as much as the landmarks' went up.
   const budgets = {
-    houses: [285, 1770, 46], landmark: [120, 800, 50], ground: [38, 84, 10],
+    houses: [280, 1729, 46], landmark: [125, 841, 50], ground: [38, 84, 10],
     shops: [3, 5, 2], furniture: [19, 23, 3], walk: [60, 0, 0],
   };
   for (const [kind, limits] of Object.entries(budgets)) {

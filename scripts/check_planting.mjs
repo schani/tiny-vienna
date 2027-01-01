@@ -36,6 +36,7 @@ const sites = new Set([
   'greens.ts',
   'ground.ts',
   'roofDeck.ts',
+  'streets.ts',
   'streetscape.ts',
   'scenes/elisabeth.ts',
   'scenes/roses.ts',
