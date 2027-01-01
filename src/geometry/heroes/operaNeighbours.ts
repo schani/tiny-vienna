@@ -1227,6 +1227,13 @@ export function buildOperaNeighbours(data: CityData): THREE.Group {
   for (const [id, p] of [
     ...sacher().map((p) => ['r1541459', p]), ['r156554', todesco()], ['w35336495', bristol()],
     ['w293340844', a.palace], ['r8075617', a.bastion], ['w1039289519', a.deck], ['w1039289518', a.stairs], ['w227023529', a.wing],
-  ] as Array<[string, Part]>) group.add(...(id[0] === 'r' && id !== 'r8075617' || id === 'w35336495' ? backs(meshes(p, data, id), 1) : meshes(p, data, id)));
+  ] as Array<[string, Part]>) {
+    const pieces = meshes(p, data, id);
+    // The street-sign check cuts at 7 m, below the entire Soravia Wing.
+    // Three treats add(...[]) as an attempt to add an undefined child.
+    if (!pieces.length) continue;
+    const open = (id[0] === 'r' && id !== 'r8075617') || id === 'w35336495';
+    group.add(...(open ? backs(pieces, 1) : pieces));
+  }
   return group;
 }
