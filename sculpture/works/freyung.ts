@@ -134,6 +134,11 @@ function austriaFountain(s: Sculpt) {
       s.tube([[0.16, 2.24, 0.62], [0.2, 1.7, 0.74], [0.17, 1.1, 0.8]], [0.06, 0.08, 0.1], { m: '#c9c2ab', k: 0.03 });
     });
   }, 0.038);
+  // Four short projecting outlets under the copper dish (photo 1).
+  for (let i = 0; i < 4; i++) s.at({ ry: i * 90 }, () => {
+    s.limb([0, 2.035, 0.7], [0, 2.035, 0.89], 0.05, 0.037, { m: '#786849', k: 0.005 });
+    s.limb([0, 2.035, 0.89], [0, 2.035, 0.908], 0.028, 0.028, { m: '#302c22', k: 0.004 });
+  });
   // copper-green dish under the rivers
   const L = (off: number) => lobed(4, 0.52, 0.46, off, 256);
   turned(s, L, [[-0.24, 2.12], [-0.16, 2.24], [-0.03, 2.34], [0, 2.36], [0, 2.48], [-0.03, 2.5]], COP);

@@ -8,7 +8,7 @@ import type { Horizon } from '../render/horizon';
 import type { Area } from '../render/detail';
 import type { BuildingRecord } from '../types';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
-import { shownStatueMaterial, sootyStatueMaterial, statueMaterial, statueBytes, statueMesh, statueGlow, type StatueLod } from './statueMesh';
+import { freyungStone, shownStatueMaterial, sootyStatueMaterial, statueMaterial, statueBytes, statueMesh, statueGlow, type StatueLod } from './statueMesh';
 
 export interface StatueRecord {
   id: string;
@@ -310,7 +310,7 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
       if (slot.near) slot.near.visible = showNear;
       if (slot.far) slot.far.visible = !showNear;
       const stone = id === 'dom-epitaph-nord' ? reliefStone : sootyStatueMaterial;
-      const material = slot.r === shown ? shownStatueMaterial : dom ? stone : statueMaterial;
+      const material = slot.r === shown ? shownStatueMaterial : dom ? stone : id === 'austriabrunnen' ? freyungStone : statueMaterial;
       if (slot.far) slot.far.material = material;
       if (slot.near) {
         if (Array.isArray(slot.near.material)) slot.near.material[0] = material;

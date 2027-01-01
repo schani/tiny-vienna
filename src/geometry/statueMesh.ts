@@ -26,6 +26,33 @@ statueMaterial.onBeforeCompile = (shader) => {
 }`);
 };
 
+// The Freyung photographs show iron trails below four outlets, a green
+// waterline and a polished wet shoulder on the inside of the basin.
+export const freyungStone = statueMaterial.clone();
+mark(freyungStone, 'G_STATUE');
+freyungStone.onBeforeCompile = (shader, renderer) => {
+  statueMaterial.onBeforeCompile(shader, renderer);
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform float gFreeze;')
+    .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+{
+  vec2 a = abs( vStone.xy );
+  float y = vStone.w, r = length( a );
+  float speck = texture( gGrain, vStone.xy * 0.92 + y * 0.13 ).g;
+  float stream = ( 1. - smoothstep( .04, .18, min( a.x, a.y ) ) )
+      * ( 1. - smoothstep( 1., 1.18, r ) ) * ( 1. - smoothstep( 1.95, 2.04, y ) );
+  float line = 1. - smoothstep( .018, .08, abs( y - 1.17 ) + .028 * ( speck - .5 ) );
+  float rim = 1. - smoothstep( 1.06, 1.21, length( vec2( max( a.x, a.y ) - 1.32, min( a.x, a.y ) ) ) );
+  float algae = line * max( rim, 1. - smoothstep( .74, .94, r ) ) * smoothstep( .2, .71, speck );
+  float wet = max( algae, stream * smoothstep( 1., 1.17, y ) ) * ( 1. - gFreeze );
+  diffuseColor.rgb *= mix( vec3( 1. ), vec3( .91, .53, .24 ), stream * smoothstep( 1.12, 1.32, y ) );
+  diffuseColor.rgb *= mix( vec3( 1. ), vec3( .58, .71, .37 ), algae );
+  diffuseColor.rgb *= 1. - .27 * wet;
+  roughnessFactor = mix( roughnessFactor, .18, wet );
+}`);
+};
+freyungStone.customProgramCacheKey = () => 'wet-freyung';
+
 /** The statue being shown: lit from over the viewer's left shoulder where the sun does not reach it. */
 export const shownStatueMaterial = statueMaterial.clone();
 mark(shownStatueMaterial, 'G_STATUE');
