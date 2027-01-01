@@ -4,7 +4,7 @@ import { spline } from '../lib/head.ts';
 import type { Sculpt } from '../lib/sculpt.ts';
 import { works } from '../lib/work.ts';
 import { boss, cable, leaf, moulding, scroll, turned, type P2 } from '../ornament.ts';
-import { SIDES, D2R, TAU, arc, headOf, man, mass, pose, ribbonWall, ring2, rise, say, sleeve, tress, veil, type V2 } from './park-lib.ts';
+import { SIDES, D2R, TAU, arc, man, mass, ribbonWall, ring2, rise, say, sleeve, tress, type V2 } from './park-lib.ts';
 import { onlyNear, archLine, strip } from './rest-lib.ts';
 
 /** Garden of the Empress Elisabeth in the Volksgarten: statue by Hans Bitterlich, architecture by Friedrich Ohmann, 1907. */
@@ -103,7 +103,7 @@ function monument(s: Sculpt) {
 
 /** wall fountain at the ends of the terrace: two children lean from its corners with their jars */
 function wallFountain(s: Sculpt) {
-  s.nearTris = 82000; s.farTris = 6000; s.tone = L;
+  s.tone = L;
   const W = 1.75;
   s.block([0, 0.16, 0.65], [4.4, 0.32, 1.9], L); s.block([0, 0.42, -0.25], [4.3, 0.84, 0.5], L);
   s.water([[-1.95, 0.02], [1.95, 0.02], [1.95, 1.38], [-1.95, 1.38]], 0.55);
@@ -125,56 +125,9 @@ function wallFountain(s: Sculpt) {
   }
   // water lily bowl on the middle
   turned(s, [0, 2.3, -0.02], [[0.1, 0], [0.32, 0.06], [0.4, 0.16], [0.36, 0.18]], 20, { m: L, far: true });
-  child(s, 1); child(s, -1);
-}
-/** q = 1, right corner: the girl under her veil, cheek at the jar; q = -1: the boy embraces it, his bare back to the pool */
-function child(s: Sculpt, q: 1 | -1) {
-  const boy = q < 0;
-  s.tone = M;
-  s.at({ pos: [q * 1.76, 2.34, 0.05], ry: -q * 24 }, () => {
-    s.block([0, 0.05, 0], [0.7, 0.1, 0.66], M);
-    const mouth: V3 = boy ? [0.44, 0.66, 0.4] : [-0.34, 0.8, 0.46], belly: V3 = boy ? [0.27, 0.95, 0.12] : [-0.24, 1.02, 0.1], ax = norm(sub(belly, mouth));
-    s.piece(() => {
-      const end = add(belly, mul(ax, 0.26)), P = (t: number) => lerp(mouth, end, t);
-      s.tube([P(0.06), P(0.16), P(0.24), P(0.42), P(0.62), P(0.8), P(0.94)], [0.08, 0.068, 0.1, 0.195, 0.235, 0.205, 0.12], { k: 0.01 });
-      s.ring(P(0.03), 0.072, 0.026, ax, { k: 0.006 }); s.limb(add(mouth, mul(ax, -0.1)), P(0.1), 0.036, 0.036, { k: 0.004, cut: true });
-      // ivy on the shoulder of the jar
-      for (let i = 0; i < 7; i++) { const u = norm([Math.sin(i * 1.1) * 0.7, 0.8, Math.cos(i * 1.9) * 0.7]), b = add(P(0.6 + 0.05 * (i % 3)), mul(u, 0.225)); s.ell(b, [0.055, 0.013, 0.036], { k: 0.01, rz: -u[0] * 60, rx: u[2] * 60 }); }
-    }, 0.019);
-    const face = { child: true, headScale: 1.3, neck: -0.035, hair: 'none', tone: M, cell: 0.024, k: 0.92 } as const;
-    pose(s, boy ? {
-      ...face, p: [-0.12, 0.64, 0], up: [0.08, 1, 0.03], front: [0.95, 0, -0.05], girth: 0.8, look: [0.9, 0.12, 0.42],
-      handR: [0.36, 0.66, 0.36], elbowR: [-0.2, -1, 0.5], palmR: { palm: [0.1, 1, -0.2], dir: [0.95, 0.15, 0], curl: 0.4 }, handL: [0.42, 1.0, -0.12], elbowL: [0, -0.3, -1], footL: [-0.06, 0.12, -0.08], footR: [-0.1, 0.12, 0.08],
-    } : {
-      ...face, p: [0.1, 0.62, 0], up: [-0.04, 1, 0], front: [-0.45, 0, 0.9], girth: 0.78, look: [-0.42, -0.42, 0.8],
-      handL: [-0.14, 1.0, 0.4], elbowL: [0.7, -1, 0.5], palmL: { palm: [-0.7, 0.1, -0.7], dir: [-0.6, 0.75, 0.1], curl: 0.3, spread: 0.2 }, handR: [-0.3, 1.26, 0.12], elbowR: [-0.4, 0.2, -0.9], palmR: { palm: [0, -1, 0], dir: [0.1, -0.1, 1], curl: 0.4, spread: 0.2 }, footL: [0.16, 0.12, 0.05], footR: [0.02, 0.12, 0.05],
-    }, (c) => {
-      const H = headOf(c.j);
-      s.piece(() => {
-        s.ell(H(0, 0.055, -0.035), [0.108, 0.108, 0.128], { k: 0.01 });
-        // thick curls of the boy; the girl's hair falls beside her face
-        for (let i = 0; i < (boy ? 30 : 16); i++) { const u = ((i * 0.618) % 1) * 2 - 1, t = (boy ? 38 + (i / 30) * 170 : 40 + (i / 16) * 60) * D2R, w = Math.sqrt(1 - u * u * 0.9), p = H(u * 0.122, 0.055 + Math.sin(t) * 0.124 * w, -0.035 + Math.cos(t) * 0.142 * w), g = H(u * 0.138, 0.035 + Math.sin(t + 0.35) * 0.13 * w, -0.035 + Math.cos(t + 0.35) * 0.148 * w); s.tube([p, lerp(p, g, 0.5), add(g, [0.012 * Math.sin(i), 0, 0.012 * Math.cos(i)])], [0.022, 0.032, 0.014], { k: 0.008 }); }
-        if (!boy) for (const e of SIDES) for (let i = 0; i < 3; i++) s.tube([H(e * (0.05 + i * 0.02), 0.14 - i * 0.02, 0.06), H(e * (0.1 + i * 0.008), 0.06, 0.07 - i * 0.03), H(e * 0.115, -0.05, 0.05 - i * 0.03), H(e * 0.12, -0.17, 0.05 - i * 0.03)], [0.018, 0.024, 0.024, 0.014], { k: 0.008 });
-      }, 0.0105);
-      if (!boy) { s.detail(() => drape(s, [[H(-0.115, 0.05, 0.08), H(-0.06, 0.155, 0.075), H(0.06, 0.155, 0.075), H(0.115, 0.05, 0.08)], [H(-0.15, 0.0, 0.02), H(-0.085, 0.19, 0.0), H(0.085, 0.19, 0.0), H(0.15, 0.0, 0.02)], [H(-0.15, -0.08, -0.03), H(-0.08, 0.08, -0.17), H(0.08, 0.08, -0.17), H(0.15, -0.08, -0.03)], [H(-0.17, -0.22, -0.03), H(-0.08, -0.14, -0.18), H(0.08, -0.14, -0.18), H(0.19, -0.22, -0.03)], [H(-0.2, -0.44, 0.0), H(-0.1, -0.4, -0.2), H(0.1, -0.4, -0.2), H(0.27, -0.42, 0.0)]], { folds: 6, amp: 0.014, thick: 0.024, seed: 2, clear: false }), 0.0115); rose(s, H(0.03, 0.18, 0.04), [0, 1, 0.5], 0.035); }
-    });
-    veil(s, boy ? [
-      [[-0.1, 1.2, -0.22], [-0.3, 1.02, -0.06], [-0.24, 0.84, 0.17], [0.04, 0.78, 0.22]],
-      [[-0.18, 0.8, -0.26], [-0.33, 0.74, -0.04], [-0.24, 0.66, 0.2], [0.08, 0.64, 0.25]],
-      [[-0.2, 0.44, -0.27], [-0.35, 0.42, -0.02], [-0.24, 0.38, 0.23], [0.1, 0.38, 0.27]],
-      [[-0.2, 0.09, -0.28], [-0.37, 0.09, 0.0], [-0.25, 0.09, 0.26], [0.13, 0.09, 0.3]],
-    ] : [
-      [[0.28, 1.0, -0.1], [0.24, 0.98, 0.13], [0.06, 0.92, 0.2], [-0.1, 0.9, 0.14]],
-      [[0.29, 0.74, -0.14], [0.24, 0.72, 0.16], [0.05, 0.68, 0.24], [-0.14, 0.66, 0.18]],
-      [[0.31, 0.42, -0.16], [0.26, 0.38, 0.19], [0.04, 0.38, 0.27], [-0.16, 0.38, 0.21]],
-      [[0.33, 0.09, -0.18], [0.28, 0.09, 0.22], [0.04, 0.09, 0.3], [-0.18, 0.09, 0.24]],
-    ], { folds: 8, amp: 0.032, top: 0.55, thick: 0.03, seed: boy ? 3 : 6, drift: boy ? 1.6 : 0.3 }, 0.0165);
-    const z = boy ? -1 : 1;
-    if (boy) veil(s, [[[-0.32, 0.92, -0.04], [-0.2, 0.84, 0.18], [0.04, 0.74, 0.27], [0.16, 0.66, 0.24]], [[-0.35, 0.74, -0.04], [-0.22, 0.62, 0.22], [0.02, 0.54, 0.31], [0.16, 0.48, 0.27]], [[-0.35, 0.62, -0.02], [-0.26, 0.42, 0.22], [-0.04, 0.36, 0.31], [0.12, 0.36, 0.28]]], { folds: 5, amp: 0.034, top: 0.8, thick: 0.03, seed: 12, drift: 0.6 }, 0.0165);
-    veil(s, [[[-0.12 * z, 0.86, 0.22], [-0.3 * z, 0.84, 0.18], [-0.38 * z, 0.92, 0.0]], [[-0.16 * z, 0.54, 0.24], [-0.3 * z, 0.5, 0.2], [-0.37 * z, 0.56, -0.02]], [[-0.2 * z, 0.26, 0.24], [-0.29 * z, 0.18, 0.2], [-0.36 * z, 0.32, -0.04]]], { folds: 5, amp: 0.032, top: 0.7, thick: 0.03, seed: 8 }, 0.0165);
-    s.piece(() => s.tube([[boy ? -0.06 : 0.05, 0.08, 0.0], [boy ? -0.08 : 0.06, 0.4, 0], [boy ? -0.1 : 0.08, 0.66, 0.0]], [0.24, 0.2, 0.17], { k: 0.02 }), 0.03);
-  });
-  s.tone = L;
+  // The two water carriers, including their jars, are separate
+  // full casts fitted to the tops of these two marble piers.
+  for (const q of SIDES) s.block([1.76 * q, 2.36, 0.05], [0.84, 0.06, 0.79], M);
 }
 
 /** round basin with gadroons on a six-sided shaft, standing in the pool */
