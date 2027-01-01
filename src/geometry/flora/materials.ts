@@ -372,6 +372,7 @@ varying vec2 vSpeed;
 varying vec3 vViewPosition, vUvw, vAcross, vAlong, vTint, vFromUp, vFromDown;
 /** place in the shadow map; how coarse that is, and 2 more where the picture is mirrored */
 varying vec4 vLit, vShadow;
+varying float vCrownDepth;
 #include <common>
 #include <fog_pars_vertex>
 #include <lights_pars_begin>
@@ -405,6 +406,10 @@ void main() {
   float coarse_;
   vec4 at_ = vec4( 0.0 );
   ${shadeAt('coarse_', 'at_')}
+#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+  // The same estimate of the outer surface as for coarse shadows, in depth units.
+  vCrownDepth = - ( sm * vec4( sunward, 0.0 ) ).z * wayOut;
+#endif
   vShadow = vec4( at_.xyz, coarse_ + ( dot( cross( s.across, s.along ), s.face ) < 0.0 ? 2.0 : 0.0 ) );
   // the ground below lies in the shade of the crown itself
   float sky = pow( s.sky, leaves * 1.15 ), below = exp( - max( 0.0, tau.x - tau.z ) * 0.7 ) * mix( 1.0, 0.45, leaves );
@@ -415,7 +420,10 @@ void main() {
   float clouds = gCloud( s.root.xz );
   vec3 around = ( up * sky + down * below ) * 0.5 + directionalLights[ 0 ].color * clouds * 0.5 * exp( - before * 0.55 );
   around *= vec3( 0.12, 0.145, 0.075 ) * mix( vec3( 1.0 ), s.tint * vec3( 1.0, 0.75, 1.0 ), uTurn ) * leaves;
-  vFromUp = up * sky + around;
+  // The baked sky fraction counts unobstructed rays. With a broad leaf
+  // transmitting half the light, the diffuse optical depth halves too.
+  float diffuseSky = ! isOrthographic && s.own.z > 0.5 ? sqrt( sky ) : sky;
+  vFromUp = up * diffuseSky + around;
   vFromDown = down * below + around;
   // sun through the crown; sky seen; how far it has turned; luck
   // every tree has its own time; the tips turn first, and what has lost leaves is further on
@@ -468,6 +476,7 @@ const LEAF_FRAGMENT = /* glsl */ `
 varying vec2 vSpeed;
 varying vec3 vUvw, vAcross, vAlong, vTint, vFromUp, vFromDown;
 varying vec4 vLit, vShadow;
+varying float vCrownDepth;
 uniform highp sampler2DArray uLeafLook, uLeafForm;
 ${FRINGE}
 uniform float uBare, uBloom;
@@ -560,7 +569,15 @@ void main() {
   if ( at.x > 0.0 && at.x < 1.0 && at.y > 0.0 && at.y < 1.0 && at.z < 1.0 ) {
     vec2 dot_ = at.xy * q.shadowMapSize - 0.5, part = fract( dot_ );
     ivec2 o = ivec2( floor( dot_ ) ), i = ivec2( 1, 0 );
-    vec4 free = step( vec4( at.z + q.shadowBias ), vec4( texelFetch( directionalShadowMap[ 0 ], o, 0 ).r, texelFetch( directionalShadowMap[ 0 ], o + i.xy, 0 ).r, texelFetch( directionalShadowMap[ 0 ], o + i.yx, 0 ).r, texelFetch( directionalShadowMap[ 0 ], o + i.xx, 0 ).r ) );
+    vec4 gap = vec4( at.z + q.shadowBias ) - vec4( texelFetch( directionalShadowMap[ 0 ], o, 0 ).r, texelFetch( directionalShadowMap[ 0 ], o + i.xy, 0 ).r, texelFetch( directionalShadowMap[ 0 ], o + i.yx, 0 ).r, texelFetch( directionalShadowMap[ 0 ], o + i.xx, 0 ).r );
+    vec4 free = step( gap, vec4( 0.0 ) );
+    // The first leaf in the shadow map is opaque. Within the same broadleaf
+    // crown let sun through that layer and attenuate it by the baked optical
+    // depth. Outside the crown a building or another tree still cuts it off.
+    if ( ! isOrthographic && ! needles ) {
+      vec4 inside = clamp( 1.0 - gap / max( vCrownDepth, 1e-7 ), 0.0, 1.0 );
+      free += ( 1.0 - free ) * inside * ( 0.5 * vLit.x * ( 1.0 - vCoarse ) * ( 1.0 - wood ) * ( 1.0 - gSnow ) );
+    }
     shade = mix( 1.0, mix( mix( free.x, free.y, part.x ), mix( free.z, free.w, part.x ), part.y ), q.shadowIntensity );
   }
 #endif
