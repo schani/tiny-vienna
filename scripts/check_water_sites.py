@@ -94,7 +94,7 @@ sources = [(str(i), Polygon(r)) for i, name, r in sites]
 # The survey gives shoreline, not height. Low garden pools use a low
 # parapet. The Heinrich-Jasomirgott-Brunnen's octagon follows the modelled inner lip.
 levels = {
-    4002343897: .365, 4004972506: 1., 4003704689: .49, 4006291832: .58,
+    4002343897: .16, 4004972506: 1., 4003704689: .49, 4006291832: .58,
     4002343498: .49, 4002343734: .49, 4002345681: .86, 4003644678: .63,
     4003645766: .55, 4005238546: .78, 4005238596: .78, 4006285428: .72,
 }

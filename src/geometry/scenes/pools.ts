@@ -26,7 +26,7 @@ export function poolSheets(): Sheet[] {
 export function poolRims(data: CityData) {
   const p = new Part();
   for (const { id, y, ring, r } of pools) {
-    if (id === SCHOTTEN) continue;
+    if (id === ELISABETH || id === SCHOTTEN) continue;
     const top = levelOf(ring) + y + 0.105;
     const w = Math.min(0.33, r * 0.16);
     p.run(ring, [

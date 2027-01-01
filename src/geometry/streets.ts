@@ -1,3 +1,4 @@
+import { gardenBeds } from './elisabethPlan';
 import { cutDetails } from './cutDetails';
 import places from './pavingPlaces.json';
 import { mark } from '../render/shading';
@@ -251,6 +252,10 @@ async function survey(detail: RoadsDetail, data: CityData, tile: Tile | null) {
     const outer = unflat(outerFlat);
     const cx = (x0 + x1) / 2;
     const cz = (z0 + z1) / 2;
+    // The Mehrzweckkarte also records the pool floor as paving. Lower
+    // just this slab and its two plinth inserts below the lily pond.
+    const basin = (m === 'GA' && holeFlats.length === 2 && Math.hypot(cx + 596.88, cz + 355.405) < 0.2)
+      || (m === 'GP' && (Math.hypot(cx + 593.18, cz + 357.87) < 0.2 || Math.hypot(cx + 600.55, cz + 353.275) < 0.2));
     let key = matKey(t, m, cx, cz);
     let a = ang;
     if (t === 'RW' && onRing(cx, cz)) key = 'bikegreen';
@@ -267,7 +272,7 @@ async function survey(detail: RoadsDetail, data: CityData, tile: Tile | null) {
       const street = Math.hypot(cx - STEFFL[0], cz - STEFFL[1]) < 95 ? 'steffl' : namedStreetAt(cx, cz);
       if (street) key = street;
     }
-    surfs.push({ t, m, y, ang: a, outer, holes: holeFlats.map(unflat), bb: [x0, z0, x1, z1], key, shade: (rec as { shade?: Pt2 }).shade ?? outer[0] });
+    surfs.push({ t, m, y: basin ? 0.035 : y, ang: a, outer, holes: holeFlats.map(unflat), bb: [x0, z0, x1, z1], key, shade: (rec as { shade?: Pt2 }).shade ?? outer[0] });
   }
   const index = new SurfaceIndex(surfs);
   const ramps = detail.features.ramps ?? [];
@@ -357,6 +362,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
     return b;
   };
 
+  if (mine(-590, -345)) group.add(buildFlowerBeds(gardenBeds(), surfTex('soil').tex));
   if (mine(678.7, 255)) group.add(straussGarden(surfTex('soil').tex));
   group.add(buildFlowerBeds(own.filter((s) => s.key === 'flower' || s.key === 'shrub').map((s) => ({ outer: s.outer, holes: s.holes, y: s.y, shrubs: s.key === 'shrub' })), surfTex('soil').tex));
 

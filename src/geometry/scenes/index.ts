@@ -9,6 +9,7 @@ import { buildFolk, SCENE_SPOTS } from './folk';
 import { buildFountains } from './fountains';
 import { buildPond } from './pond';
 import { poolRims } from './pools';
+import { elisabethGarden } from './elisabeth';
 import { steamSources } from './steam';
 
 export { SCENE_SPOTS };
@@ -45,6 +46,8 @@ export function buildScenes(data: CityData, streetscape: StreetscapeData | null,
   group.name = 'scenes';
   const flags = buildFlags(data);
   const pond = buildPond(data);
+  const garden = elisabethGarden(data);
+  group.add(...garden.fixed, ...garden.pads);
   const fountains = buildFountains(statues);
   const steam = buildPlumes(steamSources(streetscape?.kiosks ?? []));
   const folk = buildFolk(data, streetscape?.kiosks);
@@ -60,6 +63,7 @@ export function buildScenes(data: CityData, streetscape: StreetscapeData | null,
       const open = s.hour < 4 || s.hour >= 8;
       flags.setWind(s.wind);
       pond.setIce(winter);
+      for (const pad of garden.pads) pad.visible = !winter;
       G.gFreeze.value = winter ? 1 : 0;
       pond.setWind(s.wind);
       // the city drains its monumental fountains from November to spring
