@@ -254,6 +254,20 @@ function hidden(plan: FrontPlan, pos: ArrayLike<number>): string[] {
   return out;
 }
 
+/** The individual house fronts, before several buildings share a city tile. */
+export async function* elevations() {
+  await layGround();
+  for (const [street, { fronts }] of Object.entries(STREETS)) for (const plan of fronts) {
+    const { ring, toRing } = laid(data.buildings.find((b) => b.id === plan.house)!.outer as P[]);
+    const lines = layLines(plan, ring, toRing);
+    yield {
+      id: street + '/' + plan.house, base: baseOf(plan.house),
+      part: drawFront(plan, ring, toRing, facades[plan.house]?.kind),
+      angles: lines.map(({ a, b }) => Math.atan2(a[1] - b[1], b[0] - a[0])),
+    };
+  }
+}
+
 function check(only?: string): boolean {
   let good = true, all = 0;
   const names = new Map<string, string>();
