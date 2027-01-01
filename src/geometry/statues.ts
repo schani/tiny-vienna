@@ -1,3 +1,4 @@
+import { mozartReliefs } from './statueRelief';
 import { need } from '../need';
 import * as THREE from 'three';
 import { breath, due } from '../render/breath';
@@ -144,6 +145,7 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
     slot.g.add(m);
     m.updateMatrixWorld();
     m.userData.bytes = m.geometry.attributes.position.count * 20 + m.geometry.index!.array.byteLength;
+    if (lod === 0 && slot.r.id === 'mozart') m.userData.bytes += mozartReliefs(m, () => arrived([], [], true));
     held += m.userData.bytes;
     return m;
   };
@@ -306,7 +308,12 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
       if (slot.near) slot.near.visible = showNear;
       if (slot.far) slot.far.visible = !showNear;
       const stone = id === 'dom-epitaph-nord' ? reliefStone : sootyStatueMaterial;
-      for (const m of [slot.far, slot.near]) if (m) m.material = slot.r === shown ? shownStatueMaterial : dom ? stone : statueMaterial;
+      const material = slot.r === shown ? shownStatueMaterial : dom ? stone : statueMaterial;
+      if (slot.far) slot.far.material = material;
+      if (slot.near) {
+        if (Array.isArray(slot.near.material)) slot.near.material[0] = material;
+        else slot.near.material = material;
+      }
     }
   };
 

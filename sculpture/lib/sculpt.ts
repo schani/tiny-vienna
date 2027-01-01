@@ -118,6 +118,8 @@ export class Sculpt {
   farTris?: number;
   /** Metres above the ground occupied by a polished granite base. */
   granite?: [number, number, 'porphyry'?];
+  /** The appended scan is a relief cut into a single sheltered slab. */
+  reliefScan = false;
   /** upper limit for the near mesh */
   nearTris?: number;
   /** how far heads come before bodies in the far mesh (with farTris) */
