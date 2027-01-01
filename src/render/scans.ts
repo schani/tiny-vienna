@@ -115,7 +115,10 @@ Scan gStoneCuts( vec2 p, vec2 dx, vec2 dy, bool aggregate, bool fine, vec2 view 
     mat2 rot = mat2( cos( a ), sin( a ), -sin( a ), cos( a ) );
     float scale = aggregate ? mix( .92, 1.08, seed.x ) : mix( 5.8, 9.8, seed.x );
     vec2 pos = rot * ( p * scale ) + seed.xy, ax = rot * ( dx * scale ), ay = rot * ( dy * scale );
-    Scan cut = aggregate ? gRelief( false, fine, pos, ax, ay, rot * view ) : gScanRaw( S_GRANITE, pos, ax, ay );
+    // WebGL does not let ?: choose between structures
+    Scan cut;
+    if ( aggregate ) cut = gRelief( false, fine, pos, ax, ay, rot * view );
+    else cut = gScanRaw( S_GRANITE, pos, ax, ay );
     result.tone += ( cut.tone - 1. ) * w[i];
     result.slope += ( cut.slope * rot ) * ( ( aggregate ? 1. : .28 ) * w[i] );
   }
