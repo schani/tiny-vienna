@@ -490,10 +490,19 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   vec3 stone = c * ( 1.0 - chalk * 0.69 * excess * ( 0.55 + 0.45 * age ) );
   // Direct rain keeps exposed ridges and parapet figures light.
   float washedStone = ( 1.0 - cover ) * open * smoothstep( -0.18, 0.56, n.y );
-  stone *= 1.0 + 0.20 * washedStone * chalk * smoothstep( 0.28, 0.58, light );
+  // Reserve most of the lift for warm ashlar. The upper end of the
+  // marble palette already includes sun bleaching from the bake.
+  float buff = smoothstep( 0.035, 0.14, c.r - c.b ) * ( 1.0 - smoothstep( 0.69, 0.82, light ) );
+  stone *= 1.0 + ( 0.04 + 0.16 * buff ) * washedStone * chalk * smoothstep( 0.28, 0.58, light );
   stone *= 1.0 + mix( 0.64, 0.32, marble ) * speckle;
   float porous = age * smoothstep( 0.10, 0.49, light ) * ( 1.0 - gGranite() );
   stone *= 1.0 - porous * ( min( 0.70, soil ) * mix( 1.0, 0.82, marble ) + film * vec3( 0.21, 0.18, 0.27 ) );
+  // Black gypsum crust survives in the lee of projecting stone, but
+  // only where water has not already scoured the surface. Use the fine
+  // relief as the broken boundary of the deposit, not as a uniform tint.
+  float lee = smoothstep( 0.38, 0.89, shade - 0.58 * n.y );
+  float carbon = smoothstep( 0.41, 0.66, rain.r + 0.45 * run + speckle );
+  stone *= 1.0 - 0.68 * lee * carbon * age * chalk * smoothstep( 0.04, 0.28, light ) * ( 1.0 - gGranite() );
   // Mineral bands run through the block, across mouldings and over the
   // return. Derive their folds from the existing two scales of stone grain.
   float band = blot.r + 0.24 * ( grit.r - 0.5 ) + 0.08 * speckle;
