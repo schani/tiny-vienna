@@ -551,6 +551,37 @@ export class Sculpt {
   }
   private P = (p: V3) => applyXf(this.xf, p);
 
+  /** Smooth surface patch, optionally closed in both directions for a link. */
+  surfaceGrid(rows: V3[][], m: string, loop = false) {
+    const H = this.hard, base = H.pos.length / 3, width = rows[0].length;
+    const at = (j: number) => rows[loop ? (j + rows.length) % rows.length : Math.max(0, Math.min(rows.length - 1, j))];
+    for (let j = 0; j < rows.length; j++) {
+      for (let i = 0; i < width; i++) {
+        const next = loop ? (i + 1) % width : Math.min(i + 1, width - 1);
+        const prev = loop ? (i + width - 1) % width : Math.max(0, i - 1);
+        const dx = sub(rows[j][next], rows[j][prev]);
+        const dy = sub(at(j + 1)[i], at(j - 1)[i]);
+        const n = applyR(this.xf.r, norm(cross(dx, dy)));
+        H.pos.push(...this.P(rows[j][i]));
+        H.nrm.push(...n);
+        H.col.push(...shade(m, 0.94, n[1]));
+        if (!loop && (j + 1 === rows.length || next === i)) continue;
+        const a = base + j * width, b = base + ((j + 1) % rows.length) * width;
+        H.idx.push(a + i, a + next, b + next, a + i, b + next, b + i);
+      }
+    }
+  }
+
+  /** Replace close metalwork by a simple distant silhouette. */
+  farOnly(fn: () => void) {
+    [this.hard, this.hardFar] = [this.hardFar, this.hard];
+    try {
+      fn();
+    } finally {
+      [this.hard, this.hardFar] = [this.hardFar, this.hard];
+    }
+  }
+
   /** A turned stone with a continuous highlight around each ring. The coarse
    * profile replaces it at distance, where the mouldings are subpixel. */
   turned(profile: V3[], distant: V3[], m = this.tone, segments = 16) {

@@ -1569,6 +1569,19 @@ export default works(
         const straight = i % 13 === 0;
         const pier = (x: number, z: number) => s.at({ pos: [x, Y0, z], ry: angle }, () => {
           s.stack([{ w: 0.54, d: 0.48, h: 0.19 }, { w: 0.44, d: 0.42, h: 0.89 }, { w: 0.55, d: 0.54, h: 0.14 }], 0);
+          s.nearOnly(() => {
+            for (const ry of [0, 90, 180, 270]) {
+              s.at({ ry }, () => {
+                const z = ry % 180 ? 0.226 : 0.216;
+                const rim: V3[] = [[0, 0.245, z], [0.161, 0.635, z], [0, 1.025, z], [-0.161, 0.635, z]];
+                for (let k = 0; k < 4; k++) beam(s, rim[k], rim[(k + 1) % 4], 0.026, 0.028, ST2);
+                for (const f of [-1, 1]) {
+                  s.block([0.174 * f, 0.635, z], [0.019, 0.82, 0.016], ST2);
+                  s.block([0, 0.635 + 0.405 * f, z], [0.33, 0.019, 0.016], ST2);
+                }
+              });
+            }
+          });
         });
         for (const [h, w, d] of [[0.09, 0.47, 0.18], [1.03, 0.39, 0.12], [1.14, 0.5, 0.12]]) {
           beam(s, [ax, Y0 + h, az], [bx, Y0 + h, bz], w, d, h < 1 ? ST2 : ST);
@@ -1620,21 +1633,84 @@ export default works(
           s.turned([
             [0.11, 0.697, -70], [0.171, 0.706, -70], [0.181, 0.727, 0],
             [0.173, 0.743, 52], [0.104, 0.758, 60], [0.09, 0.777, 0],
-            [0.107, 0.796, -55], [0.157, 0.835, -41], [0.185, 0.903, -8],
-            [0.183, 0.982, 12], [0.144, 1.075, 33], [0.087, 1.136, 53], [0, 1.163, 90],
+            [0.107, 0.796, -55], [0.125, 0.835, -37], [0.172, 0.927, -6], [0.166, 1.025, 22], [0.117, 1.103, 46], [0, 1.155, 90],
           ], [
             [0.171, 0.697, 0], [0.171, 0.737, 35], [0.097, 0.78, 0], [0.183, 0.9, -11],
             [0.159, 1.05, 24], [0.09, 1.135, 54], [0, 1.16, 90],
           ], ST, 20);
+          // Five staggered rows of overlapping scales. Each pointed tip
+          // curves back into the core beneath the following row.
+          s.nearOnly(() => {
+            for (let j = 0; j < 5; j++) {
+              const count = [8, 9, 9, 8, 6][j], phi = -0.79 + 0.48 * j;
+              for (let k = 0; k < count; k++) {
+                const theta = (k + 0.5 * (j % 2)) * Math.PI * 2 / count;
+                const rows = [[-0.34, 0.12, -0.026], [-0.19, 0.81, 0.014], [0, 1, 0.024], [0.22, 0.71, 0.025], [0.39, 0.12, 0.012], [0.405, 0.1, -0.026]].map(([v, width, depth]) => {
+                  return Array.from({ length: 7 }, (_, t): V3 => {
+                    const u = t / 6 * 2 - 1, a = theta + u * width * 1.32 * Math.PI / count;
+                    const lat = phi + v, bulge = Math.abs(u) === 1 ? -0.026 : depth - 0.013 * u ** 4;
+                    const r = (0.177 + bulge) * Math.cos(lat);
+                    return [Math.sin(a) * r, 0.962 + (0.19 + bulge) * Math.sin(lat), Math.cos(a) * r];
+                  });
+                });
+                s.surfaceGrid(rows, ST);
+              }
+            }
+          });
         });
         const [nx, nz] = posts[(i + 1) % posts.length];
-        let prev: V3 = [x, 0.6, z];
-        for (let k = 1; k <= 6; k++) {
-          const t = k / 6;
-          const cur: V3 = [x + (nx - x) * t, 0.6 - Math.sin(t * Math.PI) * 0.28, z + (nz - z) * t];
-          beam(s, prev, cur, 0.04, 0.04, 'iron');
-          prev = cur;
-        }
+        // The thin second arc in the east view is the chain's shadow
+        // across the paving. One strand, fixed into the stone at each end.
+        const L = Math.hypot(nx - x, nz - z), half = L / 2 - 0.121;
+        const X: V3 = [(nx - x) / L, 0, (nz - z) / L], up: V3 = [0, 1, 0];
+        const centreline: V3 = [(nx + x) / 2, 0.61, (nz + z) / 2];
+        // Solve the sag, then space the links equally along the curve.
+        const sag = 0.39;
+        let a = half * half / (2 * sag);
+        for (let j = 0; j < 5; j++) a *= a * (Math.cosh(half / a) - 1) / sag;
+        const arc = 2 * a * Math.sinh(half / a);
+        const point = (t: number): V3 => {
+          const u = (t - 0.5) * arc / a;
+          return add(centreline, add(mul(X, a * Math.asinh(u)), mul(up, a * (Math.hypot(1, u) - 1) - sag)));
+        };
+        s.farOnly(() => {
+          for (let j = 0; j < 8; j++) beam(s, point(j / 8), point((j + 1) / 8), 0.031, 0.031, 'iron');
+        });
+        s.nearOnly(() => {
+          // Upright round eyes let the terminal links turn in the posts.
+          for (const end of [0, 1]) {
+            const centre = point(end);
+            const rows = Array.from({ length: 5 }, (_, v) => {
+              const angle = v * 2 * Math.PI / 5;
+              const radius = 0.042 + 0.011 * Math.cos(angle);
+              const offset = add(centre, mul(cross(X, up), 0.011 * Math.sin(angle)));
+              return Array.from({ length: 12 }, (_, k) => {
+                const phi = k * Math.PI / 6;
+                return add(offset, add(mul(X, radius * Math.cos(phi)), mul(up, radius * Math.sin(phi))));
+              });
+            });
+            s.surfaceGrid(rows, 'iron', true);
+          }
+          const count = Math.round(arc / 0.099);
+          for (let j = 0; j < count; j++) {
+            const p = point(j / count), q = point((j + 1) / count);
+            const A = norm(sub(q, p)), Z = cross(X, up);
+            const turn = (j % 2 ? 1 : -1) * Math.PI / 4 + 0.14 * Math.sin(0.4 * j + i);
+            const B = add(mul(cross(Z, A), Math.cos(turn)), mul(Z, Math.sin(turn)));
+            const N = cross(A, B), centre = lerp(p, q, 0.5);
+            const wire = 0.009, r = 0.028, run = len(sub(q, p)) / 2 - r + wire;
+            // Two semicircular ends with straight flanks between them.
+            const rows = Array.from({ length: 4 }, (_, v) => {
+              const radius = r + wire * Math.cos(v * Math.PI / 2);
+              const offset = add(centre, mul(N, wire * Math.sin(v * Math.PI / 2)));
+              return Array.from({ length: 10 }, (_, k) => {
+                const phi = (k % 5 - 2) * Math.PI / 4, sign = k < 5 ? 1 : -1;
+                return add(offset, add(mul(A, sign * (run + radius * Math.cos(phi))), mul(B, sign * radius * Math.sin(phi))));
+              });
+            });
+            s.surfaceGrid(rows, 'iron', true);
+          }
+        });
       });
 
       // ------------------------------------------------ lower pedestal
