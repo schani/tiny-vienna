@@ -102,7 +102,7 @@ class Outside {
       ao: pass(AO_OUT, { tDepth, tNor, uLook, uFrame, uReach, uPixels: vec2(), uLens: vec2(), uShift: vec2() }),
       blur: pass(BLUR, { tPicture: v(null), tDepth, uWay: vec2(), uReach }),
       gather: pass(GATHER, { tNow: v(null), tBefore: v(null), tDepth, uBefore: v(new THREE.Matrix4()), uInner: vec2(), uOuter: vec2(), uJitter: vec2(), uFresh: v(1), uCorrection: v(0), uExposure: v(1), uLoose: v(1.2) }),
-      hand: pass(HAND_OUT, { tPicture: v(null), tDepth, tNor, uLook, uCity: vec2(), uOuter: vec2(), uGain: v(1), uSharp: v(0.7), uExposure: v(1), uReach }, { depthTest: true, depthWrite: true, depthFunc: THREE.LessEqualDepth, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }),
+      hand: pass(HAND_OUT, { uBalance: v(new THREE.Matrix3()), tPicture: v(null), tDepth, tNor, uLook, uCity: vec2(), uOuter: vec2(), uGain: v(1), uSharp: v(0.7), uExposure: v(1), uReach }, { depthTest: true, depthWrite: true, depthFunc: THREE.LessEqualDepth, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }),
     };
     this.quad.frustumCulled = false;
     this.flat.add(this.quad);

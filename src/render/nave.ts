@@ -49,7 +49,13 @@ export function heed(renderer: THREE.WebGLRenderer, name: string, m: THREE.Mater
   if (!p || !gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(`the pass "${name}" cannot be had here: ${p ? gl.getProgramInfoLog(p) : ''}`);
   // some devices allow more, a Mac does not: better that it fails everywhere than only there
   let pictures = 0;
-  for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) { const { type, size } = gl.getActiveUniform(p, i)!; if (SAMPLERS.has(type)) pictures += size; }
+  const given = (m as THREE.RawShaderMaterial).uniforms;
+  for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) {
+    const { type, size, name: wants } = gl.getActiveUniform(p, i)!;
+    if (SAMPLERS.has(type)) pictures += size;
+    // one that nobody sets is zero: the whole cathedral was black outside (1 January 2027)
+    if (/^[ut][A-Z]/.test(wants) && !(wants.replace(/[[.].*/, '') in given)) console.error(`the pass "${name}" is never given ${wants}`);
+  }
   if (pictures > 16) throw new Error(`the pass "${name}" looks at ${pictures} pictures, and 16 are allowed`);
 }
 
