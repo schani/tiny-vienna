@@ -31,7 +31,8 @@ export interface Spray {
   stalk: number;
   compound?: { kind: 'palm' | 'feather' | 'flower'; leaflets: number; /** length of the rib of a feathered leaf */ rib: number };
   /** needles: length, how many in a tuft */
-  needles?: { length: number; many: number; each: 'tuft' | 'comb' };
+  needles?: { length: number; many: number; each: 'tuft' | 'comb' | 'yew' };
+  arils?: boolean;
   /** narrower than the scan, and widest nearer to the tip (under 1) */
   slim?: number;
   late?: number;
@@ -223,16 +224,16 @@ class Canvas {
         this.nrm.set(m, o * 3);
       }
   }
-  stick(foot: V3, tip: V3, r0: number, r1: number, color: V3): void {
+  stick(foot: V3, tip: V3, r0: number, r1: number, color: V3, needle = false): void {
     const from = this.seated(foot), to = this.seated(tip), d = unit([to[0] - from[0], to[1] - from[1], 0]), side: V3 = [-d[1], d[0], 0];
     // no thinner than a dot of the finished picture
-    const least = (this.span / this.side) * 0.62, [a, b] = [Math.max(r0, least), Math.max(r1, least)];
+    const least = (this.span / this.side) * (needle ? 0.35 : 0.62), [a, b] = [Math.max(r0, least), Math.max(r1, least)];
     const N = 4;
     for (let k = 0; k < N; k++) {
       const [s, t] = [k / N, (k + 1) / N].map((v) => v * 2 - 1);
       const n = (v: number): V3 => unit([side[0] * v, side[1] * v, Math.sqrt(Math.max(0.05, 1 - v * v))]);
       const P = [add(from, side, s * a), add(from, side, t * a), add(to, side, t * b), add(to, side, s * b)], M = [n(s), n(t), n(t), n(s)];
-      const tone = (): [number, number, number, number, number] => [...color, 1, 0.02];
+      const tone = (): [number, number, number, number, number] => [...color, 1, needle ? 0.085 : 0.02];
       this.fill([P[0], P[1], P[2]], [M[0], M[1], M[2]], [[0, 0], [0, 0], [0, 0]], tone);
       this.fill([P[0], P[2], P[3]], [M[0], M[2], M[3]], [[0, 0], [0, 0], [0, 0]], tone);
     }
@@ -280,10 +281,107 @@ class Canvas {
   }
 }
 
+/** A pine brush has three planes through a common stem. In the near picture
+ * each is a separate sprig. For a distant bough, project the three together. */
+function conifer(c: Canvas, s: Spray, needles: NonNullable<Spray['needles']>, random: () => number, bough: number) {
+  const pine = needles.each === 'tuft', yew = needles.each === 'yew', spread = () => 2 * random() - 1;
+  const wood = s.wood.map((v) => toLinear(v / 255) * 0.26) as V3, green = s.green.map((v) => toLinear(v / 255)) as V3;
+  const shoot = (root: V3, angle: number, size: number, open: number) => {
+    const axis: V3 = [Math.sin(angle), Math.cos(angle), 0], across: V3 = [axis[1], -axis[0], 0];
+    const bend = spread() * (pine ? 0.016 : 0.032);
+    const at = (u: number) => add(add(root, axis, size * u), across, bend * u * u);
+    const woodEnd = pine ? 0.65 : 0.91;
+    for (let k = 0; k < 5; k++) c.stick(at(k * woodEnd / 5), at((k + 1) * woodEnd / 5), s.thick * (1 - 0.15 * k), s.thick * (0.85 - 0.15 * k), wood);
+    const rows = pine ? needles.many : Math.ceil(size * 0.77 / s.gap) * 2, planes = pine && bough > 1 ? 3 : 1;
+    const phase = spread() * 0.45, old = spread() * 0.18;
+    if (pine && random() < 0.28) {
+      const bud = at(woodEnd);
+      c.stick(bud, add(bud, axis, 0.027 + random() * 0.037), 0.0034, 0.0013, [0.29, 0.17, 0.055]);
+    }
+    for (let plane = 0; plane < planes; plane++) {
+      const phi = planes > 1 ? phase + plane * Math.PI / 3 : 0;
+      for (let j = 0; j < rows; j++) {
+        if (yew && random() < 0.09) continue;
+        const u = (j + random()) / rows, hand = j % 2 ? 1 : -1;
+        const foot = at(pine ? 0.19 + 0.45 * u : 0.16 + 0.74 * u);
+        const a = (pine ? 0.8 + old + 1.05 * Math.max(0, 1 - u * 4.8) - 0.48 * u ** 4 : 1.18 - 0.49 * u) + spread() * (pine ? 0.23 : 0.16);
+        const roll = phi + spread() * (pine ? 0.78 : 0.34);
+        const side: V3 = [across[0] * Math.cos(roll), across[1] * Math.cos(roll), Math.sin(roll)];
+        const brightness = open * (0.45 + 1.15 * random()) * (0.39 + 1.34 * u ** 2) * (pine ? 1 : yew ? 0.91 : 0.53);
+        const dry = pine && u < 0.13 && random() < 0.46;
+        const tone = (light: number) => (dry ? wood : green).map((v, i) => v * brightness * light * (yew && i === 0 ? 1 + 0.21 * u : 1)) as V3;
+        for (let k = 0; k < (pine ? 2 : 1); k++) {
+          const slope = a + k * (0.05 + 0.09 * random()), length = needles.length * (0.79 + 0.28 * random()) * (pine ? 1 : 1 - 0.34 * u ** 4);
+          const r = pine ? 0.00078 : length * (yew ? 0.048 : 0.061);
+          const tip = add(add(foot, side, hand * length * Math.sin(slope)), axis, length * Math.cos(slope));
+          const mid = add(add(foot, add(tip, foot, -1), 0.52), axis, length * (pine ? -0.044 + 0.053 * spread() : 0.085 + spread() * 0.035));
+          c.stick(foot, mid, r, r, tone(0.52), true);
+          c.stick(mid, tip, r, r * (pine ? 0.2 : 0.57), tone(1.28), true);
+        }
+      }
+    }
+  };
+  const tip = (root: V3, angle: number, size: number, open: number) => {
+    shoot(root, angle, size, open);
+    const axis: V3 = [Math.sin(angle), Math.cos(angle), 0];
+    if (s.arils && (bough === 1 || random() < 0.08)) {
+      const p = add(root, axis, size * (0.24 + 0.32 * random()));
+      p[2] += 0.012;
+      c.stick(p, add(p, axis, 0.005), 0.0047, 0.0042, [0.64, 0.008, 0.003]);
+    }
+    if (pine || (yew && bough === 1)) return;
+    // Older yew twigs carry a second, shorter comb on one side.
+    if (yew) {
+      const a = angle + spread() * 0.57;
+      shoot(add(root, axis, size * 0.19), a, size * 0.63, open * 0.72);
+      return;
+    }
+    // Short spruce needles leave room for a second set of side shoots.
+    for (let i = 0; i < 6; i++) {
+      const p = add(root, axis, size * (0.06 + 0.14 * i)), a = angle + (i % 2 ? -1 : 1) * (0.3 + random() * 0.44);
+      const q = add(p, [Math.sin(a), Math.cos(a), spread() * 0.42], 0.018);
+      c.stick(p, q, s.thick, s.thick * 0.75, wood);
+      shoot(q, a, size * (0.68 - i * 0.07 + spread() * 0.11), open * (0.6 + 0.2 * i));
+    }
+  };
+  if (bough === 1) {
+    tip([0, 0, 0], 0, pine ? 0.255 + spread() * 0.012 : 0.215, pine ? 1.09 : 1);
+  } else {
+    // A woody leader, bare between forks. Each side branch turns up into
+    // its own brush. Comb sprays follow the more horizontal yew branch.
+    const W = s.span * bough, count = bough === 2 ? (pine ? 8 : yew ? 20 : 8) : (pine ? 21 : yew ? 47 : 20);
+    const bias = spread() * 0.09;
+    let last: V3 = [0, 0, 0];
+    for (let j = 0; j <= count; j++) {
+      const leading = j === count, side = j % 2 ? -1 : 1;
+      const t = leading ? 1 : (j + 0.35 * random()) / count;
+      const p: V3 = [W * (bias * t + spread() * 0.011), (0.09 + (0.79 - 0.24 / W) * t) * W, spread() * 0.012];
+      const thick = s.thick * (2.2 - 1.28 * t);
+      c.stick(last, p, thick + 0.0006, thick, wood);
+      last = p;
+      const angle = leading ? spread() * 0.23 : side * ((pine ? 0.43 : yew ? 0.85 : 1.02) - t * 0.23 + spread() * (pine ? 0.27 : yew ? 0.25 : 0.4));
+      const reach = leading ? 0 : Math.min(W * (0.35 - 0.23 * t) * (1 + spread() * 0.37), W * 0.46 - 0.25 * Math.abs(Math.sin(angle)) - (pine ? 0.052 : 0.027) - side * p[0]);
+      const end: V3 = [p[0] + side * reach, p[1] + reach * (0.47 + 0.29 * spread()) + (leading ? 0 : W * 0.048), p[2] + spread() * 0.065];
+      if (!leading) {
+        let start = p;
+        for (let k = 1; k <= 4; k++) {
+          const v = k / 4, q = add(p, add(end, p, -1), v);
+          q[1] -= reach * (0.14 + spread() * 0.04) * Math.sin(v * Math.PI);
+          c.stick(start, q, thick * (0.76 - 0.09 * (k - 1)), thick * (0.76 - 0.09 * k), wood);
+          start = q;
+        }
+      }
+      tip(end, angle, (pine ? 0.232 : 0.19) + spread() * 0.035, (pine ? 0.21 + 0.41 * t ** 2 : 0.41 + 0.54 * t ** 2) + 0.08 * spread());
+    }
+  }
+  return c.finish();
+}
+
 /** `cushion`: so many leaves in a round tuft instead of along a twig, seen from outside a bush; `lying`: so many scattered on the ground; `bough`: a bough with shoots, so many times as wide as one of them */
 export function drawSpray(s: Spray, side: number, seed: number, bare: boolean, cushion = 0, lying = 0, bough = 1): { look: Uint8Array; form: Uint8Array } {
   const R = randomFrom(seed), spread = () => R() * 2 - 1, gauss = () => (R() + R() + R() - 1.5) / 0.75;
   const c = new Canvas(side, s.span * bough), S = s.span;
+  if (s.needles) return conifer(c, s, s.needles, R, bough);
   const leaves = s.scans.map((q) => cutOut(q, s.green));
   const wood = s.wood.map((v) => toLinear(v / 255)) as V3;
 
@@ -364,19 +462,7 @@ export function drawSpray(s: Spray, side: number, seed: number, bare: boolean, c
       blade(on(1), lie, f, size, tone, warm);
     }
   };
-  const needles = (at: V3, way: V3) => {
-    if (!s.needles) return;
-    const { many, length, each } = s.needles;
-    for (let i = 0; i < many; i++) {
-      const a = each === 'tuft' ? spread() * 1.5 : (i % 2 ? 1 : -1) * (0.9 + R() * 0.4), d = unit([way[0] * Math.cos(a) - way[1] * Math.sin(a), way[0] * Math.sin(a) + way[1] * Math.cos(a), spread() * 0.9]);
-      const l = length * (0.75 + 0.45 * R()), tone = 0.6 + 0.8 * R(), k = add(at, way, each === 'tuft' ? spread() * 0.012 : (i / many) * s.gap);
-      const col = s.green.map((v) => Math.min(1, toLinear(v / 255) * tone)) as V3, mid = add(k, d, l * 0.55);
-      c.stick(k, mid, 0.0009, 0.0009, col);
-      c.stick(mid, add(add(mid, d, l * 0.45), [spread() * 0.1, spread() * 0.1, 0], l * 0.3), 0.0009, 0.0005, col);
-    }
-  };
-
-  const room = Math.max(0.04, s.needles ? s.needles.length * 0.6 : s.compound?.kind === 'feather' ? s.compound.rib * 0.8 : s.stalk + s.blade[1] * 0.8);
+  const room = Math.max(0.04, s.compound?.kind === 'feather' ? s.compound.rib * 0.8 : s.stalk + s.blade[1] * 0.8);
 
   /** a twig from `at` along `way`; its side twigs share its plane */
   const twig = (at: V3, way: V3, length: number, thick: number, level: number) => {
@@ -401,17 +487,13 @@ export function drawSpray(s: Spray, side: number, seed: number, bare: boolean, c
           const free = (S * 0.5 - (bare ? 0.02 : room * 0.75) - q[0] * Math.sign(go[0])) / Math.max(0.05, Math.abs(go[0]));
           twig(q, go, Math.max(s.gap * 1.5, Math.min(free, length * (0.62 - 0.36 * u) * (0.8 + 0.4 * R()))), thick * 0.55, level + 1);
         }
-        else if (s.needles) needles(q, d);
         else leaf(q, w, i === 1 && !level ? 0.7 : 1);
         if (bare) c.stick(q, add(q, w, Math.min(0.009, S * 0.014)), 0.0022, 0.0012, wood);
       }
       p = q;
     }
-    if (s.needles) for (let k = 0; k < 2; k++) needles(p, d);
-    else {
-      leaf(p, d);
-      if (s.compound || s.order === 'opposite') { leaf(p, unit([d[1], -d[0], 0.2]), 0.9); leaf(p, unit([-d[1], d[0], 0.2]), 0.9); }
-    }
+    leaf(p, d);
+    if (s.compound || s.order === 'opposite') { leaf(p, unit([d[1], -d[0], 0.2]), 0.9); leaf(p, unit([-d[1], d[0], 0.2]), 0.9); }
   };
   if (lying) {
     const free = 1 - (s.stalk * 1.3 + s.blade[1]) / S;
@@ -451,7 +533,10 @@ export function drawSpray(s: Spray, side: number, seed: number, bare: boolean, c
     }
     return c.finish();
   }
-  const shoot = () => twig([0, 0, 0], unit([spread() * 0.12, 1, 0]), Math.max(S * 0.5, S * 0.97 - room), s.thick, 0);
+  const shoot = () => {
+    const d = unit([spread() * 0.12, 1, 0]);
+    twig([0, 0, 0], d, Math.max(S * 0.5, S * 0.97 - room), s.thick, 0);
+  };
   if (bough === 1) {
     shoot();
     return c.finish();

@@ -13,7 +13,6 @@ const OVAL = sheet('024', [[0.175, 0.314], [0.171, 0.012]], [[0.498, 0.302], [0.
 const HEART = sheet('004', [[0.231, 0.358], [0.217, 0.042]], [[0.496, 0.367], [0.498, 0.044]], [[0.775, 0.363], [0.79, 0.058]]);
 const ELM = sheet('005', [[0.871, 0.775], [0.887, 0.07]], [[0.567, 0.74], [0.556, 0.095]]);
 const OAK = sheet('016', [[0.173, 0.442], [0.169, 0.035]], [[0.2, 0.93], [0.183, 0.56]], [[0.49, 0.93], [0.508, 0.573]]);
-const YEW: Scan[] = ([[[0.888, 0.354], [0.08, 0.415], [0.075, 0.3, 0.83, 0.32]], [[0.925, 0.794], [0.055, 0.805], [0.03, 0.635, 0.91, 0.32]], [[0.705, 0.133], [0.3, 0.143], [0.28, 0.06, 0.44, 0.22]]] as Array<[P2, P2, [number, number, number, number]]>).map(([base, tip, part]) => ({ ...sheet('019', [base, tip])[0], pick: false, part }));
 const BOX = sheet('002', [[0.179, 0.45], [0.185, 0.068]], [[0.5, 0.465], [0.485, 0.08]], [[0.845, 0.45], [0.83, 0.1]], [[0.19, 0.94], [0.206, 0.585]]);
 const SHARP = sheet('010', [[0.267, 0.34], [0.196, 0.048]], [[0.74, 0.317], [0.74, 0.048]], [[0.277, 0.817], [0.198, 0.54]]);
 
@@ -34,10 +33,9 @@ export const SPRAYS: Record<string, Spray> = {
   catalpa: { ...base, scans: HEART, span: 0.42, twigs: 1, gap: 0.065, blade: [0.085, 0.145], stalk: 0.05, tilt: 0.45, droop: 0.5, green: [74, 94, 46], thick: 0.005 },
   betula: { ...base, scans: TOOTHED, slim: 1.15, span: 0.44, twigs: 6, gap: 0.026, blade: [0.035, 0.06], stalk: 0.02, droop: 0.4, green: [74, 94, 46], wood: [74, 54, 46], thick: 0.0022 },
   ginkgo: { ...base, scans: [{ file: 'fan', base: [0.5, 0.98], tip: [0.5, 0.05] }], span: 0.28, twigs: 1, gap: 0.034, blade: [0.04, 0.062], stalk: 0.03, green: [92, 114, 60] },
-  pinus: { ...base, scans: [], span: 0.3, order: 'tuft', twigs: 2, gap: 0.014, blade: [0, 0], stalk: 0, needles: { length: 0.11, many: 9, each: 'tuft' }, green: [62, 78, 48], wood: [104, 82, 64], thick: 0.007 },
-  taxus: { ...base, scans: YEW, span: 0.3, twigs: 2, gap: 0.032, blade: [0.1, 0.17], stalk: 0.0, tilt: 0.35, droop: 0.4, fold: 0.1, green: [44, 62, 34], wood: [92, 66, 48] },
-  /** needles all along the twigs, as spruces and firs have them; on the tree a spray is drawn half as large again, so that they are two centimetres long there */
-  picea: { ...base, scans: [], span: 0.3, twigs: 8, gap: 0.0032, blade: [0, 0], stalk: 0, needles: { length: 0.014, many: 4, each: 'comb' }, green: [46, 66, 40], wood: [104, 84, 62], thick: 0.0026 },
+  pinus: { ...base, scans: [], span: 0.3, order: 'tuft', twigs: 0, gap: 0.01, blade: [0, 0], stalk: 0, needles: { length: 0.088, many: 56, each: 'tuft' }, green: [57, 72, 45], wood: [107, 76, 54], thick: 0.004 },
+  taxus: { ...base, scans: [], span: 0.3, twigs: 0, gap: 0.0051, blade: [0, 0], stalk: 0, needles: { length: 0.028, many: 2, each: 'yew' }, green: [43, 73, 53], wood: [69, 41, 28], thick: 0.0028 },
+  picea: { ...base, scans: [], span: 0.3, twigs: 0, gap: 0.0042, blade: [0, 0], stalk: 0, needles: { length: 0.018, many: 2, each: 'comb' }, green: [54, 78, 52], wood: [104, 84, 62], thick: 0.0026 },
   /** flowers of cherries, apples and magnolias on twigs without leaves, white: the page gives them their colour */
   bloom: { ...base, scans: [{ file: 'petal', base: [0.5, 0.98], tip: [0.5, 0.03] }], span: 0.3, twigs: 2, gap: 0.0105, blade: [0.011, 0.017], stalk: 0.016, compound: { kind: 'flower', leaflets: 5, rib: 0 }, tilt: 0.9, droop: 0.1, fold: 0.1, green: [232, 228, 226], wood: [84, 64, 56], thick: 0.003 },
   /** the flowers of the horse chestnut, white as well */
@@ -115,4 +113,7 @@ export const MODELS: Growth[] = [
   of('yew', 111, 2, yew, 7.5, 2.5, 0.4, 0.13),
   of('fir', 121, 2, fir, 9.8, 2.4, 0.5, 0.12),
   of('clipped', 131, 2, { ...lime, clouds: undefined, leader: 0.7, limbs: 12, angle: [75, 25], lobes: 0, box: true, gap: 0.24, shoot: 0.36, dense: 150, hang: 0.05, flat: 0.2, leafage: 0.06 }, 5.6, 1.7, 2.5, 0.09),
+  of('blackPine', 141, 1, pine, 8, 2.3, 2.2, 0.12, { tiers: { widths: [1, 0.93, 0.78, 0.56, 0.25], lean: 0 }, leader: 0.88, gap: 0.21, dense: 82 }),
+  of('blackPine', 142, 1, pine, 13, 2.8, 5.5, 0.21, { tiers: { widths: [1, 0.78, 1, 0.87], lean: 0.018 }, leader: 0.77, gap: 0.24, dense: 75 }),
+  of('blackPine', 143, 1, pine, 14, 4, 6.4, 0.27, { tiers: { widths: [0.69, 0.98, 1, 0.9], lean: 0.083 }, leader: 0.76, gap: 0.31, dense: 39 }),
 ];

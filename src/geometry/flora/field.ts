@@ -114,13 +114,16 @@ class Pass {
   }
 
   /** `count` pieces of a tree from number `first` on */
-  add(pattern: Pattern, wood: boolean, tree: number, slot: number, first: number, count: number, haze = false): void {
+  add(pattern: Pattern, wood: boolean, tree: number, slot: number, first: number, count: number, haze = false, needles = false): void {
     const sizes = (haze ? (wood ? this.thin : this.twigs) : wood ? this.boughs : this.lots).get(pattern)!;
-    for (; count >= pattern.most; count -= pattern.most, first += pattern.most) sizes[0].push(tree, first, pattern.most, slot);
+    // Needle shoots share the same batches and indices. The sign tells
+    // the vertex shader that this instance has three cards per shoot.
+    const sign = needles ? -1 : 1;
+    for (; count >= pattern.most; count -= pattern.most, first += pattern.most) sizes[0].push(tree, first, sign * pattern.most, slot);
     if (count <= 0) return;
     let k = pattern.sizes.length - 1;
     while (pattern.sizes[k] < count) k--;
-    sizes[k].push(tree, first, count, slot);
+    sizes[k].push(tree, first, sign * count, slot);
   }
 
   /** the drawn width of shoots, on a screen of fine dots more of these */
@@ -307,7 +310,7 @@ export class Field extends THREE.LOD {
   prepare(renderer: THREE.WebGLRenderer): void {
     this.ambient.prepare(renderer);
   }
-  /** `gone`: leaves it has lost, 0 to 1; `candles`: 1 white, 2 red */
+  /** `gone`: leaves it has lost, 0 to 1; `candles`: 1 white, 2 red, -1 yew arils */
   paint(i: number, c: THREE.Color, leaf: number, gone: number, candles = 0): void {
     const at = this.placeOf(i);
     this.data.set([c.r, c.g, c.b, leaf + Math.min(0.99, gone)], at + 12);
@@ -410,16 +413,19 @@ export class Field extends THREE.LOD {
     const wide_ = fine > 0 ? (dense * scale * size) / fine : 0;
     if (buried) {
       // its trunk may still be seen below the crowns
-    } else if (onFoot && wide_ <= NEAR && (this.away[i] < 16 || wide_ > NEAR - 10) && needleLayers[Math.floor(this.data[this.placeOf(i) + 15])]) {
-      // Use the single sprays of the needle atlas. Leave gaps between tufts,
-      // then restore every shoot before the ordinary close view takes over.
+    } else if (onFoot && (this.away[i] < 16 || wide_ > NEAR / 1.5) && needleLayers[Math.floor(this.data[this.placeOf(i) + 15])]) {
+      // A band in reciprocal screen size is a stretch of the walk, even
+      // right next to the tree. Bend a few more sprays at a time there.
+      const curl = 1 - THREE.MathUtils.smoothstep(CURL / wide_, 0.4, 1.6);
+      const bent = Math.round(n * curl);
+      // The random order mixes terminal shoots with woody, multi-tip boughs.
+      // Move this boundary gradually rather than thinning the entire crown.
       const near = 1 - THREE.MathUtils.smoothstep(this.away[i] + this.stands[i].reach, 6, 16);
-      const full = THREE.MathUtils.smoothstep(wide_, NEAR - 10, NEAR);
-      // Shoots are shuffled. Move the two boundaries through that fixed order
-      // so only a few tufts across the crown change at a time.
-      const split = Math.round(n * Math.max(near, full)), sprays = Math.round(n * Math.max(near * 0.32, full));
-      if (sprays) pass.add(SPRIG_FLAT, false, i, slot, 0, sprays * KIDS, haze);
-      if (split < n) pass.add(FLAT, false, i, slot, split, n - split, haze);
+      const full = 1 - THREE.MathUtils.smoothstep(NEAR / wide_, 0.75, 1.5);
+      const sprays = Math.max(bent, Math.round(n * Math.max(near * 0.32, full * 0.58)));
+      if (bent) pass.add(SPRIG, false, i, slot, 0, bent * 3, haze, true);
+      if (sprays > bent) pass.add(SPRIG_FLAT, false, i, slot, bent * 3, (sprays - bent) * 3, haze, true);
+      if (sprays < n) pass.add(FLAT, false, i, slot, sprays, n - sprays, haze);
     } else if (wide_ > NEAR) pass.add(wide_ > CURL ? SPRIG : SPRIG_FLAT, false, i, slot, 0, n * KIDS, haze);
     else pass.add(onFoot && dense < 6 * fine ? FAR : FLAT, false, i, slot, 0, n, haze);
     // boughs that are too thin to be seen are left out, sooner where leaves hide them
