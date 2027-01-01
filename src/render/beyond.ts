@@ -4,6 +4,7 @@ import { edgeDepth } from '../outline';
 import { groundHeight } from '../geometry/terrain';
 import { breath } from './breath';
 import { G } from './shading';
+import { WINDOW_ROOMS } from './windowRooms';
 import type { Season } from './sky';
 import { GLASS, STONE, TILES } from './votivkirche';
 import type { TreeRecord } from '../types';
@@ -232,6 +233,7 @@ uniform vec3 uSun, uTowards, uSky, uEarth, fogColor, gHorizon, gZenith;
 uniform float uWindows, uNight, uWinter, uAutumn, gSnow, gWet, gLampOn, gSkyPower, gTime, fogDensity;
 
 float hash( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
+${WINDOW_ROOMS}
 float noise( vec2 p ) {
   vec2 i = floor( p ), f = fract( p );
   f = f * f * ( 3.0 - 2.0 * f );
@@ -256,12 +258,14 @@ void main() {
     vec2 dot_ = max( vec2( fwidth( vOn.x ), fwidth( vOn.y ) ), 0.004 );
     float col = clamp( floor( vOn.x / w ), 0.0, m_ - 1.0 ), x = vOn.x - ( col + 0.5 ) * w, y = vOn.y;
     float glass = 0.0, frame = 0.0, dark = 0.0, light = 0.0, pale = 0.0;
-    vec2 id;
+    vec2 id, roomXY=vec2(0.), roomSize=vec2(1.);
     if ( y > first ) {
       float s = clamp( floor( ( y - first ) / h ), 0.0, n_ - 1.0 ), v = y - first - ( s + 0.5 ) * h + 0.08;
       id = vec2( col + seed * 3.1, s + 1.0 );
       vec2 half_ = old ? vec2( min( 0.56, w * 0.27 ), min( 1.06, h * 0.3 ) * ( s == n_ - 1.0 && n_ > 2.0 ? 0.84 : 1.0 ) ) : vec2( w * ( 0.26 + 0.12 * r1 ), h * 0.25 );
       vec2 p = vec2( x, v );
+      roomSize = 2.*half_;
+      roomXY = p/roomSize+.5;
       glass = field( p, half_, dot_ );
       if ( old ) {
         // surround, sill and a straight hood with the shade it throws
@@ -293,18 +297,23 @@ void main() {
       paint *= 0.93;
     }
     paint = mix( paint, min( paint * 1.13 + 0.015, 1.0 ), light );
-    float some = hash( id ), other = hash( id + 17.3 );
+    float some = hash( id );
     vec3 frames = mix( vec3( 0.62, 0.6, 0.55 ), vec3( 0.16, 0.12, 0.09 ), step( 0.68, hash( vec2( seed, 9.2 ) ) ) );
-    // curtains in a good part of them, and the sky on all
-    vec3 pane = mix( vec3( 0.035, 0.04, 0.045 ), vec3( 0.36, 0.35, 0.32 ), step( 0.55, some ) * ( 0.35 + 0.5 * other ) * step( 0.5, id.y ) );
+    vec3 pane = vec3(.035,.04,.045);
+    if (glass>0. && id.y>.5) {
+      vec3 eye = normalize(cameraPosition-vAt);
+      vec2 slope = -vec2(dot(eye,vec3(n.z,0.,-n.x)),eye.y)/max(.12,dot(eye,n));
+      vec2 key = vec2(col+floor(seed*191.),id.y);
+      pane = wRoom(roomXY,roomSize,slope,key,0.,max(dot_.x,dot_.y),glow);
+    }
     pane = mix( pane, frames, frame );
     paint = mix( paint, pane, glass );
     gloss = glass * ( 1.0 - frame );
     paint *= 1.0 - 0.62 * dark;
     // dust and rain
     paint *= 0.93 + 0.14 * noise( vOn.xy * vec2( 0.9, 0.16 ) + seed ) - 0.05 * smoothstep( 2.0, 0.0, y );
-    float on = id.y < 0.5 ? step( 0.45, some ) : step( 0.62 + 0.2 * uNight, other );
-    glow = gloss * on * mix( vec3( 1.0, 0.62, 0.3 ), vec3( 1.0, 0.8, 0.55 ), some ) * uWindows * ( id.y < 0.5 ? 0.5 : 0.24 + 0.22 * some );
+    if (id.y<.5) glow = .5 * step(.45,some) * mix(vec3(1.,.62,.3),vec3(1.,.8,.55),some) * uWindows;
+    glow *= gloss;
     seen = 0.3 + 0.3 * smoothstep( 0.0, vOn.w, y );
   } else if ( kind == ${PLAIN} ) {
     paint *= 0.88 + 0.2 * noise( vAt.xz * 0.4 + vAt.y * 0.3 );

@@ -3,6 +3,7 @@ import type { Pipeline } from '../postprocess/pipeline';
 import type { LightGrid } from './lightGrid';
 import { setBreeze } from './breeze';
 import { G } from './shading';
+import { windowUse } from './windowRooms';
 import { height, lightFrom, lookAt, sunAt, type Look, type Season, type Weather } from './sky';
 
 export interface Lights {
@@ -95,6 +96,7 @@ export class Atmosphere {
     const leaves = this.season === 'winter' ? 0.15 : this.season === 'spring' ? 0.7 : 1;
     G.gDome.value.set(1 + THREE.MathUtils.lerp(0.1, -0.04, grey) * day, 1 + THREE.MathUtils.lerp(-0.35, 0.12, grey) * day, leaves, (l.skyPower + l.shopFill) / sky.intensity);
     G.gSkyPower.value = 1 - 0.45 * l.night;
+    windowUse(this.clock, l.windows, G.gWindowUse.value);
     G.gLampOn.value = THREE.MathUtils.clamp((l.lamps - 0.12) / 1.6, 0, 1.4);
     G.gFlood.value = THREE.MathUtils.clamp((l.lamps - 1.2) / 1.2, 0, 1);
     G.gTime.value = this.time;

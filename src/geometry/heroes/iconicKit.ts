@@ -6,9 +6,8 @@ import { free } from '../../render/free';
 import earcut from 'earcut';
 import type { CityData, Pt2 } from '../../types';
 import { tagMesh } from '../cutaway';
-import { SHARP } from '../../render/sharp';
+import { windowAddresses } from '../windowAddress';
 import { mark } from '../../render/shading';
-import { roomsTexture } from '../facadeSheets';
 import { roomMaterial, roomOf, type DisplayTile } from '../shopRooms';
 import { laidByHand, ROOF_SPAN, seamTexture, tileTexture } from '../roofSheets';
 import { ownGlow } from '../shopfronts';
@@ -481,9 +480,12 @@ export class Part {
     this.glazed(m, l, r, o.lo, top, z, room, o.lo, o.hi);
     const f = z + 0.045;
     if (o.arch) {
+      // A free fanlight can extend below the nominal sill. Its whole
+      // arc must remain within the same UV tile, even after copying.
+      const sill = Math.min(o.lo, top);
       const n = Math.max(8, sides(o.w / 2) >> 1);
       const at = (i: number): V3 => [o.x + Math.cos((Math.PI * i) / n) * o.w * 0.5, top + Math.sin((Math.PI * i) / n) * o.w * 0.5, z];
-      const uv = ([x, y]: V3) => [((room % 8) + 0.02 + (0.96 * (x - l)) / o.w) / 8, ROOMS * (1 - ((room >> 3) + 0.98 - (0.96 * (y - o.lo)) / (o.hi - o.lo)) / 2) + 1 - ROOMS];
+      const uv = ([x, y]: V3) => [((room % 8) + 0.02 + (0.96 * (x - l)) / o.w) / 8, ROOMS * (1 - ((room >> 3) + 0.98 - (0.96 * (y - sill)) / (o.hi - sill)) / 2) + 1 - ROOMS];
       for (let i = 0; i < n; i++) {
         const c: V3[] = [[o.x, top, z], at(i), at(i + 1)];
         this.rooms[this.tint.length] = c.flatMap(uv);
@@ -786,14 +788,8 @@ export class Part {
       this.softs.all[a + i] = soft[i] ?? 0;
       this.slims.all[b + i] = (slim[i] ?? 0) * s;
     }
-    // the same window put down at another place shows another room and is lit on another evening
-    const other = x || y || z ? Math.floor(hash(x * 1.7 + y * 0.31, z * 2.3 + y * 1.1) * 16) : 0, swap = other > 0 && hash(z * 1.3 + y * 0.7, x * 2.9) < 0.5;
-    p.rooms.forEach((r, i) => {
-      const m = p.tint[i], lit = m.startsWith('warm#');
-      if (!r || !other || p.wares[i] !== undefined || (!lit && !m.startsWith('glass#'))) { this.rooms[at + i] = r; return; }
-      this.rooms[at + i] = r.map((v, k) => (k % 2 ? (other < 8 ? v : v > 1 - ROOMS / 2 ? v - ROOMS / 2 : v + ROOMS / 2) : (v + (other % 8) / 8) % 1));
-      if (swap) this.tint[at + i] = `${lit ? 'glass' : 'warm'}${m.slice(m.indexOf('#'))}` as Mat;
-    });
+    // The final position determines room and light, even for copies.
+    p.rooms.forEach((r, i) => (this.rooms[at + i] = r));
     p.wares.forEach((r, i) => (this.wares[at + i] = r));
   }
   /** what is drawn so far moves out with a wall that does not run straight: [x, z] of its corners, 0 beyond the ends of the front; long faces need a corner there */
@@ -1005,38 +1001,10 @@ function blur(x: number, y: number, nx: number, ny: number): number {
   return (at(0, 0) * (1 - u) + at(1, 0) * u) * (1 - v) + (at(0, 1) * (1 - u) + at(1, 1) * u) * v;
 }
 
-/** share of the panes' texture that shows rooms; the strip below is white, for lit and glass surfaces that are no windows */
+/** Preserve the atlas coordinates used by authored fronts and their copies. */
 const ROOMS = 256 / 272;
-/** the drawn rooms as houses in the inner city have them: net curtains most of all, some blinds, a few bare panes */
+/** Legacy tile indices. Window dressing now depends on the final street address. */
 const CURTAINED = [8, 2, 8, 2, 8, 1, 3, 12, 6, 10, 13, 5, 15, 7, 0, 2, 8, 12];
-/** sixteen rooms with the sky or the house across the street reflected in the glass */
-function panes(): THREE.CanvasTexture {
-  const W = 512;
-  const t = texture(W * SHARP, (c) => {
-    c.scale(SHARP, SHARP);
-    c.fillStyle = '#ffffff';
-    c.fillRect(0, 256, W, 16);
-    c.drawImage(roomsTexture().image as CanvasImageSource, 0, 0, W, 256);
-    for (let i = 0; i < 16; i++) {
-      const [x, y] = [(i % 8) * 64, i < 8 ? 0 : 128];
-      for (const [k, w] of [[0, 32], [32, 32]]) {
-        // each casement leans a little differently
-        const tilt = hash(i + 0.5, k + 3) * 0.5;
-        const g = c.createLinearGradient(x + k, y, x + k + w * 0.5, y + 128);
-        g.addColorStop(0, `rgba(176,196,210,${0.5 + tilt * 0.4})`);
-        g.addColorStop(0.25 + tilt * 0.5, `rgba(150,172,188,${0.3 + tilt * 0.3})`);
-        g.addColorStop(0.45 + tilt * 0.6, 'rgba(96,110,120,0.16)');
-        g.addColorStop(1, 'rgba(70,80,88,0.1)');
-        c.fillStyle = g;
-        c.fillRect(x + k, y, w, 128);
-      }
-    }
-  }, 272 * SHARP);
-  t.name = 'kit-panes';
-  return t;
-}
-
-/** metres one repeat covers, and the drawing in greys that the colour multiplies */
 const TEXTURES: Record<string, [number, () => THREE.CanvasTexture]> = {
   // Quarter-sawn oak. Annual rings turn slowly around knots. The texture
   // repeats on both axes and is allocated only by models that use oak.
@@ -1191,12 +1159,11 @@ const TEXTURES: Record<string, [number, () => THREE.CanvasTexture]> = {
 };
 
 const skins = new Map<string, THREE.MeshStandardMaterial>();
-let rooms: THREE.CanvasTexture | undefined;
 function skin(kind: string): THREE.MeshStandardMaterial {
   let m = skins.get(kind);
   if (m) return m;
   const base = { vertexColors: true, roughness: 0.84 };
-  if (kind === 'glass') m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2, map: (rooms ??= panes()) });
+  if (kind === 'glass') m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2 });
   else if (kind === 'vestibule') {
     m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.19, transparent: true, opacity: 0.57, depthWrite: false });
     m.defines = { ...m.defines, USE_UV: '', G_VESTIBULE: '' };
@@ -1213,7 +1180,7 @@ function skin(kind: string): THREE.MeshStandardMaterial {
     m.userData.share = 0.26;
   } else if (kind === 'dom') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2 })), 'G_MIRROR');
   else if (kind === 'domwarm') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2, emissive: new THREE.Color('#ffa440'), emissiveIntensity: 0 })), 'G_MIRROR');
-  else if (kind === 'warm') m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2, map: (rooms ??= panes()), emissive: new THREE.Color('#ffa440'), emissiveIntensity: 0 });
+  else if (kind === 'warm') m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2, emissive: new THREE.Color('#ffa440'), emissiveIntensity: 0 });
   // like the shops next door in the evening: the kit's other surfaces shine a tenth less
   else if (kind === 'shop') (m = roomMaterial()).userData.share = 1 / 0.9;
   // coloured glass gives coloured light; what the pale kind swallows is made up for
@@ -1226,7 +1193,10 @@ function skin(kind: string): THREE.MeshStandardMaterial {
   if (kind === 'seam') laidByHand(m, 0, 0, 0.6);
   if (m.map && !m.map.name) m.map.name = `kit-${kind}`;
   // windows show the sky and the houses across the street
-  if (kind === 'glass' || kind === 'warm') mark(m, 'G_PANES', 'G_PANE');
+  if (kind === 'glass' || kind === 'warm') {
+    m.defines = { ...m.defines, USE_UV: '', G_CASEMENT: '' };
+    mark(m, 'G_PANES', 'G_PANE');
+  }
   skins.set(kind, m);
   return m;
 }
@@ -1311,6 +1281,7 @@ export function meshes(p: Part, data: Pick<CityData, 'buildings'>, id = '', dres
   const rgb = new Map<string, number[]>();
   interface Lot { kind: string; fine: number; pos: Growing; nor: Growing; col: Growing; uv: Growing; room: Growing; shop: Growing }
   const lots = new Map<string, Lot>();
+  const windowAddress = windowAddresses();
   const [a, b, c, n, t, v] = Array.from({ length: 6 }, () => new THREE.Vector3());
   const nor = normals(p), { pos, light, soft, slim } = p, greens = beds?.greens ?? new Greens(), house = beds?.index ?? index;
   p.tint.forEach((m, i) => {
@@ -1343,6 +1314,13 @@ export function meshes(p: Part, data: Pick<CityData, 'buildings'>, id = '', dres
       lot.col.three(tone[0] * light[i], tone[1] * light[i], tone[2] * light[i]);
     }
     if (paned || kind === 'fabric') {
+      if (kind === 'glass' || kind === 'warm') {
+        if (!seen || !windowAddress(pos, i * 9, seen, (x, y) => lot.uv.two(x, y))) {
+          // Unmapped glass (railings, lights etc.) is not an opening.
+          for (let k = 0; k < 3; k++) lot.uv.two(-1000000, -1000000);
+        }
+        return;
+      }
       for (let k = 0; k < 6; k += 2) lot.uv.two(seen ? seen[k] : paned ? 0.5 : 0, seen ? seen[k + 1] : paned ? 0.02 : 0);
       if (kind === 'shop') for (let k = 0; k < 3; k++) { lot.room.four(...(p.wares[i]?.room ?? [1, 1, 0, 0])); lot.shop.four(...(p.wares[i]?.shop ?? [0, 4, 0, 0])); }
       return;

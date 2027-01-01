@@ -10,7 +10,7 @@ import { lanterns, type Lantern } from './fronts/lanterns';
 import type { BuildingRecord, FacadeFeature, FacadeRecord, Pt2 } from '../types';
 import { furnishTerraces } from './terraces';
 import { buildDeckItems, furnishDeck, type DeckItem } from './roofDeck';
-import { biedermeierSheet, frenchSheet, gruenderzeitSheet, jugendstilSheet, modernSheet, monumentalSheet, palaisSheet, PLINTH_TEX_HEIGHT, plinthSheet, ribbonSheet, roomsTexture, type Sheet, dormerSheet } from './facadeSheets';
+import { biedermeierSheet, frenchSheet, gruenderzeitSheet, jugendstilSheet, modernSheet, monumentalSheet, palaisSheet, PLINTH_TEX_HEIGHT, plinthSheet, ribbonSheet, type Sheet, dormerSheet } from './facadeSheets';
 import { BLANK_STOREY, COLUMN_AXES, facadeMaterial, PLAIN_STOREY } from './facadeMaterial';
 import { addEaves, addRidges, addSnowGuard, addVerges, findRidges, isLevel, type Quad } from './roofEdges';
 import { covered, coverColor, coverKind, Ground } from './cover';
@@ -2487,8 +2487,7 @@ export function buildBuildings(
     place(idx);
   }
 
-  const rooms = once('rooms', () => stocked('rooms', roomsTexture()));
-  const walls = (sheet: Sheet, accent?: string) => facadeMaterial(sheet, rooms, accent);
+  const walls = (sheet: Sheet, accent?: string) => facadeMaterial(sheet, accent);
   const groundCommercialMat = walls(plinthSheets.commercial);
   const groundPalaisMat = walls(plinthSheets.palais);
   const groundModernMat = walls(plinthSheets.modern);

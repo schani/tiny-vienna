@@ -20,7 +20,6 @@ uniform float uPier;
 /** no window: one would not fit here whole */
 bool fBlind = false;
 vec2 fOn( vec2 at ) { return vec2( fBlind ? uPier : at.x, at.y ); }
-uniform sampler2D uRooms;
 uniform vec3 uGrid;
 /** pixels of the sheet, of which a smaller copy may be in place */
 uniform vec2 uSheet;
@@ -218,19 +217,17 @@ if ( middling > 0.0 && facing > 0.0 && ! blank && ! solid ) {
 }
 #endif
 if ( within > 0.0 ) {
-  float pick = fHash( cell + 0.5 ), other = fHash( cell + 19.7 );
-  vec2 pane = ( seen + slant * 0.16 * near - hole.xy ) / ( hole.zw - hole.xy );
-  if ( other > 0.5 ) pane.x = 1.0 - pane.x;
-  float room = floor( pick * 16.0 );
-  vec2 inRoom = clamp( pane, 0.02, 0.98 );
-  vec2 grain = vec2( 1.0 / 8.0, 0.5 ) / ( hole.zw - hole.xy );
-  vec3 behind = textureGrad( uRooms, ( vec2( mod( room, 8.0 ), floor( room / 8.0 ) ) + inRoom ) * vec2( 0.125, 0.5 ), gx * grain, gy * grain ).rgb;
-  // each casement leans a little differently and shows another piece of sky or of the house across the street
+  float other = fHash( cell + 19.7 );
+  vec2 pane = ( seen - hole.xy ) / ( hole.zw - hole.xy );
   float leaf = pane.x < 0.5 ? 0.0 : 1.0;
   float tilt = fHash( cell + leaf * 3.1 + 7.3 );
-  float sheen = smoothstep( 0.15, 0.95, pane.y * 0.75 + ( tilt - 0.5 ) * 0.9 + 0.22 * gNoise( pane * vec2( 1.3, 2.1 ) + tilt * 40.0 ) );
-  // from afar the sky in them is painted, from close by it is looked up, see gAcross
-  vec3 glass = mix( behind * 0.62 + mix( vec3( 0.012, 0.016, 0.02 ), vec3( 0.13, 0.17, 0.21 ), sheen ), behind * 0.45 + 0.004, near );
+  vec2 address = cell;
+#ifdef G_FLOOD
+  address += vec2(15.,37.) * mod(floor(vFlood.z+.5),127.);
+#endif
+  vec3 indoor;
+  vec3 glass = wRoom(pane,(hole.zw-hole.xy)*size,slant*size,address,0.,pixel,indoor);
+  gPaneShine = .054;
   vec3 sash = uFrame * deep.g * ( 0.96 + 0.06 * other );
   float isGlass = deep.b * beyond;
   vec3 opening = mix( sash, glass, deep.b );
@@ -246,16 +243,11 @@ if ( within > 0.0 ) {
   fGloss = isGlass * within;
   if ( fGloss * near > 0.01 ) {
     gPane = fGloss * near;
-    // drawn glass is wavy, and no casement hangs quite straight
-    vec2 q = ( cell + seen ) * size * vec2( 3.1, 1.7 ) + tilt * 57.0;
-    float here = gNoise( q ) + 0.4 * gNoise( q * 2.7 );
-    vec2 wave = vec2( gNoise( q + vec2( 0.15, 0.0 ) ) + 0.4 * gNoise( q * 2.7 + vec2( 0.4, 0.0 ) ), gNoise( q + vec2( 0.0, 0.15 ) ) + 0.4 * gNoise( q * 2.7 + vec2( 0.0, 0.4 ) ) ) - here;
-    vec2 lean = 0.05 * ( vec2( tilt, fHash( cell + leaf * 5.7 + 2.9 ) ) - 0.5 ) + 0.07 * wave;
+    // Slight bow within a casement, and a fixed tilt per leaf.
+    vec2 lean = .018 * (vec2(tilt, fHash(cell+leaf*5.7+2.9))-.5) + .002 * (pane-.5);
     gPaneTo = normalize( fFlat + normalize( T ) * lean.x + normalize( B ) * lean.y );
   }
-  float lit = step( 0.52, fHash( cell + 41.3 ) );
-  vec3 lamp = mix( vec3( 1.0, 0.8, 0.52 ), vec3( 1.0, 0.92, 0.78 ), other );
-  fGlow = fGloss * lit * lamp * ( 0.42 + 0.85 * behind.r + 0.25 * pane.y );
+  fGlow = fGloss * indoor;
 } else {
   diffuseColor.rgb = plaster;
 }
@@ -274,10 +266,10 @@ if ( near > 0.0 && ! blank && ! solid && fGloss < 1.0 ) {
 }
 `;
 
-export function facadeMaterial(sheet: Sheet, rooms: THREE.Texture, accent?: string): THREE.MeshStandardMaterial {
+export function facadeMaterial(sheet: Sheet, accent?: string): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({ map: sheet.map, emissive: new THREE.Color('#ffc46b'), emissiveIntensity: 0, vertexColors: true, roughness: 0.9, metalness: 0.02 });
   mark(mat, 'G_PLASTER');
-  return glazed(mat, rooms, {
+  return glazed(mat, {
     grid: sheet.grid, pier: sheet.pier, openings: sheet.openings.map((o) => o.toArray()), deep: [sheet.recess, sheet.arch, sheet.tall],
     frame: sheet.frame, accent: accent ? [...new THREE.Color(accent).toArray(), 1] : [0, 0, 0, 0],
   });
@@ -287,12 +279,12 @@ export function facadeMaterial(sheet: Sheet, rooms: THREE.Texture, accent?: stri
 export interface Glazing { grid: [number, number, number]; pier: Sheet['pier']; openings: number[][]; deep: number[]; frame: string; accent: number[] }
 
 /** Gives a wall windows with depth and rooms behind them. */
-export function glazed(mat: THREE.MeshStandardMaterial, rooms: THREE.Texture, of: Glazing): THREE.MeshStandardMaterial {
+export function glazed(mat: THREE.MeshStandardMaterial, of: Glazing): THREE.MeshStandardMaterial {
   const sheet = (mat.map?.userData.whole ?? mat.map?.image ?? { width: 1024, height: 1024 }) as { width: number; height: number };
   mark(mat, 'G_PANES');
+  mat.defines = { ...mat.defines, G_WINDOW_GRID: '' };
   const uniforms = {
     uSheet: { value: new THREE.Vector2(sheet.width, sheet.height) },
-    uRooms: { value: rooms },
     uGrid: { value: new THREE.Vector3(...of.grid) },
     uPier: { value: of.pier },
     uOpening: { value: of.openings.map((o) => new THREE.Vector4(...o)) },
@@ -317,12 +309,12 @@ vCells.x -= vCells.z * ${COLUMN_AXES.toFixed(1)};`);
       .replace('#include <color_fragment>', '')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix( roughness, 0.12, fGloss );')
       .replace('#include <normal_fragment_maps>', BUMP)
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= fGlow;')
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = fGlow;')
       .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('gCloud( gW.xz );', 'gCloud( gW.xz ) * fSun;'))
       // ink lines follow the wall, not its mouldings
       .replace('#include <dithering_fragment>', 'gEven = fFlat;\ngBehind = ( within * uDeep.x * near - high ) / max( 0.12, dot( eye, fFlat ) );\n#include <dithering_fragment>');
   };
-  note(mat, 'facade', rooms, of);
+  note(mat, 'facade', of);
   mat.customProgramCacheKey = () => 'facade';
   return mat;
 }
