@@ -1,3 +1,4 @@
+import { FLOOR } from './westPlan';
 import { DEEP, type StoneKit, TRIM, type V2, type V3 } from './kit';
 import { ACROSS, LETTERS, PALETTE, PICTURES } from './mosaics';
 import { Tracery } from '../../heroes/domTracery';
@@ -7,8 +8,6 @@ import { Tracery } from '../../heroes/domTracery';
  * hang in the air. Heights from "Maria am Gestade Wien 2010 Westportal 1" (Commons), the parts from "Wien, Maria am Gestade (12. Jhdt.)" by liakada-web (Flickr).
  * x from the middle of the door, z out to the west.
  */
-/** sill of the door, eight steps above the platform inside the fence */
-export const FLOOR = 1.8;
 const BACK = -0.95;
 const [LEDGE, SPRING] = [6.32, 6.95];
 const MOSS = ['#8a8a58', '#77784a', '#6b6848', '#98916c'];

@@ -27,6 +27,7 @@ await build({
   export { gardenTables } from './geometry/cafeLayout';
   export { HUTS } from './geometry/christmas/sites';
   export { furnitureSpace } from './geometry/ground';
+  export { porchAt } from './geometry/landmarks/maria-am-gestade/westPlan';
   export { world as bridge } from './geometry/landmarks/hohe-bruecke/plan';
   export { edgeDepth } from './outline';
   export { buildWalkMap, SURF } from './geometry/life/walkmap';
@@ -72,7 +73,9 @@ const walker = Object.assign(Object.create(M.Walk.prototype), {
   under: (x, z, p) => M.belowFree(x, z, p.y),
   speed: { multiplyScalar() {} },
 });
-function trace([x, z], [u, v], carry = false) {
+function trace([x, z], [u, v], carry = false, maxRise = Infinity) {
+  // A turn starts at the place the walker actually reached after sliding.
+  if (carry) ({ x, z } = walker.at);
   const len = Math.hypot(u - x, v - z);
   if (!len) return;
   const dx = (u - x) / len,
@@ -99,7 +102,9 @@ function trace([x, z], [u, v], carry = false) {
       const house = buildings[footprints.nearest(a, b, 0.6)];
       return [why, +p.x.toFixed(2), +p.z.toFixed(2), M.SURF[grid.surfAt(a, b) - 1], house?.id];
     }
-    p.y = ground(p.x, p.z, p.y);
+    const next = ground(p.x, p.z, p.y);
+    if (Math.abs(next - p.y) > maxRise) return ['floor discontinuity', p.x, p.z, p.y, next];
+    p.y = next;
   }
 }
 let failed = 0;
@@ -154,6 +159,8 @@ for (const [name, way] of Object.entries(M.ways))
 // The local origin is on the south kerb, beside a row of granite posts.
 gate('Hohe Brücke north pavement', M.bridge(-14, -6.6), M.bridge(14, -6.6));
 gate('Hohe Brücke south pavement', M.bridge(-14, 4), M.bridge(14, 4));
+gate('Maria am Gestade closed west door', M.porchAt(0, -0.65), M.porchAt(0, -1.75), true);
+gate('Maria am Gestade iron fence', M.porchAt(1.55, 3.1), M.porchAt(1.55, 1.65), true);
 gate('Tiefer Graben', M.bridge(0, -14), M.bridge(0, 14));
 // Burgtor: the five bays of ringFront, pitched along S2 to S.
 for (let k = -2; k <= 2; k++) {

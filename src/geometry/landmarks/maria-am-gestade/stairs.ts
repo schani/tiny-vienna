@@ -1,25 +1,17 @@
 import { type StoneKit, type V2, type V3 } from './kit';
-import { FLOOR } from './porch';
-import { LEN, LOWER, NW, SW } from './west';
+import { FLOOR, LEN, LOWER, NW, SW, RISE, TREAD, YARD, RIM, nose } from './westPlan';
 
 /**
  * Steps before the west door with their iron fence, from "Maria am Gestade Wien 2010 Westportal 1" (Commons). The yard falls away toward the river bank:
  * the flight goes on below its level. Kept apart from the church, for it must not be bent onto the ground.
  */
 const STEP = '#b4b0a5';
-const RISE = 0.19;
-const TREAD = 0.31;
-/** level the fence stands on */
-const YARD = FLOOR - 8 * RISE;
-/** outline of the fence: half of a long eight-sided figure */
-const RIM: V2[] = [[3.35, 0], [3.35, 1.3], [2.3, 2.27], [1.2, 2.27]];
-
 export function stairs(k: StoneKit) {
   k.moved(LOWER, () => k.front(NW, SW, () => k.at(LEN / 2 - 0.02, 0, 0, 0, () => {
     // up to the door: the last ones between the piers of the porch, in red marble
     for (let i = 0; i < 8; i++) {
       const y = FLOOR - i * RISE;
-      const z = -0.62 + i * TREAD + (i ? 0.05 : 0);
+      const z = nose(i);
       const inner = z < 0.5;
       const w = inner ? 0.86 + ((z + 0.95) / 1.3) * 0.6 : 2.2 + 0.12 * i;
       blocks(k, i < 2 ? '#c7a795' : STEP, -w, w, y - RISE - 0.03, y, inner ? -1.2 : 0.02, z);

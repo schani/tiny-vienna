@@ -44,7 +44,28 @@ export function stepSurvey(ways, ss, M, trace, list, ground) {
   for (const [group, count] of counts) console.log('Stair survey', group, count);
   // Keep the walker's position and height through bends and landings.
   // First and last points lie on the approaches, clear of the first riser.
+  // Several OSM lines lead over the railings between arches. Follow the
+  // surveyed approaches in check_flights.mjs and test the vertical change.
+  const burg = (x, z) => [-379.86 + x * 0.74571 + z * 0.66628, 72.92 - x * 0.66628 + z * 0.74571];
   const paths = [
+    ...[
+      ['garden', 0, 58.8],
+      ['west', -40.3, 50],
+      ['east', 41.3, 50],
+      ['square', 0, -23.44],
+    ].map(([name, x, z]) => ['Neue Burg ' + name, 1.8, [burg(x, z + Math.sign(z) * 1.5), burg(x, z - Math.sign(z) * 5.5)]]),
+    ...[-1, 1].map((side) => [
+      'Palmenhaus ' + side,
+      2.9,
+      [
+        [side * 11.5 - 16.95, 28.6],
+        [side * 11.5 - 16.95, 20.3],
+        [-16.95, 20.3],
+        [-16.95, 16],
+      ].map(M.toWorld),
+    ]),
+    ['Tiefer Graben to Hohe Brücke', 8, [M.bridge(2, 13), M.bridge(2, 6.8), M.bridge(21, 6.8)]],
+    ['Maria am Gestade west door (1237034863)', 1.2, [M.porchAt(0, 5.5), M.porchAt(0, -0.7)]],
     [
       'Schottengasse (29067238)',
       5,
@@ -96,7 +117,7 @@ export function stepSurvey(ways, ss, M, trace, list, ground) {
     }
     for (const route of [path, [...path].reverse()]) {
       for (let i = 1; i < route.length; i++) {
-        const hit = trace(route[i - 1], route[i], i > 1);
+        const hit = trace(route[i - 1], route[i], i > 1, 0.4);
         if (hit) {
           console.error(label, route[i], hit);
           failures++;

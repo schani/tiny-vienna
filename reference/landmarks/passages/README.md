@@ -8,8 +8,8 @@ category also includes vehicle drives and a disused railway.
 
 The district survey now finds 31 stops (16 blocked cells, eight shoulder
 contacts, seven posts). Nine of those have a parallel line through the same
-way. The walking graph went from 1,275 to 941 stops in 12,326 segments.
-The separate steps survey fell from 93 to 69 of 261. Both improvements
+way. The walking graph went from 1,275 to 940 stops in 12,326 segments.
+The separate steps survey fell from 93 to 68 of 261. Both improvements
 include registering the station entrances in the test as the page does. Do not infer opening hours
 or public access from a clear ray.
 
@@ -93,3 +93,44 @@ check the floor, roof, clear width, headroom and stable grille. Use
 `--reuse` only when the staged geometry has not changed. These probes
 sample the centre and both shoulders. They do not test street furniture
 geometry or replace a first-person inspection of the finished entrances.
+
+## Stairs
+
+`node scripts/check_gates.mjs --list` prints every stopped way and node,
+the type of walk surface and any clear line up to a metre to one side.
+`node scripts/check_stairwells.mjs` separately walks the station entrances.
+`node scripts/build_statue_feet.mjs --check` compares the collision outlines
+with the current close meshes.
+
+Of 261 raw segments, 40 overlap a station entrance and three other
+segments are explicitly indoor. A station way can run along a central
+rail or below the street. The 28 straight stops there coexist with 104
+completed station walks. Of 218 remaining segments, 181 pass directly,
+14 have a clear parallel line and 23 need individual inspection.
+
+The additional route checks exercise turns, height changes and both
+directions, keeping the walker's position through each turn. They cover
+the four Neue Burg flights, both Palmenhaus staircases by the fountain,
+the Hohe Brücke stair, the west door of Maria am Gestade, Schottengasse,
+Mölker Steig, the Stadtpark fountain and the Albertina. The Stadtpark
+test checks clearance around the curved basin only. References include
+the [Albertina stair](https://commons.wikimedia.org/wiki/File:Wien_Albertina_Treppe.jpg),
+the [Schottengasse approach](https://www.eichinger.ch/eichifamilyhom/Reisen/Wien/Stadtmauer.htm),
+the [Mölker Steig](https://commons.wikimedia.org/wiki/File:Wien_01_M%C3%B6lker_Steig_a.jpg)
+and the west portal photographs listed in the church model.
+
+The remaining 23 stops without a close parallel line fall into these groups.
+
+- 28928257, 28928261, 96144851 and 107740161 cross the Neue Burg
+  terrace away from the axes of the actual flights.
+- 260383376, 324559720 and 324559722 are upper Burgtor ways.
+  692222413, 692222416, 692222417 and 704873865 run within the university.
+  Do not clear these building footprints to obtain a lower count.
+- 616371582 crosses the Hohe Brücke decks. The walking test starts on
+  Tiefer Graben and follows the actual flight through the opening.
+- 133677637, 952560457, 1106013637, 1106013639 and 1539892168 run beside
+  water, walls or bridge decks. The last part of 1106013639 has a chain.
+- 91858420 is an escalator, 345867064 a narrow yard, 566225271 a side
+  approach to the Burggarten terrace, 1172113411 an underground garage
+  entrance, 1280011214 a doorstep and 1577511714 the Goethe plinth.
+  These sites still need reconciliation with the survey.
