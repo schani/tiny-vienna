@@ -10,6 +10,27 @@ const EXISTING: Record<string, number> = {
   tomb: 55, pew: 2, baldachin: 19, 'organ foot': 48, confessional: 2, scan: 1,
 };
 
+/** A closed cast has each oriented edge paired with its reverse. Weld
+ * identical positions across cluster boundaries and hard normal seams. */
+export function checkClosedCast(name: string, pos: Float32Array, index: Uint32Array) {
+  const ids = new Map<string, number>(), vertex = new Uint32Array(pos.length / 3);
+  for (let i = 0; i < vertex.length; i++) {
+    const key = pos.subarray(3 * i, 3 * i + 3).join(',');
+    if (!ids.has(key)) ids.set(key, ids.size);
+    vertex[i] = ids.get(key)!;
+  }
+  const edges = new Map<number, number>();
+  for (let i = 0; i < index.length; i += 3) for (let j = 0; j < 3; j++) {
+    const a = vertex[index[i + j]], b = vertex[index[i + (j + 1) % 3]];
+    if (a === b) continue;
+    const key = Math.min(a, b) * ids.size + Math.max(a, b);
+    const balance = (edges.get(key) ?? 0) + (a < b ? 1 : -1);
+    if (balance) edges.set(key, balance);
+    else edges.delete(key);
+  }
+  if (edges.size) throw new Error(`${name}: ${edges.size} unpaired or reversed edges`);
+}
+
 /** Look out from vertical sections down the nave, aisles and crossing, and up
  * and down from above head height. A depth buffer keeps only the first surface
  * along each ray. Assign each triangle once, even when seen from several cuts. */
@@ -26,9 +47,16 @@ export function winding(parts: number[][], labels: string[], all: boolean) {
   const cuts = [[-5, 26, 51], [4], [-10.5, 0.8, 12.1]];
   for (let w = 0; w < 3; w++) {
     const u = (w + 1) % 3, v = (w + 2) % 3, width = extent[u] * scale, height = extent[v] * scale;
-    const ends = cuts[w].map(at => ({ at, depth: new Float32Array(2 * width * height).fill(Infinity), face: new Int32Array(2 * width * height) }));
+    const ends = cuts[w].map(at => ({
+      at, depth: new Float32Array(2 * width * height).fill(Infinity), face: new Int32Array(2 * width * height),
+      sliced: new Set<number>(), skipped: new Map<number, number>(),
+    }));
     parts.forEach((p, i) => {
       for (let t = 0; t < p.length; t += 9) {
+        if (w === 1 && scan[start[i] + 1]) {
+          const a = p[t + 1], b = p[t + 4], c = p[t + 7];
+          for (const { at, sliced } of ends) if (Math.min(a, b, c) < at && at < Math.max(a, b, c)) sliced.add(i);
+        }
         const x = (p[t + u] - origin[u]) * scale, y = (p[t + v] - origin[v]) * scale;
         const a = (p[t + u + 3] - p[t + u]) * scale, b = (p[t + v + 3] - p[t + v]) * scale;
         const c = (p[t + u + 6] - p[t + u]) * scale, d = (p[t + v + 6] - p[t + v]) * scale;
@@ -56,20 +84,25 @@ export function winding(parts: number[][], labels: string[], all: boolean) {
         }
       }
     });
-    for (const { face, depth } of ends) for (let q = 0; q < face.length; q++) {
+    for (const { face, depth, sliced, skipped } of ends) for (let q = 0; q < face.length; q++) {
       const f = face[q];
       if (f && depth[q] > 0.2) {
         // A section can start inside a statue (e.g. the high altar at 4 m).
         // Both rays then leave the same scan through its inner faces. Keep
         // testing a lone back face and all rays arriving from outside.
-        if (f < 0 && scan[-f]) {
+        if (w === 1 && f < 0 && scan[-f] && sliced.has(scan[-f] - 1)) {
           const opposite = face[q < width * height ? q + width * height : q - width * height];
-          if (opposite < 0 && scan[-opposite] === scan[-f]) continue;
+          if (opposite < 0 && scan[-opposite] === scan[-f]) {
+            const i = scan[-f] - 1;
+            skipped.set(i, (skipped.get(i) ?? 0) + 1);
+            continue;
+          }
         }
         seen[Math.abs(f)] |= f < 0 ? 2 : 1;
         if (f < 0 && hits[-f] < 16) hits[-f]++;
       }
     }
+    for (const { at, skipped } of ends) for (const [i, n] of skipped) console.log(`section ${labels[i]} y=${at}: skipped ${n} interior hits`);
   }
   const counts = new Map<string, { front: number; back: number; both: number; broad: number }>();
   parts.forEach((p, i) => {

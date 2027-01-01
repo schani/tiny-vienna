@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { FineKit } from '../src/geometry/dom/fineKit';
 import { layout } from '../src/geometry/dom/inside';
 import { stands } from '../src/geometry/dom/statues';
-import { winding } from './domFacing';
+import { checkClosedCast, winding } from './domFacing';
 import { triangles } from './shape';
 
 const CELL = 0.025;
@@ -100,6 +100,12 @@ say('drawn');
 const shapes = new Map<string, Awaited<ReturnType<typeof triangles>>>();
 const figures = stands(k.figures);
 for (const f of figures) if (!shapes.has(f.scan)) shapes.set(f.scan, await triangles(join(root, `public/data/scans/${f.scan}.twg`), 0.006));
+// These repaired casts are closed throughout. Ludwig retains separate
+// historical openings away from the foot, so inspect it with check_scan_shells.
+for (const name of ['leopold', 'nepomuk']) {
+  const shape = shapes.get(name);
+  if (shape) checkClosedCast(name, shape.pos, shape.index);
+}
 const size = new Map<number, { foot: number; h: number }>();
 figures.forEach((f, i) => {
   const s = shapes.get(f.scan)!, me = id(`${k.figures[i].of ?? ''}/=${k.figures[i].id}:${f.scan}#${i}`), v = new THREE.Vector3(), p: number[] = [];
