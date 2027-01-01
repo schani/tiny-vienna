@@ -15,7 +15,7 @@ export function squares(M,crowd,traffic,seconds,ss) {
   const hour=+(process.argv[6]||16);
   if(crowd.setHour) crowd.setHour(hour);
   else crowd.setBusy(hour<8?.35:hour<19?1:.6);
-  const rows=sites.map(([name])=>({name,count:0,groups:0,carry:0,seats:0,cross:0}));
+  const rows=sites.map(([name])=>({name,count:0,pairs:0,groups:0,carry:0,seats:0,cross:0}));
   const walkers=crowd.people(), previous=sites.map(()=>new Map());
   for(let frame=0;frame<=seconds*15;frame++){
     traffic.update(1/15); crowd.update(1/15);
@@ -27,7 +27,11 @@ export function squares(M,crowd,traffic,seconds,ss) {
         if(dx*dx+dz*dz>35**2) continue;
         if(frame%15===0){
           row.count++;
-          if(person.grouped||mode==='follow')row.groups++;
+          if (person.companion >= 0) {
+            const other=walkers[person.companion];
+            if(other.companion !== walkers.indexOf(person)) throw Error('Unmatched companion');
+            if(other.w.here >= .5 && Math.hypot(w.x-other.w.x,w.z-other.w.z)<2) row.pairs++,row.groups++;
+          } else if(person.grouped||mode==='follow') row.groups++;
           if(w.mesh.look[8*w.slot+7] & 0x1c000)row.carry++;
           if(w.seat)row.seats++;
         }
@@ -40,7 +44,7 @@ export function squares(M,crowd,traffic,seconds,ss) {
     }
   }
   for(const r of rows){
-    for(const k of ['groups','carry','seats'])r[k]=Math.round(r[k]*100/Math.max(1,r.count))+'%';
+    for(const k of ['groups','pairs','carry','seats'])r[k]=Math.round(r[k]*100/Math.max(1,r.count))+'%';
     r.count=+(r.count/(seconds+1)).toFixed(1);
     r.cross=Math.round(r.cross*60/seconds);
   }

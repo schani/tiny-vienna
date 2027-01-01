@@ -99,6 +99,7 @@ interface Agent {
   /** last way round an obstacle, and for how long to keep to it */
   bias: number;
   biasFor: number;
+  companion: number;
   leader: number;
   rank: number;
   trail: Pt2[];
@@ -143,7 +144,7 @@ export interface Crowd {
   /** may one stand there, on the street or off it? */
   open: (low: boolean, x: number, z: number, mask?: number) => boolean;
   /** everyone, for checks */
-  people: () => ReadonlyArray<{ w: Walker; mode: Mode; low: boolean; shown: boolean }>;
+  people: () => ReadonlyArray<{ w: Walker; mode: Mode; low: boolean; grouped: boolean; companion: number; shown: boolean }>;
 }
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -469,7 +470,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     w.yaw = R() * 6.283 - Math.PI;
     const ag: Agent = {
       w, mode, role, seed: 1 + Math.floor(R() * 2 ** 30), pace: 1.3, mask: 0, night: false, share: R(), guest: false, party: null, place: 0, mug: 0, who: 0, rest: 'free', edge: 0, dist: 0, dir: 1, low: false, u: R(), side: R() < 0.5 ? 1 : -1, pauseAt: -1,
-      toYaw: 0, want: 0, clear: 9, tx: x, tz: z, cross: 0, waited: 0, pause: 0, faceYaw: 0, best: Infinity, stuck: 0, bias: 0, biasFor: 0, leader: -1, rank: 0, trail: [], talk: false, zone: -1, ax: x, az: z, radius: 0, dog: -1,
+      toYaw: 0, want: 0, clear: 9, tx: x, tz: z, cross: 0, waited: 0, pause: 0, faceYaw: 0, best: Infinity, stuck: 0, bias: 0, biasFor: 0, companion: -1, leader: -1, rank: 0, trail: [], talk: false, zone: -1, ax: x, az: z, radius: 0, dog: -1,
     };
     ag.faceYaw = ag.toYaw = w.yaw;
     dress(ag);
@@ -726,6 +727,43 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     a.w.yaw = a.faceYaw = Math.atan2(a.tx-a.w.x,a.tz-a.w.z);
     a.w.speed = a.pace;
   }
+
+  // Match within each square or neighbourhood. The first walker retains
+  // their route and chooses the stops. Each partner keeps their own stride.
+  const pairUp = () => {
+    const waiting = new Map<number, number>(), chance = rng(908);
+    agents.forEach((a, i) => {
+      if (a.low || a.dog >= 0 || a.role === 'guide' || (a.mode !== 'route' && a.mode !== 'stroll')) return;
+      if (chance() >= (a.mode === 'stroll' ? .54 : .34)) return;
+      const w = a.w;
+      const key = a.zone >= 0 ? a.zone : -1 - ((Math.floor(w.x / 55) + 100) * 256 + Math.floor(w.z / 55) + 100);
+      const earlier = waiting.get(key);
+      if (earlier === undefined) {
+        waiting.set(key, i);
+        return;
+      }
+      const lead = agents[earlier], l = lead.w;
+      if (lead.mode === 'stroll' && lead.tx === l.x && lead.tz === l.z) seekFirst(lead);
+      for (const sign of [a.side, -a.side]) {
+        const x = l.x + Math.cos(l.yaw) * sign * .88, z = l.z - Math.sin(l.yaw) * sign * .88;
+        if (!grid.clearDisc(x, z, .32) || between(l.x, l.z, x, z)) continue;
+        waiting.delete(key);
+        lead.companion = i;
+        a.companion = a.leader = earlier;
+        lead.pace = a.pace = Math.min(a.pace, lead.pace);
+        counts[a.mode]--;
+        counts.follow++;
+        a.mode = 'follow';
+        a.side = sign;
+        w.x = x;
+        w.z = z;
+        w.yaw = l.yaw;
+        w.speed = l.speed;
+        break;
+      }
+    });
+  };
+  pairUp();
 
   let time = attendance(16), busy = 1;
   const cafesClosed = () => rain || season === 'winter';
@@ -1076,6 +1114,18 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
   const spot = (ag: Agent): Pt2 => {
     const L = agents[ag.leader], lw = L.w;
     let x: number, z: number;
+    if (ag.companion >= 0) {
+      // Aim a fraction of a stride ahead to avoid chasing a moving point.
+      // Fall into single file where there is no room at the shoulder.
+      const fx = Math.sin(lw.yaw), fz = Math.cos(lw.yaw), ahead = .58 * lw.speed;
+      x = lw.x + fx * ahead + fz * ag.side * .88;
+      z = lw.z + fz * ahead - fx * ag.side * .88;
+      const g = on(L.low);
+      if (g.free(x, z) && g.free(x + fx * .45, z + fz * .45)) return [x, z];
+      x = lw.x - .91 * fx;
+      z = lw.z - .91 * fz;
+      return g.free(x, z, SOLID) ? [x, z] : [lw.x, lw.z];
+    }
     if (L.talk) {
       // a half circle, two deep, before the guide
       const a = L.faceYaw + ((ag.rank % 9) / 8 - 0.5) * 2.4, d = 1.9 + Math.floor(ag.rank / 9) * 0.95;
@@ -1095,15 +1145,22 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
 
   const follow = (i: number, dt: number): void => {
     const ag = agents[i], { w } = ag, L = agents[ag.leader], lw = L.w;
-    if (Math.hypot(lw.x - w.x, lw.z - w.z) > 18 && !lifeView.inside(w.x, w.z, 4) && !lifeView.inside(lw.x, lw.z, 12)) {
+    if (Math.hypot(lw.x - w.x, lw.z - w.z) > (ag.companion >= 0 ? 5 : 18) && !lifeView.inside(w.x, w.z, 4) && !lifeView.inside(lw.x, lw.z, 12)) {
       w.x = lw.x - Math.sin(lw.yaw) * (1 + ag.rank * 0.3);
       w.z = lw.z - Math.cos(lw.yaw) * (1 + ag.rank * 0.3);
-      if (!grid.free(w.x, w.z)) [w.x, w.z] = [lw.x, lw.z];
+      if (ag.companion >= 0) ag.low = L.low;
+      if (!on(ag.low).free(w.x, w.z)) [w.x, w.z] = [lw.x, lw.z];
       w.forget();
     }
+    if (ag.companion >= 0 && ag.low !== L.low && under.meets(w.x, w.z) && on(L.low).free(w.x, w.z, SOLID)) ag.low = L.low;
     const [x, z] = spot(ag);
     const d = Math.hypot(x - w.x, z - w.z);
     const blocked = between(w.x, w.z, x, z);
+    if (ag.companion >= 0 && lw.speed > .1 && d > .18) {
+      const pace = lw.speed + 1.2 * (d - .58 * lw.speed);
+      steer(i, x, z, Math.min(TOP_SPEED - .1, pace), false, L.cross === 2 || blocked === 1 ? SOLID : KEEP_OUT, dt);
+      return;
+    }
     // standing about until the group has moved on a little
     if (d < (w.speed > 0.1 ? 0.3 : 0.8) || (L.talk && d < 0.5)) {
       stand(ag, L.talk ? Math.atan2(lw.x - w.x, lw.z - w.z) : lw.yaw);
@@ -1247,7 +1304,10 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
   const unseen = (ag: Agent, dt: number): boolean => {
     const { w } = ag;
     let x = w.x, z = w.z;
-    if (ag.mode === 'follow') [x, z] = spot(ag);
+    if (ag.mode === 'follow') {
+      [x, z] = spot(ag);
+      if (ag.companion >= 0 && !lifeView.inside(x, z, 3)) ag.low = agents[ag.leader].low;
+    }
     else if (ag.mode !== 'stand') {
       w.speed = 0;
       if (ag.pause > 0) {
@@ -1306,6 +1366,16 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
       // now and then those who stand turn a little
       if (ag.rest !== 'photo' && R() < dt * 0.03) ag.faceYaw = wrap(ag.faceYaw + (R() - 0.5) * 1.2);
       stand(ag, ag.faceYaw);
+    }
+    if (ag.companion >= 0) {
+      const friend = agents[ag.companion].w;
+      const distance = Math.hypot(friend.x - w.x, friend.z - w.z);
+      if (ag.leader < 0 && distance > 1.6 && distance < 6 && grid.free(w.x, w.z)) ag.want *= .64;
+      // Alternate short remarks. Keep eyes on the road at a crossing.
+      const turn = (now + (ag.leader < 0 ? i : ag.leader) * .73) % 8;
+      const speaking = distance < 1.65 && !ag.cross && (ag.leader < 0 ? turn < 1.55 : turn > 2 && turn < 3.35);
+      if (speaking) w.heed(friend.x, friend.z, .32);
+      if (w.gesture === 'free' || w.gesture === 'tell') w.gesture = speaking ? 'tell' : 'free';
     }
     const away = (ag.cross === 2 && ag.want > 0.05) || w.seat || ag.party || ag.low ? null : wheels?.aside(w.x, w.z) ?? null;
     // where a wall is behind one: slantwise, or along it
@@ -1543,7 +1613,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     open: (low, x, z, mask) => on(low).free(x, z, mask),
     counts: () => ({ ...counts, total: agents.length }),
     dogs: () => dogs,
-    people: () => agents.map((a) => ({ w: a.w, mode: a.mode, low: a.low, shown: visible(a) })),
+    people: () => agents.map((a) => ({ w: a.w, mode: a.mode, low: a.low, grouped: a.role === 'guide' || a.mode === 'follow' || a.companion >= 0, companion: a.companion, shown: visible(a) })),
     occupied: (x, z, r, t = 0) => {
       const c0 = cellOf(x, z), reach = t > 1 ? 2 : 1;
       if (c0 < 0) return false;
