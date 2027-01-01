@@ -265,7 +265,7 @@ uniform highp sampler2D tDepth;
 uniform usampler2D tNor;
 uniform mat3 uLook, uBalance;
 uniform vec2 uCity, uOuter;
-uniform float uMore, uGain, uSharp, uExposure, uShadowLift;
+uniform float uMore, uGain, uSharp, uExposure;
 ${METRES}
 ${UNFOLD}
 float light( vec3 c ) { float l = dot( c, vec3( 0.25, 0.6, 0.15 ) ) * uExposure; return l / ( 1.0 + l ); }
@@ -287,11 +287,7 @@ void main() {
   gl_FragDepth = d >= 1.0 ? 0.99999 : clamp( uCity.y * ( z - uCity.x ) / ( z * ( uCity.y - uCity.x ) ), 0.0, 0.99999 );
   vec2 size = vec2( textureSize( tNor, 0 ) );
   vec3 n = uLook * unfold( vec2( texelFetch( tNor, ivec2( vAt * size ), 0 ).xy ) / 65535.0 * 2.0 - 1.0 );
-  // The eye sees into the nave despite the bright glass. Compress contrast
-  // in linear light, with a common gain for all three colour channels.
-  col = max( uBalance * col, vec3( 0.0 ) );
-  float luminance = dot( col, vec3( 0.2126, 0.7152, 0.0722 ) ) * uExposure;
-  outColor = vec4( col * ( 1.0 + uShadowLift / ( 1.0 + 18.0 * luminance ) ), c.a );
+  outColor = vec4( max( uBalance * col, vec3( 0.0 ) ), c.a );
   outNormal = vec4( n * 0.5 + 0.5, 1.0 );
 }`;
 

@@ -224,7 +224,7 @@ export class Nave {
       gather: pass(GATHER, { tNow: v(null), tBefore: v(null), tDepth, uBefore: v(new THREE.Matrix4()), uInner: vec2(), uOuter: vec2(), uJitter: vec2(), uFresh: v(1), uCorrection: v(0), uExposure: v(1), uLoose: v(1.2) }),
       bright: pass(BRIGHT, { tPicture: v(null), uPixels: vec2(), uExposure: v(1) }),
       spread: pass(SPREAD, { tPicture: v(null), uWay: vec2() }),
-      hand: pass(HAND, { uBalance: v(balance), uShadowLift: v(0), tPicture: v(null), tMore: v(null), tDepth, tNor, uLook, uCity: vec2(), uOuter: vec2(), uMore: v(0.16), uGain: u.uGain, uSharp: v(0.3), uExposure: v(1), uReach }, { depthTest: true, depthWrite: true, depthFunc: THREE.LessEqualDepth, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }),
+      hand: pass(HAND, { uBalance: v(balance), tPicture: v(null), tMore: v(null), tDepth, tNor, uLook, uCity: vec2(), uOuter: vec2(), uMore: v(0.16), uGain: u.uGain, uSharp: v(0.3), uExposure: v(1), uReach }, { depthTest: true, depthWrite: true, depthFunc: THREE.LessEqualDepth, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }),
       wrap: pass(WRAP, { tPicture: v(null) }),
       flame: pass(FLAME_FRAGMENT, { uClip, uEye, uTime, tDepth, uPixels, uReach, uBright: v(9), uChandeliers: v(1) }, { ...add, vertexShader: FLAME_VERTEX }),
       mote: pass(MOTE_FRAGMENT, { uClip, uEye, uTime, tDepth, uPixels, uReach, uShadeAt, uShade, uGlow, uSun, uSunLight, uBath, uLamps, uFar: v(1) }, { ...add, vertexShader: moteVertex(hall) }),
@@ -351,10 +351,12 @@ export class Nave {
     (u.uZenith.value as THREE.Color).copy(m.zenith);
     (u.uHorizon.value as THREE.Color).copy(m.horizon);
     u.uTime.value = m.time % 3600;
-    u.uDay.value = 1 - 0.75 * m.night;
+    // Light from the glass follows the baked visibility and direction.
+    // Keep the recesses in shadow when the nave is bright.
+    const day = 1 - THREE.MathUtils.smoothstep(m.night, 0, 0.8);
+    u.uDay.value = (1 - 0.75 * m.night) * THREE.MathUtils.lerp(1, this.hall.windowGain ?? 1, day);
     u.uLamps.value = lamps;
     // A single white for the whole hall, independent of what fills the frame.
-    this.passes.hand.uniforms.uShadowLift.value = (this.hall.glsl.dayShadowLift ?? 0) * (1 - THREE.MathUtils.smoothstep(m.night, 0, 0.8));
     const balance = this.hall.glsl.balance;
     if (balance) {
       const [day, night] = balance, to = (this.passes.hand.uniforms.uBalance.value as THREE.Matrix3).elements;
