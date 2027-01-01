@@ -2,13 +2,18 @@ import type { RoadRecord, TreeRecord } from '../../types';
 import known from './register.json';
 
 /** What the Baumkataster says about single trees beyond their genus, see scripts/trees/register.py. `girth`: radius of the trunk in metres, 0: unknown */
-export interface Entry { girth: number; look: 'red' | 'purple' | 'slim' | 'hackberry' | null }
-const LOOKS = [null, 'red', 'purple', 'slim', 'hackberry'] as const, NOBODY: Entry = { girth: 0, look: null };
+export interface Entry { girth: number; look: 'red' | 'purple' | 'slim' | null; genus: string | null }
+const GENERA = [null, 'celtis', 'ulmus', 'koelreuteria', 'platanus', 'acer'] as const;
+const LOOKS = [null, 'red', 'purple', 'slim'] as const, NOBODY: Entry = { girth: 0, look: null, genus: null };
 let entries: Map<string, Entry> | undefined;
 export function entryOf(t: TreeRecord): Entry {
   if (!entries) {
     entries = new Map();
-    for (let i = 0; i < known.length; i += 4) entries.set(`${known[i]} ${known[i + 1]}`, { girth: (known[i + 2] * 0.02) / 6.283, look: LOOKS[known[i + 3]] });
+    for (let i = 0; i < known.length; i += 4) {
+      // The low two bits identify a cultivar, the rest a genus correction.
+      const code = known[i + 3];
+      entries.set(`${known[i]} ${known[i + 1]}`, { girth: (known[i + 2] * 0.02) / 6.283, look: LOOKS[code & 3], genus: GENERA[code >> 2] });
+    }
   }
   return entries.get(`${Math.round(t.x * 10)} ${Math.round(t.z * 10)}`) ?? NOBODY;
 }

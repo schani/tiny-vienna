@@ -386,14 +386,19 @@ export function buildTrees(known: TreeRecord[], rise: (t: TreeRecord) => number 
   const standOf = ({ model, place, r, top, scale, luck, girth, clear }: (typeof slots)[number], i: number): Stand => ({ girth, clear, model, still: feast(i), matrix: place, reach: r * 1.15, top: top + 0.5, scale, falls: !['pine', 'blackPine', 'yew', 'fir'].includes(models[model].kind), bark: barkAt(kinds[i].bark), barkTone: 0.85 + 0.3 * luck });
   const field = new Field(slots.map(standOf), models, leaf, wood, year.uBare, year.uTurn, SPARE);
   group.add(field);
+  const groundLeaf: Record<string, string> = { elm: 'ulmus', goldenrain: 'fraxinus' };
   const paint = (i: number, season: Season) => {
     const { bloom, leaf, left, autumn } = kinds[i], { luck } = slots[i];
     // not all of them flower at once
     if (season === 'spring' && bloom && (luck * 11) % 1 < 0.7) return field.paint(i, col.set(bloom).multiplyScalar(0.94 + 0.12 * luck), leafAt('bloom'), 0);
     // Only some female yews bear arils. Other evergreens may share the same spray.
     const arils = season === 'autumn' && trees[i].s === 'taxus' && (luck * 13) % 1 < 0.32;
+    let flowers = 0;
+    if (arils) flowers = -1;
+    else if (season === 'spring' && leaf === 'aesculus') flowers = entryOf(trees[i]).look === 'red' ? 2 : 1;
+    else if (season === 'summer' && leaf === 'goldenrain' && trees[i].s !== 'rhus') flowers = 3;
     // some have lost most of their leaves, others hardly one
-    field.paint(i, tint(i, season, col), leafAt(leaf), season === 'autumn' && autumn[0] ? THREE.MathUtils.clamp(1 - left + ((luck * 17) % 1) * 0.6 - 0.3, 0, 0.75) : 0, arils ? -1 : season === 'spring' && leaf === 'aesculus' ? (entryOf(trees[i]).look === 'red' ? 2 : 1) : 0);
+    field.paint(i, tint(i, season, col), leafAt(leaf), season === 'autumn' && autumn[0] ? THREE.MathUtils.clamp(1 - left + ((luck * 17) % 1) * 0.6 - 0.3, 0, 0.75) : 0, flowers);
   };
   trees.forEach((_, i) => paint(i, 'summer'));
   // what is left of a tree that was cut down for the view
@@ -445,7 +450,7 @@ export function buildTrees(known: TreeRecord[], rise: (t: TreeRecord) => number 
     now = season;
     trees.forEach((_, i) => feast(i) && field.hide(i, !winter || cut.has(i)));
     if (season === 'autumn' && !litter.children.length)
-      litter.add(...fallenLeaves(trees.flatMap((t, i) => (i >= own || !kinds[i].autumn[0] || isYoungBedTree(t) ? [] : [{ x: t.x, z: t.z, leaf: kinds[i].leaf, r: slots[i].r, top: slots[i].top, base: footOf(t), color: tint(i, 'autumn', col).clone() }])), from));
+      litter.add(...fallenLeaves(trees.flatMap((t, i) => (i >= own || !kinds[i].autumn[0] || isYoungBedTree(t) ? [] : [{ x: t.x, z: t.z, leaf: groundLeaf[kinds[i].leaf] ?? kinds[i].leaf, r: slots[i].r, top: slots[i].top, base: footOf(t), color: tint(i, 'autumn', col).clone() }])), from));
     litter.visible = season === 'autumn';
     year.uTurn.value = season === 'autumn' ? 1 : 0;
     year.uLeft.value = { spring: 0.7, summer: 1, autumn: 1, winter: 1 }[season];

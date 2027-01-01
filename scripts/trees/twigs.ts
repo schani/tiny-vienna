@@ -22,7 +22,7 @@ export interface Spray {
   scans: Scan[];
   /** width and height of the square that shows one shoot, metres */
   span: number;
-  order: 'alternate' | 'opposite' | 'tuft' | 'candle';
+  order: 'alternate' | 'opposite' | 'tuft' | 'candle' | 'panicle';
   /** side twigs, and metres between leaves */
   twigs: number;
   gap: number;
@@ -514,6 +514,28 @@ export function drawSpray(s: Spray, side: number, seed: number, bare: boolean, c
       // those in the middle lie across it
       const back = Math.max(0, 1 - q / (reach * S)) * s.blade[1] * 0.8;
       leaf([Math.cos(a) * q - Math.cos(b) * back, S / 2 + Math.sin(a) * q - Math.sin(b) * back, (i / cushion) * 0.12 * S - (q * q) / S], unit([Math.cos(b), Math.sin(b), spread() * 0.3]));
+    }
+    return c.finish();
+  }
+  if (s.order === 'panicle') {
+    // The lowest racemes fan out from the stalk. Towards the tip
+    // the stalks shorten and only a few flowers have opened.
+    c.stick([0, 0, 0], [0, S * 0.93, 0], s.thick, 0.0008, wood);
+    for (let i = 0; i < s.twigs; i++) {
+      const t = i / s.twigs, a = i * 2.4 + spread() * 0.26, reach = S * (0.08 + 0.28 * (1 - t)) * (0.85 + 0.15 * R());
+      const axis: V3 = [Math.cos(a), 0.66 + 0.25 * R(), Math.sin(a)], at: V3 = [0, S * (0.14 + 0.75 * t), 0];
+      c.stick(at, add(at, axis, reach), 0.0014, 0.0006, wood);
+      for (let j = 0; j < reach / s.gap; j++) {
+        const base = add(at, axis, (0.15 + 0.8 * (j * s.gap) / reach) * reach);
+        const dir = unit([spread(), 0.85 + spread() * 0.35, spread()]), tip = add(base, dir, S * (0.05 + R() * 0.075));
+        c.stick(base, tip, 0.0008, 0.0005, wood);
+        for (let k = 0; k < 3; k++) {
+          const side = unit([spread(), spread(), 0.2 + R()]);
+          const foot = add(tip, side, 0.01);
+          c.stick(tip, foot, 0.0005, 0.0004, wood);
+          leaf(foot, side, 1 - t * 0.25);
+        }
+      }
     }
     return c.finish();
   }

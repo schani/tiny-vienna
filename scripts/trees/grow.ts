@@ -25,6 +25,8 @@ export interface Habit {
   wander: number;
   /** share of the way to the edge of the crown that a limb goes before it dissolves */
   reach: number;
+  /** Interlocking limbs of a closed, rounded crown. */
+  dome?: boolean;
   /** lobes of the crown and their size against its radius */
   lobes: number;
   lobe: number;
@@ -252,7 +254,7 @@ export function grow(h: Habit, seed: number): Grown {
   } else for (let k = 0; k < h.limbs; k++) {
     const t = Math.pow((k + 0.3 + R() * 0.4) / h.limbs, 1.15);
     const root = from[Math.min(from.length - 1, Math.floor(t * from.length))];
-    let a = turn + k * 2.399963 + spread() * 0.45;
+    let a = turn + k * 2.399963 + spread() * (h.dome ? 0.18 : 0.45);
     if (away && Math.cos(a) > 0.2 && R() < away) a += Math.PI;
     const steep = ((mix(h.angle[0], h.angle[1], t) + spread() * 9) * Math.PI) / 180;
     let d: V3 = [Math.cos(a) * Math.sin(steep), Math.cos(steep), Math.sin(a) * Math.sin(steep)];
@@ -266,7 +268,7 @@ export function grow(h: Habit, seed: number): Grown {
       else if (s > h.r * 0.5) break;
     }
     // some reach out, others were overtaken
-    const goal = far * h.reach * (h.clouds ? (R() < 0.3 ? 1 + R() * 0.22 : 0.62 + R() * 0.4) : 0.75 + R() * 0.4);
+    const goal = far * h.reach * (h.dome ? 0.85 + R() * 0.16 : h.clouds ? (R() < 0.3 ? 1 + R() * 0.22 : 0.62 + R() * 0.4) : 0.75 + R() * 0.4);
     let bow: V3 = [spread(), spread() * 0.4, spread()];
     // where a side bough took over the limb turned
     let kink: V3 = [0, 0, 0], until = 0.3 + R() * 0.8;
@@ -281,7 +283,9 @@ export function grow(h: Habit, seed: number): Grown {
         kink = [k[0] * 0.5 * h.wander, k[1] * 0.42 * h.wander, k[2] * 0.5 * h.wander];
       }
       const go = h.clouds ? unit(add(d, kink, 0.55)) : d;
-      at = put(add(nodes[at].p, go, step), at, true);
+      const tip = add(nodes[at].p, go, step);
+      if (h.dome && s > 0.5 * goal && Math.hypot(tip[0], tip[2]) > wide(tip[1], Math.atan2(tip[2], tip[0]))) break;
+      at = put(tip, at, true);
       line.push(nodes[at].p);
     }
     if (h.clouds && line.length > 1) {
@@ -317,6 +321,23 @@ export function grow(h: Habit, seed: number): Grown {
       if (lobes.every((o) => Math.hypot(c[0] - o.c[0], (c[1] - o.c[1]) / flat, c[2] - o.c[2]) > (s + o.r[0]) * h.clouds!.apart)) {
         lobes.push({ c, r: [s, s * flat, s] });
         owners.push(1000 + i);
+      }
+    }
+  }
+
+  // Close the intervals between large boughs with small shoots
+  // near the surface. Distribute the tips around successive rings
+  // so no single limb is responsible for a whole side of the tree.
+  if (h.dome) {
+    const rings = Math.ceil(deep / (h.r * 0.25));
+    for (let j = 0; j < rings; j++) {
+      const t = 0.1 + 0.86 * (j + 0.5) / rings, y = floor + deep * t;
+      const n = Math.ceil(19 * h.shape(t));
+      for (let i = 0; i < n; i++) {
+        const a = turn + (i + R() * 0.35) * 6.283 / n + j * 2.399963;
+        const w = wide(y, a) * (0.81 + R() * 0.11), s = h.r * 0.18;
+        const c: V3 = [Math.cos(a) * w, y, Math.sin(a) * w];
+        if (lobes.every((o) => len(sub(o.c, c)) > o.r[0] * 0.8 + s * 0.45)) lobes.push({ c, r: [s, s * 0.9, s] });
       }
     }
   }

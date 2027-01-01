@@ -22,7 +22,7 @@ const words = process.argv.slice(2), jobs = words.filter((w) => ['trees', 'leave
 const doing = (w: string) => !jobs.length || jobs.includes(w);
 mkdirSync(OUT, { recursive: true });
 await MeshoptEncoder.ready;
-const LAYERS = Object.entries(SPRAYS).filter(([name]) => !LYING.includes(name)).map(([name, { span, needles, scans }]) => ({ name, span, bare: needles || name === 'taxus' || name === 'bloom' || name === 'candle' || !scans.length ? 0 : 1 }));
+const LAYERS = Object.entries(SPRAYS).filter(([name]) => !LYING.includes(name)).map(([name, { span, needles, scans }]) => ({ name, span, bare: needles || name === 'taxus' || name === 'bloom' || name === 'candle' || name === 'panicle' || !scans.length ? 0 : 1 }));
 
 if (doing('trees')) {
   const models: Model[] = [], parts: Uint8Array[] = [];
@@ -117,7 +117,7 @@ if (doing('boughs')) {
     const s = { ...SPRAYS[name], scans: found(SPRAYS[name]) };
     for (let i = 0; i < 4; i++) {
       // drawn finer, then made smaller
-      const F = 1, { look, form } = drawSpray(name === 'taxus' && i >= 2 ? { ...s, arils: true } : s, N * F, 107 + i * 13, i > 1 && !!bare, 0, 0, name === 'candle' ? 1 : i % 2 ? 4 : 2), rgb = spread(look, N * F), rest = spread(form, N * F, look);
+      const F = 1, { look, form } = drawSpray(name === 'taxus' && i >= 2 ? { ...s, arils: true } : s, N * F, 107 + i * 13, i > 1 && !!bare, 0, 0, name === 'candle' || name === 'panicle' ? 1 : i % 2 ? 4 : 2), rgb = spread(look, N * F), rest = spread(form, N * F, look);
       for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
         const mean = (a: Uint8Array, k: number) => { let m = 0; for (let v = 0; v < F; v++) for (let u = 0; u < F; u++) m += a[((y * F + v) * N * F + x * F + u) * 4 + k]; return m / F ** 2; };
         const put = (part: number, v: number[]) => d.set(v, ((row * N + y) * W + (part * 4 + i) * N + x) * 3);

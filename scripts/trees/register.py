@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """What the Baumkataster knows of single trees beyond their genus -> src/geometry/flora/register.json: trunk size,
-distinctive cultivars and surveyed hackberries. innere-stadt.json stays as it is; the page finds a tree by where it stands.
+distinctive cultivars and corrections to the mapped genus. innere-stadt.json stays as it is; the page finds a tree by where it stands.
 Argument: folder with answers of the WFS layer ogdwien:BAUMKATOGD as GeoJSON (data.wien.gv.at, CC BY 4.0).
 """
 import collections
@@ -14,6 +14,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 M = 111195.0
 # cultivars by what is different about them
 LOOKS = [("red", ("Aesculus x carnea",)), ("purple", ("Atropunicea", "Purpurea", "Nigra", "Royal Red", "Crimson", "Faassen", "Blutbuche", "Blutpflaume", "cerasifera 'Nigra'")), ("slim", ("Fastigiata", "Italica", "Columnare", "Säulen", "Pyramidalis"))]
+
+
+# Two low bits describe the cultivar. Higher bits select a surveyed genus in register.ts.
+GENERA = ("celtis", "ulmus", "koelreuteria", "platanus", "acer")
 
 
 def main():
@@ -39,13 +43,14 @@ def main():
             look = 0
         # Where the street map and survey disagree, match
         # the genus and girth of the same surveyed tree.
-        if name.startswith("Celtis ") and t.get("s") != "celtis":
-            look = 4
+        genus = name.partition(" ")[0].lower()
+        if genus in GENERA and t.get("s") != genus:
+            look += 4 * (1 + GENERA.index(genus))
         count[look] += 1
         if 10 < girth < 700 or look:
             # Match Math.round in entryOf, including negative half-decimetres.
             out.append((math.floor(t["x"] * 10 + 0.5), math.floor(t["z"] * 10 + 0.5), min(255, round(girth / 2)) if girth > 10 else 0, look))
-    # x and z in tenths of a metre, half the girth in centimetres, look: 1 flowers red, 2 purple leaves, 3 slim, 4 hackberry
+    # x and z in tenths of a metre, half the girth in centimetres, look: 1 flowers red, 2 purple leaves, 3 slim, plus genus
     path = os.path.join(ROOT, "src/geometry/flora/register.json")
     data = json.dumps([v for q in out for v in q], separators=(",", ":")) + "\n"
     if "--check" in sys.argv:

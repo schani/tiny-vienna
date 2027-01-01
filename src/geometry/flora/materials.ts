@@ -36,7 +36,7 @@ export const flora = {
   uAmbient: { value: null as THREE.Texture | null },
   /** optical depth of the crown before a shoot beyond which it is left out */
   uDeep: { value: 2.6 },
-  /** which of them shows flowers, the candles of the chestnut come next */
+  /** which of them shows flowers, chestnut candles and goldenrain panicles come next */
   uBloom: { value: -1 },
   /** size of its pictures against the usual, 1: has one without leaves */
   uLeafKind: { value: Array.from({ length: 24 }, () => new THREE.Vector2(1, 0)) },
@@ -70,7 +70,7 @@ vec3 open( vec2 f ) {
 }
 /**
  * own: radius of the crown, mean width of a shoot, 1: stands bare in winter; paint: colour, picture and leaves that are gone;
- * bark: first point, picture, tone; girth against the model; candles: 1 white, 2 red, -1 yew arils; raise: lowest limbs of the model, of this tree, height
+ * bark: first point, picture, tone; girth against the model; candles: 1 white, 2 red, 3 goldenrain, -1 yew arils; raise: lowest limbs of the model, of this tree, height
  */
 struct Tree { mat4 m; vec3 scale, own, bark, raise; vec4 paint, list; float girth, candles; int id, slot, joints, part; };
 /** piece: which shoot or piece of a branch, or -1 */
@@ -181,13 +181,15 @@ Shoot shoot() {
   s.along = normalize( mat3( m ) * open( frame.xy ) );
   s.face = s.turn * open( frame.zw );
   float luck = float( ( id * 7919 ) % 251 ), layer = floor( t.paint.w ), hung = 1.0 - fract( t.paint.w );
-  // candles stand upright on the outer shoots
-  bool candle = t.candles > 0.5 && s.sky > 0.42 && float( ( id * 13 ) % 100 ) < 34.0 && t.part < 1;
-  if ( candle ) layer = uBloom + 1.0, size = 0.27;
+  // Summer panicles cover more of the sunlit crown than chestnut candles.
+  bool panicle = t.candles > 2.5;
+  bool candle = t.candles > 0.5 && s.sky > ( panicle ? 0.32 : 0.42 ) && float( ( id * 13 ) % 100 ) < ( panicle ? 78.0 : 34.0 ) && t.part < 1;
+  if ( candle ) layer = uBloom + ( panicle ? 2.0 : 1.0 ), size = 0.27;
   // what is not to be seen goes no further: the wind is the dearest part
   vec2 kind = uLeafKind[ int( layer + 0.5 ) ];
   float dense = denseAt( s.root ), room = ( scale.x + scale.z ) * 0.5, mine = kind.x * size * 2.0 * clamp( sqrt( room ), 0.85, 1.25 );
-  if ( candle ) mine *= 0.5;
+  // Upright summer panicles are 25–35 cm long regardless of tree age.
+  if ( candle ) mine = panicle ? 0.25 + 0.10 * fract( luck * 0.43 ) : mine * 0.5;
   // The 30 cm pine cell includes transparent margins around the brush.
   // A small bough spans twice the width of an individual spray.
   bool needles = kind.y < 0.0, pine = kind.y == -1.0, yew = kind.y == -3.0;
@@ -233,11 +235,11 @@ Shoot shoot() {
   s.luck = fract( luck * 0.618 + float( max( 0, t.part ) ) * 0.381 );
   s.tint = t.paint.rgb;
   if ( candle ) {
-    s.root += s.along * 0.3;
+    s.root += s.along * ( panicle ? 0.45 : 0.3 );
     s.along = normalize( s.along * 0.18 + vec3( 0.0, 1.0, 0.0 ) );
     vec3 look = lookFrom( s.root );
     s.face = normalize( look - s.along * dot( look, s.along ) );
-    s.tint = t.candles > 1.5 ? vec3( 0.86, 0.2, 0.27 ) : vec3( 1.0, 0.97, 0.9 );
+    s.tint = panicle ? vec3( 1.0, 1.0, 0.12 ) : t.candles > 1.5 ? vec3( 0.86, 0.2, 0.27 ) : vec3( 1.0, 0.97, 0.9 );
   }
   // one that stands for others stays where its middle was
   s.root -= s.along * mine * ( more - 1.0 ) * 0.5;
@@ -282,6 +284,7 @@ Shoot shoot() {
   if ( needles && t.part >= 0 ) x = 0.5 + ( x - 0.5 ) * ( pine ? 0.65 : 0.83 );
   s.across = cross( s.along, s.face );
   vec3 wideways = s.across, upwards = s.along, bent = vec3( 0.0 );
+  if ( candle && panicle ) wideways *= 1.4;
 #ifdef FACES
   if ( PATTERN.y > 1.5 ) {
     // folded along its middle and hanging over towards the tip, each a little otherwise
@@ -489,9 +492,11 @@ void main() {
     // even when the autumn sun catches the ends of its shoots.
     leaf = look.rgb * mix( vec3( 1.0 ), vTint, 0.28 ) * ( 0.66 + 0.23 * own );
   }
+  // The grey of the leaf scans would bleach the yellow petals.
+  if ( abs( kind - uBloom - 2.0 ) < 0.5 ) leaf = green;
   leaf = mix( leaf, look.rgb, wood );
   // veins that are pale in the light are dark against it
-  float petal = step( abs( kind - uBloom - 0.5 ), 1.0 ), vein = mix( pow( clamp( grey / 0.105, 0.5, 2.0 ), - 1.5 ), 1.0, petal );
+  float petal = step( abs( kind - uBloom - 1.0 ), 1.25 ), vein = mix( pow( clamp( grey / 0.105, 0.5, 2.0 ), - 1.5 ), 1.0, petal );
   vec3 through = leaf * ( needles ? 1.0 : vein ) * mix( mix( mix( vec3( 1.55, 1.56, 0.82 ), vec3( 1.1, 0.6, 0.62 ), red ), vec3( 1.3, 1.2, 0.55 ), vLit.z ), vec3( 0.8, 0.75, 0.75 ), petal ) * ( form.r * form.r ) * 2.0 * ( 1.0 - wood );
   if ( under && petal < 0.5 ) leaf = mix( leaf, dot( leaf, vec3( 0.3, 0.6, 0.1 ) ) * vec3( 1.08, 1.12, 0.92 ), 0.4 * ( 1.0 - wood ) ) * mix( 1.15, 1.0, wood );
   vec4 diffuseColor = vec4( leaf, 1.0 );

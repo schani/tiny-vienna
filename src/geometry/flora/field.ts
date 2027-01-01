@@ -310,7 +310,7 @@ export class Field extends THREE.LOD {
   prepare(renderer: THREE.WebGLRenderer): void {
     this.ambient.prepare(renderer);
   }
-  /** `gone`: leaves it has lost, 0 to 1; `candles`: 1 white, 2 red, -1 yew arils */
+  /** `gone`: leaves it has lost, 0 to 1; `candles`: 1 white, 2 red, 3 goldenrain, -1 yew arils */
   paint(i: number, c: THREE.Color, leaf: number, gone: number, candles = 0): void {
     const at = this.placeOf(i);
     this.data.set([c.r, c.g, c.b, leaf + Math.min(0.99, gone)], at + 12);

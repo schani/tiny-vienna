@@ -25,12 +25,12 @@ const KINDS: Record<string, Kind> = {
   sophora: kind('feather young', 'sophora', 'plates', '#b0a038 #bca636 #949640', 0.85),
   robinia: kind('feather young', 'robinia', 'oak', '#b4a848 #a0a04c #98984c', 0.65),
   gleditsia: kind('feather young', 'robinia', 'smooth', '#d8ae2a #c8a432', 0.5),
-  koelreuteria: kind('feather small young', 'fraxinus', 'furrowed', '#c48a2c #b87428 #b09038', 0.7),
+  koelreuteria: kind('hackberry small young', 'goldenrain', 'furrowed', '#c48a2c #b87428 #b09038', 0.7),
   fraxinus: kind('lime feather young', 'fraxinus', 'furrowed', '#cca634 #ae9038 #944e34', 0.5),
   ailanthus: kind('feather young', 'fraxinus', 'smooth', '#a89c40 #a09038', 0.6),
   gymnocladus: kind('feather young', 'robinia', 'plates', '#c4a838 #b49c3c', 0.4),
   juglans: kind('chestnut feather young', 'fraxinus', 'oak', '#8c7434 #7c6830', 0.4),
-  ulmus: kind('vase lime young', 'ulmus', 'plates', '#c8a434 #b89a32 #a09440', 0.7),
+  ulmus: kind('hackberry young', 'elm', 'plates', '#c8a434 #b89a32 #a09440', 0.7),
   carpinus: kind('lime young', 'ulmus', 'smooth', '#b49838 #a07c34 #94883c', 0.8),
   prunus: kind('small vase young', 'prunus', 'cherry', '#b4561f #a03c22 #b87c2c', 0.5, '#f0d4dc'),
   malus: kind('small young', 'prunus', 'cherry', '#b08c38 #a07434', 0.55, '#efdfe2'),
@@ -78,9 +78,7 @@ export function kindsOf(trees: TreeRecord[], luck: (t: TreeRecord) => number): K
   const OFTEN = ['acer', 'acer', 'tilia', 'tilia', 'celtis', 'aesculus', 'platanus', 'sophora', 'prunus', 'fraxinus'];
   return trees.map((t) => {
     if (t.y !== undefined && !t.s) return CLIPPED;
-    // Use the surveyed genus for hackberries at known positions.
-    if (entryOf(t).look === 'hackberry') return KINDS.celtis;
-    const name = known(t.s);
+    const name = known(entryOf(t).genus ?? t.s);
     if (name) return KINDS[name];
     if (t.conifer) return luck(t) < 0.5 ? KINDS.pinus : KINDS.taxus;
     let best: string | undefined, least = CELL;
