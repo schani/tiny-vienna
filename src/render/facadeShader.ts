@@ -1,3 +1,4 @@
+import { opticalDepth } from './extinction';
 import { OUTSIDE } from '../geometry/dom/outside';
 import { FROM_CORNER, GRAIN, NOISE, RELIEF, SHINE } from './naveShader';
 import { AO, HAND } from './navePasses';
@@ -365,7 +366,7 @@ void main() {
   }
   shine += seen * F * occl;
   vec3 c = diffuse * lit + shine + s.glow;
-  c = mix( c, uFogColor, 1.0 - exp( - uFog * uFog * away * away ) );
+  c = mix( c, uFogColor, 1.0 - exp( - ${opticalDepth('uFog', 'away')} ) );
   if ( any( isnan( c ) ) || any( isinf( c ) ) ) c = vec3( 0.0 );
   outColor = vec4( clamp( c, 0.0, 400.0 ), 1.0 );
 }`;

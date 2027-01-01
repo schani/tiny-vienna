@@ -1,3 +1,4 @@
+import { opticalDepth } from './extinction';
 import * as THREE from 'three';
 import { drift } from './breeze';
 import { SKY_NOISE } from './shading';
@@ -384,7 +385,7 @@ void main() {
     straight *= left / max( 1.0 - straight * ( 1.0 - left ), 1e-3 );
   }
   float away = depth * 4000.0 - 1500.0;
-  float fog = 1.0 - exp( - uFogDensity * uFogDensity * away * away );
+  float fog = 1.0 - exp( - ${opticalDepth('uFogDensity', 'away')} );
   fog = max( fog, gHaze * smoothstep( - 350.0, 900.0, away - 720.0 ) );
   outColor = vec4( mix( color, uFogColor, fog ), 1.0 - ( 1.0 - straight ) * ( 1.0 - fog ) );
   outNormal = normal;

@@ -1,3 +1,4 @@
+import { opticalDepth } from './extinction';
 import { paintShader } from './tints';
 import { gridShader } from './streetGrid';
 import { streamBed } from './stream';
@@ -1474,6 +1475,7 @@ ${WATER_LIGHT}
 // flat leaves carry the light of the plant they belong to: the same from both sides
 swap('normal_fragment_begin', 'normal *= faceDirection;', '#ifndef G_SPRIG\n\t\tnormal *= faceDirection;\n\t\t#endif');
 swap('fog_pars_fragment', '#ifdef USE_FOG', '#ifdef USE_FOG\n\tuniform float gHaze;');
+swap('fog_fragment', 'fogDensity * fogDensity * vFogDepth * vFogDepth', opticalDepth('fogDensity', 'vFogDepth'));
 swap('fog_fragment', 'gl_FragColor.rgb = mix(', 'fogFactor = max( fogFactor, gHaze * smoothstep( - 350.0, 900.0, vFogDepth - 720.0 ) );\n\tgl_FragColor.rgb = mix(');
 
 // every material gets the shared uniforms, also those with a shader hook of their own

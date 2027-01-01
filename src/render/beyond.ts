@@ -1,3 +1,4 @@
+import { opticalDepth } from './extinction';
 import * as THREE from 'three';
 import { edgeDepth } from '../outline';
 import { groundHeight } from '../geometry/terrain';
@@ -397,7 +398,7 @@ void main() {
     c += gloss * edge * mix( vec3( 0.12 ), mix( gHorizon, gZenith, smoothstep( 0.0, 0.7, d.y ) ), smoothstep( 0.02, 0.2, d.y ) * 0.9 + 0.1 ) * gSkyPower;
   }
   c += glow;
-  float air = 1.0 - exp( - fogDensity * fogDensity * vFar * vFar );
+  float air = 1.0 - exp( - ${opticalDepth('fogDensity', 'vFar')} );
   c = mix( c, fogColor, air );
   outColor = vec4( c, 1.0 );
   outNormal = vec4( normalize( ( viewMatrix * vec4( n, 0.0 ) ).xyz ) * ( kind == ${CROWN} ? 0.39 : 0.5 ) + 0.5, 1.0 );
