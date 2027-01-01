@@ -1,3 +1,4 @@
+import { colourLawn } from './lawnColour';
 import { panels as streetIndex, type Panel } from './press';
 import * as THREE from 'three';
 import { foldRoofs } from './standingFolds';
@@ -403,7 +404,10 @@ export class Workshop {
 
   private async lay(group: THREE.Group, name: string, fine: Pieces, tile: Tile | null = null, things = false): Promise<void> {
     group.updateMatrixWorld(true);
-    await drape(group, (m) => quarter(m, tile).forEach((q) => put(q, `${name} ${squareOf(q, tile)}`, fine, this.site.cell, 'sole')), things);
+    await drape(group, (m) => {
+      colourLawn(m);
+      quarter(m, tile).forEach((q) => put(q, `${name} ${squareOf(q, tile)}`, fine, this.site.cell, 'sole'));
+    }, things);
     group.updateMatrixWorld(true);
   }
 

@@ -1136,7 +1136,7 @@ void gExposedPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
         float away = distance( w, cameraPosition );
         vec3 tips = vec3( 0.425, 0.48, 0.155 );
         vec3 grass = isOrthographic
-          ? mix( tips, vec3( 0.278, 0.32, 0.15 ), smoothstep( 0.32, 1.0, viewMatrix[ 1 ].z ) )
+          ? mix( vec3( 0.354, 0.422, 0.226 ), vec3( 0.246, 0.29, 0.209 ), smoothstep( 0.32, 1.0, viewMatrix[ 1 ].z ) )
           : mix( tips, vec3( 0.42, 0.465, 0.11 ), gBlades * ( 1.0 - smoothstep( 5.0, 15.0, away ) ) );
         s.tone = mix( vec3( 1.0 ), s.tone, 0.85 );
         c *= grass * turf.rgb * s.tone;

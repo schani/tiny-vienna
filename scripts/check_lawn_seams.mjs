@@ -9,7 +9,11 @@ import { mockCanvas } from './walk_models.mjs';
 
 mockCanvas();
 const bundle = buildSync({
-  entryPoints: ['src/geometry/streets.ts'], platform: 'node', bundle: true,
+  stdin: { contents: `
+    export { buildStreets } from './src/geometry/streets';
+    export { colourLawn, lawnTone } from './src/geometry/lawnColour';
+  `, resolveDir: process.cwd() },
+  platform: 'node', bundle: true,
   format: 'cjs', define: { 'import.meta.url': JSON.stringify(import.meta.url) },
   external: ['three'], write: false,
 });
@@ -31,7 +35,17 @@ detail.surfaces = detail.surfaces.filter(([, m, , , ...rings], id) => {
 for (const k of Object.keys(detail)) if (k !== 'surfaces' && Array.isArray(detail[k])) detail[k] = [];
 detail.features = {};
 const streets = await mod.exports.buildStreets(detail, { roads: [], trees: [], buildings: [] }, [-5000, -5000, 5000, 5000]);
-const { position: p, color: c } = streets.getObjectByName('surface-grass').geometry.attributes;
+const grass = streets.getObjectByName('surface-grass');
+mod.exports.colourLawn(grass);
+const { position: p, color: c } = grass.geometry.attributes;
+assert(c.getX(0) < 0.94, 'surveyed tint was not applied');
+const samples = [];
+for (let x = -435; x < -395; x++) for (let z = -40; z < -5; z++) {
+  const tone = mod.exports.lawnTone(x, z);
+  assert(tone >= -6 && tone <= 7);
+  samples.push(tone);
+}
+assert(Math.max(...samples) - Math.min(...samples) >= 5, 'no variation across Heldenplatz');
 const colour = new Map(), joins = new Map(), seams = new Map();
 for (let i = 0; i < p.count; i++) {
   const k = key(p.getX(i), p.getZ(i)), ids = points.get(k);
