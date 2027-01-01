@@ -1,3 +1,4 @@
+import { groundHeight } from '../terrain';
 import { driveGates, wayFloors } from '../throughWays';
 import { spanMasts, lampFoot } from '../lampFeet';
 import { clippedCrown, lawnShrubs } from '../lawnShrubs';
@@ -42,6 +43,9 @@ export interface StatueLite {
 
 export interface StreetscapeLite {
   lamps?: StreetscapeData['lamps'];
+  bins?: StreetscapeData['bins'];
+  signals?: StreetscapeData['signals'];
+  postBoxes?: StreetscapeData['postBoxes'];
   cityLights?: StreetscapeData['cityLights'];
   elevators?: StreetscapeData['elevators'];
   taxi?: StreetscapeData['taxi'];
@@ -272,10 +276,29 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
       if (lampFoot[kind] && clear(x, z)) posts.push([x, z, lampFoot[kind]]);
     }
     for (const [x, z] of ss.taxi ?? []) if (clear(x, z)) posts.push([x, z, 0.09]);
+    const pavement = (x: number, z: number) => groundHeight(x, z) + grid.height(x, z);
+    for (const [x, z] of ss.signals ?? []) if (clear(x, z)) posts.push([x, z, 0.075, pavement(x, z), 3.47]);
+    for (const [x, z, yaw, kind] of ss.postBoxes ?? []) {
+      if (kind !== 'wall' && !clear(x, z)) continue;
+      const offset = kind === 'wall' ? 0.135 : 0;
+      posts.push([x + Math.sin(yaw) * offset, z + Math.cos(yaw) * offset, 0.22, pavement(x, z), 1.6]);
+    }
+    // The centre of a suspended MA 48 bin is in front of its support.
+    // A half-metre cell would close the alley beside a wall-mounted bin.
+    for (const [x, z, yaw, kind] of ss.bins ?? []) {
+      if ((kind === 'post' || kind === 'steel') && !clear(x, z)) continue;
+      const offset = kind === 'post' ? 0.202 : kind === 'wall' ? 0.235 : kind === 'lamp' ? 0.3 : 0;
+      posts.push([x + Math.sin(yaw) * offset, z + Math.cos(yaw) * offset, 0.21, pavement(x, z)]);
+    }
     for (const [x, z, yaw] of ss.elevators ?? []) if (clear(x, z)) rect(x, z, yaw, 1.9, 1.9);
     // Dimensions of the backlit poster cases in buildAdvertising.
     for (const [x, z, yaw] of ss.cityLights ?? []) if (clear(x, z)) rect(x, z, yaw, 1.36, 0.206);
-    for (const [x, z, yaw] of ss.benches ?? []) if (!rimSeat(x, z) && clear(x, z)) rect(x, z, yaw, 2.2, 0.8);
+    const decks = deckGrates(ss);
+    for (const [x, z, yaw, style] of ss.benches ?? []) {
+      if (rimSeat(x, z) || !clear(x, z)) continue;
+      if (style === 'graben' && decks.some(([gx, gz]) => Math.hypot(gx - x, gz - z) < 1.6)) continue;
+      rect(x, z, yaw, 2.2, 0.8);
+    }
     // Only stands present in the building data have a body. The survey also lists counters without one.
     kioskExtras(ss.kiosks ?? [], clear,
       (x, z, yaw) => rect(x + 0.1 * Math.sin(yaw), z + 0.1 * Math.cos(yaw), yaw, 2.2, 0.5),
@@ -325,7 +348,7 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
     for (const [x, z] of [...(ss.info ?? []), ...(ss.phones ?? [])]) if (clear(x, z)) grid.stampCircle(x, z, 0.5, BLOCK);
     for (const [x, z, , , wall] of ss.vending ?? []) if (wall || clear(x, z)) grid.stampCircle(x, z, 0.5, BLOCK);
     for (const [x, z] of ss.pots ?? []) grid.stampCircle(x, z, 0.5, BLOCK);
-    for (const [x, z, yaw] of deckGrates(ss)) rect(x, z, yaw, 2.0, 4.4);
+    for (const [x, z, yaw] of decks) rect(x, z, yaw, 2.0, 4.4);
     for (const run of RUNS) for (const g of run.gates) {
       for (const leaf of gateLeaves(g)) grid.stampLine(leaf, 0.72, BLOCK);
     }

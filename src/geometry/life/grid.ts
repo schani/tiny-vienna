@@ -15,8 +15,11 @@ export const MARKET = 64;
 export const GARDEN = 128;
 export const KEEP_OUT = BLOCK | ROAD | TRACK | GRASS | WATER | PARKED;
 
-/** what a worker sends of it */
-export interface WalkCells { x0: number; z0: number; x1: number; z1: number; cells: Uint8Array; heights: Uint8Array; surf: Uint8Array; ramps: Ramp[]; posts?: [number, number, number][] }
+// The optional vertical extent separates street furniture from stairs or
+// a quay directly underneath it. Unlevelled posts retain their old test.
+type Post = [x: number, z: number, radius: number, base?: number, height?: number];
+/** What a worker sends of the walk grid. */
+export interface WalkCells { x0: number; z0: number; x1: number; z1: number; cells: Uint8Array; heights: Uint8Array; surf: Uint8Array; ramps: Ramp[]; posts?: Post[] }
 
 /** 0.5 m occupancy raster of the street level: buildings, carriageways, tracks, lawns, water, monuments. */
 export class WalkGrid {
@@ -47,9 +50,9 @@ export class WalkGrid {
 
   // A raster cell plus the shoulder probes would close the gaps between
   // bollards. Index their true centres only for the first-person walker.
-  private posts?: Map<number, [number, number, number][]>;
-  clearOfPosts(x: number, z: number, floor = this.height(x, z)): boolean {
-    if (inBody(x, z, floor)) return false;
+  private posts?: Map<number, Post[]>;
+  clearOfPosts(x: number, z: number, floor?: number): boolean {
+    if (inBody(x, z, floor ?? this.height(x, z))) return false;
     if (!this.posts) {
       this.posts = new Map();
       for (const post of this.parts.posts ?? []) {
@@ -63,7 +66,9 @@ export class WalkGrid {
       }
     }
     const near = this.posts.get(Math.floor(x / 2) * 4096 + Math.floor(z / 2));
-    return !near || near.every(([u, v, r]) => (u - x) ** 2 + (v - z) ** 2 >= (r + 0.32) ** 2);
+    return !near || near.every(([u, v, r, base, height = 1.3]) =>
+      (u - x) ** 2 + (v - z) ** 2 >= (r + 0.32) ** 2 ||
+      (base !== undefined && floor !== undefined && (floor + 1.85 < base || floor > base + height)));
   }
 
   surfAt(x: number, z: number): number {
