@@ -1613,44 +1613,51 @@ export default works(
       s.tone = ST;
       // The scanned necks overlap the shoulders. Keep Leopold’s own face, wig and crown.
       s.castHeads = true;
-      s.nearTris = 151000;
-      s.farTris = 34000;
+      s.nearTris = 182000;
+      s.farTris = 38000;
       s.headFocus = 2;
       const FACES = [0, 120, 240];
       const CORNERS = [60, 180, 300];
       // ------------------------------------------------ steps, balustrade, bollards
-      [[5.7, 6.65], [5.35, 6.3], [5.0, 5.95]].forEach(([rf, rc], i) => s.frustum(triPlan(rf, rc), triPlan(rf, rc), i * 0.16, (i + 1) * 0.16, STEP));
+      // Stadt Wien, FMZK 35_4, objects 4003635953/57/61 and 4006283605.
+      // Three surveyed treads, then the recessed arc inside the parapet.
+      // Coordinates in the local frame facing Leopold, relative to the core.
+      const treads: P2[][] = [
+        [[3.24,-5.25],[3.35,-2.83],[3.61,-2.1],[4.12,-1.49],[6.21,-0.21],[2.92,5.41],[0.87,4.16],[0.33,4.03],[0.06,4.01],[-0.5,4.05],[-0.77,4.11],[-2.82,5.33],[-6.30,-0.23],[-4.2,-1.51],[-3.65,-2.1],[-3.36,-2.85],[-3.25,-5.23]],
+        [[2.97,-4.92],[3.05,-2.8],[3.19,-2.32],[3.41,-1.9],[3.70,-1.50],[3.99,-1.24],[5.79,-0.10],[2.79,5],[1.01,3.93],[0.54,3.79],[0.06,3.73],[-0.43,3.76],[-0.91,3.87],[-2.69,4.91],[-5.86,-0.09],[-4.11,-1.26],[-3.76,-1.57],[-3.46,-1.94],[-3.25,-2.37],[-3.13,-2.83],[-3.01,-4.91]],
+        [[2.59,-4.63],[2.59,-3.43],[2.76,-2.55],[3.14,-1.76],[3.65,-1.14],[4.36,-0.61],[5.35,0.03],[2.68,4.56],[1.33,3.75],[0.86,3.58],[0.09,3.45],[-0.78,3.55],[-1.25,3.74],[-2.63,4.46],[-5.42,-0.01],[-4.43,-0.63],[-3.8,-1.1],[-3.23,-1.76],[-2.84,-2.55],[-2.66,-3.4],[-2.66,-4.59]],
+      ];
+      treads.forEach((step, i) => s.frustum(step, step, i * 0.16, (i + 1) * 0.16, STEP));
       const Y0 = 0.48;
-      const bal = triPlan(4.35, 5.3);
-      for (let i = 0; i < 6; i++) {
-        const [ax, az] = bal[i];
-        const [bx, bz] = bal[(i + 1) % 6];
-        const L = Math.hypot(bx - ax, bz - az);
-        beam(s, [ax, Y0 + 0.09, az], [bx, Y0 + 0.09, bz], 0.5, 0.18, ST2);
-        beam(s, [ax, Y0 + 0.96, az], [bx, Y0 + 0.96, bz], 0.46, 0.1, ST);
-        beam(s, [ax, Y0 + 1.05, az], [bx, Y0 + 1.05, bz], 0.52, 0.08, ST);
-        const posts = Math.max(1, Math.round(L / 2.6));
-        for (let k = 0; k < posts; k++) {
-          const t0 = k / posts;
-          const t1 = (k + 1) / posts;
-          const P = (t: number): P2 => [ax + (bx - ax) * t, az + (bz - az) * t];
-          const [px, pz] = P(t0);
-          s.stack([{ w: 0.5, d: 0.5, h: 0.2 }, { w: 0.42, d: 0.42, h: 0.82 }, { w: 0.54, d: 0.54, h: 0.1 }, { w: 0.46, d: 0.46, h: 0.06 }], Y0, px, pz);
-          const n = Math.floor((L * (t1 - t0) - 0.5) / 0.27);
-          for (let b = 0; b < n; b++) {
-            const [qx, qz] = P(t0 + ((t1 - t0) * (b + 1)) / (n + 1));
-            s.lathe([[0.09, Y0 + 0.18], [0.13, Y0 + 0.42], [0.065, Y0 + 0.74], [0.09, Y0 + 0.92]], ST, 6, qx, qz);
-          }
+      const bal = concavePlan(4.3, 2.3, 3.14, 12);
+      for (let i = 0; i < bal.length; i++) {
+        const [ax, az] = bal[i], [bx, bz] = bal[(i + 1) % bal.length];
+        const angle = Math.atan2(az - bz, bx - ax) / RAD;
+        const straight = i % 13 === 0;
+        const pier = (x: number, z: number) => s.at({ pos: [x, Y0, z], ry: angle }, () => {
+          s.stack([{ w: 0.54, d: 0.48, h: 0.19 }, { w: 0.44, d: 0.42, h: 0.89 }, { w: 0.55, d: 0.54, h: 0.14 }], 0);
+        });
+        for (const [h, w, d] of [[0.09, 0.47, 0.18], [1.03, 0.39, 0.12], [1.14, 0.5, 0.12]]) {
+          beam(s, [ax, Y0 + h, az], [bx, Y0 + h, bz], w, d, h < 1 ? ST2 : ST);
+        }
+        if (straight) {
+          pier(ax, az);
+          pier((ax + bx) / 2, (az + bz) / 2);
+          pier(bx, bz);
+        } else if (i % 13 === 7) pier(ax, az);
+        const count = straight ? 14 : 1;
+        for (let k = 0; k < count; k++) {
+          const t = straight ? (k + (k < 7 ? 1 : 2)) / 16 : 0.5;
+          if (!straight && [1, 6, 7, 12].includes(i % 13)) continue;
+          s.lathe([[0, 0.65], [0.11, 0.65], [0.11, 0.78], [0.07, 0.82], [0.13, 0.98], [0.08, 1.1], [0.055, 1.24], [0.11, 1.32], [0.11, 1.46], [0, 1.46]], ST, 8, ax + t * (bx - ax), az + t * (bz - az));
         }
       }
-      // pineapple bollards with chains on the pavement
-      const ring = triPlan(6.2, 7.15);
       const posts: P2[] = [];
-      for (let i = 0; i < 6; i++) {
-        const [ax, az] = ring[i];
-        const [bx, bz] = ring[(i + 1) % 6];
-        const n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 2.3));
-        for (let k = 0; k < n; k++) posts.push([ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n]);
+      for (const ca of CORNERS) {
+        const [x, z] = dir2(ca);
+        for (const [side, r] of [[-3.39, 5.52], [-1.13, 5.52], [1.13, 5.52], [3.39, 5.52], [3.47, 3.05], [4.37, 1.49]]) {
+          posts.push([x * r + z * side, z * r - x * side]);
+        }
       }
       posts.forEach(([x, z], i) => {
         s.lathe([[0.15, 0], [0.15, 0.62], [0.19, 0.66], [0.19, 0.72], [0.09, 0.75], [0.14, 0.82], [0.15, 0.92], [0.11, 1.02], [0, 1.1]], ST, 8, x, z);
@@ -1665,10 +1672,15 @@ export default works(
       });
 
       // ------------------------------------------------ lower pedestal
-      s.frustum(triPlan(2.95, 4.05), triPlan(2.95, 4.05), Y0, 0.7, ST2);
-      s.frustum(triPlan(2.8, 3.9), triPlan(2.65, 3.75), 0.7, 1.05, ST);
-      s.frustum(triPlan(2.55, 3.65), triPlan(2.55, 3.65), 1.05, 3.95, ST);
-      [[2.62, 3.72, 3.95, 4.08], [2.78, 3.88, 4.08, 4.2], [2.95, 4.05, 4.2, 4.42], [2.9, 4.0, 4.42, 4.5]].forEach(([rf, rc, a, b]) => s.frustum(triPlan(rf, rc), triPlan(rf, rc), a, b, ST));
+      // FMZK 4003635975. A flat return under each coat of arms and a
+      // recessed bay on each side. The mouldings follow the same curves.
+      const lower = [2.71, 0.79, 1.53] as const;
+      const base = concavePlan(...lower);
+      for (const [lo, hi, bottom, top] of [
+        [1.07, 1.07, Y0, 1.56], [1.07, 1.04, 1.56, 1.74], [1.04, 1, 1.74, 1.87],
+        [1, 1, 1.87, 4.23], [1, 1.025, 4.23, 4.33], [1.025, 1.04, 4.33, 4.39],
+        [1.04, 1.04, 4.39, 4.52], [1.04, 1.1, 4.52, 4.61], [1.1, 1.1, 4.61, 4.7],
+      ]) s.frustum(scalePlan(base, lo), scalePlan(base, hi), bottom, top, ST);
       // ------------------------------------------------ reliefs: small figures crowding a ledge, a vision above
       const scene = (x: number, y: number, z: number, w: number, h: number, seed: number, kind: number) => {
         const R = rng(seed);
@@ -1725,63 +1737,67 @@ export default works(
       ];
       FACES.forEach((fa, fi) => {
         s.at({ ry: fa }, () => {
-          const z = 2.55;
-          s.block([0, 2.5, z + 0.07], [1.8, 2.9, 0.14], ST);
-          for (const sx of [-1, 1]) s.block([sx * 0.95, 2.5, z + 0.04], [0.12, 2.9, 0.08], ST2);
+          const z = lower[2];
+          s.block([0, 3.05, z + 0.04], [1.14, 2.36, 0.1], ST);
           // black cloth hung from the cornice, its lines in gold
-          const zc = z + (fi ? 0.24 : 0.42), yt = fi ? 3.92 : 4.5;
-          s.piece(() => drape(s, [yt, 3.6, 2.7, 1.55].map((y, i): V3[] => [-0.88, -0.45, 0, 0.45, 0.88].map((x, e): V3 => [x * (1 - 0.02 * i), y + (i === 3 ? 0.05 * Math.sin(e * 2) : 0), zc - (i ? 0 : 0.02)])), { m: DARK, folds: 7, amp: 0.014, thick: 0.045, top: 0.4, hem: 0.05 }), 0.045);
-          if (!fi) s.block([0, 4.46, z + 0.24], [1.72, 0.06, 0.36], DARK);
-          inscribe(s, spread(LINES[fi].map((l) => [l, l === 'DEO:' ? 1.6 : 1, -1.62]), yt - 0.16, fi ? 1.62 : 2.75, fi ? 1.3 : 1.45), zc + 0.052, G, { small: 0.78, fat: 0.02 });
-          for (const sx of [-1, 1]) scene(sx * 1.6, 2.5, z, 1.0, 2.35, fi * 10 + sx + 5, fi === 0 ? (sx < 0 ? 3 : 0) : (fi + (sx < 0 ? 0 : 1)) % 4);
+          const zc = z + (fi ? 0.11 : 0.17), yt = fi ? 4.2 : 4.66;
+          s.piece(() => drape(s, [yt, 3.6, 2.7, 1.9].map((y, i): V3[] => [-0.55, -0.29, 0, 0.29, 0.55].map((x, e): V3 => [x * (1 - 0.02 * i), y + (i === 3 ? 0.05 * Math.sin(e * 2) : 0), zc - (i ? 0 : 0.02)])), { m: DARK, folds: 7, amp: 0.014, thick: 0.045, top: 0.4, hem: 0.05 }), 0.045);
+          if (!fi) s.block([0, 4.62, z + 0.12], [1.15, 0.06, 0.16], DARK);
+          inscribe(s, spread(LINES[fi].map((l) => [l, l === 'DEO:' ? 1.6 : 1, -1.01]), yt - 0.16, fi ? 1.96 : 2.42, 1.01), zc + 0.052, G, { small: 0.78, fat: 0.02 });
+          for (const sx of [-1, 1]) {
+            const { p, ry } = wallAt(...lower, 0.5 + sx * 0.305);
+            s.at({ pos: [p[0], 0, p[1]], ry }, () => scene(0, 3.04, 0, 1, 2, fi * 10 + sx + 5, fi === 0 ? (sx < 0 ? 3 : 0) : (fi + (sx < 0 ? 0 : 1)) % 4));
+          }
         });
       });
       // corner piers: volutes and the gilded arms of the hereditary lands
       CORNERS.forEach((ca) =>
         s.at({ ry: ca }, () => {
-          const z = 3.65;
-          for (const sx of [-1, 1]) volute(s, sx * 0.62, 1.05, 3.9, z, 0.26, ST);
-          arms(s, [0, 2.6, z + 0.08], 2.75);
+          const z = lower[0];
+          for (const sx of [-1, 1]) volute(s, sx * 0.65, 1.89, 4.23, z, 0.19, ST);
+          arms(s, [0, 3.07, z + 0.08], 2.22);
         })
       );
 
       // ------------------------------------------------ upper stage with concave faces
-      const UR = [3.3, 0.6, 1.75] as const;
-      const up = concavePlan(...UR);
-      s.frustum(scalePlan(up, 1.06), scalePlan(up, 1.04), 4.5, 4.7, ST);
-      s.frustum(up, up, 4.7, 6.3, ST);
-      s.frustum(scalePlan(up, 1.03), scalePlan(up, 1.06), 6.3, 6.42, ST);
-      s.frustum(scalePlan(up, 1.08), scalePlan(up, 1.08), 6.42, 6.6, ST);
-      s.frustum(scalePlan(up, 1.05), scalePlan(up, 1.0), 6.6, 6.72, ST);
-      FACES.forEach((fa, fi) =>
-        s.at({ ry: fa }, () => {
-          for (const u of [0.2, 0.8]) {
-            const { p, ry } = wallAt(...UR, u);
-            s.at({ pos: [p[0], 0, p[1]], ry }, () => scene(0, 5.5, 0, 0.85, 1.25, fi * 7 + u * 10, fi === 0 ? (u < 0.5 ? 2 : 1) : (fi * 2 + (u < 0.5 ? 0 : 1)) % 4));
-          }
-          if (fi !== 0) arms(s, [0, 5.62, 1.8], 1.9, true);
-        })
-      );
-      // great parchments rolling off the upper corners, with the dedications to the three divine persons
-      const DEDIC: Record<number, string[]> = { 300: ['DEO', 'PATRI', 'CREATORI'], 60: ['DEO', 'FILIO', 'REDEMPTORI'], 180: ['DEO', 'SPIRITVI', 'SANCTIFICATORI'] };
-      CORNERS.forEach((ca, i) => {
-        s.at({ ry: ca }, () => {
-          const z = 3.42, lean = (y: number) => z + 0.02 + 0.2 * ((y - 5.75) / 0.85) ** 2 + (y < 5.4 ? 0.22 * (5.4 - y) : 0);
-          s.piece(() => {
-            const ys = [6.55, 6.25, 5.9, 5.5, 5.1, 4.75];
-            s.sheet(ys.map((y, e): V3[] => { const w = [0.62, 0.56, 0.52, 0.55, 0.64, 0.7][e]; return [-1, -0.6, 0, 0.6, 1].map((x): V3 => [x * w, y, lean(y) + (Math.abs(x) === 1 ? 0.07 : 0)]); }), 0.1, { m: ST, k: 0.02 });
-            // rolled head, curling foot and side edges
-            for (const [y, w, r] of [[6.6, 0.68, 0.15], [4.68, 0.74, 0.12]]) { s.tube([[-w, y, lean(y) + 0.02], [0, y + 0.03, lean(y) + 0.04], [w, y, lean(y) + 0.02]], r, { m: ST, k: 0.03 }); for (const f of [-1, 1]) { s.ring([f * w, y, lean(y) + 0.02], r * 0.8, r * 0.34, [1, 0, 0], { m: ST, k: 0.01 }); s.ball([f * (w + 0.03), y, lean(y) + 0.02], r * 0.3, { m: ST, k: 0.01 }); } }
-            for (const f of [-1, 1]) s.tube(ys.map((y, e): V3 => [f * [0.62, 0.56, 0.52, 0.55, 0.64, 0.7][e], y, lean(y) + 0.09]), 0.05, { m: ST, k: 0.02 });
-          }, 0.045);
-          DEDIC[ca].forEach((t, e) => letter(s, t, [0, 6.18 - e * 0.33, 0], 0.2, -0.72, '#7a6a4c', { depth: 0.036, fat: 0.02, on: (_, y) => lean(y) + 0.062 }));
+      s.at({ pos: [0, 0.21, 0] }, () => {
+        const UR = [2.46, 0.58, 1.08] as const;
+        const up = concavePlan(...UR);
+        s.frustum(scalePlan(up, 1.06), scalePlan(up, 1.04), 4.5, 4.7, ST);
+        s.frustum(up, up, 4.7, 6.3, ST);
+        s.frustum(scalePlan(up, 1.03), scalePlan(up, 1.06), 6.3, 6.42, ST);
+        s.frustum(scalePlan(up, 1.08), scalePlan(up, 1.08), 6.42, 6.6, ST);
+        s.frustum(scalePlan(up, 1.05), scalePlan(up, 1.0), 6.6, 6.72, ST);
+        FACES.forEach((fa, fi) =>
+          s.at({ ry: fa }, () => {
+            for (const u of [0.2, 0.8]) {
+              const { p, ry } = wallAt(...UR, u);
+              s.at({ pos: [p[0], 0, p[1]], ry }, () => scene(0, 5.5, 0, 0.85, 1.25, fi * 7 + u * 10, fi === 0 ? (u < 0.5 ? 2 : 1) : (fi * 2 + (u < 0.5 ? 0 : 1)) % 4));
+            }
+            if (fi !== 0) arms(s, [0, 5.62, UR[2] + 0.04], 1.54, true);
+          })
+        );
+        // great parchments rolling off the upper corners, with the dedications to the three divine persons
+        const DEDIC: Record<number, string[]> = { 300: ['DEO', 'PATRI', 'CREATORI'], 60: ['DEO', 'FILIO', 'REDEMPTORI'], 180: ['DEO', 'SPIRITVI', 'SANCTIFICATORI'] };
+        CORNERS.forEach((ca, i) => {
+          s.at({ ry: ca }, () => {
+            const z = 2.48, lean = (y: number) => z + 0.02 + 0.2 * ((y - 5.75) / 0.85) ** 2 + (y < 5.4 ? 0.22 * (5.4 - y) : 0);
+            s.piece(() => {
+              const ys = [6.55, 6.25, 5.9, 5.5, 5.1, 4.75];
+              s.sheet(ys.map((y, e): V3[] => { const w = [0.62, 0.56, 0.52, 0.55, 0.64, 0.7][e]; return [-1, -0.6, 0, 0.6, 1].map((x): V3 => [x * w, y, lean(y) + (Math.abs(x) === 1 ? 0.07 : 0)]); }), 0.1, { m: ST, k: 0.02 });
+              // rolled head, curling foot and side edges
+              for (const [y, w, r] of [[6.6, 0.68, 0.15], [4.68, 0.74, 0.12]]) { s.tube([[-w, y, lean(y) + 0.02], [0, y + 0.03, lean(y) + 0.04], [w, y, lean(y) + 0.02]], r, { m: ST, k: 0.03 }); for (const f of [-1, 1]) { s.ring([f * w, y, lean(y) + 0.02], r * 0.8, r * 0.34, [1, 0, 0], { m: ST, k: 0.01 }); s.ball([f * (w + 0.03), y, lean(y) + 0.02], r * 0.3, { m: ST, k: 0.01 }); } }
+              for (const f of [-1, 1]) s.tube(ys.map((y, e): V3 => [f * [0.62, 0.56, 0.52, 0.55, 0.64, 0.7][e], y, lean(y) + 0.09]), 0.05, { m: ST, k: 0.02 });
+            }, 0.045);
+            DEDIC[ca].forEach((t, e) => letter(s, t, [0, 6.18 - e * 0.33, 0], 0.2, -0.72, '#7a6a4c', { depth: 0.036, fat: 0.02, on: (_, y) => lean(y) + 0.062 }));
+          });
+          cupid(s, ca - 8, 2.54, 6.62, i % 2 ? 'twist' : 'sit', 0.78, i, ST);
         });
-        cupid(s, ca - 8, 3.35, 6.62, i % 2 ? 'twist' : 'sit', 0.78, i, ST);
       });
 
       // ------------------------------------------------ Leopold I kneeling on the ledge, looking up to the Trinity
       s.castHeads = false;
-      s.at({ pos: [0.12, 4.5, 2.36], scale: 1.27 }, () => {
+      s.at({ pos: [0.1, 4.7, 1.41], scale: 1.11 }, () => {
         s.piece(() => {
           s.slab([-0.05, 0.08, 0.1], [0.78, 0.16, 0.72], 0.07, { k: 0.02 });
           for (const sx of [-1, 1]) for (const sz of [-1, 1]) s.ell([-0.05 + sx * 0.4, 0.07, 0.1 + sz * 0.34], [0.05, 0.07, 0.05], { k: 0.01 });
@@ -1815,49 +1831,51 @@ export default works(
       });
 
       // ------------------------------------------------ Faith and a putto casting the Plague down
-      const K = (px: number, py: number, z: number): V3 => [(px - 370) / 166, 4.42 - (py - 385) / 166, z];
-      s.piece(() => {
-        for (let i = 0; i < 26; i++) { const t = i / 25, h = Math.sin(i * 12.9) * 0.5 + 0.5; s.ell([-1.0 + 2.3 * t, 0.86 + 0.42 * Math.sin(Math.PI * Math.min(1, t * 1.15)) * h, 3.05 + 0.75 * (((i * 7) % 10) / 10)], [0.2 + 0.12 * h, 0.16 + 0.1 * h, 0.2 + 0.1 * (1 - h)], { k: 0.03, rz: 50 * Math.sin(i * 3), ry: i * 40 }); }
-        s.slab([0.1, 1.0, 3.2], [1.7, 0.7, 0.6], 0.1, { k: 0.05 });
-      }, 0.05);
-      s.piece(() => {
-        const j = pose(s, K(300, 742, 3.35), [0.16, 1, 0.08], [0.75, 0, 0.7], 1.24, {
-          tone: ST, female: true, dress: 'robe', hair: 'wavy', headScale: 1.05, head: { pitch: -16, yaw: 6 },
-          footL: K(345, 890, 3.65), footR: K(262, 905, 3.2), kneeL: [0.6, 0, 0.8], handR: K(400, 712, 3.75), elbowR: [-0.3, -1, 0.6], palmR: { palm: [0.2, -1, 0], dir: [1, -0.4, 0.2], curl: 0.3 }, handL: K(352, 655, 3.45), elbowL: [0.4, -0.8, -0.8], holdL: [0.42, 0.9, 0],
-        });
-        const w = j.W;
-        skirt(s, j, [[1.08, 0.165, 0.14], [0.86, 0.21, 0.19], [0.45, 0.26, 0.25, 0, 0.0], [0.07, 0.3, 0.33, 0, -0.06]], { folds: 14, amp: 0.055, thick: 0.045 });
-        skirt(s, j, [[1.5, 0.13, 0.1], [1.36, 0.19, 0.15], [1.2, 0.185, 0.17], [1.06, 0.17, 0.15]], { folds: 10, amp: 0.022, thick: 0.04 });
-        // cloth over her hair and a mantle blown out behind
-        drape(s, [[w(-0.06, 1.8, 0.06), w(0, 1.83, 0), w(0.06, 1.8, 0.06)], [w(-0.115, 1.7, 0.0), w(0, 1.74, -0.12), w(0.115, 1.7, 0.0)], [w(-0.1, 1.6, -0.06), w(0, 1.6, -0.13), w(0.1, 1.6, -0.06)]], { folds: 5, amp: 0.02, thick: 0.035 });
-        drape(s, [[w(-0.16, 1.5, 0.06), w(-0.1, 1.5, -0.13), w(0.1, 1.5, -0.13)], [w(-0.28, 1.15, 0.1), w(-0.2, 1.1, -0.34), w(0.16, 1.1, -0.26)], [w(-0.3, 0.75, 0.2), w(-0.24, 0.7, -0.44), w(0.18, 0.75, -0.34)], [w(-0.26, 0.4, 0.24), w(-0.2, 0.3, -0.5), w(0.2, 0.35, -0.36)]], { folds: 9, amp: 0.07, thick: 0.045 });
-        drape(s, [[w(-0.22, 1.06, 0.1), w(0, 1.02, 0.2), w(0.2, 1.06, 0.08)], [w(-0.24, 0.8, 0.16), w(0, 0.7, 0.3), w(0.26, 0.86, 0.1)], [w(-0.2, 0.5, 0.2), w(0.04, 0.4, 0.33), w(0.3, 0.7, 0.08)]], { folds: 7, amp: 0.055, thick: 0.045 });
-      }, 0.037);
-      {
-        const a = K(338, 672, 3.44), b = K(402, 528, 3.4), d = norm(sub(b, a)), c = lerp(a, b, 0.72), x: V3 = [d[1] * 0.27, -d[0] * 0.27, 0];
-        spoke(s, add(a, mul(d, -0.25)), b, 0.09, 0.09, 0.08, ST); spoke(s, sub(c, x), add(c, x), 0.09, 0.09, 0.08, ST);
-      }
-      s.piece(() => {
-        // the Plague: a wasted hag falling backward, head down, hair and breasts hanging
-        const j = pose(s, K(432, 745, 3.4), [0.62, -0.72, 0.3], [0.3, 0.55, 0.8], 1.22, {
-          tone: ST, female: true, girth: 0.88, muscle: 1.6, age: 1, dress: 'nude', hair: 'long', shout: true, traits: { hollow: 1, frown: 1, hook: 0.7 }, headScale: 1.08, head: { pitch: -24 },
-          footL: K(345, 850, 3.6), footR: K(420, 850, 3.55), kneeL: [-0.3, 1, 0.4], kneeR: [0.3, 1, 0.6], handL: K(425, 945, 3.85), elbowL: [-0.6, -0.2, 0.7], handR: K(520, 780, 3.5), elbowR: [0.8, 0.6, 0],
-        });
-        const w = j.W;
-        for (let i = 0; i < 5; i++) for (const f of [-1, 1]) s.tube([w(f * 0.02, 1.36 - i * 0.045, 0.135), w(f * 0.1, 1.34 - i * 0.045, 0.11), w(f * 0.15, 1.33 - i * 0.045, 0.02)], 0.012, { k: 0.012 });
-        for (const f of [-1, 1]) s.tube([w(f * 0.08, 1.32, 0.11), w(f * 0.09, 1.38, 0.17), w(f * 0.09, 1.46, 0.17)], [0.04, 0.045, 0.03], { k: 0.015 });
-        strands(s, j.head, add(j.head, [0.18, -0.42, 0.16]), 0.16, 16, 0.026, undefined, 0.5);
-        drape(s, [[w(-0.16, 1.0, 0.05), w(0, 0.95, 0.17), w(0.16, 1.0, 0.05)], [w(-0.2, 0.8, 0.1), w(0, 0.78, 0.22), w(0.2, 0.8, 0.08)], [K(355, 800, 3.65), K(400, 810, 3.75), K(440, 800, 3.6)]], { folds: 6, amp: 0.045, thick: 0.045 });
-      }, 0.034);
-      s.at({ pos: K(462, 785, 3.35), scale: 0.72 }, () => {
+      s.at({ pos: [0, 0.28, -1.34] }, () => {
+        const K = (px: number, py: number, z: number): V3 => [(px - 370) / 166, 4.42 - (py - 385) / 166, z];
         s.piece(() => {
-          const j = pose(s, [0, 0.66, 0], [0.1, 1, 0.06], [-0.6, 0, 0.8], 1, { child: true, tone: ST, dress: 'nude', hair: 'curly', girth: 1.15, handR: [-0.3, 0.86, 0.32], handL: [-0.22, 1.08, 0.3], elbowL: [1, 0, 0.4], footL: [0.14, 0.08, -0.05], footR: [-0.14, 0.12, 0.2], kneeR: [-0.4, 0, 1], head: { pitch: 16 } });
-          for (const x of [-1, 1]) plumes(s, [j.W(x * 0.05, 1.0, -0.1), j.W(x * 0.26, 1.16, -0.2), j.W(x * 0.46, 1.14, -0.26), j.W(x * 0.54, 0.96, -0.28)], [0, -1, 0], [x * 0.3, -1, 0], 0.28, { n: 5, m: ST });
-        }, 0.028);
+          for (let i = 0; i < 26; i++) { const t = i / 25, h = Math.sin(i * 12.9) * 0.5 + 0.5; s.ell([-1.0 + 2.3 * t, 0.86 + 0.42 * Math.sin(Math.PI * Math.min(1, t * 1.15)) * h, 3.05 + 0.75 * (((i * 7) % 10) / 10)], [0.2 + 0.12 * h, 0.16 + 0.1 * h, 0.2 + 0.1 * (1 - h)], { k: 0.03, rz: 50 * Math.sin(i * 3), ry: i * 40 }); }
+          s.slab([0.1, 1.0, 3.2], [1.7, 0.7, 0.6], 0.1, { k: 0.05 });
+        }, 0.05);
         s.piece(() => {
-          s.limb([-0.3, 0.05, 0.4], [-0.24, 1.55, 0.3], 0.036, 0.03, { m: ST, k: 0.005 });
-          for (let i = 0; i < 6; i++) s.tube([[-0.3, 0.1, 0.4], [-0.3 + 0.06 * Math.cos(i), 0.0, 0.4 + 0.06 * Math.sin(i)], [-0.31 + 0.03 * Math.cos(i * 2), -0.14, 0.41]], [0.05, 0.04, 0.01], { m: G, k: 0.01 });
-        }, 0.024);
+          const j = pose(s, K(300, 742, 3.35), [0.16, 1, 0.08], [0.75, 0, 0.7], 1.24, {
+            tone: ST, female: true, dress: 'robe', hair: 'wavy', headScale: 1.05, head: { pitch: -16, yaw: 6 },
+            footL: K(345, 890, 3.65), footR: K(262, 905, 3.2), kneeL: [0.6, 0, 0.8], handR: K(400, 712, 3.75), elbowR: [-0.3, -1, 0.6], palmR: { palm: [0.2, -1, 0], dir: [1, -0.4, 0.2], curl: 0.3 }, handL: K(352, 655, 3.45), elbowL: [0.4, -0.8, -0.8], holdL: [0.42, 0.9, 0],
+          });
+          const w = j.W;
+          skirt(s, j, [[1.08, 0.165, 0.14], [0.86, 0.21, 0.19], [0.45, 0.26, 0.25, 0, 0.0], [0.07, 0.3, 0.33, 0, -0.06]], { folds: 14, amp: 0.055, thick: 0.045 });
+          skirt(s, j, [[1.5, 0.13, 0.1], [1.36, 0.19, 0.15], [1.2, 0.185, 0.17], [1.06, 0.17, 0.15]], { folds: 10, amp: 0.022, thick: 0.04 });
+          // cloth over her hair and a mantle blown out behind
+          drape(s, [[w(-0.06, 1.8, 0.06), w(0, 1.83, 0), w(0.06, 1.8, 0.06)], [w(-0.115, 1.7, 0.0), w(0, 1.74, -0.12), w(0.115, 1.7, 0.0)], [w(-0.1, 1.6, -0.06), w(0, 1.6, -0.13), w(0.1, 1.6, -0.06)]], { folds: 5, amp: 0.02, thick: 0.035 });
+          drape(s, [[w(-0.16, 1.5, 0.06), w(-0.1, 1.5, -0.13), w(0.1, 1.5, -0.13)], [w(-0.28, 1.15, 0.1), w(-0.2, 1.1, -0.34), w(0.16, 1.1, -0.26)], [w(-0.3, 0.75, 0.2), w(-0.24, 0.7, -0.44), w(0.18, 0.75, -0.34)], [w(-0.26, 0.4, 0.24), w(-0.2, 0.3, -0.5), w(0.2, 0.35, -0.36)]], { folds: 9, amp: 0.07, thick: 0.045 });
+          drape(s, [[w(-0.22, 1.06, 0.1), w(0, 1.02, 0.2), w(0.2, 1.06, 0.08)], [w(-0.24, 0.8, 0.16), w(0, 0.7, 0.3), w(0.26, 0.86, 0.1)], [w(-0.2, 0.5, 0.2), w(0.04, 0.4, 0.33), w(0.3, 0.7, 0.08)]], { folds: 7, amp: 0.055, thick: 0.045 });
+        }, 0.037);
+        {
+          const a = K(338, 672, 3.44), b = K(402, 528, 3.4), d = norm(sub(b, a)), c = lerp(a, b, 0.72), x: V3 = [d[1] * 0.27, -d[0] * 0.27, 0];
+          spoke(s, add(a, mul(d, -0.25)), b, 0.09, 0.09, 0.08, ST); spoke(s, sub(c, x), add(c, x), 0.09, 0.09, 0.08, ST);
+        }
+        s.piece(() => {
+          // the Plague: a wasted hag falling backward, head down, hair and breasts hanging
+          const j = pose(s, K(432, 745, 3.4), [0.62, -0.72, 0.3], [0.3, 0.55, 0.8], 1.22, {
+            tone: ST, female: true, girth: 0.88, muscle: 1.6, age: 1, dress: 'nude', hair: 'long', shout: true, traits: { hollow: 1, frown: 1, hook: 0.7 }, headScale: 1.08, head: { pitch: -24 },
+            footL: K(345, 850, 3.6), footR: K(420, 850, 3.55), kneeL: [-0.3, 1, 0.4], kneeR: [0.3, 1, 0.6], handL: K(425, 945, 3.85), elbowL: [-0.6, -0.2, 0.7], handR: K(520, 780, 3.5), elbowR: [0.8, 0.6, 0],
+          });
+          const w = j.W;
+          for (let i = 0; i < 5; i++) for (const f of [-1, 1]) s.tube([w(f * 0.02, 1.36 - i * 0.045, 0.135), w(f * 0.1, 1.34 - i * 0.045, 0.11), w(f * 0.15, 1.33 - i * 0.045, 0.02)], 0.012, { k: 0.012 });
+          for (const f of [-1, 1]) s.tube([w(f * 0.08, 1.32, 0.11), w(f * 0.09, 1.38, 0.17), w(f * 0.09, 1.46, 0.17)], [0.04, 0.045, 0.03], { k: 0.015 });
+          strands(s, j.head, add(j.head, [0.18, -0.42, 0.16]), 0.16, 16, 0.026, undefined, 0.5);
+          drape(s, [[w(-0.16, 1.0, 0.05), w(0, 0.95, 0.17), w(0.16, 1.0, 0.05)], [w(-0.2, 0.8, 0.1), w(0, 0.78, 0.22), w(0.2, 0.8, 0.08)], [K(355, 800, 3.65), K(400, 810, 3.75), K(440, 800, 3.6)]], { folds: 6, amp: 0.045, thick: 0.045 });
+        }, 0.034);
+        s.at({ pos: K(462, 785, 3.35), scale: 0.72 }, () => {
+          s.piece(() => {
+            const j = pose(s, [0, 0.66, 0], [0.1, 1, 0.06], [-0.6, 0, 0.8], 1, { child: true, tone: ST, dress: 'nude', hair: 'curly', girth: 1.15, handR: [-0.3, 0.86, 0.32], handL: [-0.22, 1.08, 0.3], elbowL: [1, 0, 0.4], footL: [0.14, 0.08, -0.05], footR: [-0.14, 0.12, 0.2], kneeR: [-0.4, 0, 1], head: { pitch: 16 } });
+            for (const x of [-1, 1]) plumes(s, [j.W(x * 0.05, 1.0, -0.1), j.W(x * 0.26, 1.16, -0.2), j.W(x * 0.46, 1.14, -0.26), j.W(x * 0.54, 0.96, -0.28)], [0, -1, 0], [x * 0.3, -1, 0], 0.28, { n: 5, m: ST });
+          }, 0.028);
+          s.piece(() => {
+            s.limb([-0.3, 0.05, 0.4], [-0.24, 1.55, 0.3], 0.036, 0.03, { m: ST, k: 0.005 });
+            for (let i = 0; i < 6; i++) s.tube([[-0.3, 0.1, 0.4], [-0.3 + 0.06 * Math.cos(i), 0.0, 0.4 + 0.06 * Math.sin(i)], [-0.31 + 0.03 * Math.cos(i * 2), -0.14, 0.41]], [0.05, 0.04, 0.01], { m: G, k: 0.01 });
+          }, 0.024);
+        });
       });
 
       // ------------------------------------------------ pyramid of clouds
@@ -1868,32 +1886,32 @@ export default works(
           s.ell(add(c, [Math.cos(a) * w * r[0], v * r[1], Math.sin(a) * w * r[2]]), [q * 1.1, q * 0.82, q], { k: 0.012 });
         }
       };
-      const C1 = 14.7;
-      s.frustum(triPlan(1.15, 1.3), triPlan(0.3, 0.36), 6.7, C1, ST2);
+      const C1 = 15.77;
+      s.frustum(triPlan(0.81, 1.04), triPlan(0.3, 0.36), 6.91, C1, ST2);
       // spilling over the cornice, swelling under the angels
       for (const a of [...FACES, ...CORNERS]) {
         const [dx, dz] = dir2(a), corner = CORNERS.includes(a);
         s.piece(() => {
           if (corner) {
-            puff([dx * 2.55, 6.95, dz * 2.55], [0.85, 0.24, 0.6], 11, 0.3, a);
-            for (const [r, y, w, h, q] of [[1.75, 7.55, 0.62, 0.45, 0.34], [1.5, 8.35, 0.58, 0.5, 0.34], [1.5, 9.1, 0.56, 0.42, 0.32]]) puff([dx * r, y, dz * r], [w, h, w], 12, q, a + y);
-            for (let i = 0; i < 5; i++) { const b = a + (i - 2) * 11, [ex, ez] = dir2(b); const rr = 3.15 - Math.abs(i - 2) * 0.13; s.ell([ex * rr, 6.72 - (i % 2) * 0.12, ez * rr], [0.2, 0.26, 0.2], { k: 0.04 }); }
+            puff([dx * 1.94, 7.15, dz * 1.94], [0.55, 0.24, 0.52], 11, 0.3, a);
+            for (const [r, y, w, h, q] of [[1.38, 7.61, 0.55, 0.45, 0.31], [1.08, 8.37, 0.44, 0.5, 0.31], [1.1, 9.14, 0.46, 0.42, 0.29]]) puff([dx * r, y, dz * r], [w, h, w], 12, q, a + y);
+            for (let i = 0; i < 5; i++) { const b = a + (i - 2) * 11, [ex, ez] = dir2(b); const rr = 2.32 - Math.abs(i - 2) * 0.13; s.ell([ex * rr, 6.96 - (i % 2) * 0.12, ez * rr], [0.2, 0.26, 0.2], { k: 0.04 }); }
           } else {
-            puff([dx * 1.55, 7.05, dz * 1.55], [0.85, 0.36, 0.5], 12, 0.32, a);
-            puff([dx * 1.5, 7.8, dz * 1.5], [0.66, 0.5, 0.5], 12, 0.36, a + 3);
-            puff([dx * 1.62, 8.45, dz * 1.62], [0.46, 0.28, 0.42], 9, 0.28, a + 5);
+            puff([dx * 1.06, 7.05, dz * 1.06], [0.85, 0.36, 0.5], 12, 0.32, a);
+            puff([dx * 1.02, 7.8, dz * 1.02], [0.66, 0.5, 0.5], 12, 0.36, a + 3);
+            puff([dx * 1.05, 8.45, dz * 1.05], [0.46, 0.28, 0.42], 9, 0.28, a + 5);
           }
         }, 0.07);
       }
       // the narrow upper part winds upward with gaps between its banks
       const axis = (y: number): P2 => [0.24 * Math.sin(y * 1.5), 0.24 * Math.cos(y * 1.5)];
-      for (let t = 0; t < 3; t++) s.piece(() => {
+      for (let t = 0; t < 4; t++) s.piece(() => {
         for (let i = 0; i < 4; i++) {
-          const y = 9.7 + (t * 4 + i) * 0.44, u = (y - 9.7) / 5, [ax, az] = axis(y), g = 0.85 - 0.3 * u, b = dir2((t * 4 + i) * 137);
+          const y = 9.7 + (t * 4 + i) * 0.4, u = (y - 9.7) / 6, [ax, az] = axis(y), g = 0.85 - 0.3 * u, b = dir2((t * 4 + i) * 137);
           puff([ax + b[0] * 0.22, y, az + b[1] * 0.22], [g * 0.72, 0.3, g * 0.72], 9, 0.36 - 0.08 * u, i + t * 9);
         }
       }, 0.062);
-      for (const [a, r, y, h] of [[20, 2.35, 7.3, 0.27], [98, 2.2, 7.35, 0.27], [140, 2.35, 7.25, 0.27], [218, 2.2, 7.4, 0.27], [262, 2.35, 7.3, 0.27], [338, 2.2, 7.4, 0.27], [8, 1.55, 10.3, 0.24], [250, 1.2, 10.7, 0.24], [130, 1.2, 10.9, 0.24], [305, 0.85, 14.5, 0.25], [75, 0.8, 14.3, 0.25]]) { const [dx, dz] = dir2(a); cherubHead(s, [dx * r, y, dz * r], [dx, 0.1, dz], h, ST, 1, 1.7); }
+      for (const [a, r, y, h] of [[20, 2.35, 7.3, 0.27], [98, 2.2, 7.35, 0.27], [140, 2.35, 7.25, 0.27], [218, 2.2, 7.4, 0.27], [262, 2.35, 7.3, 0.27], [338, 2.2, 7.4, 0.27], [8, 1.55, 10.3, 0.24], [250, 1.2, 10.7, 0.24], [130, 1.2, 10.9, 0.24], [305, 0.85, 14.5, 0.25], [75, 0.8, 14.3, 0.25]]) { const [dx, dz] = dir2(a); cherubHead(s, [dx * r * 0.77, y + (y > 13 ? 1 : 0.2), dz * r * 0.77], [dx, 0.1, dz], h, ST, 1, 1.7); }
 
       // ------------------------------------------------ the nine angels
       const lance = (grip: V3, direction: V3, below: number, above: number) => {
@@ -1901,82 +1919,85 @@ export default works(
         s.detail(() => s.drum(sub(grip, mul(d, below)), b, 0.016, { m: G, k: 0.002 }), 0.009);
         spoke(s, b, add(b, mul(d, 0.24)), 0.09, 0.006, 0.03, G);
       };
-      const S = 1.22;
-      seraph(s, 300, 2.55, 7.12, 14, S, ST, { seated: true, flip: -1, handR: [-0.42, 1.06, 0.3], holdR: [-0.065, 1, -0.05], fineHands: true, gripRadius: 0.016, handL: [0.32, 0.72, 0.42], head: { yaw: -24, pitch: -8 }, props: (j) => lance(j.gripR, [-0.065, 1, -0.05], 0.8, 1.2) });
-      seraph(s, 60, 2.55, 7.12, -14, S, ST, { seated: true, flip: 1, handL: [0.42, 1.12, 0.42], elbowL: [1, -0.3, 0], handR: [-0.08, 0.98, 0.34], head: { yaw: 22, pitch: -22 } });
-      seraph(s, 180, 2.55, 7.12, 8, S, ST, { seated: true, flip: 1, handL: [0.14, 0.86, 0.44], handR: [-0.16, 0.84, 0.46], head: { pitch: 22 }, props: (j) => s.detail(() => { for (const f of [-1, 1]) s.slab(add(mid(j.handL, j.handR), [f * 0.12, 0.05, 0.06]), [0.24, 0.05, 0.3], 0.01, { m: ST, rx: 30, rz: f * 12, k: 0.01 }); }, 0.024) });
-      seraph(s, 0, 1.75, 8.74, 6, S, ST, { bare: true, flip: 1, handR: [-0.34, 1.12, 0.3], handL: [0.12, 1.16, 0.32], head: { yaw: -14, pitch: 6 }, props: (j) => s.detail(() => { s.limb(add(j.handR, [0.0, 0.06, 0.03]), add(j.handR, [-0.22, 0.5, 0.0]), 0.02, 0.016, { m: G, k: 0.003 }); s.ball(add(j.handR, [0.02, 0.04, 0.05]), 0.055, { m: G, k: 0.003 }); s.limb(add(j.handR, [0, 0, 0.03]), add(j.handR, [0.3, -0.62, 0.12]), 0.022, 0.008, { m: G, k: 0.003 }); }, 0.02) });
-      seraph(s, 120, 1.75, 8.74, -6, S, ST, { flip: -1, handL: [0.05, 1.32, 0.28], handR: [-0.05, 1.32, 0.28], elbowL: [1, -0.6, 0], elbowR: [-1, -0.6, 0], head: { pitch: -20 } });
-      seraph(s, 240, 1.75, 8.74, 0, S, ST, { bare: true, flip: 1, handR: [-0.38, 0.98, 0.3], handL: [0.36, 1.6, 0.22], elbowL: [1, -0.2, -0.2], holdL: [-0.025, 1, 0], fineHands: true, gripRadius: 0.016, head: { yaw: 20, pitch: -14 }, props: (j) => lance(j.gripL, [-0.025, 1, 0], 1.3, 0.7) });
-      seraph(s, 300, 1.55, 9.55, 10, S, ST, { hat: 'helmet', flip: 1, handR: [-0.46, 1.16, 0.26], holdR: [0, 1, 0], fineHands: true, gripRadius: 0.016, handL: [0.2, 1.12, 0.3], head: { yaw: -26, pitch: -12 }, props: (j) => lance(j.gripR, [0, 1, 0], 1.1, 1.15) });
-      seraph(s, 60, 1.55, 9.55, 0, S, ST, { bare: true, flip: -1, handL: [0.36, 1.2, 0.26], handR: [-0.06, 1.08, 0.32], elbowR: [-1, -0.4, 0], footL: [0.18, 0.3, 0.22], kneeL: [0.4, 0.2, 1], head: { yaw: 18, pitch: 12 }, props: (j) => s.detail(() => { s.ell(j.W(-0.12, 1.02, 0.25), [0.19, 0.14, 0.09], { m: ST, rz: 28, k: 0.005 }); s.limb(j.W(0.0, 1.1, 0.28), j.W(0.4, 1.28, 0.27), 0.026, 0.02, { m: ST, k: 0.005 }); s.limb(j.W(0.4, 1.28, 0.27), j.W(0.42, 1.28, 0.16), 0.026, 0.02, { m: ST, k: 0.005 }); }, 0.022) });
-      seraph(s, 180, 1.55, 9.55, 0, S, ST, { hat: 'laurel', flip: 1, handR: [-0.3, 0.88, 0.18], fistR: true, handL: [0.3, 1.0, 0.22], head: { yaw: 14, pitch: -8 }, props: (j) => s.detail(() => { s.limb(add(j.handR, [0, 0.1, 0]), add(j.handR, [-0.1, -0.62, 0.1]), 0.026, 0.01, { m: G, k: 0.003 }); s.limb(add(j.handR, [-0.12, 0.06, 0]), add(j.handR, [0.12, 0.04, 0]), 0.016, 0.016, { m: G, k: 0.003 }); }, 0.02) });
+      const S = 1.12;
+      seraph(s, 300, 1.99, 7.36, 14, S, ST, { seated: true, flip: -1, handR: [-0.42, 1.06, 0.3], holdR: [-0.065, 1, -0.05], fineHands: true, gripRadius: 0.016, handL: [0.32, 0.72, 0.42], head: { yaw: -24, pitch: -8 }, props: (j) => lance(j.gripR, [-0.065, 1, -0.05], 0.8, 1.2) });
+      seraph(s, 60, 1.99, 7.36, -14, S, ST, { seated: true, flip: 1, handL: [0.42, 1.12, 0.42], elbowL: [1, -0.3, 0], handR: [-0.08, 0.98, 0.34], head: { yaw: 22, pitch: -22 } });
+      seraph(s, 180, 1.99, 7.36, 8, S, ST, { seated: true, flip: 1, handL: [0.14, 0.86, 0.44], handR: [-0.16, 0.84, 0.46], head: { pitch: 22 }, props: (j) => s.detail(() => { for (const f of [-1, 1]) s.slab(add(mid(j.handL, j.handR), [f * 0.12, 0.05, 0.06]), [0.24, 0.05, 0.3], 0.01, { m: ST, rx: 30, rz: f * 12, k: 0.01 }); }, 0.024) });
+      seraph(s, 0, 1.1, 8.74, 6, S, ST, { bare: true, flip: 1, handR: [-0.34, 1.12, 0.3], handL: [0.12, 1.16, 0.32], head: { yaw: -14, pitch: 6 }, props: (j) => s.detail(() => { s.limb(add(j.handR, [0.0, 0.06, 0.03]), add(j.handR, [-0.22, 0.5, 0.0]), 0.02, 0.016, { m: G, k: 0.003 }); s.ball(add(j.handR, [0.02, 0.04, 0.05]), 0.055, { m: G, k: 0.003 }); s.limb(add(j.handR, [0, 0, 0.03]), add(j.handR, [0.3, -0.62, 0.12]), 0.022, 0.008, { m: G, k: 0.003 }); }, 0.02) });
+      seraph(s, 120, 1.1, 8.74, -6, S, ST, { flip: -1, handL: [0.05, 1.32, 0.28], handR: [-0.05, 1.32, 0.28], elbowL: [1, -0.6, 0], elbowR: [-1, -0.6, 0], head: { pitch: -20 } });
+      seraph(s, 240, 1.1, 8.74, 0, S, ST, { bare: true, flip: 1, handR: [-0.38, 0.98, 0.3], handL: [0.36, 1.6, 0.22], elbowL: [1, -0.2, -0.2], holdL: [-0.025, 1, 0], fineHands: true, gripRadius: 0.016, head: { yaw: 20, pitch: -14 }, props: (j) => lance(j.gripL, [-0.025, 1, 0], 1.3, 0.7) });
+      seraph(s, 300, 1.21, 9.83, 10, S, ST, { hat: 'helmet', flip: 1, handR: [-0.46, 1.16, 0.26], holdR: [0, 1, 0], fineHands: true, gripRadius: 0.016, handL: [0.2, 1.12, 0.3], head: { yaw: -26, pitch: -12 }, props: (j) => lance(j.gripR, [0, 1, 0], 1.1, 1.15) });
+      seraph(s, 60, 1.21, 9.83, 0, S, ST, { bare: true, flip: -1, handL: [0.36, 1.2, 0.26], handR: [-0.06, 1.08, 0.32], elbowR: [-1, -0.4, 0], footL: [0.18, 0.3, 0.22], kneeL: [0.4, 0.2, 1], head: { yaw: 18, pitch: 12 }, props: (j) => s.detail(() => { s.ell(j.W(-0.12, 1.02, 0.25), [0.19, 0.14, 0.09], { m: ST, rz: 28, k: 0.005 }); s.limb(j.W(0.0, 1.1, 0.28), j.W(0.4, 1.28, 0.27), 0.026, 0.02, { m: ST, k: 0.005 }); s.limb(j.W(0.4, 1.28, 0.27), j.W(0.42, 1.28, 0.16), 0.026, 0.02, { m: ST, k: 0.005 }); }, 0.022) });
+      seraph(s, 180, 1.21, 9.83, 0, S, ST, { hat: 'laurel', flip: 1, handR: [-0.3, 0.88, 0.18], fistR: true, handL: [0.3, 1.0, 0.22], head: { yaw: 14, pitch: -8 }, props: (j) => s.detail(() => { s.limb(add(j.handR, [0, 0.1, 0]), add(j.handR, [-0.1, -0.62, 0.1]), 0.026, 0.01, { m: G, k: 0.003 }); s.limb(add(j.handR, [-0.12, 0.06, 0]), add(j.handR, [0.12, 0.04, 0]), 0.016, 0.016, { m: G, k: 0.003 }); }, 0.02) });
 
       // ------------------------------------------------ putti tumbling up the column
       for (const [i, [a, y, kind, r]] of ([[330, 10.9, 'climb', 0.85], [35, 11.15, 'sit', 0.85], [95, 10.8, 'climb', 0.85], [160, 11.3, 'fly', 0.8], [222, 11.0, 'twist', 0.85], [282, 11.55, 'dive', 0.85], [345, 11.85, 'fly', 0.8], [55, 12.2, 'climb', 0.7], [115, 11.9, 'dive', 0.75], [190, 12.4, 'climb', 0.7], [250, 12.5, 'twist', 0.7], [318, 12.75, 'climb', 0.65], [20, 13.0, 'dive', 0.65], [85, 13.1, 'fly', 0.65], [150, 13.35, 'twist', 0.6], [215, 13.5, 'fly', 0.6], [290, 13.75, 'sit', 0.6], [355, 13.9, 'climb', 0.55], [70, 14.0, 'climb', 0.55], [135, 14.2, 'sit', 0.55]] as Array<[number, number, Cupid, number]>).entries()) {
         const [ax, az] = axis(y), [dx, dz] = dir2(a);
-        s.at({ pos: [ax, 0, az] }, () => cupid(s, a, r - 0.14 + 0.04 * Math.abs(dx * dz), y - 0.3, kind, 0.74, i, ST));
+        s.at({ pos: [ax, 0, az] }, () => cupid(s, a, r - 0.14 + 0.04 * Math.abs(dx * dz), y - 0.19 + (y - 10.9) * 0.27, kind, 0.74, i, ST));
       }
       // three more playing on the ledge below
-      cupid(s, 14, 2.05, 6.85, 'climb', 0.78, 2, ST); cupid(s, 338, 1.98, 6.85, 'twist', 0.78, 5, ST); cupid(s, 128, 2.0, 6.85, 'sit', 0.78, 3, ST); cupid(s, 232, 2.0, 6.85, 'climb', 0.78, 4, ST);
+      cupid(s, 14, 1.47, 7.02, 'climb', 0.78, 2, ST); cupid(s, 338, 1.47, 7.02, 'twist', 0.78, 5, ST); cupid(s, 128, 1.47, 7.02, 'sit', 0.78, 3, ST); cupid(s, 232, 1.47, 7.02, 'climb', 0.78, 4, ST);
 
       // ------------------------------------------------ gilt clouds and the Holy Trinity
-      s.tone = G;
-      const CL = '#c08f2c';
-      s.piece(() => {
-        s.limb([0, 14.5, 0], [0, 15.3, 0], 0.4, 0.8, { m: CL, k: 0.05 });
-        // big burnished balls with a whorl on each, wider toward the top
-        for (let i = 0; i < 28; i++) {
-          const lv = Math.floor(i / 7), a = i * 51.4 + lv * 24, [dx, dz] = dir2(a), y = 14.76 + lv * 0.4 + 0.08 * Math.sin(i * 3), r = [0.52, 0.82, 1.0, 0.92][lv], q = [0.29, 0.35, 0.37, 0.33][lv] + 0.07 * Math.sin(i * 2.3), c: V3 = [dx * r * 1.12, y, dz * r * 0.92];
-          s.ell(c, [q * 1.08, q * 0.92, q], { m: i % 3 ? G : CL, k: 0.02 });
-          const n: V3 = [dx, 0.1, dz], x: V3 = [dz, 0, -dx];
-          s.tube(Array.from({ length: 11 }, (_, e): V3 => { const g = e * 0.95 + i, w = q * (0.66 - e * 0.055); return add(c, add(mul(n, Math.sqrt(q * q - w * w) * 1.02), add(mul(x, Math.cos(g) * w), [0, Math.sin(g) * w * 0.9, 0]))); }), 0.042, { m: G, k: 0.008 });
+      s.at({ pos: [0, 1.22, 0] }, () => {
+        s.tone = G;
+        const CL = '#c08f2c';
+        s.piece(() => {
+          s.limb([0, 14.5, 0], [0, 15.3, 0], 0.4, 0.8, { m: CL, k: 0.05 });
+          // big burnished balls with a whorl on each, wider toward the top
+          for (let i = 0; i < 28; i++) {
+            const lv = Math.floor(i / 7), a = i * 51.4 + lv * 24, [dx, dz] = dir2(a), y = 14.76 + lv * 0.4 + 0.08 * Math.sin(i * 3), r = [0.52, 0.82, 1.0, 0.92][lv], q = [0.29, 0.35, 0.37, 0.33][lv] + 0.07 * Math.sin(i * 2.3), c: V3 = [dx * r * 1.12, y, dz * r * 0.92];
+            s.ell(c, [q * 1.08, q * 0.92, q], { m: i % 3 ? G : CL, k: 0.02 });
+            const n: V3 = [dx, 0.1, dz], x: V3 = [dz, 0, -dx];
+            s.tube(Array.from({ length: 11 }, (_, e): V3 => { const g = e * 0.95 + i, w = q * (0.66 - e * 0.055); return add(c, add(mul(n, Math.sqrt(q * q - w * w) * 1.02), add(mul(x, Math.cos(g) * w), [0, Math.sin(g) * w * 0.9, 0]))); }), 0.042, { m: G, k: 0.008 });
+          }
+          s.ell([0, 15.85, 0], [1.05, 0.24, 0.62], { m: CL, k: 0.05 });
+        }, 0.045);
+        for (const [i, [a, y, r, kind]] of ([[285, 14.95, 0.95, 'fly'], [75, 14.85, 0.95, 'sit'], [255, 15.3, 1.0, 'twist'], [105, 15.35, 1.0, 'fly'], [180, 15.1, 0.9, 'climb'], [150, 14.75, 0.75, 'dive'], [215, 14.8, 0.75, 'sit'], [18, 15.35, 0.85, 'dive'], [325, 15.4, 0.85, 'twist']] as Array<[number, number, number, Cupid]>).entries()) cupid(s, a, r + 0.22, y - 0.25, kind, 0.7, i, G);
+        for (const [a, y] of [[0, 15.05], [40, 15.5], [320, 14.75], [165, 15.55], [230, 15.55]]) { const [dx, dz] = dir2(a); cherubHead(s, [dx * 1.32, y, dz * 1.2], [dx, 0, dz], 0.27, G, 1, 1.7); }
+        // Christ with the cross, bare to the waist, his mantle flying out to the side
+        s.at({ pos: [-0.62, 15.95, 0.14], scale: 1.2 }, () => {
+          const top: V3 = [-0.86, 2.85, 0.1], foot: V3 = [-0.12, 0.3, 0.44];
+          s.piece(() => {
+            const j = pose(s, [0, 0.42, 0], [0.12, 1, 0.02], [0.35, 0, 1], 1, { tone: G, dress: 'nude', muscle: 1.1, hair: 'long', beard: 'full', head: { yaw: 14, pitch: -10, tilt: -8 }, footL: [0.24, -0.02, 0.5], footR: [-0.14, -0.2, 0.42], kneeL: [0.3, 0.6, 1], kneeR: [-0.3, 0.4, 1], handR: lerp(foot, top, 0.44), holdR: norm(sub(top, foot)), gripRadius: 0.038, fineHands: true, elbowR: [-1, 0.2, 0], handL: [0.36, 0.72, 0.34], elbowL: [1, -0.5, 0] });
+            const w = j.W;
+            drape(s, [[w(-0.2, 1.06, 0.02), w(0, 1.02, 0.17), w(0.2, 1.06, 0.02)], [[-0.26, 0.5, 0.38], [0.04, 0.5, 0.54], [0.34, 0.5, 0.4]], [[-0.34, 0.16, 0.4], [0.02, 0.14, 0.62], [0.44, 0.18, 0.44]], [[-0.4, -0.2, 0.3], [0.0, -0.18, 0.56], [0.46, -0.08, 0.4]]], { folds: 8, amp: 0.1, top: 0.5, thick: 0.045 });
+            drape(s, [[w(-0.04, 1.5, -0.1), w(-0.18, 1.42, -0.1), w(-0.22, 1.2, -0.08)], [[-0.4, 1.0, -0.16], [-0.5, 0.8, -0.04], [-0.4, 0.55, -0.1]], [[-0.72, 0.86, -0.06], [-0.78, 0.6, 0.1], [-0.6, 0.34, 0.0]], [[-0.94, 0.7, -0.2], [-0.92, 0.42, 0.0], [-0.7, 0.16, 0.06]]], { folds: 6, amp: 0.1, thick: 0.045 });
+          }, 0.024);
+          spoke(s, foot, top, 0.085, 0.085, 0.06, G);
+          const c = lerp(foot, top, 0.8), d = norm(sub(top, foot)), q: V3 = [d[1] * 0.42, -d[0] * 0.42, 0];
+          spoke(s, sub(c, q), add(c, q), 0.085, 0.085, 0.06, G);
+        });
+        // God the Father with globe and sceptre
+        s.at({ pos: [0.62, 15.95, 0.04], scale: 1.24 }, () => {
+          s.piece(() => {
+            const j = pose(s, [0, 0.42, 0], [-0.02, 1, 0.02], [-0.3, 0, 1], 1, { tone: G, dress: 'robe', girth: 1.12, hair: 'long', beard: 'long', age: 0.7, head: { yaw: -16, pitch: 6 }, locks: { vol: 1.3 }, footL: [0.22, -0.18, 0.4], footR: [-0.2, -0.04, 0.48], kneeL: [0.3, 0.4, 1], kneeR: [-0.3, 0.5, 1], handL: [0.42, 0.86, 0.32], elbowL: [1, -0.5, 0], palmL: { palm: [-0.2, 0.6, 0.6], dir: [0.8, 0.2, 0.4], curl: 0.4 }, handR: [-0.266, 0.66, 0.42], elbowR: [-1, -0.4, 0], holdR: [0.13, 1.14, 0], gripRadius: 0.015, fineHands: true });
+            const w = j.W;
+            s.ball([0.46, 1.0, 0.36], 0.18, { m: G, k: 0.006 }); s.ring([0.46, 1.0, 0.36], 0.18, 0.014, [0.2, 1, 0.2], { m: G, k: 0.004 });
+            drape(s, [[w(-0.18, 1.5, 0.04), w(-0.06, 1.44, 0.15), w(0.08, 1.44, 0.15), w(0.19, 1.5, 0.02)], [w(-0.26, 1.15, 0.1), w(-0.08, 1.1, 0.23), w(0.1, 1.1, 0.23), w(0.24, 1.15, 0.08)], [[-0.32, 0.48, 0.42], [-0.08, 0.5, 0.55], [0.12, 0.48, 0.55], [0.34, 0.46, 0.4]], [[-0.36, -0.14, 0.42], [-0.08, -0.16, 0.62], [0.14, -0.18, 0.58], [0.4, -0.18, 0.38]]], { folds: 9, amp: 0.1, top: 0.45, thick: 0.045 });
+            drape(s, [[w(0.04, 1.5, -0.1), w(0.2, 1.42, -0.1), w(0.24, 1.2, -0.08)], [[0.42, 0.8, -0.16], [0.52, 0.6, -0.04], [0.42, 0.4, -0.06]], [[0.7, 0.72, -0.1], [0.78, 0.5, 0.06], [0.62, 0.26, 0.0]], [[0.94, 0.5, -0.16], [0.92, 0.26, 0.0], [0.72, 0.1, 0.06]]], { folds: 6, amp: 0.1, thick: 0.045 });
+          }, 0.024);
+          spoke(s, [-0.33, 0.1, 0.42], [-0.2, 1.24, 0.42], 0.03, 0.025, 0.03, G);
+        });
+        // glory behind them with the dove of the Holy Spirit
+        {
+          const c: V3 = [0.05, 17.82, -0.36];
+          s.at({ pos: c, rx: 90 }, () => s.lathe([[0, -0.02], [0.5, -0.02], [0.5, 0.02], [0, 0.03]], '#d9b45e', 28));
+          for (let i = 0; i < 8; i++) for (let e = -2; e <= 2; e++) {
+            const a = (i * 45 + 90 + e * 7.6) * RAD, d: V3 = [Math.cos(a), Math.sin(a), 0], L = [1.42, 1.3, 1.12][Math.abs(e)] * (i === 0 ? 1.38 : i % 2 ? 1.05 : 1.15);
+            spoke(s, add(c, mul(d, 0.45)), add(c, mul(d, L)), 0.055, 0.165, 0.03, G);
+          }
+          s.piece(() => {
+            s.ring(c, 0.66, 0.026, [0, 0, 1], { m: G, k: 0.004 });
+            const D = (x: number, y: number, z = 0.12): V3 => add(c, [x, y, z]), o = { m: '#9a6a22', k: 0.01 };
+            s.tube([D(0, 0.24, 0.14), D(0, 0.14, 0.14), D(0, 0.0, 0.14), D(0, -0.14)], [0.045, 0.05, 0.085, 0.05], o);
+            s.limb(D(0, 0.26, 0.16), D(0.0, 0.28, 0.24), 0.026, 0.006, o);
+            for (let i = 0; i < 5; i++) s.tube([D(0, -0.1), D((i - 2) * 0.03, -0.22), D((i - 2) * 0.055, -0.36)], [0.03, 0.032, 0.014], o);
+            for (const f of [-1, 1]) for (let i = 0; i < 7; i++) s.tube([D(f * (0.05 + i * 0.03), 0.08 + i * 0.01), D(f * (0.12 + i * 0.045), 0.06 + i * 0.022), D(f * (0.15 + i * 0.055), -0.08 + i * 0.045)], [0.03, 0.036, 0.012], o);
+          }, 0.022);
         }
-        s.ell([0, 15.85, 0], [1.05, 0.24, 0.62], { m: CL, k: 0.05 });
-      }, 0.045);
-      for (const [i, [a, y, r, kind]] of ([[285, 14.95, 0.95, 'fly'], [75, 14.85, 0.95, 'sit'], [255, 15.3, 1.0, 'twist'], [105, 15.35, 1.0, 'fly'], [180, 15.1, 0.9, 'climb'], [150, 14.75, 0.75, 'dive'], [215, 14.8, 0.75, 'sit'], [18, 15.35, 0.85, 'dive'], [325, 15.4, 0.85, 'twist']] as Array<[number, number, number, Cupid]>).entries()) cupid(s, a, r + 0.22, y - 0.25, kind, 0.7, i, G);
-      for (const [a, y] of [[0, 15.05], [40, 15.5], [320, 14.75], [165, 15.55], [230, 15.55]]) { const [dx, dz] = dir2(a); cherubHead(s, [dx * 1.32, y, dz * 1.2], [dx, 0, dz], 0.27, G, 1, 1.7); }
-      // Christ with the cross, bare to the waist, his mantle flying out to the side
-      s.at({ pos: [-0.62, 15.95, 0.14], scale: 1.2 }, () => {
-        const top: V3 = [-0.86, 2.85, 0.1], foot: V3 = [-0.12, 0.3, 0.44];
-        s.piece(() => {
-          const j = pose(s, [0, 0.42, 0], [0.12, 1, 0.02], [0.35, 0, 1], 1, { tone: G, dress: 'nude', muscle: 1.1, hair: 'long', beard: 'full', head: { yaw: 14, pitch: -10, tilt: -8 }, footL: [0.24, -0.02, 0.5], footR: [-0.14, -0.2, 0.42], kneeL: [0.3, 0.6, 1], kneeR: [-0.3, 0.4, 1], handR: lerp(foot, top, 0.44), holdR: norm(sub(top, foot)), gripRadius: 0.038, fineHands: true, elbowR: [-1, 0.2, 0], handL: [0.36, 0.72, 0.34], elbowL: [1, -0.5, 0] });
-          const w = j.W;
-          drape(s, [[w(-0.2, 1.06, 0.02), w(0, 1.02, 0.17), w(0.2, 1.06, 0.02)], [[-0.26, 0.5, 0.38], [0.04, 0.5, 0.54], [0.34, 0.5, 0.4]], [[-0.34, 0.16, 0.4], [0.02, 0.14, 0.62], [0.44, 0.18, 0.44]], [[-0.4, -0.2, 0.3], [0.0, -0.18, 0.56], [0.46, -0.08, 0.4]]], { folds: 8, amp: 0.1, top: 0.5, thick: 0.045 });
-          drape(s, [[w(-0.04, 1.5, -0.1), w(-0.18, 1.42, -0.1), w(-0.22, 1.2, -0.08)], [[-0.4, 1.0, -0.16], [-0.5, 0.8, -0.04], [-0.4, 0.55, -0.1]], [[-0.72, 0.86, -0.06], [-0.78, 0.6, 0.1], [-0.6, 0.34, 0.0]], [[-0.94, 0.7, -0.2], [-0.92, 0.42, 0.0], [-0.7, 0.16, 0.06]]], { folds: 6, amp: 0.1, thick: 0.045 });
-        }, 0.024);
-        spoke(s, foot, top, 0.085, 0.085, 0.06, G);
-        const c = lerp(foot, top, 0.8), d = norm(sub(top, foot)), q: V3 = [d[1] * 0.42, -d[0] * 0.42, 0];
-        spoke(s, sub(c, q), add(c, q), 0.085, 0.085, 0.06, G);
       });
-      // God the Father with globe and sceptre
-      s.at({ pos: [0.62, 15.95, 0.04], scale: 1.24 }, () => {
-        s.piece(() => {
-          const j = pose(s, [0, 0.42, 0], [-0.02, 1, 0.02], [-0.3, 0, 1], 1, { tone: G, dress: 'robe', girth: 1.12, hair: 'long', beard: 'long', age: 0.7, head: { yaw: -16, pitch: 6 }, locks: { vol: 1.3 }, footL: [0.22, -0.18, 0.4], footR: [-0.2, -0.04, 0.48], kneeL: [0.3, 0.4, 1], kneeR: [-0.3, 0.5, 1], handL: [0.42, 0.86, 0.32], elbowL: [1, -0.5, 0], palmL: { palm: [-0.2, 0.6, 0.6], dir: [0.8, 0.2, 0.4], curl: 0.4 }, handR: [-0.266, 0.66, 0.42], elbowR: [-1, -0.4, 0], holdR: [0.13, 1.14, 0], gripRadius: 0.015, fineHands: true });
-          const w = j.W;
-          s.ball([0.46, 1.0, 0.36], 0.18, { m: G, k: 0.006 }); s.ring([0.46, 1.0, 0.36], 0.18, 0.014, [0.2, 1, 0.2], { m: G, k: 0.004 });
-          drape(s, [[w(-0.18, 1.5, 0.04), w(-0.06, 1.44, 0.15), w(0.08, 1.44, 0.15), w(0.19, 1.5, 0.02)], [w(-0.26, 1.15, 0.1), w(-0.08, 1.1, 0.23), w(0.1, 1.1, 0.23), w(0.24, 1.15, 0.08)], [[-0.32, 0.48, 0.42], [-0.08, 0.5, 0.55], [0.12, 0.48, 0.55], [0.34, 0.46, 0.4]], [[-0.36, -0.14, 0.42], [-0.08, -0.16, 0.62], [0.14, -0.18, 0.58], [0.4, -0.18, 0.38]]], { folds: 9, amp: 0.1, top: 0.45, thick: 0.045 });
-          drape(s, [[w(0.04, 1.5, -0.1), w(0.2, 1.42, -0.1), w(0.24, 1.2, -0.08)], [[0.42, 0.8, -0.16], [0.52, 0.6, -0.04], [0.42, 0.4, -0.06]], [[0.7, 0.72, -0.1], [0.78, 0.5, 0.06], [0.62, 0.26, 0.0]], [[0.94, 0.5, -0.16], [0.92, 0.26, 0.0], [0.72, 0.1, 0.06]]], { folds: 6, amp: 0.1, thick: 0.045 });
-        }, 0.024);
-        spoke(s, [-0.33, 0.1, 0.42], [-0.2, 1.24, 0.42], 0.03, 0.025, 0.03, G);
-      });
-      // glory behind them with the dove of the Holy Spirit
-      {
-        const c: V3 = [0.05, 17.82, -0.36];
-        s.at({ pos: c, rx: 90 }, () => s.lathe([[0, -0.02], [0.5, -0.02], [0.5, 0.02], [0, 0.03]], '#d9b45e', 28));
-        for (let i = 0; i < 8; i++) for (let e = -2; e <= 2; e++) {
-          const a = (i * 45 + 90 + e * 7.6) * RAD, d: V3 = [Math.cos(a), Math.sin(a), 0], L = [1.42, 1.3, 1.12][Math.abs(e)] * (i === 0 ? 1.38 : i % 2 ? 1.05 : 1.15);
-          spoke(s, add(c, mul(d, 0.45)), add(c, mul(d, L)), 0.055, 0.165, 0.03, G);
-        }
-        s.piece(() => {
-          s.ring(c, 0.66, 0.026, [0, 0, 1], { m: G, k: 0.004 });
-          const D = (x: number, y: number, z = 0.12): V3 => add(c, [x, y, z]), o = { m: '#9a6a22', k: 0.01 };
-          s.tube([D(0, 0.24, 0.14), D(0, 0.14, 0.14), D(0, 0.0, 0.14), D(0, -0.14)], [0.045, 0.05, 0.085, 0.05], o);
-          s.limb(D(0, 0.26, 0.16), D(0.0, 0.28, 0.24), 0.026, 0.006, o);
-          for (let i = 0; i < 5; i++) s.tube([D(0, -0.1), D((i - 2) * 0.03, -0.22), D((i - 2) * 0.055, -0.36)], [0.03, 0.032, 0.014], o);
-          for (const f of [-1, 1]) for (let i = 0; i < 7; i++) s.tube([D(f * (0.05 + i * 0.03), 0.08 + i * 0.01), D(f * (0.12 + i * 0.045), 0.06 + i * 0.022), D(f * (0.15 + i * 0.055), -0.08 + i * 0.045)], [0.03, 0.036, 0.012], o);
-        }, 0.022);
-      }
+
     },
   },
   {
