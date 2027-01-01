@@ -5,7 +5,7 @@ import type { Pt2 } from '../../types';
 import { Driver, STEP } from './drive';
 import { lifeView, unseen, rng } from './kit';
 import { bend, Path, smoothAt, type Halt, type PathStyle } from './path';
-import { FLEXITY, ULF, WLB500, type TrainSpec } from './rail';
+import { FLEXITY, ULF, WLB500, doorLayout, type TrainSpec } from './rail';
 import { DESTS } from './rideAtlas';
 import { registerCars } from './riders';
 import { RideMesh } from './ride';
@@ -28,6 +28,7 @@ interface Car {
 }
 
 interface Tram {
+  number: number;
   straps: { x: number; z: number; vx: number; vz: number };
   ref: string;
   d: Driver;
@@ -53,7 +54,7 @@ export interface Trams {
 }
 
 const DEST: Record<string, string[]> = {
-  '1': ['1 Prater Hauptallee', '1 Stefan-Fadinger-Pl.'], '2': ['2 Dornbach', '2 Friedr.-Engels-Pl.'], D: ['D Nussdorf', 'D Absbergg.'], '71': ['71 Kaiserebersdorf', '71 Schottenring'], WLB: ['Baden Josefsplatz', 'Wien Oper'],
+  '1': ['1 Prater Hauptallee', '1 Stefan-Fadinger-Pl.'], '2': ['2 Dornbach', '2 Friedr.-Engels-Pl.'], D: ['D Nussdorf', 'D Absberggasse'], '71': ['71 Kaiserebersdorf', '71 Schottenring'], WLB: ['Baden Josefsplatz', 'Wien Oper'],
 };
 
 export async function buildTrams(T: TrafficData): Promise<Trams> {
@@ -134,7 +135,7 @@ export async function buildTrams(T: TrafficData): Promise<Trams> {
   const counts: Record<string, number> = {};
 
   const send = (l: (typeof lines)[number], at = 0): boolean => {
-    const spec = l.ref === 'WLB' ? WLB500 : l.ref === 'D' || R() < 0.45 ? FLEXITY : ULF;
+    const spec = l.ref === 'WLB' ? WLB500 : R() < 0.45 ? FLEXITY : ULF;
     const model = modelOf(spec);
     if (trams.filter((t) => t.cars[0].mesh === model.modules[0]).length >= MOST) return false;
     const path = new Path(style);
@@ -165,16 +166,23 @@ export async function buildTrams(T: TrafficData): Promise<Trams> {
     };
     const d = new Driver(road, path, { top: 9.5, accel: 0.9, brake: 1, jerk: 0.8, time: 1.6, gap: 3 }, { half: HALF, front: 0, tail: spec.len }, need, true, spec.len + 1);
     if (!d.place(Math.max(10, Math.round(at)), 7)) return false;
+    // Vehicle sets from the series pictured in reference/streets/tram.
+    // Pick once per consist. A car keeps its number on the return trip.
+    const roster = spec === ULF ? [738, 701, 707, 710, 711, 713, 715, 718] :
+      spec === WLB500 ? [501, 503, 505, 507, 508, 510, 511, 513] : [315];
+    const occupied = new Set(trams.map(t => t.number));
+    const number = roster.find(n => !occupied.has(n)) ?? roster[0];
     let off = 0;
     const cars = spec.modules.map((m, k) => {
       const slot = model.modules[k].take();
       model.modules[k].dress(slot, [], 0, l.dest);
+      model.modules[k].fleet(slot, number, doorLayout(spec, k));
       const front = off, rear = (off += m.len);
       const at = !m.onRails || spec !== ULF ? (front + rear) / 2 : k === 0 ? rear : front;
       return { mesh: model.modules[k], slot, at, front, rear, onRails: m.onRails };
     });
     const bellows = model.bellows ? cars.slice(1).map((c) => ({ slot: model.bellows!.take(), at: c.front })) : [];
-    trams.push({ straps: { x: 0, z: 0, vx: 0, vz: 0 }, ref: l.ref, d, path, cars, bellows, mesh: model.bellows, x: 0, z: 0, fx: 0, fz: 1 });
+    trams.push({ number, straps: { x: 0, z: 0, vx: 0, vz: 0 }, ref: l.ref, d, path, cars, bellows, mesh: model.bellows, x: 0, z: 0, fx: 0, fz: 1 });
     counts[`tram ${l.ref} ${spec.name}`] = (counts[`tram ${l.ref} ${spec.name}`] ?? 0) + 1;
     return true;
   };

@@ -221,7 +221,7 @@ export const FLEXITY: TrainSpec = {
       boxes(b, 3.42, [[1.2, 1.6]], lod);
       pantograph(b, 3.48, -1.6, lod);
       mirrors(b, 1.15, 2.6, flexA.front - 0.3, lod);
-    }, [{ at: [1.08, 1.0, flexA.front + 0.3] }]) },
+    }, [{ at: [1.075, 1.145, flexA.front + 0.465] }]) },
     { len: FLEX_MID, onRails: false, shapes: both((b, lod) => { hull(b, flexB, lod, { right: true }); doors(b, flexB, F, midDoors, [], lod); under(b, 1.2, flexB.rear, flexB.front); boxes(b, 3.42, [[0, 3.8]], lod); }) },
     { len: FLEX_BOGIE, onRails: true, shapes: both((b, lod) => { hull(b, flexC, lod, {}); under(b, 1.2, flexC.rear, flexC.front); wheels(b, [-0.92, 0.92], lod); boxes(b, 3.42, [[0, 2.6]], lod); }) },
     { len: FLEX_MID, onRails: false, shapes: both((b, lod) => { hull(b, flexB, lod, { right: true }); doors(b, flexB, F, midDoors, [], lod); under(b, 1.2, flexB.rear, flexB.front); boxes(b, 3.42, [[0, 3.8]], lod); }) },
@@ -237,7 +237,7 @@ export const FLEXITY: TrainSpec = {
 
 // ---------- ULF ----------
 const GREY = '#b4b8bb', DARK = '#4c5155', ULF_RED = '#d8252b';
-const U: Livery = { door: 'ulf-door', doorW: 1.24, doorH: 2.1, doorY: 0.22 };
+const U: Livery = { door: 'ulf-door', doorW: 1.24, doorH: 2.1, doorY: 0.197 };
 definePanel('ulf-door', 0.62, 2.1, 70, (pen) => {
   pen.rect(-1, -1, 4, 5, DARK, 'gloss').rect(-1, 0.46, 4, 0.42, ULF_RED, 'gloss').rect(0.05, 0.3, 0.52, 1.72, FRAME, 'gloss', 0.05).rect(0.08, 0.34, 0.46, 1.64, PANE, 'pane', 0.04).rect(0.6, -1, 0.04, 5, '#15161a').rect(0.44, 0.95, 0.05, 0.2, '#e4b400', 'gloss', 0.02);
 });
@@ -250,13 +250,12 @@ function ulfSide(pen: Pen, win: Span[], door: number[]): void {
 }
 function ulfNose(pen: Pen, rear: boolean): void {
   pen.rect(-3, -1, 6, 6, GREY, 'gloss').rect(-3, 0.66, 6, 0.3, ULF_RED, 'gloss').rect(-3, -1, 6, 1.66, DARK, 'gloss');
-  pen.fill(round([[-1.0, 1.34], [1.0, 1.34], [0.93, 2.98], [-0.93, 2.98]], 0.12), FRAME, 'gloss').fill(round([[-0.94, 1.4], [0.94, 1.4], [0.88, 2.92], [-0.88, 2.92]], 0.1), rear ? PANE : TRAM_CAB, 'pane');
+  pen.fill(round([[-1.0, 1.34], [1.0, 1.34], [0.93, 2.967], [-0.93, 2.967]], 0.12), FRAME, 'gloss').fill(round([[-0.94, 1.4], [0.94, 1.4], [0.864, 2.52], [-0.864, 2.52]], 0.1), rear ? PANE : TRAM_CAB, 'pane');
   for (const s of [-1, 1]) {
     pen.rect(s * 0.82 - 0.24, 0.96, 0.48, 0.2, '#17191b', 'gloss', 0.05);
     pen.disc(s * 0.93, 1.06, 0.08, rear ? '#c0140f' : '#dfe7ee', 'lamp').disc(s * 0.71, 1.06, 0.06, '#ff8a12', 'lamp');
   }
   logo(pen, 0, 1.12, 0.24);
-  pen.text('738', 0, 0.81, 0.13, '#f4f4f2', 'gloss', { mid: true, font: '600 100px "Helvetica Neue", Arial, sans-serif' });
   pen.rect(-0.3, 0.42, 0.6, 0.12, '#202326', 'gloss', 0.03).line([[-1.3, 0.3], [1.3, 0.3]], 0.012, '#2f3336');
 }
 const ULF_NOSE = [[0.1, 0.3], [0.5, 0.42], [1.2, 0.4], [2, 0.3], [2.7, 0.18], [3.05, 0.1]];
@@ -291,7 +290,7 @@ export const ULF: TrainSpec = {
       sign(b, 2.74, ulfA.front + 0.19, 1.35, 0.17);
       pantograph(b, 3.42, 1.9, lod);
       mirrors(b, 1.17, 2.5, ulfA.front - 0.1, lod, [0.06, 0.18, 0.05]);
-    }, [{ at: [0.93, 1.06, ulfA.front + 0.3] }]) },
+    }, [{ at: [1.115, 1.06, ulfA.front + 0.295] }]) },
     ulfBody, ulfPortal, ulfBody, ulfPortal, ulfBody, ulfPortal, ulfBody, ulfPortal, ulfBody,
     { len: ULF_CAB + PORTAL / 2, onRails: true, shapes: both((b, lod) => { hull(b, ulfE, lod, { right: true, tail: true }); doors(b, ulfE, U, [-2.02], [], lod); portal(b, lod); }, [{ at: [0.93, 1.06, ulfE.rear - 0.3], tail: true }]) },
   ],
@@ -301,7 +300,10 @@ export const ULF: TrainSpec = {
 const BLUE = '#1f4fa3';
 const W: Livery = { door: 'wlb-door', doorW: 1.3, doorH: 2.1, doorY: 0.36 };
 definePanel('wlb-door', 0.65, 2.1, 70, (pen) => {
-  pen.rect(-1, -1, 4, 5, '#e9ecef', 'gloss').rect(0.05, 0.05, 0.6, 0.82, '#e9ecef', 'gloss').rect(0.07, 0.96, 0.52, 1.08, PANE, 'pane', 0.05).rect(0.62, -1, 0.04, 5, '#15161a').rect(0.1, 0.12, 0.46, 0.7, '#dfe3e7', 'gloss', 0.03).rect(0.5, 1.05, 0.05, 0.2, '#e4b400', 'gloss', 0.02);
+  pen.rect(-1, -1, 4, 5, FRAME, 'gloss').rect(.016, .03, .614, 2.045, '#e9ecef', 'gloss');
+  pen.rect(.035, .925, .577, 1.13, FRAME, 'gloss', .038).rect(.068, .964, .515, 1.046, PANE, 'pane', .032);
+  pen.rect(.036, .058, .577, .79, '#dfe3e7', 'gloss', .026).rect(.472, .966, .083, .149, '#121a24', 'gloss', .032);
+  pen.rect(.487, 1.017, .053, .053, '#e4b400', 'gloss', .026);
 });
 function wlbSide(pen: Pen, z0: number, z1: number, win: Span[], door: number[], cab = false): void {
   pen.rect(-9, -1, 18, 6, WHITE, 'gloss');
@@ -318,14 +320,13 @@ const wlbNose = (pen: Pen, rear = false) => {
   pen.rect(-3, -1, 6, 6, WHITE, 'gloss').rect(-3, 3.0, 6, 1, '#22262c', 'gloss');
   pen.fill([[-1.6, -1], [1.6, -1], [1.6, 0.42], [1.1, 0.5], [0.9, 0.2], [-0.9, 0.2], [-1.1, 0.5], [-1.6, 0.42]], BLUE, 'gloss');
   pen.fill(round([[-0.98, 0.12], [0.98, 0.12], [0.7, 0.62], [-0.7, 0.62]], 0.05), '#2b2e33', 'gloss').rect(-0.2, 0.52, 0.4, 0.05, '#0f1012', 'gloss', 0.02);
-  pen.fill(round([[-0.98, 1.5, 0.2], [-0.5, 1.16, 0.3], [0.5, 1.16, 0.3], [0.98, 1.5, 0.2], [0.92, 3.2], [-0.92, 3.2]], 0.1), FRAME, 'gloss').fill(round([[-0.93, 1.54, 0.2], [-0.5, 1.21, 0.3], [0.5, 1.21, 0.3], [0.93, 1.54, 0.2], [0.87, 2.96], [-0.87, 2.96]], 0.08), rear ? PANE : TRAM_CAB, 'pane');
+  pen.fill(round([[-0.98, 1.5, 0.2], [-0.5, 1.16, 0.3], [0.5, 1.16, 0.3], [0.98, 1.5, 0.2], [0.92, 3.07], [-0.92, 3.07]], 0.1), FRAME, 'gloss').fill(round([[-0.93, 1.54, 0.2], [-0.5, 1.21, 0.3], [0.5, 1.21, 0.3], [0.93, 1.54, 0.2], [0.86, 2.53], [-0.86, 2.53]], 0.08), rear ? PANE : TRAM_CAB, 'pane');
   for (const s of [-1, 1]) {
     pen.fill(round([[s * 0.66, 0.84], [s * 0.98, 0.76], [s * 1.12, 1.24], [s * 0.94, 1.14]], 0.05), '#15171a', 'gloss');
     pen.disc(s * 0.83, 0.9, 0.055, LAMP, 'lamp').disc(s * 0.95, 0.96, 0.055, LAMP, 'lamp').disc(s * 1.04, 1.12, 0.03, '#ff8a12', 'lamp');
     for (let k = 0; k < 4; k++) pen.disc(s * (0.8 + k * 0.05), 1.0 + k * 0.035, 0.014, LAMP, 'lamp');
   }
   pen.line([[-0.02, 0.84], [-0.14, 0.92], [0.02, 1.0]], 0.045, BLUE, 'gloss').line([[0.02, 0.8], [0.14, 0.88], [-0.02, 0.96]], 0.045, BLUE, 'gloss').line([[-1.3, 0.68], [1.3, 0.68]], 0.012, '#8d9194', 'gloss');
-  pen.text('527', 0, 3.04, 0.09, '#f4f4f2', 'gloss', { mid: true });
 };
 const wlbBase = { ...flexBase, roofColor: '#8b9096', square: 4.6 };
 const WLB_NOSE = [[0.1, 0.42], [0.4, 0.6], [0.9, 0.6], [1.4, 0.52], [2.7, 0.26], [3.1, 0.16]];
@@ -349,7 +350,7 @@ const wlbCab = (rear: boolean) => both((b, lod) => {
     sign(b, 2.78, wlbA.front + 0.27, 1.3, 0.17);
     pantograph(b, 3.48, -1.6, lod);
   } else b.turned(half);
-}, [{ at: [0.89, 0.93, (wlbA.front + 0.42) * (rear ? -1 : 1)], tail: rear }]);
+}, [{ at: [1.125, 0.93, (wlbA.front + 0.435) * (rear ? -1 : 1)], tail: rear }]);
 const wlbMid: Module = { len: FLEX_MID, onRails: false, shapes: both((b, lod) => { hull(b, wlbB, lod, {}); doors(b, wlbB, W, midDoors, midDoors, lod); under(b, 1.2, wlbB.rear, wlbB.front); boxes(b, 3.42, [[0, 3.8]], lod, 1.6, '#767b81'); }) };
 export const WLB500: TrainSpec = {
   name: 'Type500',
@@ -363,3 +364,12 @@ export const WLB500: TrainSpec = {
     { len: FLEX_CAB, onRails: true, shapes: wlbCab(true) },
   ],
 };
+
+/** Door centres encoded on the spare paint channel. Zero means none,
+ * 4 + z a single door, 8 or 9 the paired portals of the D or TW500. */
+export function doorLayout(spec: TrainSpec, section: number): number {
+  if (spec === ULF) return section === 0 ? 6.02 : section === 10 ? 1.98 : section % 2 ? 4 : 0;
+  if (section === 1 || section === 3) return spec === WLB500 ? 9 : 8;
+  if (spec !== FLEXITY) return 0;
+  return section === 0 ? 4 + cabDoor : section === 4 ? 4 - cabDoor : 0;
+}

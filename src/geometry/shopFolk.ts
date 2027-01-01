@@ -207,11 +207,11 @@ export const drawCast = {
   begin() {
     for (const g of cast) g.instanceCount = 0;
   },
-  passenger(slot: number, m: ArrayLike<number>, x: number, z: number, yaw: number, tag: number, driver = false) {
+  passenger(slot: number, m: ArrayLike<number>, x: number, z: number, yaw: number, tag: number, driver = false, floor = .36) {
     const g = cast[slot], i = g.instanceCount;
     if (i >= capacity) return;
     const a = g.attributes;
-    a.anchor.setXYZW(i, m[12], m[13] + (driver ? .49 : .36), m[14], -tag - 1);
+    a.anchor.setXYZW(i, m[12], m[13] + (driver ? .49 : floor), m[14], -tag - 1);
     a.opening.setX(i, driver ? 1 : 0);
     a.facing.setXYZ(i, -m[8], 0, -m[10]);
     a.pose.setXYZW(i, -x, z, -Math.cos(yaw), Math.sin(yaw));

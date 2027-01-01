@@ -10,11 +10,11 @@ float bHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43
 // commons.wikimedia.org/wiki/Category:Interiors_of_Vienna_tram_type_D
 // Enamelled yellow tubes, a bright narrow reflection on the lit edge,
 // dark collars, and a shadow across the underside of the overhead rail.
-vec3 bTube( float u, float along ) {
+vec3 bTube( float u, float along, bool steel ) {
   float arc = sqrt( max( 0.0, 1.0 - u * u ) );
   float key = max( 0.0, 0.66 * arc + 0.75 * u );
   float gloss = pow( max( 0.0, 0.92 * arc + 0.39 * u ), 34.0 );
-  vec3 finish = abs( along ) < 0.024 ? vec3( 0.14, 0.15, 0.16 ) : vec3( 0.96, 0.54, 0.012 );
+  vec3 finish = abs( along ) < 0.024 ? vec3( 0.14, 0.15, 0.16 ) : steel ? vec3( 0.48, 0.48, 0.46 ) : vec3( 0.96, 0.54, 0.012 );
   return finish * ( 0.17 + 0.42 * arc + 0.65 * key ) + 0.34 * gloss;
 }
 struct Cabin { vec3 tone; vec3 glow; float open; float far; };
@@ -165,9 +165,11 @@ void bPerson( inout Cabin c, vec3 p, vec3 d, float l, vec3 at, float seed, int p
 /**
  * p on the pane, d into the room, front: where the windscreen ends. nose: 0 a window in the side, 1 the windscreen of a bus, 2 that of a tram (whoever drives sits in the middle).
  */
-Cabin bLook( vec3 p, vec3 d, float nose, float front, float full, float night, vec4 rider, float detail, float cover, vec2 sway, float footprint ) {
+Cabin bLook( float fleet, float doors, float offsetZ, vec3 p, vec3 d, float nose, float front, float full, float night, vec4 rider, float detail, float cover, vec2 sway, float footprint ) {
   bool above = p.y > 2.75;
-  float fl = above ? 2.4 : 0.36, ce = above ? 3.92 : 2.52, W = 1.12;
+  // B1 entry height 197 mm. See bkcw-bahnbilder.de/PictureGallery/pix/at/tram/wien/ulf_b1/
+  bool ulf = fleet > 700.0, baden = fleet > 500.0 && fleet < 600.0;
+  float fl = above ? 2.4 : ulf ? 0.197 : 0.36, ce = above ? 3.92 : 2.52, W = 1.12;
   d += vec3( 1e-5 );
   Cabin c = Cabin( vec3( 0.1 ), vec3( 0.0 ), 0.0, 30.0 );
   // the shell of the room
@@ -202,6 +204,10 @@ Cabin bLook( vec3 p, vec3 d, float nose, float front, float full, float night, v
     if ( k > 1 && first > c.far ) break;
     if ( z < edge ) for ( int j = 0; j < 2; j ++ ) {
       float s = j == 0 ? 1.0 : - 1.0;
+      if ( fleet > 300.0 && doors > 0.5 && ( s < 0.0 || doors > 8.5 ) ) {
+        float localZ = z - offsetZ;
+        if ( abs( doors > 7.5 ? abs( localZ ) - 1.55 : localZ - ( doors - 4.0 ) ) < 0.97 ) continue;
+      }
       vec2 key = vec2( row, s );
       if ( detail == 0.0 && bHash( key ) < 0.2 ) {
         // room for a pram; somebody stands there
@@ -226,7 +232,8 @@ Cabin bLook( vec3 p, vec3 d, float nose, float front, float full, float night, v
         float bevel = min( 0.17 - u.x, 0.07 - length( max( u - vec2( 0.10, 0.26 ), 0.0 ) ) );
         float face = t0 == lo.y ? 1.0 : t0 == lo.z ? 0.78 : 0.57;
         float trim = 1.0 - smoothstep( 0.005, 0.014, bevel );
-        vec3 red = vec3( 0.55, 0.013, 0.048 );
+        // TW501 has peach seat shells, ULF a deeper red than the D.
+        vec3 red = baden ? vec3( 0.82, 0.375, 0.196 ) : ulf ? vec3( 0.44, 0.023, 0.026 ) : vec3( 0.55, 0.013, 0.048 );
         c.tone = mix( cloth ? red : red * 0.68, vec3( 0.43, 0.42, 0.39 ), trim );
         c.tone *= face * ( 0.54 + 0.55 * smoothstep( -0.27, 0.31, h3.y ) );
         c.tone += 0.15 * smoothstep( 0.31, 0.33, h3.y );
@@ -249,13 +256,13 @@ Cabin bLook( vec3 p, vec3 d, float nose, float front, float full, float night, v
       c.far = t;
       c.open = 0.0;
       c.glow = vec3( 0.0 );
-      c.tone = bTube( ( o.x * d.z - o.y * d.x ) / ( l * 0.017 ), p.y + t * d.y - ce + 0.42 );
+      c.tone = bTube( ( o.x * d.z - o.y * d.x ) / ( l * 0.017 ), p.y + t * d.y - ce + 0.42, baden );
     }
   }
   for ( int k = 0; k < 2; k ++ ) {
     vec2 o = vec2( k == 0 ? 0.42 : - 0.42, ce - 0.42 ) - p.xy;
     float m = length( d.xy ), t = dot( o, d.xy ) / ( m * m ), off = abs( o.x * d.y - o.y * d.x ) / m;
-    if ( t > 0.0 && t < c.far && off < 0.016 && ! above ) { c.far = t; c.open = 0.0; c.glow = vec3( 0.0 ); c.tone = bTube( ( o.x * d.y - o.y * d.x ) / ( m * 0.016 ), 1.0 ); }
+    if ( t > 0.0 && t < c.far && off < 0.016 && ! above ) { c.far = t; c.open = 0.0; c.glow = vec3( 0.0 ); c.tone = bTube( ( o.x * d.y - o.y * d.x ) / ( m * 0.016 ), 1.0, baden ); }
     // A loop of red webbing over the longitudinal handrail.
     float u = ( ( k == 0 ? 0.42 : -0.42 ) - p.x + sway.y * ( ce - 0.42 - p.y ) ) / ( d.x + sway.y * d.y );
     if ( u > 0.0 && u < c.far && !above ) {
@@ -274,7 +281,7 @@ Cabin bLook( vec3 p, vec3 d, float nose, float front, float full, float night, v
       float a = down >= 0.0 ? 1.0 - smoothstep( 0.011 - 0.6 * aa, 0.011 + 0.6 * aa, strap ) : 0.0;
       if ( a > 0.0 ) {
         float wear = worn * smoothstep( drop - 0.025, drop + 0.05, down );
-        vec3 webbing = mix( vec3( 0.42, 0.014, 0.021 ), vec3( 0.59, 0.067, 0.046 ), wear );
+        vec3 webbing = baden ? vec3( 0.14, 0.16, 0.17 ) : ulf ? vec3( 0.71, 0.53, 0.031 ) : mix( vec3( 0.42, 0.014, 0.021 ), vec3( 0.59, 0.067, 0.046 ), wear );
         c.far = mix( c.far, u, a );
         c.open *= 1.0 - a;
         c.glow *= 1.0 - a;
@@ -285,7 +292,7 @@ Cabin bLook( vec3 p, vec3 d, float nose, float front, float full, float night, v
   if ( nose > 0.5 && ! above ) {
     float at = nose < 1.5 ? 0.42 : 0.0;
     // board, wheel, and who sits there
-    float t = ( fl + 0.86 - p.y ) / d.y;
+    float t = ( 1.22 - p.y ) / d.y;
     vec3 h = p + d * t;
     if ( t > 0.0 && t < c.far && h.z > front - 0.72 + 0.2 * smoothstep( 0.3, 0.0, abs( h.x - at ) ) ) {
       c.far = t;

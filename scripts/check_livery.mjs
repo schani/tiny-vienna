@@ -17,8 +17,13 @@ try {
     },
     bundle: true, platform: 'node', format: 'esm', outfile, define: { 'import.meta.env': '{}' },
   });
-  const { FLEXITY, DESTS, ULF, WLB500, rideAtlas, rideSize } = await import(pathToFileURL(outfile));
-  assert(DESTS.includes('71 Kaiserebersdorf'));
+  const { FLEXITY, DESTS, ULF, WLB500, rideAtlas, rideSize, doorLayout } = await import(pathToFileURL(outfile));
+  for (const route of ['1 ', '2 ', 'D ', '71 ']) assert.equal(DESTS.filter(s => s.startsWith(route)).length, 2, route);
+  for (const text of ['71 Kaiserebersdorf', '71 Schottenring', 'D Absberggasse', 'Baden Josefsplatz', 'Wien Oper']) assert(DESTS.includes(text));
+  const layout = train => train.modules.map((_, i) => doorLayout(train, i));
+  assert.deepEqual(layout(ULF), [6.02, 4, 0, 4, 0, 4, 0, 4, 0, 4, 1.98]);
+  assert.deepEqual(layout(WLB500), [0, 9, 0, 9, 0]);
+  assert.deepEqual(layout(FLEXITY), [5.35, 8, 0, 8, 2.65]);
   // No pixels needed. The pen records metric operations independently of Canvas.
   const noop = () => {};
   globalThis.Path2D = class { constructor() { return new Proxy(this, { get: () => noop }); } };

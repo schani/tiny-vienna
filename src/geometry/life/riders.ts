@@ -39,6 +39,7 @@ export function drawRiders(renderer: THREE.WebGLRenderer, camera: THREE.Perspect
       matrix.premultiply(car.matrixWorld);
       sphere.copy(g.boundingSphere!).applyMatrix4(matrix);
       if (sphere.distanceToPoint(eye) > 31 || !frustum.intersectsSphere(sphere)) continue;
+      const door = g.getAttribute('iB').getY(i);
       const seed = g.getAttribute('iA').getW(i);
       const m = matrix.elements;
       if (!active) {
@@ -48,7 +49,8 @@ export function drawRiders(renderer: THREE.WebGLRenderer, camera: THREE.Perspect
         });
         drawCast.begin();
       }
-      const cab = car.name.endsWith('-0');
+      const cab = car.name.endsWith('-0'), ulf = car.name.startsWith('ULF-');
+      if (ulf && box.max.z - box.min.z < 1.0) continue; // articulation
       // Slot 3 has both hands extended at desk height. Raise the
       // driving seat to meet the controller and keep that pose unique.
       if (cab) drawCast.passenger(3, m, 0, box.max.z - 1.16, 0, Math.floor(seed * 32), true);
@@ -59,6 +61,10 @@ export function drawRiders(renderer: THREE.WebGLRenderer, camera: THREE.Perspect
       for (let j = first; j * .76 < end; j++) {
         const z = j * .76 + .17;
         for (const side of [-1, 1]) {
+          // Right-hand doors on Wiener Linien, both sides on the TW500.
+          const row = z - .17;
+          if (door > 0 && (side < 0 || door === 9) &&
+              Math.abs(door >= 8 ? Math.abs(row) - 1.55 : row - (door - 4)) < .97) continue;
           const pick = Math.abs(Math.sin(seed * 78.24 + j * 10.7 + side * 3.8) * 4039);
           if (pick % 1 > .57 && !(j === first + 2 && side === 1)) continue;
           // Choose the cast before frustum culling. A sitter keeps the
@@ -72,7 +78,7 @@ export function drawRiders(renderer: THREE.WebGLRenderer, camera: THREE.Perspect
           sphere.center.set(x, 1.24, z).applyMatrix4(matrix);
           sphere.radius = 1.08;
           if (!frustum.intersectsSphere(sphere) || sphere.distanceToPoint(eye) > 31) continue;
-          drawCast.passenger(slot, m, x, z, standing ? side * 1.4 : (pick % 1 - .28) * .55, Math.floor(seed * 32));
+          drawCast.passenger(slot, m, x, z, standing ? side * 1.4 : (pick % 1 - .28) * .55, Math.floor(seed * 32), false, ulf ? .197 : .36);
         }
       }
     }

@@ -217,7 +217,7 @@ definePanel('plates', PLATE_W * 4 + 0.04, PLATE_H * 4 + 0.04, 170, (pen) =>
 export const DEST_W = 1.7, DEST_H = 0.26;
 export const DESTS = [
   '1A Stephansplatz', '1A Schottentor', '2A Stephansplatz', '2A O. Augartenstr.', '3A Oper, Karlsplatz', '3A Schottenring', '59A Oper, Karlsplatz', '59A Bhf. Meidling', '57A Burgring', '57A Anschützg.',
-  '1 Prater Hauptallee', '1 Stefan-Fadinger-Pl.', '2 Dornbach', '2 Friedr.-Engels-Pl.', 'D Nussdorf', 'D Absbergg.', '71 Kaiserebersdorf', '71 Schottenring', 'Baden Josefsplatz', 'Wien Oper',
+  '1 Prater Hauptallee', '1 Stefan-Fadinger-Pl.', '2 Dornbach', '2 Friedr.-Engels-Pl.', 'D Nussdorf', 'D Absberggasse', '71 Kaiserebersdorf', '71 Schottenring', 'Baden Josefsplatz', 'Wien Oper',
 ];
 definePanel('dests', DEST_W * 4 + 0.06, DEST_H * 5 + 0.08, 120, (pen) =>
   DESTS.forEach((s, k) => {

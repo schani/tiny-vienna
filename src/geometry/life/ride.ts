@@ -177,6 +177,7 @@ const COLOURS = /* glsl */ `
   // A mapped panel has no use for the solid tint.
   if ( aMap.x >= 1.0 ) { vTint.r = -floor( aMap.x ); vMap.x = fract( aMap.x ); }
   if ( hue > 9.5 && hue < 11.5 ) vMap += hue < 10.5 ? vec2( mod( iB.a, 4.0 ) * RA_PLATE.x, - floor( iB.a / 4.0 ) * RA_PLATE.y ) : vec2( mod( iC.a, 4.0 ) * RA_DEST.x, - floor( iC.a / 4.0 ) * RA_DEST.y );
+  if ( hue == 9.0 && iB.r < 0.0 ) vTint.gb = iB.gr;
   if ( hue == 11.0 ) vTint.g = -1.0;
   float blink = floor( iMove.z * 0.5 ), beat = step( 0.5, fract( uTime * 1.5 ) );
   float left = mod( blink, 2.0 ) * beat, right = floor( blink * 0.5 ) * beat;
@@ -235,6 +236,20 @@ float rPixel = max( length( dFdx( vViewPosition ) ), length( dFdy( vViewPosition
     // screens are drawn in a colour that says who sits behind
     rNose = c.r > max( c.g, c.b ) + 0.008 ? 1.0 : c.b > max( c.r, c.g ) + 0.008 ? 2.0 : 0.0;
     rBase *= 1.0 - pane;
+    // The car number is painted on both ends, below the arrows
+    // on the ULF and above the destination on the Badner Bahn.
+    if ( vTint.b < -500.0 && abs( vIn.x ) < 0.19 && abs( vIn.z ) > 3.5 ) {
+      bool ulf = vTint.b < -700.0;
+      float scale = ulf ? 0.126 : 0.083;
+      vec2 pos = vec2( vIn.z > 0.0 ? vIn.x : -vIn.x, vIn.y - ( ulf ? 0.81 : 3.024 ) ) / scale;
+      if ( abs( pos.y ) < 0.75 && abs( pos.x ) < 1.14 ) {
+        float digit = mod( floor( floor( -vTint.b + 0.5 ) / ( pos.x < -0.38 ? 100.0 : pos.x < 0.38 ? 10.0 : 1.0 ) ), 10.0 );
+        pos.x -= 0.76 * floor( pos.x / 0.76 + 0.5 );
+        float aa = max( 0.001, rPixel / scale );
+        float ink = clamp( 0.5 + ( 0.078 - rNumeral( pos, digit ) ) / aa, 0.0, 1.0 );
+        rBase = mix( rBase, vec3( 0.9, 0.9, 0.86 ), ink * ( 1.0 - smoothstep( 0.35, 0.7, aa ) ) );
+      }
+    }
     rRough = mix( rRough, 0.02, pane );
     // spray and dust, low down above all
     vec4 spot = texture( gGrain, vec2( vIn.z * 0.31 + vIn.x * 0.4, vIn.y * 0.5 ) + vIn.w * 5.0 ), fine = texture( gGrain, vec2( vIn.z * 1.9 + vIn.x, vIn.y * 1.7 ) );
@@ -244,7 +259,8 @@ float rPixel = max( length( dFdx( vViewPosition ) ), length( dFdy( vViewPosition
     rRough = mix( rRough, 0.7, film );
     bool red = c.r - c.g > 0.45, amber = c.r - c.b > 0.6 && ! red;
     if ( amber ) rBase *= 1.0 - 0.6 * lamp;
-    rGlow = c * ( lamp * ( red ? vLamp.y : amber ? vLamp.z : vLamp.x ) + sign * 0.9 );
+    float head = vTint.b < -300.0 ? 0.12 + 6.88 * uNight : vLamp.x;
+    rGlow = c * ( lamp * ( red ? vLamp.y : amber ? vLamp.z : head ) + sign * 0.9 );
   }
 }
 if ( vMap.x < -1.5 ) {
@@ -255,6 +271,28 @@ if ( vMap.x < -1.5 ) {
   rRough = clamp( rRough + 0.25 * ( hairs - 0.5 ), 0.3, 1.0 );
 }
 diffuseColor.rgb *= rBase;
+`;
+
+const FLEET = /* glsl */ `
+// Distances in figure heights to the centreline of the painted strokes.
+// Only the digits used by the two rosters are needed.
+float rStroke( vec2 p, vec2 a, vec2 b ) {
+  vec2 v = b - a;
+  return length( p - a - v * clamp( dot( p - a, v ) / dot( v, v ), 0.0, 1.0 ) );
+}
+float rNumeral( vec2 p, float n ) {
+  if ( n == 0.0 ) return abs( length( vec2( p.x, max( abs( p.y ) - 0.19, 0.0 ) ) ) - 0.23 );
+  if ( n == 1.0 ) return min( rStroke( p, vec2( -0.18, 0.27 ), vec2( 0.04, 0.42 ) ), rStroke( p, vec2( 0.04, 0.42 ), vec2( 0.04, -0.42 ) ) );
+  if ( n == 7.0 ) return min( rStroke( p, vec2( -0.24, 0.42 ), vec2( 0.24, 0.42 ) ), rStroke( p, vec2( 0.24, 0.42 ), vec2( -0.13, -0.42 ) ) );
+  if ( n == 8.0 ) return abs( length( vec2( p.x, abs( p.y ) - 0.21 ) ) - 0.21 );
+  if ( n == 3.0 ) {
+    vec2 q = vec2( p.x, abs( p.y ) - 0.21 );
+    return q.x < 0.0 && q.y < 0.0 ? length( q + vec2( 0.0, 0.21 ) ) : abs( length( q ) - 0.21 );
+  }
+  // 5
+  float bowl = p.x < 0.0 && p.y > -0.2 ? rStroke( p, vec2( -0.2, 0.04 ), vec2( 0.0, 0.04 ) ) : abs( length( p + vec2( 0.0, 0.19 ) ) - 0.23 );
+  return min( bowl, min( rStroke( p, vec2( -0.2, 0.04 ), vec2( -0.18, 0.42 ) ), rStroke( p, vec2( -0.18, 0.42 ), vec2( 0.21, 0.42 ) ) ) );
+}
 `;
 
 /** the room behind the panes, and through it the other side of the street */
@@ -287,7 +325,7 @@ if ( rPane > 0.01 ) {
     }
     rider.a -= travel;
   }
-  Cabin c = bLook( p, normalize( vRay ), rNose, vNose + other, 0.75, uNight, rider, detail, cover, vSway, rPixel );
+  Cabin c = bLook( -vTint.b, vTint.g, other, p, normalize( vRay ), rNose, vNose + other, 0.75, uNight, rider, detail, cover, vSway, rPixel );
   vec3 up = hemisphereLights[ 0 ].skyColor, down = hemisphereLights[ 0 ].groundColor;
   vec3 light = gIndirect( gW, normalize( gN + vec3( 0.0, 0.3, 0.0 ) ), gS, up, down ) * 0.3 * ( 0.35 + 0.65 * exp( - c.far * 0.35 ) ) + vec3( 1.0, 0.93, 0.8 ) * 1.5 * uNight;
   // Daylight enters from both sides, not just from the dark side we
@@ -448,7 +486,7 @@ export function materials(): [THREE.MeshStandardMaterial, THREE.MeshDepthMateria
     Object.assign(shader.uniforms, lifeUniforms, rideUniforms, riders, { uLivery: { value: detail }, uRideSize: { value: rideSize }, gWalls: G.gWalls });
     shader.vertexShader = vertex(shader.vertexShader, true, plate, dest);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform sampler2D uAtlas, uAtlasKind, gWalls;\nuniform float uNight;\n${LIVERY}\n${VARYINGS}`)
+      .replace('#include <common>', `#include <common>\nuniform sampler2D uAtlas, uAtlasKind, gWalls;\nuniform float uNight;\n${FLEET}\n${LIVERY}\n${VARYINGS}`)
       .replace('#include <color_fragment>', SURFACE)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rRough;')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += rGlow;')
@@ -556,6 +594,13 @@ export abstract class Fleet {
   toWorld(i: number, x: number, y: number, z: number, out: Float32Array, at: number): void {
     const { m } = this, o = i * 16;
     for (let k = 0; k < 3; k++) out[at + k] = m[o + k] * x + m[o + 4 + k] * y + m[o + 8 + k] * z + m[o + 12 + k];
+  }
+
+  /** The B paint colour is unused on trams. Keep the same fleet
+   * number on every section, including the other cab. */
+  fleet(i: number, number: number, door: number): void {
+    this.looks[1][i * 4] = -number;
+    this.looks[1][i * 4 + 1] = door;
   }
 
   /** A tram has neither a registration plate nor a steering axle.
