@@ -768,7 +768,13 @@ export class BodyMesh {
       // At the 19–27 px handoff the smallest stand-in already resolves
       // the silhouette. Avoid drawing an entire mid-detail outfit beneath it.
       const step = real && px <= PHOTO_PIXELS[3] + 8 ? 2 : d < STEPS_OFF[0] ? 0 : d < STEPS_OFF[1] ? 1 : 2;
-      const fine = real ? PHOTO_PIXELS.findIndex(limit => px > limit) : -1, who = fine < 0 ? 0 : look[l + 2] >>> 24;
+      // Keep the map and the first 30 m on foot unchanged. Beyond that,
+      // gradually move the 1,330 → 500 triangle transition up by 11 px.
+      // Use the same threshold for selection and the complementary fade.
+      const farEdge = PHOTO_PIXELS[2] + (eye ? 11 * Math.min(1, Math.max(0, (range - 30) / 5)) : 0);
+      const fine = !real ? -1 : px > PHOTO_PIXELS[0] ? 0 : px > PHOTO_PIXELS[1] ? 1 :
+        px > farEdge ? 2 : px > PHOTO_PIXELS[3] ? 3 : -1;
+      const who = fine < 0 ? 0 : look[l + 2] >>> 24;
       if (!who || !isHere(who)) {
         BodyMesh.copy(this.plainGroup(who ? Math.max(1, step) : step), p, o, look, l, look[l + 7]);
         continue;
@@ -778,7 +784,7 @@ export class BodyMesh {
       const blend = Math.min(arrival(who, now), (px - PHOTO_PIXELS[3]) / 8);
       const mask = look[l + 7], from = p[o + P.FADE] % GLIDES;
       if (blend < 1 && from === 0) BodyMesh.copy(this.plainGroup(Math.max(1, step)), p, o, look, l, mask, 2 + (1 - blend));
-      const edge = PHOTO_PIXELS[fine], mix = fine < 3 && blend === 1 && !from ? Math.min(1, (px - edge) / (edge * 0.06)) : 1;
+      const edge = fine === 2 ? farEdge : PHOTO_PIXELS[fine], mix = fine < 3 && blend === 1 && !from ? Math.min(1, (px - edge) / (edge * 0.06)) : 1;
       if (mix < 1) BodyMesh.copy(this.among(who, fine + 1), p, o, look, l, mask, 2 + (1 - mix));
       BodyMesh.copy(this.among(who, fine), p, o, look, l, mask, from ? 0 : 1 - Math.min(blend, mix));
       for (let rest = (look[l + 7] & CARRIED & ~1) >>> 0; rest; rest &= rest - 1) {

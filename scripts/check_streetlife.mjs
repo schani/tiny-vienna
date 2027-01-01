@@ -105,6 +105,14 @@ async function audit() {
       assert.deepEqual(photo().map(o => Number(o.name.split('/').pop())), expected === -1 ? [] : [expected]);
     }
   }
+  // The 30 m boundary applies even to a small figure. Hold its projected
+  // height constant to isolate distance from the ordinary pixel thresholds.
+  for (const [range, pixels, levels] of [[30, 63, [2]], [35, 63, [3]], [35, 66 * 1.03, [2, 3]]]) {
+    street.position.z = range;
+    street.updateMatrixWorld();
+    model.sort(street.position, street, 2 * range * pixels / (1.78 * street.projectionMatrix.elements[5]));
+    assert.deepEqual(photo().map(o => Number(o.name.split('/').pop())).sort(), levels);
+  }
   // A person behind the viewer must never get the closest mesh just
   // because their signed view depth is negative.
   assert.equal(M.bodyPixels(street, 1600, 0, 0, street.position.z + 5, 1.78), 0);
