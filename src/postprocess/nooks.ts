@@ -48,7 +48,8 @@ void main() {
   // and any four in a row look well round, or thin edges would be dotted
   ivec2 b = here & 3;
   float turn = ( float( ( ( b.x + b.y ) & 3 ) * 4 + b.y ) + 0.5 ) / 16.0, begin = ( float( ( b.x + 3 * b.y + ( b.y >> 1 ) ) & 3 ) + 0.5 ) * 0.25;
-  P += N * ( 0.004 + 0.0012 * far );
+  vec3 lift = N * ( 0.004 + 0.0012 * far );
+  P += lift;
   float open = 0.0;
   for ( int i = 0; i < 2; i ++ ) {
     float a = ( float( i ) + turn ) * PI * 0.5;
@@ -60,9 +61,14 @@ void main() {
       float s = side == 0 ? 1.0 : - 1.0, low = cos( n + s * PI * 0.5 ), high = low;
       for ( int j = 0; j < 5; j ++ ) {
         float t = ( float( j ) + begin ) / 5.0;
-        ivec2 q = p + ivec2( floor( dir * s * ( float( uStep ) * 1.2 + reach * t * t ) + 0.5 ) );
+        // Reserve the innermost tap for the contact between two surfaces.
+        // At 10 m the full normal bias alone would skip a 16 mm recess.
+        bool contact = j == 0 && uEnds.x > 0.0;
+        float offset = contact ? float( uStep ) * ( 0.5 + 0.4 * begin ) : float( uStep ) * 1.2 + reach * t * t;
+        ivec2 q = p + ivec2( floor( dir * s * offset + 0.5 ) );
         if ( any( lessThan( q, ivec2( 0 ) ) ) || any( greaterThanEqual( q, ivec2( uSize ) ) ) ) break;
         vec3 to = place( q, texelFetch( tDepth, q, 0 ).r ) - P;
+        if ( contact ) to += 0.65 * lift;
         float l = length( to );
         // what is far in front of the place, as a lamp post before a house, hides nothing from it
         high = max( high, mix( low, dot( to / max( l, 1e-4 ), V ), 1.0 - smoothstep( ${(REACH * 0.35).toFixed(2)}, ${REACH.toFixed(2)}, l ) ) );
