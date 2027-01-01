@@ -435,12 +435,19 @@ float gGap = 1.0;
 /** metres across a pixel */
 float gPixel = 0.05;
 #ifdef G_STATUE
-/** 1 letters, 0.8 bronze, 0.3 stone below bronze, 0.08 granite, 0.04 porphyry, 0 other stone */
+/** 1 letters, 0.8 bronze, 0.3 stone below bronze, 0.18 cut stone, 0.14/0.15 cut granite, 0.08 granite, 0.04 porphyry, 0 other stone */
 varying float vMetal;
 varying vec4 vStone;
 /** the grain seen from whichever side the surface faces */
-vec4 gAround( vec2 p, float y, float side, vec2 scale ) {
-  return mix( texture( gGrain, vec2( p.x, y ) * scale ), texture( gGrain, vec2( p.y, y ) * scale + 0.43 ), side );
+vec4 gAround( vec2 p, float y, float side, float top, vec2 scale ) {
+  // Both vertical projections collapse to crossing stripes on level stone.
+  // Blend samples on the curve, never world coordinates. Interpolating
+  // distant UVs on a small moulding would erase its grain through mipmaps.
+  vec4 plan = texture( gGrain, p * scale.x );
+  if ( top >= 1.0 ) return plan;
+  vec4 upright = mix( texture( gGrain, vec2( p.x, y ) * scale ),
+    texture( gGrain, vec2( p.y, y ) * scale + 0.43 ), side );
+  return mix( upright, plan, top );
 }
 // The fourth colour byte marks polished granite regardless of the colour of its feldspar.
 float gGranite() {
@@ -450,12 +457,13 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   vec2 p = vec2( 0.8 * w.x + 0.6 * w.z, 0.6 * w.x - 0.8 * w.z );
   vec2 facing = abs( vec2( 0.8 * n.x + 0.6 * n.z, 0.6 * n.x - 0.8 * n.z ) );
   float side = smoothstep( - 0.25, 0.25, facing.x - facing.y );
+  float top = smoothstep( 0.45, 0.75, abs( n.y ) );
   // drops leave runs a hand wide and as long as the figure
-  vec4 blot = gAround( p, w.y, side, vec2( 0.47 ) );
-  float run = 0.5 * gAround( p, w.y, side, vec2( 0.83, 0.09 ) ).r + 0.3 * gAround( p, w.y + 3.0, side, vec2( 3.1, 0.31 ) ).r + 0.2 * blot.g - 0.5;
+  vec4 blot = gAround( p, w.y, side, top, vec2( 0.47 ) );
+  float run = 0.5 * gAround( p, w.y, side, top, vec2( 0.83, 0.09 ) ).r + 0.3 * gAround( p, w.y + 3.0, side, top, vec2( 3.1, 0.31 ) ).r + 0.2 * blot.g - 0.5;
   // on top it lies in patches
   run = mix( run, 0.7 * ( texture( gGrain, w.xz * 0.61 ).r - 0.5 ), smoothstep( 0.45, 0.75, abs( n.y ) ) );
-  vec4 grit = gAround( p, w.y, side, vec2( 3.1 ) );
+  vec4 grit = gAround( p, w.y, side, top, vec2( 3.1 ) );
   float metal = smoothstep( 0.45, 0.7, vMetal );
   vec3 plain = c;
   float light = dot( c, vec3( 0.3, 0.55, 0.15 ) );
@@ -473,7 +481,7 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   float edge = smoothstep( 0.03, 0.14, light ) * ( 1.0 - smoothstep( 0.14, 0.35, light ) );
   float speckle = grit.g - 0.5;
   bronze = mix( plain, bronze, 0.28 ) * ( 1.0 + ( 0.38 + edge ) * speckle );
-  vec4 rain = gAround( p, w.y, side, vec2( 1.6, 0.34 ) );
+  vec4 rain = gAround( p, w.y, side, top, vec2( 1.6, 0.34 ) );
   bronze *= 1.0 - 0.76 * smoothstep( 0.045, 0.2, light ) * smoothstep( 0.55, 0.64, mix( rain.g, grit.g, 0.25 + 0.7 * smoothstep( 0.35, 0.8, abs( n.y ) ) ) + 0.24 * ( grit.r - 0.5 ) );
   bronze *= mix( vec3( 1.31, 0.94, 0.86 ), vec3( 1.0 ), smoothstep( 0.018, 0.14, light ) );
   // The baked palette includes sky bleaching and cavity colour. Bring the
@@ -534,7 +542,21 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   // Cut stones below the figure. Keep joints in the local frame across
   // risers and treads. Widen chipped mortar only at the grain's pits.
   vec2 rate = fwidth( vStone.xy ) / max( gPixel, 0.0001 );
-  if ( height < 1.7 && light > 0.21 && chalk > 0.0 && gPixel < 0.06 ) {
+  // Near courses have physical joints. The pale slab approximation
+  // remains on the coarse mesh and on uncut paving.
+  bool cut = abs( vMetal - 0.16 ) < 0.025;
+  if ( cut ) {
+    float lichen = smoothstep( 0.56, 0.76, band + 0.36 * speckle + 0.42 * run );
+    stone *= 1.0 - vec3( 0.28, 0.21, 0.39 ) * lichen * ( 1.0 - wear );
+    // Relative luminance deciles sampled from the first reference photos.
+    // The grain tile's 10th and 90th percentiles are 0.26 and 0.75.
+    // Schiller red granite, Goethe and Beethoven grey, Mozart marble.
+    vec2 range = vMetal < 0.145 ? vec2( 0.65, 1.37 ) :
+      ( vMetal < 0.16 ? vec2( 0.75, 1.29 ) : vec2( 0.89, 1.09 ) );
+    float mineral = mix( range.x, range.y, clamp( ( grit.g - 0.26 ) / 0.49, -0.25, 1.25 ) );
+    stone *= mineral * mineral * ( 1.0 - 0.14 * tread - 0.08 * foot );
+  }
+  if ( !cut && height < 1.7 && light > 0.21 && chalk > 0.0 && gPixel < 0.06 ) {
     vec2 slab = vStone.xy + vec2( 0.68, 0.46 );
     vec2 piece = floor( slab / vec2( 1.36, 0.92 ) );
     vec2 edgeDist = abs( slab - ( piece + 0.5 ) * vec2( 1.36, 0.92 ) );
@@ -562,7 +584,7 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   }
   // Black mica, pale quartz and larger patches of feldspar.
   if ( gGranite() > 0.0 ) {
-    float crystal = mix( grit.g, texture( gGrain, w.xz * 3.1 ).g, smoothstep( 0.5, 0.8, abs( n.y ) ) );
+    float crystal = grit.g;
     float mica = 1.0 - smoothstep( 0.30, 0.46, crystal );
     float quartz = smoothstep( 0.53, 0.67, crystal );
     float contrast = vMetal < 0.06 ? 0.24 : 1.0;
@@ -579,7 +601,7 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   // chisel, casting skin and a hundred years of rain
   vec2 slope = ( grit.ba - 0.5 ) * 0.42 + ( blot.ba - 0.5 ) * 0.2;
   vec2 t = mix( vec2( 0.8, 0.6 ), vec2( 0.6, - 0.8 ), side );
-  gLean = - vec3( t.x * slope.x, slope.y, t.y * slope.x ) * ( 1.0 - 0.8 * marble * ( 1.0 - metal ) ) * ( 1.0 - smoothstep( 0.012, 0.05, gPixel ) );
+  gLean = - mix( vec3( t.x * slope.x, slope.y, t.y * slope.x ), vec3( dot( slope, vec2( 0.8, 0.6 ) ), 0.0, dot( slope, vec2( 0.6, -0.8 ) ) ), top ) * ( 1.0 - 0.8 * marble * ( 1.0 - metal ) ) * ( 1.0 - smoothstep( 0.012, 0.05, gPixel ) );
 }
 #else
 #ifdef G_PLASTER
@@ -1021,6 +1043,10 @@ ${WATER_SURFACE}
   float oxidation = smoothstep( 0.025, 0.27, clean.g );
   roughnessFactor = mix( roughnessFactor, mix( 0.355, 0.81, oxidation ), smoothstep( 0.45, 0.7, vMetal ) );
   roughnessFactor = mix( roughnessFactor, 0.26, gGranite() );
+  if ( abs( vMetal - 0.16 ) < 0.025 ) {
+    float rubbed = smoothstep( 0.78, 0.97, gN.y ) * ( 1.0 - smoothstep( 0.65, 1.7, vStone.w ) );
+    roughnessFactor = mix( roughnessFactor, 0.34, rubbed * ( 1.0 - max( vStone.z, 0.0 ) ) );
+  }
   roughnessFactor = mix( roughnessFactor, 0.18, gold );
   metalnessFactor = mix( metalnessFactor, 0.91, gold );
 #endif

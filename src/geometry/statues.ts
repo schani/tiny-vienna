@@ -136,14 +136,15 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
   const standing = new Map(slots.map((slot) => [slot.r, slot]));
   let held = 0;
   const place = (slot: Slot, coded: Uint8Array, lod: 0 | 1) => {
-    const l = slot.r.lods[lod], m = statueMesh(statueBytes(coded, l), l, slot.r.id === 'herkules' ? 0.6 : undefined, finish(slot.r));
+    const l = slot.r.lods[lod], m = statueMesh(statueBytes(coded, l), l, slot.r.id === 'herkules' ? 0.6 : undefined, finish(slot.r), lod === 0);
     m.userData.record = slot.r;
     m.updateMatrix();
     m.matrixAutoUpdate = false;
     m.visible = false;
     slot.g.add(m);
     m.updateMatrixWorld();
-    held += bytesOf(l);
+    m.userData.bytes = m.geometry.attributes.position.count * 20 + m.geometry.index!.array.byteLength;
+    held += m.userData.bytes;
     return m;
   };
 
@@ -179,7 +180,7 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
             if (due()) await breath();
             const l = list[0].r.lods[1], decoded = statueBytes(new Uint8Array(bin, off - run.from, codedOf(l)), l);
             list.forEach((slot, idx) => {
-              const m = statueMesh(idx ? decoded.slice(0) : decoded, l, slot.r.id === 'herkules' ? 0.6 : undefined, finish(slot.r));
+              const m = statueMesh(idx ? decoded.slice(0) : decoded, l, slot.r.id === 'herkules' ? 0.6 : undefined, finish(slot.r), false);
               m.userData.record = slot.r;
               m.updateMatrix();
               m.matrixAutoUpdate = false;
@@ -241,7 +242,7 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
         const { slot } = ranked[i], mesh = slot[lod];
         if (!mesh) continue;
         gone.push(mesh);
-        held -= bytesOf(slot.r.lods[lod === 'near' ? 0 : 1]);
+        held -= mesh.userData.bytes ?? bytesOf(slot.r.lods[1]);
         slot[lod] = undefined;
         if (lod === 'near') slot.loading = false;
         else slot.asked = 0;
