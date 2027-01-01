@@ -23,6 +23,9 @@ export interface ThroughWay {
    * Gonzagagasse grating stands in an existing gap between houses. */
   barrier?: 'lift' | 'doors' | 'grating';
 }
+// Keep 185196007 shut until the Domgasse 2 rear door can be resolved
+// from the street. For 353893664 the Zwettlhof photo only shows the
+// courtyard. The rear opening on the Wollzeile side still lacks a view.
 export const ways = (routes as ThroughWay[]).filter((way) => way.approved === true);
 export const driveGates: Pt2[][] = [];
 export const hallsByHouse = new Map<string, ThroughWay[]>();
@@ -63,8 +66,11 @@ for (const way of ways) {
       dz = (v - z) / length;
     const a: Pt2 = [x - dx * 1.2, z - dz * 1.2],
       b: Pt2 = [u + dx * 1.2, v + dz * 1.2];
-    const left = offset([a, b], hw - 0.12, false),
-      right = offset([a, b], 0.12 - hw, false);
+    // At 5a the two jambs and both leaves have precise body collisions.
+    // Include cells touched by a shoulder probe in the open half.
+    const clearance = way.finish === 'domherren' ? hw + 0.14 : hw - 0.12;
+    const left = offset([a, b], clearance, false),
+      right = offset([a, b], -clearance, false);
     if (i < way.path.length) wayFloors.push([left[0], left[1], right[1], right[0]]);
     const cut = { a, b, hw, top: ceiling(way), arch: barrel(way) };
     cuts.push(cut);

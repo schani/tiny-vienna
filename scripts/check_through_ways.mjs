@@ -32,7 +32,7 @@ const street = {
   ],
   osm: '104939933',
 };
-for (const { path, osm, grille, barrier } of [...ways, street]) {
+for (const { path, osm, grille, barrier, finish } of [...ways, street]) {
   if (barrier) {
     const [[x, z], [u, v]] = path,
       l = Math.hypot(u - x, v - z);
@@ -52,13 +52,18 @@ for (const { path, osm, grille, barrier } of [...ways, street]) {
     const dx = (u - x) / l,
       dz = (v - z) / l;
     for (const side of [-0.38, 0, 0.38]) {
-      const at = (t, y) => [x + t * dx - side * dz, y, z + t * dz + side * dx];
+      const at = (t, y, s = side) => [x + t * dx - s * dz, y, z + t * dz + s * dx];
       for (const y of [0.75, 1.4, 1.95]) {
+        if (finish === 'domherren') {
+          const lane = 0.43 + side, shut = side - 0.46;
+          rays.push({ osm, i, kind: 'walk', a: at(-0.68, y, lane), b: at(1.2, y, lane) });
+          rays.push({ osm, i, kind: 'gate', a: at(-0.35, y, shut), b: at(0.35, y, shut) });
+        }
         rays.push({
           osm,
           i,
           kind: 'walk',
-          a: at(i === 1 ? -0.68 : barrier ? 0.45 : 0, y),
+          a: at(finish === 'domherren' ? 1.2 : i === 1 ? -0.68 : barrier ? 0.45 : 0, y),
           b: at(i === path.length - 1 ? l + 0.68 : barrier ? l - 0.45 : l, y),
         });
       }

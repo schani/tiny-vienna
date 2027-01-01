@@ -298,7 +298,13 @@ if (!vestibules.length || shut || through) failed++;
 const plans = JSON.parse(await readFile('src/geometry/throughWays.json', 'utf8'));
 const halls = plans.filter((way) => way.approved === true);
 let closedHalls = 0;
-for (const { osm, path, grille, barrier } of halls) {
+for (const { osm, path, grille, barrier, finish } of halls) {
+  if (finish === 'domherren') {
+    const [[x, z], [u, v]] = path, l = Math.hypot(u - x, v - z);
+    const at = (t, s) => [x + (t * (u - x) - s * (v - z)) / l, z + (t * (v - z) + s * (u - x)) / l];
+    gate('Stephansplatz 5a shut leaf', at(-0.85, -0.45), at(1.25, -0.45), true);
+    gate('Stephansplatz 5a open leaf', at(-0.85, 0.45), at(1.25, 0.45));
+  }
   if (barrier) {
     const [a, [x, z], b] = path;
     const d = Math.hypot(a[0] - x, a[1] - z);

@@ -1,6 +1,6 @@
 import { plinth } from '../landmarks/museums/plinth';
 import { groundHeight } from '../terrain';
-import { driveGates, wayFloors } from '../throughWays';
+import { driveGates, wayFloors, ways } from '../throughWays';
 import { landmarkLamp, spanMasts, lampFoot } from '../lampFeet';
 import { clippedCrown, lawnShrubs } from '../lawnShrubs';
 import { BOOKSHOP_FOOTPRINT } from '../context';
@@ -369,6 +369,22 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
         const x = ax + ((bx - ax) * k) / n, z = az + ((bz - az) * k) / n;
         if (!passable(run, x, z, -0.4)) grid.stampCircle(x, z, 0.5, BLOCK);
       }
+    }
+  }
+  // A half-metre raster would seal the open half of the door at 5a.
+  for (const way of ways) if (way.finish === 'domherren') {
+    const [[x, z], [u, v]] = way.path, l = Math.hypot(u - x, v - z);
+    const dx = (u - x) / l, dz = (v - z) / l;
+    const posts = grid.parts.posts ??= [];
+    const steps = Math.ceil(l / 0.21);
+    for (let k = 0; k <= steps; k++) for (const s of [-1, 1]) {
+      const w = (way.width / 2 + 0.065) * s, t = l * k / steps;
+      posts.push([x + dx * t - dz * w, z + dz * t + dx * w, 0.08]);
+    }
+    for (let k = 0; k <= 9; k++) {
+      const w = 0.1 * k;
+      posts.push([x + dx * 0.11 + dz * w, z + dz * 0.11 - dx * w, 0.062]);
+      posts.push([x + dx * (w + 0.15) - dz * 0.9, z + dz * (w + 0.15) + dx * 0.9, 0.062]);
     }
   }
   for (const line of driveGates) grid.stampLine(line, 0.8, BLOCK);

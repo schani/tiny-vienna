@@ -72,7 +72,9 @@ for (;;) {
         const x = floats[k]-m.x, z = floats[k+2]-m.z;
         return [x*m.dz-z*m.dx, floats[k+1], x*m.dx+z*m.dz];
       });
-      for (const [k, a, b] of [[0, -half, half], [1, 0.32, y], [2, near[owner] ? -2 : -0.65, 0.4]]) {
+      // 5a has one shut leaf. Shop windows must still clear both halves.
+      const limit = !near[owner] && routes[m.id].finish === 'domherren' && m.name.endsWith('a') ? -0.03 : half;
+      for (const [k, a, b] of [[0, -half, limit], [1, 0.32, y], [2, near[owner] ? -2 : -0.65, 0.4]]) {
         poly = clip(clip(poly, k, 1, a), k, -1, b);
         if (!poly.length) break;
       }

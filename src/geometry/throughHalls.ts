@@ -1,3 +1,4 @@
+import { domherrenWalk } from './domherrenWalk';
 import { teaPassage } from './teaPassage';
 import type { BuildingRecord, Pt2 } from '../types';
 import { Part, type V3 } from './heroes/iconicKit';
@@ -192,9 +193,10 @@ export function throughHall(way: ThroughWay, house?: BuildingRecord) {
       p.add(q, x, 0, z, yaw);
       continue;
     }
-    if (way.finish === 'tea') {
+    if (way.finish === 'tea' || way.finish === 'domherren') {
       const q = new Part();
-      teaPassage(q, L, r, spring);
+      if (way.finish === 'tea') teaPassage(q, L, r, spring);
+      else domherrenWalk(q, L, r, spring);
       p.add(q, x, 0, z, yaw);
       continue;
     }
@@ -280,7 +282,7 @@ export function throughHall(way: ThroughWay, house?: BuildingRecord) {
       main.flatMap((w) => cutsOf.get(w)!),
     );
   }
-  if (way.arcade || (way.finish && way.finish !== 'domherren')) return p;
+  if (way.arcade || way.finish) return p;
   for (const i of [0, path.length - 1]) {
     const q = new Part(),
       [x, z] = path[i],
