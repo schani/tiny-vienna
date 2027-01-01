@@ -1075,11 +1075,13 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
         const [T1, T2] = trails;
         const tx = smoothAt(T1.x, i, t), tz = smoothAt(T1.z, i, t), rx = smoothAt(T2.x, i, t), rz = smoothAt(T2.z, i, t);
         const yaw = Math.atan2(tx - rx, tz - rz), pole = Math.atan2(at.x - tx, at.z - tz);
-        const c = Math.cos(ahead) * PAIR, n = Math.sin(ahead) * PAIR;
+        // The pair straddles the pole even in a bend. Using the
+        // tangent of the centre line twisted the traces through a flank.
+        const c = Math.cos(pole) * PAIR, n = Math.sin(pole) * PAIR;
         const S = stride(d.v, r.trot), pace = soft(0, 0.35, d.v);
         for (const k of [0, 1]) {
           const o = k ? -1 : 1;
-          onStreet(horses, r.slots[k], at.x + c * o, at.z - n * o, ahead, low);
+          onStreet(horses, r.slots[k], at.x + c * o, at.z - n * o, pole, low);
           horses.move(r.slots[k], r.gait[2 + k] + (r.gait[k] - r.gait[2 + k]) * part, S, r.trot, pace, hidden);
         }
         const turn = Math.atan2(Math.sin(pole - yaw), Math.cos(pole - yaw));

@@ -3,7 +3,7 @@ import type { Area } from '../../render/detail';
 import { carMaterials } from './carShader';
 import { LODS, refine, shapeFor, sizeOf, type CarModel } from './carModels';
 import { lifeView } from './kit';
-import { Fleet, rideView } from './ride';
+import { Fleet, rideView, roadShade, projectRide } from './ride';
 
 /** metres from the eye up to which a car is drawn in each fineness, for somebody in the street */
 const REACH = [13, 34, 95, Infinity];
@@ -12,7 +12,7 @@ const THIN = 200, TINY = 2.2;
 /** the same from above, by zoom */
 const lodAt = (zoom: number) => (zoom < 3.2 ? 3 : zoom < 7 ? 2 : zoom < 22 ? 1 : 0);
 
-interface Level { solid: THREE.InstancedMesh; clear: THREE.InstancedMesh; cap: number; look: THREE.InstancedBufferAttribute; move: THREE.InstancedBufferAttribute; lod: number }
+interface Level { shade?: THREE.InstancedMesh; solid: THREE.InstancedMesh; clear: THREE.InstancedMesh; cap: number; look: THREE.InstancedBufferAttribute; move: THREE.InstancedBufferAttribute; lod: number }
 
 /** All cars of one model, each in the fineness its distance asks for. */
 export class CarMesh extends Fleet {
@@ -31,6 +31,7 @@ export class CarMesh extends Fleet {
     const known = this.levels[k];
     if (known && known.cap >= n) return known;
     const { model, mesh, drives } = this, s = sizeOf(model), cap = Math.min(this.capacity, Math.max(8, Math.ceil(n * 1.4)));
+    known?.shade?.dispose();
     known?.solid.dispose();
     known?.clear.dispose();
     if (known) mesh.remove(known.solid, known.clear);
@@ -48,6 +49,7 @@ export class CarMesh extends Fleet {
     l.solid.castShadow = true;
     l.solid.receiveShadow = true;
     l.solid.customDepthMaterial = depth;
+    if (drives && k < 2) l.shade = roadShade(l.solid, false);
     // on what shows through them
     l.clear.renderOrder = 2;
     mesh.add(l.solid, l.clear);
@@ -106,6 +108,7 @@ export class CarMesh extends Fleet {
       });
       l.solid.count = l.clear.count = list.length;
       l.solid.visible = l.clear.visible = true;
+      if (l.shade) projectRide(l.shade, l.solid);
       for (const t of [l.solid.instanceMatrix, l.look, l.move]) {
         t.clearUpdateRanges();
         t.addUpdateRange(0, list.length * t.itemSize);

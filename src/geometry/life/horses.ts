@@ -3,7 +3,7 @@ import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import type { Area } from '../../render/detail';
 import { held } from './carModels';
 import { lifeView } from './kit';
-import { Fleet, materials, rideView } from './ride';
+import { Fleet, materials, rideView, roadShade, projectRide, fiakerContact } from './ride';
 
 /** The horses before the coaches, made out of a sculpted one by scripts/vehicles/horse.py. */
 
@@ -59,7 +59,7 @@ const lodAt = (zoom: number) => (zoom < 7 ? 2 : zoom < 22 ? 1 : 0);
 
 export class Herd extends Fleet {
   readonly mesh = new THREE.Group();
-  private levels: Array<{ mesh: THREE.InstancedMesh; attrs: THREE.InstancedBufferAttribute[] }> = [];
+  private levels: Array<{ mesh: THREE.InstancedMesh; shade: THREE.InstancedMesh; contact: THREE.InstancedMesh; attrs: THREE.InstancedBufferAttribute[] }> = [];
 
   constructor(capacity: number, name: string, floor?: (x: number, z: number) => number) {
     super(capacity, 3, [0.5, -0.95], floor);
@@ -81,7 +81,7 @@ export class Herd extends Fleet {
       mesh.castShadow = mesh.receiveShadow = true;
       mesh.customDepthMaterial = deep;
       this.mesh.add(mesh);
-      return { mesh, attrs };
+      return { mesh, attrs, shade: roadShade(mesh, true), contact: fiakerContact(mesh, true) };
     });
   }
 
@@ -101,10 +101,12 @@ export class Herd extends Fleet {
         for (let q = 0; q < 4; q++) attrs[a].array[n * 4 + q] = from[i * 4 + q];
       });
     }
-    levels.forEach(({ mesh, attrs }, k) => {
+    levels.forEach(({ mesh, shade, contact, attrs }, k) => {
       mesh.count = many[k];
       mesh.visible = many[k] > 0;
       if (!many[k]) return;
+      contact.count = many[k];
+      if (k < 2) projectRide(shade, mesh); else shade.visible = false;
       for (const a of [mesh.instanceMatrix, ...attrs]) {
         a.clearUpdateRanges();
         a.addUpdateRange(0, many[k] * a.itemSize);
