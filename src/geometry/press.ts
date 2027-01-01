@@ -1,3 +1,4 @@
+import { stairInk } from './stairInk';
 import * as THREE from 'three';
 import { separateInk, BIN, BIN_W, BIN_H, impressionCell, printSheet, SHEET, type Print } from './prints';
 import { posterId, posterType, POSTER_GLSL, uType, uPoster } from './posterType';
@@ -42,7 +43,8 @@ const slot = () => ({
   generation: 0,
 });
 const slots = [slot(), slot()];
-export function printed(mat: THREE.MeshStandardMaterial) {
+export function printed(mat: THREE.MeshStandardMaterial, station=false) {
+  if (station) return stairInk(mat);
   mat.userData.press = true;
   mat.defines = { ...mat.defines, G_CLEAN: '' };
   mat.customProgramCacheKey = () => 'press';

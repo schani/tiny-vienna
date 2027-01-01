@@ -197,8 +197,14 @@ export class Kit {
     return this.coarse.length ? finish(this.coarse) : this.shape();
   }
 
-  printed(): THREE.BufferGeometry | null {
+  printed(cells?: Record<string,number[]>): THREE.BufferGeometry | null {
     if (!this.prints.length) return null;
+    if (cells) for (const strip of this.prints) {
+      const key=strip.userData.design;
+      const [a,b,c,d]=cellOf(key), [u,v,w,h]=cells[key];
+      const uv=strip.getAttribute('uv');
+      for(let i=0;i<uv.count;i++) uv.setXY(i,u+(uv.getX(i)-a)*(w-u)/(c-a),v+(uv.getY(i)-b)*(h-v)/(d-b));
+    }
     const g = finish(this.prints);
     // Used only while building the street index, before tiling.
     g.userData.designs = this.prints.map(strip => {

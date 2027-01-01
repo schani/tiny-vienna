@@ -1385,7 +1385,15 @@ ${WATER_SURFACE}
   }
 #endif
   vec3 clean = diffuseColor.rgb;
-#ifdef G_SHEET
+#ifdef G_STAIR
+  // Cut granite has a fine mineral grain. The outdoor plaster's
+  // ground-height splash mask would cover the entire underground wall.
+  vec2 cut = abs(gN.y)>.7 ? gW.xz : vec2(abs(gN.x)>abs(gN.z) ? gW.z : gW.x,gW.y);
+  vec4 fleck = texture(gGrain,cut*1.47);
+  float closeStone = 1.-smoothstep(.005,.026,gPixel);
+  diffuseColor.rgb *= 1.+closeStone*(.38*(fleck.g-.5)+.21*(fleck.r-.5));
+  gLean = .037*closeStone*(fleck.bag-.5);
+#elif defined(G_SHEET)
   // Folded and painted metal used to take both the stone scan and its
   // pitted normals. Each pit reflected a different piece of bright sky.
   vec2 sheet = vec2( abs( gN.x ) > abs( gN.z ) ? gW.z : gW.x, gW.y );
@@ -1960,7 +1968,7 @@ THREE.Material.prototype.customProgramCacheKey = function (this: THREE.Material)
 };
 
 /** Paving cleared of snow, things kept clean, and so on. */
-export function mark(mat: THREE.Material, ...flags: Array<'G_FLEX' | 'G_HUNG' | 'G_UMBRELLA' | 'G_FLAG' | 'G_CLOTH' | 'G_WATER' | 'G_RIVER' | 'G_INOX' | 'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_ROSE' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_GLAZING' | 'G_PANES' | 'G_PANE' | 'G_SHEET' | 'G_TIMBER' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE' | 'G_SPRIG' | 'G_LAWN' | 'G_PATH' | 'G_SOIL' | 'G_CONCRETE' | 'G_SHARP' | 'G_STAIN'>): void {
+export function mark(mat: THREE.Material, ...flags: Array<'G_FLEX' | 'G_HUNG' | 'G_UMBRELLA' | 'G_FLAG' | 'G_CLOTH' | 'G_WATER' | 'G_RIVER' | 'G_INOX' | 'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_ROSE' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_GLAZING' | 'G_PANES' | 'G_PANE' | 'G_SHEET' | 'G_TIMBER' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE' | 'G_SPRIG' | 'G_LAWN' | 'G_PATH' | 'G_SOIL' | 'G_CONCRETE' | 'G_SHARP' | 'G_STAIN' | 'G_STAIR'>): void {
   if (flags.includes('G_MIRROR') || flags.includes('G_GLAZING')) flags.push('G_PANES');
   if (flags.includes('G_FLAG') || flags.includes('G_MIRROR') || flags.includes('G_RIVER')) mat.defines = { ...mat.defines, USE_UV: '' };
   mat.defines = { ...mat.defines, ...Object.fromEntries(flags.map((f) => [f, ''])) };

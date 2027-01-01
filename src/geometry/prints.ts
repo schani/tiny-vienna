@@ -356,6 +356,14 @@ export const SHEET = {
     fill(x, '#fffaf0', w, h);
     line(x, 'WC', w / 2, 78, `700 62px ${JUGEND}`, '#b0322b', w - 22, 'center');
   }],
+  damenDoor: [180, 50, (x,w,h) => {
+    fill(x,'#fff0d2',w,h);
+    line(x,'DAMEN',w/2,36,`700 32px ${JUGEND}`,'#532c22',w-16,'center');
+  }],
+  herrenDoor: [180, 50, (x,w,h) => {
+    fill(x,'#fff0d2',w,h);
+    line(x,'HERREN',w/2,36,`700 32px ${JUGEND}`,'#532c22',w-16,'center');
+  }],
   damen: [130, 110, (x, w, h) => {
     fill(x, '#fffdf8', w, h);
     line(x, 'DAMEN', w / 2, 66, `700 36px ${JUGEND}`, '#b0322b', w - 16, 'center');

@@ -1,5 +1,6 @@
 // Street -> landing -> passage -> street, with the same shoulder probes as Walk.go.
 // node scripts/check_stairwells.mjs
+import { execFileSync } from 'node:child_process';
 import { build, stop } from 'esbuild';
 import { readFile, unlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -13,6 +14,8 @@ const root = process.cwd(), outfile = join(tmpdir(), 'entrances-' + process.pid 
 await build({ stdin: { resolveDir: join(root, 'src'), contents: `
   export { Group, MeshStandardMaterial } from 'three';
   export { buildStairwells, buildPavilions, setStreetscapeData, setStreetscapeSurfaces } from './geometry/streetscape';
+  export { stationAt } from './geometry/stairFlights';
+  export { stairCells } from './geometry/stairInk';
   export { escalators } from './geometry/scenes/escalators';
   export { buildWalkMap } from './geometry/life/walkmap';
   export { approach } from './geometry/stairwell';
@@ -31,19 +34,41 @@ M.setStreetscapeSurfaces(rd, city.parks);
 const grid = M.buildWalkMap(city, await json('traffic'), await json('statues'), ss, rd, Object.values(await landmarkWalks(root)));
 await M.loadBelow();
 
+if (process.argv.includes('--glyphs')) {
+  const {checkDrawn,reportGlyphs}=await import('./check_glyphs.mjs');
+  const source=JSON.parse(execFileSync(process.execPath,['scripts/stair_ink.mjs']));
+  const {labels}=JSON.parse(await readFile('src/geometry/stairInk.json'));
+  for (const [key,{runs,w,h}] of Object.entries(source)) {
+    const words=runs.map(r=>r[0]);
+    if (JSON.stringify(words)!==JSON.stringify(labels[key])) throw Error('Rebake stair ink: '+key);
+    for (const word of words) checkDrawn('canvas',word);
+    const [l,b,r,t]=M.stairCells[key];
+    if (l<0 || b<0 || r>1 || t>1 || (r-l)*2048!==2*w || (t-b)*1024!==2*h)
+      throw Error('Bad stair ink bounds: '+key);
+  }
+  // The four concourse continuations are baked by interiors/ubahn/pack.py.
+  for (const text of ['U1 U2 U4 Ausgang','U1 U3 ↑ Ausgang','U2 ↑ Ausgang','U3 ↑ Ausgang']) checkDrawn('canvas',text);
+  reportGlyphs();
+}
 let bad = 0, walks = 0, rays = 0, probes = 0;
 const glow = new M.MeshStandardMaterial(), ray = new Raycaster();
 const up = new Vector3(0, 1, 0), down = new Vector3(0, -1, 0);
 for (const [i, s] of ss.stairwells.entries()) {
   const p = M.approach(s, ss.pavilions), group = new M.Group();
   M.buildStairwells(group, { ...ss, stairwells: [s] }, glow);
+  const labels=group.children.flatMap(m=>m.geometry?.userData.designs?.map(d=>d.name) ?? []);
+  for (const label of labels) if (!M.stairCells[label]) throw Error('Missing stair ink for '+label);
+  if (s.t==='ubahn' && !labels.includes(M.stationAt(s))) throw Error('Missing station at '+s.name);
+  if (s.t==='loos') {
+    const sex=s.x>-60?'damen':'herren';
+    for (const label of [sex,sex+'Door','wc']) if (!labels.includes(label)) throw Error('Missing '+label);
+  }
   if (s.t==='ubahn' && s.name==='Graben') {
     const polished=group.children.filter(m=>m.material?.roughness<.35 && !m.material?.transparent);
     if (!polished.some(m=>m.material.metalness>.5) || !polished.some(m=>m.material.metalness<.15))
       throw Error('Graben steel and stone must retain separate highlights');
   }
   if (s.name==='Oper') {
-    const labels=group.children.flatMap(m=>m.geometry?.userData.designs?.map(d=>d.name) ?? []);
     for (const label of ['operCafe','operKangal','opernpassage','apricot','apple','roll','berry','cabin','mediumCase','largeCase'])
       if (!labels.includes(label)) throw Error('Opernpassage missing '+label);
   }
@@ -54,6 +79,15 @@ for (const [i, s] of ss.stairwells.entries()) {
     // Check a step away from either comb so the changing length at the
     // landings cannot be mistaken for a moving chain.
     const chain=machines.group.children[0];
+    const {position:xyz,color}=chain.geometry.attributes;
+    // The grooves and main tread stay aluminium. Paint is confined to the
+    // leading 4% of the run and outer 2% of either side.
+    let painted=0;
+    for (let k=0;k<color.count;k++) if (color.getX(k)>2*color.getZ(k)) {
+      painted++;
+      if (Math.abs(xyz.getX(k))<.48 && xyz.getZ(k)<.46) throw Error('Paint across moving tread at '+s.name);
+    }
+    if (!painted || painted>color.count*.1) throw Error('Missing or excessive edge paint at '+s.name);
     const position=j=>chain.instanceMatrix.array[16*(j*(p.top.steps+1)+3)+14];
     machines.update(s.x,s.z,.16);
     const first=Array.from({length:s.esc},(_,j)=>position(j));
@@ -101,6 +135,17 @@ for (const [i, s] of ss.stairwells.entries()) {
     }
   }
   for (const lane of p.lanes) {
+    if (s.t==='ubahn' && s.name!=='Minoritenplatz') {
+      const [x,z]=p.top.point(-.095,lane.mid+.042);
+      ray.set(new Vector3(x,s.level+.1,z),down);
+      const hit=ray.intersectObject(group,true)[0];
+      if (!hit || hit.point.y<s.level-.001 || hit.point.y>s.level+(lane.moving ? .04 : .007))
+        fail('raised or missing warning field',s.level,hit?.point.y);
+      if (lane.moving && hit) {
+        const col=hit.object.geometry.attributes.color, k=hit.face.a;
+        if (col.getX(k)>2*col.getZ(k)) fail('yellow comb');
+      }
+    }
     const route = [p.top.point(-.55,lane.mid)];
     for (const a of [-.7,-.85,-1,-1.15]) {
       const [x,z] = p.top.point(a,lane.mid);
@@ -152,4 +197,4 @@ for (const [i, s] of ss.stairwells.entries()) {
   bad += failures.size;
 }
 console.log(ss.stairwells.length, 'entrances,', walks, 'walks,', probes, 'shoulder probes,', rays, 'rays,', bad, 'failures');
-process.exit(bad ? 1 : 0);
+process.exit(bad ? 1 : process.exitCode ?? 0);

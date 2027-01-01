@@ -1,3 +1,4 @@
+import { prepareStairInk, stairMap, stairCells } from './stairInk';
 import { hanuschLamp, spanMasts } from './lampFeet';
 import { rimSeat } from './michaelerplatzPlan';
 import { hands, handCorner, fitHands } from './clockHands';
@@ -261,7 +262,7 @@ export async function buildStreetscape(
   group.name = 'streetscape';
 
   if (due()) await breath();
-  await preparePrints();
+  await Promise.all([preparePrints(),prepareStairInk().catch(()=>undefined)]);
   buildLamps(group, data, isClear, lampGlobeMat, lampHaloMat);
   // Recessed luminaires under the two long lips. Use the shared night
   // circuit so these contribute to the district light grid too.
@@ -1024,7 +1025,7 @@ export function buildStairwells(group: THREE.Group, data: StreetscapeData, glow:
     const { at: W, roofed, w } = stairwell(s, data.pavilions);
     const G = gy(...W(-0.12));
     const loos = s.t === 'loos';
-    const ladies = s === data.stairwells.find((o) => o.t === 'loos');
+    const ladies = s.x > -60;
     const { opening } = buildFlights(s, data.pavilions, G, solid, lit, letters, glass, polished, steel, display);
     const openBars = s.name === 'Minoritenplatz';
     const granite = stationAt(s) === 'stephansplatz';
@@ -1124,18 +1125,24 @@ export function buildStairwells(group: THREE.Group, data: StreetscapeData, glow:
     .tube(curl([[0.06, 0.37], [0.3, 0.5], [0.72, 0.5], [0.86, 0.68], [0.66, 0.86], [0.42, 0.78], [0.42, 0.64], [0.58, 0.62], [0.62, 0.7]]), 0.018, '#d9d7cf')
     .tube(curl([[0.06, 0.93], [0.16, 0.7], [0.24, 0.56], [0.5, 0.42], [0.94, 0.37]]), 0.018, '#d9d7cf');
   instancedM(group, scroll, bodyMat, scrolls, false, 'loos-scrolls');
-  still(group, solid, bodyMat);
+  const stone = bodyMat.clone();
+  mark(stone,'G_STAIR');
+  still(group, solid, stone);
   const windowGlass = paneMat.clone();
   windowGlass.opacity = .115;
   windowGlass.depthWrite = false;
   still(group, display.panes, windowGlass, false);
   still(group, display.wares, new THREE.MeshBasicMaterial({vertexColors:true}), false);
-  still(group, polished, new THREE.MeshStandardMaterial({vertexColors:true,roughness:.28,metalness:.08}));
-  still(group, steel, new THREE.MeshStandardMaterial({vertexColors:true,roughness:.22,metalness:.64}));
+  const facing = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.28,metalness:.08});
+  const metal = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.22,metalness:.64});
+  mark(facing,'G_STAIR');
+  mark(metal,'G_SHEET','G_PANES');
+  still(group, polished, facing);
+  still(group, steel, metal);
   still(group, glass, paneMat, false);
   still(group, lit, glow, false);
-  const signs = letters.printed();
-  if (signs) group.add(new THREE.Mesh(signs, printed(new THREE.MeshStandardMaterial({ map: printSheet(), emissive: '#fff7e7', emissiveIntensity: .48, roughness: .52 }))));
+  const signs = letters.printed(stairMap ? stairCells : undefined);
+  if (signs) group.add(new THREE.Mesh(signs, printed(new THREE.MeshStandardMaterial({ map: stairMap ?? printSheet(), emissive: '#fff7e7', emissiveIntensity: .48, roughness: .52 }),!!stairMap)));
 }
 
 // -----------------------------------------------------------------------------

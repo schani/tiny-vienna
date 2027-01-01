@@ -110,20 +110,27 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
   if (s.t === 'ubahn' && s.name !== 'Minoritenplatz') for (const l of lanes) {
     const [x,z] = top.point(-.38, l.mid);
     const w = l.width - .17;
-    solid.box(w, .03, .69, l.moving ? '#737978' : '#d4cfc1', x, G + .002, z, top.r);
     if (l.moving) {
+      steel.box(w,.018,.69,'#828787',x,G-.004,z,top.r);
       for (const edge of [0,top.length]) {
         const edgeY=G-(edge ? top.drop : 0), dir=edge ? 1 : -1;
         const [mx,mz]=top.point(edge+dir*.13,l.mid);
         solid.box(w-.05,.024,.26,'#95958f',mx,edgeY+.015,mz,top.r);
         for (let j=0;j<42;j++) {
           const [tx,tz]=top.point(edge+dir*.095,l.mid+(l.width-.225)*((j+.5)/42-.5));
-          solid.box(.012,.012,.21,'#d6b858',tx,edgeY+.032,tz,top.r);
+          steel.box(.012,.012,.21,'#afb2ae',tx,edgeY+.032,tz,top.r);
         }
       }
-    } else for (let j = 0; j < 9; j++) {
-      const [a,b] = top.point(-.67 + j*.072, l.mid);
-      solid.box(w - .02, .009, .023, '#e2dece', a, G + .02, b, top.r);
+    } else {
+      // Two rows of inset fluted stone. The channels expose the darker
+      // base, with only 3 mm of relief above the surrounding paving.
+      const n=Math.ceil(w/.42), span=w/n;
+      solid.box(w,.014,.64,'#666461',x,G-.005,z,top.r);
+      for (let j=0;j<n;j++) for (let k=0;k<12;k++) {
+        const [u,v]=top.point(-.7+(k+.5)*.64/12,l.mid+(j+.5-n/2)*span);
+        const tone=['#999794','#a29f99','#97958f','#a09c97'][(j*3+(k<6?0:1))%4];
+        solid.box(span-.004,.004,.045,tone,u,G+.003,v,top.r);
+      }
     }
   }
   for (const f of plan.flights) {
@@ -134,7 +141,7 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
         const [x, z] = f.point((i + .5) * run, mid);
         // Recess the fixed bed below the lowest point of the moving step.
         const y = G - f.start - (i + 1) * rise - (moving ? rise*.7 : 0);
-        const light = Math.round((moving ? 110 : 165) - 74 * (i / f.steps));
+        const light = Math.round((moving ? 110 : 131) - 49 * (i / f.steps));
         const col = moving ? `rgb(${light-7},${light},${light+3})` : `rgb(${light},${light-4},${light-10})`;
         if (moving) {
           solid.box(width, rise + .06, run + .004, col, x, y - rise / 2 - .03, z, f.r);
@@ -143,8 +150,8 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
         tread(solid,polished,width,run,rise,x,y,z,f.r,col,f.steps-i);
         const [nx, nz] = f.point((i + 1) * run - .022, mid);
         const [ux, uz] = f.point((i + 1) * run - .007, mid);
-        solid.pad(width-.022,.032,.046,.009,i%3 ? '#b4afa6' : '#b9b2a7',ux,y-.019,uz,f.r);
-        solid.box(width - .04, .014, .047, i === 0 || i === f.steps - 1 ? '#ece2c8' : '#726e69', nx, y, nz, f.r);
+        solid.pad(width-.022,.032,.046,.009,i%3 ? '#85837e' : '#928f89',ux,y-.019,uz,f.r);
+        solid.box(width - .04, .009, .024, i === 0 || i === f.steps - 1 ? '#d9ceaa' : '#504e49', nx, y, nz, f.r);
       }
       const side = width / 2 - .058;
       for (const sign of [-1, 1]) {
@@ -189,7 +196,14 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
     const lo = Math.min(...s.pit.map(p => p[1])), hi = s.turn?.[2] === 90 ? s.turn[1] : Math.max(...s.pit.map(p => p[1]));
     const reach = Math.max(...s.pit.map(p => p[0])) - top.length;
     const [x, z] = top.point(top.length + reach / 2, (lo + hi) / 2);
-    solid.box(hi - lo, .18, reach, stone, x, G - top.drop - .09, z, top.r);
+    solid.box(hi - lo, .18, reach, '#474647', x, G - top.drop - .09, z, top.r);
+    const rows=Math.ceil(reach/.5), cols=Math.ceil((hi-lo)/.64);
+    for (let i=0;i<rows;i++) for (let j=0;j<cols;j++) {
+      const [u,v]=top.point(top.length+(i+.5)*reach/rows,lo+(j+.5)*(hi-lo)/cols);
+      const edge=j===0 || j===cols-1 || i===rows-1;
+      const tint=edge?'#68645e':['#858079','#817e79','#7e7975'][(i+2*j)%3];
+      solid.box((hi-lo)/cols-.007,.012,reach/rows-.007,tint,u,G-top.drop-.001,v,top.r);
+    }
   }
   if (s.name === 'Parkring') {
     const [wx,wz] = top.point(0,-1.75);
@@ -203,7 +217,7 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
     const [x, z] = f.point(f.length / 2, side * (f.width / 2 - .05));
     const cap = f === top ? .01 : -.1;
     solid.box(.115, bottom + .15 + cap, f.length, stone, x, G + (cap - bottom - .15) / 2, z, f.r);
-    if (station==='karlsplatz' && !oper) {
+    if (s.t==='ubahn' && station==='karlsplatz' && !oper) {
       // Resselpark and Karlsplatz: recessed rectangular side lamps.
       for (let j=0;j<2;j++) {
         const d=(.41+.4*j)*f.length;
@@ -234,6 +248,78 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
   const [x, z] = last.point(a);
   (oper ? polished : solid).box(last.width, .2, length + .02, oper ? '#bdab8b' : dom ? '#626164' : '#726f68', x, floor - .1, z, last.r);
   const [ex, ez] = last.point(end + .09);
+  if (s.t==='loos') {
+    // Graben: white glazed running bond, oxblood frieze, iron doors.
+    // The east flight is the ladies' entrance even if streamed on its own.
+    const ladies=s.x>-60, side=ladies?-1:1;
+    const enamel=display.wares;
+    for (let row=0;row<Math.floor(bottom/.105);row++) {
+      const h=(row+.5)*.105;
+      const start=Math.max(0,(bottom-h-.16)*top.length/top.drop);
+      for (let j=Math.floor(start/.21);j*.21<end;j++) {
+        const d=(j+.5-.5*(row%2))*.21;
+        const left=Math.max(start,d-.105),right=Math.min(end,d+.105);
+        if (right-left<.012) continue;
+        const band=Math.floor(bottom/.105)-row;
+        const red=band===4 || (band===5 && j%2===0);
+        const shade=Math.round(116+38*Math.exp(-((d-end+1)**2)/2)+((j*7+row*3)%8));
+        const tint=red?'#703236':row===0?'#564942':`rgb(${shade+5},${shade},${shade-9})`;
+        for(const dir of [-1,1]) {
+          const [u,v]=top.point((left+right)/2,dir*(top.width/2-.118));
+          enamel.box(.023,.102,right-left-.003,tint,u,floor+h,v,top.r);
+        }
+      }
+    }
+    // Return the courses around the lintel at the edge of the street.
+    for (let row=Math.ceil(ceiling/.105);row<Math.floor(bottom/.105);row++) {
+      const band=Math.floor(bottom/.105)-row;
+      for (let j=-5;j<=5;j++) {
+        const o=(j+.5*(row%2))*.21;
+        const lo=Math.max(-last.width/2+.12,o-.105),hi=Math.min(last.width/2-.12,o+.105);
+        if (hi-lo<.012) continue;
+        const [u,v]=last.point(last.length+.698,(lo+hi)/2);
+        const red=band===4 || (band===5 && j%2===0);
+        enamel.box(hi-lo-.004,.101,.025,red?'#703236':j%2?'#b8b3a9':'#bdb8ad',u,floor+(row+.5)*.105,v,last.r);
+      }
+    }
+    const panel=(o:number,h:number,w:number,height:number,c:string,inset:number)=>{
+      const [u,v]=last.point(end-inset,o*side);
+      enamel.box(w,height,.024,c,u,floor+h,v,last.r);
+    };
+    panel(0,ceiling/2,last.width-.22,ceiling,'#9b9383',.018);
+    for (let row=0;row<Math.floor(ceiling/.105);row++) for(let j=-5;j<=5;j++) {
+      const o=(j+.5*(row%2))*.21;
+      if (Math.abs(o)>.98 || (Math.abs(o)<.62 && row<23)) continue;
+      panel(o,(row+.5)*.105,.207,.102,j%2?'#aca597':'#b3ad9f',.037);
+    }
+    panel(0,1.19,1.44,2.38,'#352a23',.056);
+    panel(0,1.04,1.29,2.03,ladies?'#7a6754':'#554e4a',.075);
+    for (const o of [-.59,-.36,.36,.59]) {
+      panel(o,1.04,.026,2.05,'#4c4138',.096);
+      for (let i=0;i<9;i++) panel(o,.11+i*.229,.014,.014,'#aa947c',.112);
+    }
+    for (const h of [.13,.36,1.98]) panel(0,h,1.29,.037,'#493f38',.096);
+    const brace=(o:number,h:number):P3=>{
+      const [bx,bz]=last.point(end-.099,side*o);
+      return [bx,floor+h,bz];
+    };
+    enamel.bar(brace(-.34,1.95),brace(.34,.39),.026,'#50443a');
+    for (const o of [-1,1]) enamel.bar(brace(o*.57,.39),brace(o*.38,1.95),.021,'#51453b');
+    panel(.46,1.14,.045,.28,'#c29868',.107);
+    panel(0,2.18,1.16,.335,'#ffecc3',.08);
+    const [u,v]=last.point(end-.096);
+    letters.print(ladies?'damenDoor':'herrenDoor',1.12,.31,u,floor+2.18,v,last.r+Math.PI);
+    for (let j=-1;j<=1;j++) for (let k=0;k<2;k++) {
+      const [fx,fz]=last.point(a+(k-.5)*length/2,j*.62);
+      solid.box(.613,.009,length/2-.006,j===0?'#68645c':'#605d56',fx,floor,fz,last.r);
+    }
+    const [dx,dz]=last.point(a+.16,side*.48);
+    solid.box(.29,.012,.29,'#383530',dx,floor+.003,dz,last.r);
+    for (let i=-5;i<=5;i++) {
+      const [ux,uz]=last.point(a+.16+i*.024,side*.48);
+      steel.box(.266,.01,.009,'#89847c',ux,floor+.011,uz,last.r);
+    }
+  }
   // The Opernpassage rotunda has a circular cove, high-gloss brown
   // cylindrical columns and shops under a continuous light. Reconstruct
   // the first arc of it before the captured continuation beyond the doors.

@@ -8,8 +8,9 @@ import { groundHeight } from '../terrain';
 export function escalators() {
   const tread = new Kit();
   tread.box(1,1,1,'#656a6c',0,-.5,0);
-  tread.box(.994,.035,.105,'#dbb14d',0,.018,.44);
-  for (let i=0;i<42;i++) tread.box(.012,.035,.88,'#969c9e',(i+.5)/42-.5,.018,-.055);
+  tread.box(.994,.035,.034,'#cfab47',0,.018,.48);
+  for (const side of [-1,1]) tread.box(.014,.035,.96,'#cfab47',side*.49,.018,-.018);
+  for (let i=1;i<41;i++) tread.box(.012,.035,.96,'#969c9e',(i+.5)/42-.5,.018,-.018);
   const shape = tread.shape();
   const material = new THREE.MeshStandardMaterial({vertexColors:true, roughness:.48, metalness:.26});
   const matrix = new THREE.Matrix4();
