@@ -110,3 +110,6 @@ for (const [name,x,z,turn,make] of CHURCHES) {
 }
 console.log(crowns, 'crown placements,', folds, 'clipped standing fold segments');
 assert.ok(crowns >= 30 && folds > 0);
+
+// Importing the roof decoder also opens the render scheduler’s MessageChannel.
+process.stdout.write('', () => process.exit(0));
