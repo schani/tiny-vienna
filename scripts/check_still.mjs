@@ -1,7 +1,8 @@
 // From a production build, under the browser lock. NODE_PATH must contain playwright-core.
-// node scripts/check_still.mjs http://localhost:5593 output [audit|probe]
+// node scripts/check_still.mjs http://localhost:5593 output [audit|probe|full]
 // Default: reference pictures, then the same views with alternating 14/41 ms frames.
 // audit: 30 small views, with time stopped after settling, so movers don't count.
+// full: both sets, sharing the same browser and assets.
 // probe: instrument an unminified baseline city bundle in a scratch copy. Replace
 // "jitter = new Vector2(halton" with "jitter = window.center ? new Vector2() : new Vector2(halton",
 // "uFrame.value = this.frame % 64" with "uFrame.value = window.quiet ? 0 : this.frame % 64"
@@ -14,7 +15,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright-core');
 const [url, out, mode] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
-const audit = mode === 'audit', probe = mode === 'probe';
+const small = mode === 'audit', probe = mode === 'probe';
 const rad = Math.PI / 180;
 function local(name, x, z, a, pitch, zoom = 1, lib = false) {
   const turn = lib ? 127 : -35, c = Math.cos(turn * rad), s = Math.sin(turn * rad);
@@ -32,7 +33,7 @@ const views = [...main, local('aisle', 0, -9, -90, 12), local('pulpit', 6, .8, 2
   ['rain',146,-312,-88,7], ['rainGate',180,-301,-125,10]];
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium', args: ['--use-angle=gl-egl','--enable-gpu','--ignore-gpu-blocklist'] });
 try {
-  const page = await browser.newPage({ viewport: audit ? {width:256,height:160} : {width:512,height:360}, deviceScaleFactor:2 });
+  const page = await browser.newPage({ viewport: small ? {width:256,height:160} : {width:512,height:360}, deviceScaleFactor:2 });
   if (process.env.STRICT) await page.addInitScript((await import(process.env.STRICT)).strict);
   page.on('pageerror', e => console.error(e.message.slice(0, 300)));
   page.on('console', e => { if (/INVALID|Shader Error|ERROR:/.test(e.text())) console.error(e.text().slice(0,300)); });
@@ -55,6 +56,7 @@ try {
   await page.evaluate(()=>{
     const T=__tinyWien, p=T.pipeline;
     p.resize(innerWidth,innerHeight,2,0);
+    window.resizeGrid=p.resize.bind(p);
     p.resize=()=>{};
     T.indoors.coarser=T.facade.coarser=()=>false;
     window.gpu=[];
@@ -75,7 +77,12 @@ try {
     };
   });
   const results = [];
-  for (const view of audit ? views : main) {
+  for (const view of mode==='full' ? [...main,...views] : small ? views : main) {
+    const audit = small || (mode==='full' && results.length>=6);
+    if (audit && mode==='full' && results.length===6) {
+      await page.setViewportSize({width:256,height:160});
+      await page.evaluate(()=>resizeGrid(innerWidth,innerHeight,2,0));
+    }
     const [name,,,,,,hall] = view;
     await page.evaluate(([name,x,z,a,pitch,zoom=1,h])=>{
       window.stopTime = window.variable = window.quiet = window.center = window.direct = false;
@@ -153,9 +160,9 @@ try {
           return canvas.toDataURL().split(',')[1];
         }
         gpu.sort((a,b)=>a-b);
-        return {name,variant,W,H,drift,firstTriangles,firstAge,age:active?.samples?.age,facade:T.facade.self?.samples?.age,triangles:active?.count.triangles,gpu:gpu[gpu.length>>1],rms:Math.sqrt(energy/N),strong:strong/N,changed:changed/N,sharp:sharp/N,ms:(end-start)/(size-1),heap:performance.memory.usedJSHeapSize/1e6,gl:gl.getError(),fat:window.__fat,grid:T.pipeline.grid,fine:active?.fine,first:png(first),map:png(img)};
+        return {name,variant,audit,W,H,drift,firstTriangles,firstAge,age:active?.samples?.age,facade:T.facade.self?.samples?.age,triangles:active?.count.triangles,gpu:gpu[gpu.length>>1],rms:Math.sqrt(energy/N),strong:strong/N,changed:changed/N,sharp:sharp/N,ms:(end-start)/(size-1),heap:performance.memory.usedJSHeapSize/1e6,gl:gl.getError(),fat:window.__fat,grid:T.pipeline.grid,fine:active?.fine,first:png(first),map:png(img)};
       },{variant,audit,name});
-      const prefix=out+'/'+name+'-'+variant;
+      const prefix=out+'/'+(audit?'audit-':'')+name+'-'+variant;
       writeFileSync(prefix+'.png',Buffer.from(first,'base64'));
       writeFileSync(prefix+'-sd.png',Buffer.from(map,'base64'));
       console.log(JSON.stringify(stats)); results.push(stats);
@@ -176,7 +183,7 @@ try {
       });
       writeFileSync(out+'/'+name+'-turn.png',Buffer.from(turn,'base64'));
       writeFileSync(out+'/'+name+'-rest.png',Buffer.from(rest,'base64'));
-      if(fresh!==1) throw Error('History retained on first moving frame at '+name);
+      if(fresh!==1) { console.error('History retained on first moving frame at '+name); process.exitCode=1; }
     }
   }
   writeFileSync(out+'/worst.json',JSON.stringify(results.sort((a,b)=>b.rms-a.rms),null,2));
