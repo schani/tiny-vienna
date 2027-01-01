@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CityData, Pt2 } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
 import { litSkins, meshes, Part, type Mat, type V3 } from '../heroes/iconicKit';
-import { passage, roofAt } from '../heroes/palaceKit';
+import { passage } from '../heroes/palaceKit';
 import info from './melkerhof.json';
 import { C, creeper, GATES, girdles, nook, north, schottengasse, south, west } from './melkerhof/fronts';
 import { FACES } from './melkerhof/roofs';
@@ -30,15 +30,32 @@ export default (data: CityData): HeroModuleResult => {
   nooks.forEach(([a, b], i) => p.on(a, b, (q, l) => nook(q, l, i > 1)));
   girdles(p, [S[0], S[1], nooks[0][1], ...E, N[1], ...W.slice(0, 2).map((w) => w[1]), ...W.slice(2).flat()], 4);
 
-  // both gateways run through to the first open court behind them
-  const [ux, uz] = [(E[1][0] - E[0][0]) / 62.86, (E[1][1] - E[0][1]) / 62.86];
-  for (const g of GATES) {
-    const at = (d: number): Pt2 => [E[0][0] + ux * g + uz * d, E[0][1] + uz * g - ux * d];
-    let d = 3;
-    while (d < 30 && roofAt(FACES, ...at(d)) > 5) d += 0.25;
-    passage(p, at(0.42), at(d + 0.1), 2.7, 3.9, '#d8c8a2', 'slab#8a867d');
-    // arch on the court side
-    p.on(at(d + 0.1), [at(d + 0.1)[0] - ux, at(d + 0.1)[1] - uz], (q) => { q.arc(C.trim, 0, 2.55, 1.35, 1.6, 0, 0.12); for (const s of [-1, 1]) q.box(C.trim, s * 1.48 - 0.13, s * 1.48 + 0.13, 0.2, 2.55, 0, 0.12); q.prism('#241f1a', [[-1.35, 0.24], [1.35, 0.24], [1.35, 2.55], [0.95, 3.5], [0, 3.9], [-0.95, 3.5], [-1.35, 2.55]], 0.015, 0.03); });
+  // Schottengasse 3, looking through the first yard into the next one.
+  // commons:Schottengasse_06.JPG and Schottengasse_06a.JPG. Stations
+  // along the two axes are intersections with the surveyed eaves.
+  const len = Math.hypot(E[1][0]-E[0][0], E[1][1]-E[0][1]);
+  const [ux, uz] = [(E[1][0]-E[0][0])/len, (E[1][1]-E[0][1])/len];
+  const ends: Pt2[] = [];
+  for (const [gate, start, end] of [[GATES[0],.42,9.23], [GATES[1],.42,14.41], [GATES[0],22.43,31.54]]) {
+    const at = (d: number): Pt2 => [E[0][0]+ux*gate+uz*d, E[0][1]+uz*gate-ux*d];
+    if (start > 1) ends.push(at(start));
+    ends.push(at(end));
+    passage(p, at(start), at(end), 2.7, 3.9, '#e0d7c4', 'slab#8a867d');
+    // Broad transverse plaster arches on pilasters, no pendant in the
+    // entrance photograph. Leave the central carriage track clear.
+    const bays = Math.round((end-start)/4.5);
+    for (let i=1;i<bays;i++) {
+      const d = start+(end-start)*i/bays;
+      const q = new Part();
+      q.arc(C.trim,0,2.55,1.21,1.37,-.21,.21);
+      for (const s of [-1,1]) {
+        const x = s*1.285;
+        q.box(C.trim,x-.075,x+.075,.22,2.55,-.21,.21,true);
+        q.box(C.stone,x-.09,x+.09,.22,.51,-.23,.23,true);
+      }
+      const [x,z] = at(d);
+      p.add(q,x,0,z,Math.atan2(-uz,ux));
+    }
   }
 
   // the slope towards the square is covered in dark tiles, the others in red ones
@@ -50,17 +67,32 @@ export default (data: CityData): HeroModuleResult => {
       rows: [[1.4, 3.3], [5.4, 7.6], [10, 12], [13.75, 15.45], [17.45, 19.1]], w: 1.15, pitch: 3.4, trim: C.trim,
       look: { frame: '#e6dabb', sash: C.sash, w: 0.13, d: 0.04, deep: 0.1, sill: 0.12 },
       fronts: [E, N, ...W, ...nooks, [...S, 20.9]],
+      arches: (a,b) => {
+        const dx = b[0]-a[0], dz = b[1]-a[1], l = Math.hypot(dx,dz);
+        return ends.flatMap(([x,z]) => {
+          const u = ((x-a[0])*dx+(z-a[1])*dz)/l;
+          const off = Math.abs((x-a[0])*dz-(z-a[1])*dx)/l;
+          return off < .35 && u>1.5 && u<l-1.5 ? [{x:u,w:2.7,lo:-.2,hi:3.9,arch:true}] : [];
+        });
+      },
       // the neighbours lean on these
       blind: [[[-511.63, -652.17], [-479.37, -669.86]], [[-479.37, -669.86], [-467.18, -676.03]], [[-467.18, -676.03], [-469.13, -679.74]], [[-469.13, -679.74], [-462.47, -683.09]]],
       more: (q, len, foot, eaves, wins) => {
         if (foot > 1 || len < 1.5) return;
-        q.box('slab#b3aa96', 0, len, -0.8, 0.75, 0, 0.06);
+        const gate = wins.find(o=>o.arch && o.lo<0);
+        if (gate) {
+          const x = gate.x;
+          for (const [l,r] of [[0,x-1.35],[x+1.35,len]]) q.box('slab#b3aa96',l,r,-.8,.75,0,.06);
+          q.arc(C.trim,x,2.55,1.35,1.56,0,.12);
+          for (const s of [-1,1]) q.box(C.trim,x+s*1.455-.105,x+s*1.455+.105,.2,2.55,0,.12);
+          q.box(C.trim,x-.14,x+.14,3.88,4.14,0,.145,true);
+        } else q.box('slab#b3aa96', 0, len, -0.8, 0.75, 0, 0.06);
         // joints of the banded ground floor, creeper on a trellis here and there
         q.detail(0.05, () => { for (let y = 1.2; y < 4; y += 0.47) { let x = 0; for (const w of [...wins.filter((o) => o.lo < y && o.hi > y - 0.1), { x: len + 9, w: 18, lo: 0, hi: 0 }]) { const e = w.x - w.w / 2 - 0.16; if (e > x) q.flat('#a48f66', x, Math.min(e, len), y, y + 0.035, 0.006); x = Math.max(x, w.x + w.w / 2 + 0.16); } } });
-        if (len > 8) creeper(q, len, wins.filter((o) => o.lo < 2));
+        if (!gate && len > 8) creeper(q, len, wins.filter((o) => o.lo < 2));
         if (eaves > 9) for (const y of [4.1, 8.7]) mould(q, C.trim, 0, len, belt(y, y + 0.24, 0.12));
         if (len > 12) pipe(q, C.tin, len - 0.5, 0.3, eaves - 0.5, 0.12);
-        if (len > 9) { const x = (Math.round(len / 3.4) * 0.5 - 0.0) % 1 ? len / 2 + 1.7 : len / 2; const o = { x, w: 1.4, lo: 0.2, hi: 2.95 }; q.box('#3a2c20', x - 0.78, x + 0.78, 0.2, 3.05, 0.01, 0.05); doors(q, o, 0.07, '#e8e4d8', { transom: 2.3, glass: true }); q.surround(C.trim, o, 0.01, 0.17, 0.14, 0); }
+        if (!gate && len > 9) { const x = (Math.round(len / 3.4) * 0.5 - 0.0) % 1 ? len / 2 + 1.7 : len / 2; const o = { x, w: 1.4, lo: 0.2, hi: 2.95 }; q.box('#3a2c20', x - 0.78, x + 0.78, 0.2, 3.05, 0.01, 0.05); doors(q, o, 0.07, '#e8e4d8', { transom: 2.3, glass: true }); q.surround(C.trim, o, 0.01, 0.17, 0.14, 0); }
       },
     },
   });

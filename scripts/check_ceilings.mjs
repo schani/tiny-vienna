@@ -183,6 +183,30 @@ async function rivers() {
   }
 }
 
+async function courts() {
+  const { group } = await raw('melkerhof');
+  const { Raycaster,Vector3 } = await load('through-courts',"export { Raycaster,Vector3 } from 'three'");
+  const l=Math.hypot(-28.83,-55.86), a=-28.83/l, b=-55.86/l;
+  const at=(g,d)=>[-449.64+a*g+b*d,-690.6+b*g-a*d];
+  group.updateMatrixWorld(true);
+  const points=[];
+  for (const [g,start,end] of [[14.9,.42,9.23],[47.9,.42,14.41],[14.9,22.43,31.54]]) {
+    for (let d=start+.2;d<end-.2;d+=.17) for (let i=-1;i<1.01;i+=.16) {
+      const [x,z]=at(g+i,d);
+      points.push({x,z,eye:1.87,top:4.1});
+    }
+    // A dark false door or a generated window wall can hide under a
+    // perfectly intact vault. Look across both thresholds from the yard.
+    for (const offset of [-.8,0,.8]) {
+      const d=start>1 ? start-2 : start+.9;
+      const [x,z]=at(g+offset,d);
+      const ray=new Raycaster(new Vector3(x,1.87,z),new Vector3(b,0,-a),0,end-d+2);
+      if (ray.intersectObject(group,true).length) throw Error('Blind Melkerhof passage at '+g+', '+start);
+    }
+  }
+  survey('Melkerhof',group,points);
+}
+
 async function landing() {
   const m = await load('schiffstation', `
     export {station,ROOF,WEST,EAST,lining} from './landmarks/donaukanal/station';
@@ -378,6 +402,7 @@ try {
   await porches();
   await landing();
   await below();
+  await courts();
   await rivers();
   if (process.argv.includes('--fronts')) await vestibules();
   if (process.argv.includes('--routes')) await routes();

@@ -11,12 +11,12 @@ import { grow, openModels } from './walk_models.mjs';
 const PLACES = {
   'rathausplatz-2-4': [[-880, -622.5]], 'reichsratsstrasse-5-9': null, 'reichsratsstrasse-11-13': null, 'reichsratsstrasse-15-17': null, 'stadiongasse-1-3': null, 'rathausstrasse-1': null, 'neues-institutsgebaeude': null, 'friedrich-schmidt-platz-8': null,
   'friedrich-schmidt-platz-2': null, 'lichtenfelsgasse-5-7': null, planungshaus: null,
-  rathaus: null, ringturm: null, melkerhof: null, 'altes-rathaus': null, schottenstift: [[-441.8, -711.2], [-414.4, -674.7]],
+  rathaus: null, ringturm: null, melkerhof: [[-461, -701], [-479, -729], [-480, -692]], 'altes-rathaus': null, schottenstift: [[-441.8, -711.2], [-414.4, -674.7]],
   staatsoper: [[-99.5, 280], [-20.7, 305.7], [-84.5, 372.3]], 'west/Burgtor': null,
   burgtheater: null, 'iconic/w107222887': null, 'iconic/w110548902': null, 'churches/michaelerkirche': null, hofburg: null,
 };
 /** points in yards that no way leads to in the model, where the way in is from there */
-const YARDS = { rathaus: [[-940, -525]], schottenstift: [[-435, -720]], melkerhof: [[-490, -722], [-470, -697]], 'altes-rathaus': [[88, -655], [112, -636], [65, -669]] };
+const YARDS = { rathaus: [[-940, -525]], schottenstift: [[-435, -720]], 'altes-rathaus': [[88, -655], [112, -636], [65, -669]] };
 /** the map leads through these, too narrow in the model for a body */
 const DOORS = { rathaus: [[-925.5, -599], [-936, -550], [-944, -508], [-955, -457]] };
 /** metres that a middle keeps from the wall, room it needs to be more than the strip along a front */
@@ -55,6 +55,11 @@ for (const key of keys) {
   // hedges and the like that only the map knows are not under a roof
   const by = grow(body, w, h, r(OFF)), eaves = grow(cover, w, h, r(1)), field = new Uint8Array(n);
   for (let k = 0; k < n; k++) field[k] = !by[k] && (reach[k] || !body[k]) && (cover[k] || (solid[k] && eaves[k])) ? 1 : 0;
+  // The context block at Melkerhof fills even the open yards. Keep
+  // only paving reached through the actual gates, never seed a yard
+  // behind a closed door. The roof alone gives three disconnected ways.
+  if (key === 'melkerhof') for (let k = 0; k < n; k++)
+    if (solid[k] && reach[k] && !by[k]) field[k] = 1;
   // strips along the fronts are too narrow to be of interest
   const core = grow(grow(field.map((v) => 1 - v), w, h, r(ROOM)).map((v) => 1 - v), w, h, r(ROOM + 0.05)), floors = new Uint8Array(n);
   const wanted = PLACES[key]?.map(([x, z]) => Math.floor((z - z0) / RES) * w + Math.floor((x - x0) / RES));

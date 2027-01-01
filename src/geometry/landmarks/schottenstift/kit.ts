@@ -258,6 +258,8 @@ export interface Cliff {
   wall: Mat | ((x: number, z: number) => Mat);
   /** walls drawn by hand, given as lines, and how high they reach where the roof ends well above them */
   fronts?: Array<[Pt2, Pt2, number?]>;
+  /** Through arches in the ground floor, in the wall’s local frame. */
+  arches?: (a: Pt2, b: Pt2) => Win[];
   /** window heights of the storeys, from below */
   rows: Pt2[] | ((x: number, z: number, eaves: number) => Pt2[]);
   /** whatever else belongs on such a wall: string courses, plinth; [foot, eaves] */
@@ -351,10 +353,11 @@ export function cliffs(p: Part, faces: V3[][], o: Cliff) {
     const mat = seed.mat;
     const xs = middles(0.25, len - 0.25, Math.max(1, Math.round((len - 0.5) / pitch)));
     p.on(A, B, (q) => {
-      const all: Win[] = [];
+      const arches = o.arches?.(A, B) ?? [];
+      const all: Win[] = [...arches];
       storeys.forEach(([lo, hi], r) => {
-        const wins = row(xs.filter((x) => cells.every((c) => c.t1 < x - width / 2 - 0.2 || c.t0 > x + width / 2 + 0.2 || c.h < lo - 0.4)), width, lo, hi);
-        q.wall(mat, 0, len, r ? (storeys[r - 1][1] + lo) / 2 : foot, r + 1 < storeys.length ? (hi + storeys[r + 1][0]) / 2 : eave, wins, 0, 0.2);
+        const wins = row(xs.filter((x) => !arches.some(g => g.hi > lo && Math.abs(x-g.x) < (width+g.w)/2+.22) && cells.every((c) => c.t1 < x - width / 2 - 0.2 || c.t0 > x + width / 2 + 0.2 || c.h < lo - 0.4)), width, lo, hi);
+        q.wall(mat, 0, len, r ? (storeys[r - 1][1] + lo) / 2 : foot, r + 1 < storeys.length ? (hi + storeys[r + 1][0]) / 2 : eave, r ? wins : [...wins,...arches], 0, 0.2);
         for (const w of wins) light(q, w, 0, { far: true, ...o.look });
         all.push(...wins);
       });
