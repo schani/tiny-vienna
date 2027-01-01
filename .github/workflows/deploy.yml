@@ -37,6 +37,7 @@ jobs:
       - run: node scripts/bake_parts.mjs dist 4
         timeout-minutes: 8
         continue-on-error: true
+      - run: node scripts/check_size.mjs dist
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
