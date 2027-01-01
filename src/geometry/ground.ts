@@ -230,11 +230,16 @@ function createLampPoolTexture(): THREE.CanvasTexture {
   return smooth(c, false);
 }
 
-/** `houseAt`: whether a house stands there; `clearings`: what monuments need for themselves */
-export async function buildFurniture(data: CityData, houseAt: (x: number, z: number) => boolean, clearings: Array<{ x: number; z: number; r: number }>): Promise<FurnitureResult> {
+/** Both the furniture worker and the walk map omit furniture at the same sites. */
+export function furnitureSpace(houseAt: (x: number, z: number) => boolean, clearings: Array<{ x: number; z: number; r: number }>) {
   // off the monuments, and the pond in the Burggarten
   const blocked = [...clearings, { x: -309.9, z: 189.2, r: 16 }];
-  const isClear = (x: number, z: number) => !blocked.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r) && !houseAt(x, z);
+  return (x: number, z: number) => !blocked.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r) && !houseAt(x, z);
+}
+
+/** `houseAt`: whether a house stands there; `clearings`: what monuments need for themselves */
+export async function buildFurniture(data: CityData, houseAt: (x: number, z: number) => boolean, clearings: Array<{ x: number; z: number; r: number }>): Promise<FurnitureResult> {
+  const isClear = furnitureSpace(houseAt, clearings);
   const group = new THREE.Group();
   const lampGlobeMat = new THREE.MeshStandardMaterial({
     color: '#fff6de',

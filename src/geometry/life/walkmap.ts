@@ -5,9 +5,9 @@ import type { CityData, Pt2 } from '../../types';
 import type { Ramp } from '../ramps';
 import { FENCES, PAVING } from '../landmarks/hohe-bruecke/level';
 import { BALCONY, CAFE, GATE_FLOOR, meetsWall, TERRACE_WALLS, terraceWay } from '../terrace';
-import { BLOCK, GRASS, PARKED, ROAD, TRACK, WATER, WalkGrid } from './grid';
+import { BLOCK, GARDEN, GRASS, MARKET, PARKED, ROAD, TRACK, WATER, WalkGrid } from './grid';
 import type { TrafficData } from './types';
-import { HUTS } from '../christmas/sites';
+import { HUTS, TABLES, UMBRELLAS } from '../christmas/sites';
 import solids from './solids.json';
 
 export interface StatueLite {
@@ -89,16 +89,16 @@ export const isYoungBedTree = (t: { x: number; z: number }) => t.x > -272 && t.x
 const MASTS: Pt2[] = [[-247.52, -55.46], [-244.21, -58.02], [-240.9, -60.58]];
 
 /** `bare`: without what scripts/build_solids.mjs found, for itself. Rasterise everything a pedestrian must not walk through, plus surface types, heights and the carriageway. */
-export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite[], ss: StreetscapeLite | null, rd: RoadsDetailLite | null, walks: Walks[] = [], bare = false): WalkGrid {
+export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite[], ss: StreetscapeLite | null, rd: RoadsDetailLite | null, walks: Walks[] = [], bare = false, clear: (x: number, z: number) => boolean = () => true): WalkGrid {
   const { x0, z0, x1, z1 } = OUTLINE_BOX;
   const grid = new WalkGrid({ x0, z0, x1, z1 });
   // nothing walks beyond the map edge
   grid.fillRings([[[x0, z0], [x1, z0], [x1, z1], [x0, z1]], OUTLINE], (i) => (grid.cells[i] |= BLOCK));
   // solid footprint plus a 0.4 m margin so a body centre never grazes a wall at raster resolution
-  const solid = (poly: Pt2[], holes: Pt2[][] = []) => {
+  const solid = (poly: Pt2[], holes: Pt2[][] = [], flag = BLOCK) => {
     const rings = [poly, ...holes.filter((h) => h.length >= 3)];
-    grid.fillRings(rings, (i) => (grid.cells[i] |= BLOCK));
-    for (const ring of rings) grid.stampLine([...ring, ring[0]], 0.8, BLOCK);
+    grid.fillRings(rings, (i) => (grid.cells[i] |= flag));
+    for (const ring of rings) grid.stampLine([...ring, ring[0]], 0.8, flag);
   };
   for (const b of data.buildings) if (b.minH < 2.6) solid(b.outer, b.holes);
   for (const w of data.water) grid.fillPoly(w.outer, WATER);
@@ -175,17 +175,30 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
     // Foot radii of buildBollardsAndBikes in streetscape.ts.
     grid.parts.posts = ss.bollards?.map(([x, z, , kind]) => [x, z, kind === 'stone' ? 0.24 : kind === 'rising' ? 0.17 : kind === 'fixed' ? 0.115 : 0.09]);
     const rect = (x: number, z: number, yaw: number, w: number, d: number) => solid(rectPts(x, z, yaw, w, d));
-    for (const [x, z, yaw] of ss.benches ?? []) rect(x, z, yaw, 2.2, 0.8);
+    for (const [x, z, yaw] of ss.benches ?? []) if (clear(x, z)) rect(x, z, yaw, 2.2, 0.8);
     for (const [x, z, yaw, w] of ss.kiosks ?? []) rect(x, z, yaw, w + 0.4, 2.8);
-    for (const [x, z] of ss.columns ?? []) grid.stampCircle(x, z, 0.75, BLOCK);
-    for (const [x, z, yaw, len, d] of ss.shelters ?? []) rect(x, z, yaw, len, d + 0.2);
-    for (const g of ss.schanigarten ?? []) rect(g.x, g.z, g.r, g.w, g.d);
+    for (const [x, z] of ss.columns ?? []) if (clear(x, z)) grid.stampCircle(x, z, 0.75, BLOCK);
+    // buildTransit runs along local z. The canopy itself is overhead.
+    for (const [x, z, yaw, len, d] of ss.shelters ?? []) if (clear(x, z)) {
+      const l = Math.min(12, len), c = Math.cos(yaw), s = Math.sin(yaw);
+      const back = -d / 2 + 0.1, seat = -d / 2 + 0.45;
+      rect(x + c * back, z - s * back, yaw, 0.1, l);
+      rect(x + c * seat, z - s * seat, yaw, 0.4, l * 0.6);
+      rect(x + s * (l / 2 + 0.05), z + c * (l / 2 + 0.05), yaw, d - 0.2, 0.2);
+    }
+    for (const g of ss.schanigarten ?? []) if (clear(g.x, g.z)) solid(rectPts(g.x, g.z, g.r, g.w, g.d), [], GARDEN);
     for (const s of ss.stairwells ?? []) rect(s.x, s.z, s.r, s.w + 0.4, s.len + 0.4);
     for (const p of ss.planters ?? []) solid(p);
-    for (const [x, z, yaw, n] of ss.bikeRacks ?? []) rect(x, z, yaw, Math.max(1.2, n * 0.8), 1.8);
-    for (const [x, z, yaw, n] of ss.citybikes ?? []) rect(x, z, yaw, Math.max(2, n * 0.8), 2);
-    for (const [x, z] of ss.fountains ?? []) grid.stampCircle(x, z, 0.5, BLOCK);
-    for (const [x, z] of [...(ss.info ?? []), ...(ss.vending ?? []), ...(ss.phones ?? []), ...(ss.pots ?? [])]) grid.stampCircle(x, z, 0.5, BLOCK);
+    // Ordinary racks are survey locations only. The furniture worker emits
+    // no hoop instances, and only the WienMobil docks are drawn.
+    for (const [x, z, yaw, n] of ss.citybikes ?? []) if (clear(x, z)) {
+      rect(x + Math.cos(yaw) * 0.7, z - Math.sin(yaw) * 0.7, yaw, 0.4, n * 0.6);
+      grid.stampCircle(x - Math.sin(yaw) * (n * 0.3 + 0.8), z - Math.cos(yaw) * (n * 0.3 + 0.8), 0.5, BLOCK);
+    }
+    for (const [x, z] of ss.fountains ?? []) if (clear(x, z)) grid.stampCircle(x, z, 0.5, BLOCK);
+    for (const [x, z] of [...(ss.info ?? []), ...(ss.phones ?? [])]) if (clear(x, z)) grid.stampCircle(x, z, 0.5, BLOCK);
+    for (const [x, z, , , wall] of ss.vending ?? []) if (wall || clear(x, z)) grid.stampCircle(x, z, 0.5, BLOCK);
+    for (const [x, z] of ss.pots ?? []) grid.stampCircle(x, z, 0.5, BLOCK);
     for (const [x, z, yaw] of deckGrates(ss)) rect(x, z, yaw, 2.0, 4.4);
     for (const run of RUNS) for (const g of run.gates) {
       for (const leaf of gateLeaves(g)) grid.stampLine(leaf, 0.72, BLOCK);
@@ -202,6 +215,8 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
   // pedestals, balustrades and garden walls of the landmarks
   if (!bare) for (let k = 0; k < solids.length; k += 3) for (let i = 0; i < solids[k + 2]; i++) grid.cells[solids[k] * grid.w + solids[k + 1] + i] |= BLOCK;
   // Christmas huts, kept clear all year so that nobody has to be moved when they open
-  for (const huts of Object.values(HUTS)) for (const [x, z, yaw, w, d] of huts) solid(rectPts(x, z, yaw, w, d));
+  for (const huts of Object.values(HUTS)) for (const [x, z, yaw, w, d] of huts) solid(rectPts(x, z, yaw, w, d), [], MARKET);
+  for (const [x, z] of TABLES) grid.stampCircle(x, z, 0.68, MARKET);
+  for (const [x, z] of UMBRELLAS) grid.stampCircle(x, z, 0.48, MARKET);
   return grid;
 }

@@ -16,7 +16,7 @@ import { layCover, readCover, type Box, type Cover } from './cover';
 import { tagMesh } from './cutaway';
 import { corners, fetchFine, fetchPicture, movable, recall, strides, unwrapPart } from './drawers';
 import { indexFootprints, type Footprints } from './footprints';
-import { buildFurniture, buildGround } from './ground';
+import { buildFurniture, buildGround, furnitureSpace } from './ground';
 import { WALKS } from './heroes';
 import { buildHero } from './heroWorks';
 import { buildHeroShopfronts } from './heroShopfronts';
@@ -355,9 +355,10 @@ export class Workshop {
     group.updateMatrixWorld(true);
   }
 
-  private async walk({ data, beds }: Open) {
+  private async walk({ data, beds, footprints, records }: Open) {
     const [roads, traffic, statues, streets] = await Promise.all([this.loadRoads(beds), ...(['traffic', 'statues', 'streetscape'] as const).map(async (f) => (this.given.files[f] ? JSON.parse(await this.given.files[f].text()) : null))]);
-    const walk = traffic && buildWalkMap(data, traffic, statues ?? [], streets, roads as RoadsDetailLite | null, WALKS).parts;
+    const clear = furnitureSpace((x, z) => footprints.at(x, z).some((i) => records[i].h >= 1), this.site.clearings);
+    const walk = traffic && buildWalkMap(data, traffic, statues ?? [], streets, roads as RoadsDetailLite | null, WALKS, false, clear).parts;
     return { group: new THREE.Group(), extra: {}, walk };
   }
 }

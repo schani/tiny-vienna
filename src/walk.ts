@@ -1,8 +1,6 @@
 import * as THREE from 'three';
 import type { WalkGrid } from './geometry/life/grid';
 
-/** what stops somebody on foot: BLOCK | WATER | PARKED of the grid */
-const SOLID = 1 | 16 | 32;
 /** eyes above the ground, metres */
 const EYES = 1.68;
 /**
@@ -146,7 +144,8 @@ export class Walk {
     for (let r = 0; r < 120; r += 0.75)
       for (let k = 0, n = Math.max(1, Math.round(r * 5)); k < n; k++) {
         const a = (k / n) * Math.PI * 2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
-        if (grid.clearOfPosts(px, pz) && grid.clearDisc(px, pz, 1, SOLID) && this.roomy(grid, px, pz)) return [px, pz];
+        if (grid.clearOfPosts(px, pz) && grid.canWalk(px, pz) && grid.canWalk(px + 1, pz) && grid.canWalk(px - 1, pz) &&
+            grid.canWalk(px, pz + 1) && grid.canWalk(px, pz - 1) && this.roomy(grid, px, pz)) return [px, pz];
       }
     return null;
   }
@@ -156,7 +155,7 @@ export class Walk {
     for (let i = 0; i < open.length && open.length < 700; i++)
       for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const [p, q] = [open[i][0] + di, open[i][1] + dj], key = p * 4096 + q;
-        if (seen.has(key) || !grid.free(x + p * 1.5, z + q * 1.5, SOLID)) continue;
+        if (seen.has(key) || !grid.canWalk(x + p * 1.5, z + q * 1.5)) continue;
         seen.add(key);
         open.push([p, q]);
       }
@@ -197,7 +196,7 @@ export class Walk {
   private go(grid: WalkGrid, far: number): boolean {
     const way = Math.atan2(this.speed.y, this.speed.x);
     const { x, z } = this.at;
-    const free = (px: number, pz: number) => this.under(px, pz, this.at) ?? grid.free(px, pz, SOLID);
+    const free = (px: number, pz: number) => this.under(px, pz, this.at) ?? grid.canWalk(px, pz);
     for (const off of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.35, -1.35]) {
       const by = far * Math.cos(off), a = way + off;
       const [nx, nz] = [x + Math.cos(a) * by, z + Math.sin(a) * by];

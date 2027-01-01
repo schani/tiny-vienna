@@ -9,6 +9,9 @@ export const GRASS = 8;
 export const WATER = 16;
 /** a parked vehicle and a shoulder's width around it; only people mind it */
 export const PARKED = 32;
+/** Reserved by the crowd all year. Only the visible season stops the camera. */
+export const MARKET = 64;
+export const GARDEN = 128;
 export const KEEP_OUT = BLOCK | ROAD | TRACK | GRASS | WATER | PARKED;
 
 /** what a worker sends of it */
@@ -94,7 +97,14 @@ export class WalkGrid {
 
   get(x: number, z: number): number {
     const i = this.index(x, z);
-    return i < 0 ? BLOCK : this.cells[i];
+    const bits = i < 0 ? BLOCK : this.cells[i];
+    return bits & (MARKET | GARDEN) ? bits | BLOCK : bits;
+  }
+
+  winter = false;
+  canWalk(x: number, z: number): boolean {
+    const i = this.index(x, z);
+    return i >= 0 && !(this.cells[i] & (BLOCK | WATER | PARKED | (this.winter ? MARKET : GARDEN)));
   }
 
   free(x: number, z: number, mask = KEEP_OUT): boolean {
