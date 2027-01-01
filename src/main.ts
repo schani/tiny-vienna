@@ -1246,6 +1246,8 @@ async function init() {
   const settled = () => {
     if (++frameCount === 3) {
       document.body.dataset.open = '1';
+      pipeline.prepareControls();
+      grid.prepareLamps();
       // the surfaces as they were photographed, what covers most first
       if (!params.has('plain')) void fetchScans(renderer, 'data/surfaces/', ['asphalt', 'granite', 'guss', 'plaster', 'aged', 'mossy', 'flaking', 'runs', 'stone', 'lawn', 'soil'], () => painter.touch('look'));
     }
