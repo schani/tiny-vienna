@@ -1,25 +1,55 @@
 import * as THREE from 'three';
+import { WIDE, type Runs } from './runs';
 import { G } from './shading';
 
 export const waterSurface = (m: THREE.Mesh) => (m.material as THREE.Material).defines?.G_WATER !== undefined;
 
 /** The plane only has to be accurate where the walker can see across it.
  * The drop along the Wien makes the centre of a whole river a poor choice.
- * Read the actual lifted vertices, also for joined parcels. */
+ * Use the same lifted bounds as the street visibility test. After upload
+ * the CPU no longer has the vertices of the static city. */
 function level(eye: THREE.PerspectiveCamera, meshes: THREE.Mesh[]): number | undefined {
   const clip = new THREE.Matrix4().multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse);
   const p = new THREE.Vector3(), q = new THREE.Vector3();
+  const frustum = new THREE.Frustum().setFromProjectionMatrix(clip), box = new THREE.Box3();
+  const ray = new THREE.Ray(eye.position, new THREE.Vector3(0, -0.35, 0.5).unproject(eye).sub(eye.position).normalize());
   let best = 100, y: number | undefined;
+  const candidate = (limit: number) => {
+    if (p.y >= eye.position.y) return;
+    q.copy(p).applyMatrix4(clip);
+    if (q.z > 1 || q.z < -1 || Math.max(Math.abs(q.x), Math.abs(q.y)) > 1.35) return;
+    const score = p.distanceTo(eye.position) * (1 + 0.5 * q.lengthSq());
+    if (score < best && score < limit) { best = score; y = p.y; }
+  };
   for (const m of meshes) {
     if (!m.visible || m.parent?.visible === false) continue;
+    const runs = m.geometry.userData.runs as Runs | undefined;
+    if (runs) {
+      const { first, many, all } = runs;
+      for (let i = first * WIDE; i < (first + many) * WIDE; i += WIDE) {
+        box.min.fromArray(all, i);
+        box.max.fromArray(all, i + 3);
+        box.applyMatrix4(m.matrixWorld);
+        if (!frustum.intersectsBox(box)) continue;
+        box.getCenter(p);
+        if (ray.direction.y < -0.01) {
+          ray.at((p.y - eye.position.y) / ray.direction.y, p);
+          box.clampPoint(p, p);
+        }
+        candidate(100);
+      }
+      continue;
+    }
     const a = m.geometry.getAttribute('position');
-    for (let i = 0; i < a.count; i++) {
-      p.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld);
-      if (p.y >= eye.position.y) continue;
-      q.copy(p).applyMatrix4(clip);
-      if (q.z > 1 || q.z < -1 || Math.max(Math.abs(q.x), Math.abs(q.y)) > 1.35) continue;
-      const score = p.distanceTo(eye.position) * (1 + 0.5 * q.lengthSq());
-      if (score < best && (!m.geometry.hasAttribute('aWater') || score < 36)) { best = score; y = p.y; }
+    if (a.array) {
+      const limit = m.geometry.hasAttribute('aWater') ? 36 : 100;
+      for (let i = 0; i < a.count; i++) {
+        p.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld);
+        candidate(limit);
+      }
+    } else if (m.geometry.boundingSphere) {
+      p.copy(m.geometry.boundingSphere.center).applyMatrix4(m.matrixWorld);
+      candidate(100);
     }
   }
   return y;

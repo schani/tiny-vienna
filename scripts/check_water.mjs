@@ -61,6 +61,15 @@ for (const name of ['wienfluss', 'donaukanal', 'stadtpark-teich']) {
   assert.equal(calls, 1);
   assert.deepEqual(target.viewport.toArray(), [0, 0, 1440, 960]);
   view.drop();
+  // Production drops the CPU array after upload. Keep only run bounds.
+  const g = new THREE.BufferGeometry();
+  const a = new THREE.BufferAttribute(new Float32Array(9), 3);
+  g.setAttribute('position', a);
+  a.array = null;
+  g.userData.runs = { first: 0, many: 1, all: Float32Array.of(1058, -10.7, -450, 1081, -10.5, -411, 0, 1, 0, 0) };
+  new WaterView().step(eye, [new THREE.Mesh(g)], target, 1, draw, () => {});
+  assert.equal(calls, 2);
+  view.drop();
   assert.equal(G.gPool.value, null);
 }
 
