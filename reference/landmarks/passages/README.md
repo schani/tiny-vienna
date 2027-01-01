@@ -185,3 +185,21 @@ estimated from the image. The cabinets use the [Schönbichler shop
 bake](../../../interiors/schoenbichler/sources.md) and foreground
 caddies. The polished floor uses an analytic reflection of the pendant
 and window positions. It does not render a second view of the street.
+
+### Deutschordenshaus, rows 12–14
+
+The [Singerstraße 7 portal](https://commons.wikimedia.org/wiki/File:Deutschordenshaus_Singerstra%C3%9Fe_7_Portal_(2).JPG)
+and [the view through the carved doors](https://commons.wikimedia.org/wiki/File:Deutschordenshaus_(4).JPG)
+show the rustication, wheel guards, number and shield. The right-hand
+shop must clear the plaque as well as the arch. The doorway check includes
+its full width. The [glazed timber gallery](https://commons.wikimedia.org/wiki/File:Deutsches_Haus_Wien_Innenhof_stitched_u_2009_PD.jpg)
+stands on brackets above the court windows.
+
+[Looking into the courtyard link](https://commons.wikimedia.org/wiki/File:Deutschordenshaus_Wien_2012_Durchgang_1.jpg)
+and [looking out from below its vault](https://commons.wikimedia.org/wiki/File:Deutschordenshaus_Wien_2012_Durchgang_3.jpg)
+show stone returns, setts, climbers and a trellis across the second court.
+The placement of the stems, seasonal leaf coverage and depth of each
+vault are estimates. The [fourth arch at Stephansplatz 4](https://commons.wikimedia.org/wiki/File:Stephansplatz_4.jpg)
+is narrower and lower. Its paving follows the two bends of the surveyed
+path. The photograph shows the front only. The finish round the bend
+is inferred from the other passages.

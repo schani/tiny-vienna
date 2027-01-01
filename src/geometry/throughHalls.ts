@@ -6,6 +6,8 @@ import { pierce } from './openings';
 import { offset } from './rings';
 import type { Hole } from './heroes/hofburgWays';
 import { barrel, ceiling, riseOf, springOf } from './portalSection';
+import { orderGallery, orderTrellis } from './orderCourt';
+import { orderReveal, orderSetts, orderWall } from './orderVault';
 import { orderWalk } from './orderWalk';
 import { cutsOf, ways, openings, type ThroughWay } from './throughWays';
 
@@ -134,6 +136,12 @@ export function throughHall(way: ThroughWay, house?: BuildingRecord) {
     p.quad(stone, floor(i, 0), floor(i, 1), floor(k, 1), floor(k, 0));
     for (const side of way.arcade ? [0] : [0, 1]) {
       const [a, b] = side ? [k, i] : [i, k];
+      if (way.finish === 'singer' || way.finish === 'orderCourt' || way.finish === 'orderGate') {
+        const from = at(a, side, 0), to = at(b, side, 0);
+        orderWall(p, (t, y) => [from[0] + t * (to[0] - from[0]), y, from[2] + t * (to[2] - from[2])],
+          Math.hypot(to[0] - from[0], to[2] - from[2]), spring, from[0]);
+        continue;
+      }
       p.quad(stone, at(a, side, 0.21), at(b, side, 0.21), at(b, side, 0.68), at(a, side, 0.68));
       p.quad(plaster, at(a, side, 0.68), at(b, side, 0.68), at(b, side, spring), at(a, side, spring), 0.78);
     }
@@ -142,6 +150,7 @@ export function throughHall(way: ThroughWay, house?: BuildingRecord) {
       [u, v] = path[k],
       L = Math.hypot(u - x, v - z);
     const yaw = Math.atan2(x - u, z - v);
+    const groin = way.finish === 'singer' || way.finish === 'orderCourt';
     if (!section) {
       p.quad(way.skylight ? 'glass#abc1cb' : plaster, at(i, 0, crown), at(k, 0, crown), at(k, 1, crown), at(i, 1, crown));
       const q = new Part();
@@ -161,14 +170,14 @@ export function throughHall(way: ThroughWay, house?: BuildingRecord) {
     } else
       p.curve(() => {
         // Short panels keep shallow grazing triangles well conditioned on long runs.
-        const panels = Math.ceil(L / 5);
+        const panels = groin ? 3 : Math.ceil(L / 5);
         const point = (panel: number, j: number): V3 => {
           const a = arc(i, j),
             b = arc(k, j),
-            t = panel / panels;
+            t = groin ? [0, 0.44 / L, 1 - 0.44 / L, 1][panel] : panel / panels;
           return [a[0] + t * (b[0] - a[0]), a[1], a[2] + t * (b[2] - a[2])];
         };
-        for (let n = 0; n < panels; n++)
+        for (let n = 0; n < panels; n++) if (!groin || n !== 1)
           for (let j = 0; j < 33; j++) p.quad(plaster, point(n, j), point(n + 1, j), point(n + 1, j + 1), point(n, j + 1), 0.68);
       });
     if (way.grille && k === path.length - 1) {
@@ -188,6 +197,22 @@ export function throughHall(way: ThroughWay, house?: BuildingRecord) {
       // The little arched doorway on Stephansplatz has no headroom for
       // suspended pendants. Its existing glazing frame forms the reveal.
       const q = new Part();
+      const floor = new Part();
+      orderSetts(floor, r, L, 0);
+      // Map each sett to the actual mitre at either end of this run.
+      for (let j = 0; j < floor.pos.length; j += 3) {
+        const side = (floor.pos[j] + r) / width, t = -floor.pos[j + 2] / L;
+        const a = at(i, side, 0), b = at(k, side, 0);
+        floor.pos[j] = a[0] + t * (b[0] - a[0]);
+        floor.pos[j + 2] = a[2] + t * (b[2] - a[2]);
+      }
+      p.add(floor, 0, 0, 0);
+      if (i === 0) orderReveal(q, r, spring, r, 0.165);
+      if (k === path.length - 1) {
+        const reveal = new Part();
+        orderReveal(reveal, r, spring, r, 0.65);
+        q.add(reveal, 0, 0, -L, Math.PI);
+      }
       q.box('metal#493f35', -0.14, 0.14, crown - 0.07, crown, -L / 2 - 0.14, -L / 2 + 0.14, true);
       q.box('lamp#ffedc2', -0.115, 0.115, crown - 0.09, crown - 0.07, -L / 2 - 0.115, -L / 2 + 0.115, true);
       p.add(q, x, 0, z, yaw);
@@ -214,7 +239,9 @@ export function throughHall(way: ThroughWay, house?: BuildingRecord) {
       p.add(q, x, 0, z, yaw);
       continue;
     }
-    if (way.finish === 'singer' || way.finish === 'orderCourt') {
+    if (groin) {
+      if (way.finish === 'singer') orderGallery(p);
+      else orderTrellis(p);
       const q = new Part();
       orderWalk(q, way, L, spring, riseOf(way));
       p.add(q, x, 0, z, yaw);

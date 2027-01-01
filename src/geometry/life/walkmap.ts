@@ -387,6 +387,16 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
       posts.push([x + dx * (w + 0.15) - dz * 0.9, z + dz * (w + 0.15) + dx * 0.9, 0.062]);
     }
   }
+  // The Singerstraße wheel guards project beyond the rasterised wall.
+  for (const way of ways) if (way.finish === 'singer') {
+    const [[x, z], [u, v]] = way.path, l = Math.hypot(u - x, v - z);
+    const dx = (u - x) / l, dz = (v - z) / l;
+    const posts = grid.parts.posts ??= [];
+    for (const s of [-1, 1]) {
+      const w = (way.width / 2 + 0.267) * s;
+      posts.push([x - dx * 0.331 - dz * w, z - dz * 0.331 + dx * w, 0.41]);
+    }
+  }
   for (const line of driveGates) grid.stampLine(line, 0.8, BLOCK);
   // pedestals, balustrades and garden walls of the landmarks
   if (!bare) for (let k = 0; k < solids.length; k += 3) for (let i = 0; i < solids[k + 2]; i++) grid.cells[solids[k] * grid.w + solids[k + 1] + i] |= BLOCK;

@@ -34,7 +34,8 @@ import { mark } from '../render/shading';
 import { PLINTH } from './terrain';
 import { BLUT_HOUSE, drawBlutYard } from './blutYard';
 import { Part } from './heroes/iconicKit';
-import { hallsByHouse, openings as passageCuts } from './throughWays';
+import { hallsByHouse, portalFixtures, openings as passageCuts } from './throughWays';
+import { courtIvy } from './orderCourt';
 import { openFront, throughHall } from './throughHalls';
 import { holesOf, inHole, pierce, stretches } from './openings';
 import type { Hole } from './heroes/hofburgWays';
@@ -1982,6 +1983,8 @@ export function buildBuildings(
       const [A, B] = [ring[e], ring[(e + 1) % n]], L = edgeLen(e), cuts = (bare ?? []).flatMap((o) => (typeof o !== 'number' && toRing(o[0]) === e ? [[o[1], o[2]]] : [])).sort((p, q) => p[0] - q[0]);
       if (passages) {
         cuts.push(...stretches(B, A, passages));
+        const fixtures = portalFixtures.get(b.id);
+        if (fixtures) cuts.push(...stretches(B, A, fixtures));
         cuts.sort((a, b) => a[0] - b[0]);
         // A mouth can cross a surveyed bare interval or a bend of the hall.
         for (let j = cuts.length - 1; j > 0; j--) {
@@ -2082,6 +2085,7 @@ export function buildBuildings(
     for (const list of [chimneys, dormers, skylights, hvacUnits]) list.length = 0;
   };
   const finials: RoofPropPlacement[] = [];
+  const climbers: THREE.InstancedMesh[] = [];
   let blutYard = -1;
   const fronts: Array<{ part: ReturnType<typeof drawFront>; index: number }> = [];
   const pipes: Array<{ x: number; z: number; y0: number; y1: number; building: number }> = [];
@@ -2112,7 +2116,14 @@ export function buildBuildings(
     if ((shouldSkip && shouldSkip(b)) || roofs?.merged.has(keys[idx])) continue;
     if (b.id === BLUT_HOUSE) blutYard = idx;
     gaps = holesOf(b.id);
-    for (const way of hallsByHouse.get(b.id) ?? []) fronts.push({ part: throughHall(way, b), index: idx });
+    for (const way of hallsByHouse.get(b.id) ?? []) {
+      fronts.push({ part: throughHall(way, b), index: idx });
+      if (way.finish === 'orderCourt') {
+        const stems = new Part();
+        climbers.push(...courtIvy(stems, idx, way));
+        fronts.push({ part: stems, index: idx });
+      }
+    }
 
     // Preserve built-in coarse OSM Stephansdom skip even if caller omits shouldSkip
     const isStephansdom = (b.name || '').toLowerCase().includes('stephansdom');
@@ -2731,6 +2742,7 @@ export function buildBuildings(
   const lights = fronts.flatMap(({ part, index }) => lanterns(part).map((lantern) => ({ index, lantern })));
   const { list: drawn, lit: kitMaterials } = frontMeshes(fronts);
   if (drawn.length) group.add(...drawn);
+  if (climbers.length) group.add(...climbers);
   if (blutYard >= 0) {
     const part = new Part();
     drawBlutYard(part);

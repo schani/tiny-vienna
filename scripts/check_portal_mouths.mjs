@@ -74,7 +74,9 @@ for (;;) {
       });
       // 5a has one shut leaf. Shop windows must still clear both halves.
       const limit = !near[owner] && routes[m.id].finish === 'domherren' && m.name.endsWith('a') ? -0.03 : half;
-      for (const [k, a, b] of [[0, -half, limit], [1, 0.32, y], [2, near[owner] ? -2 : -0.65, 0.4]]) {
+      // The Singerstraße enamel plaque occupies the right-hand reveal.
+      const right = near[owner] && routes[m.id].finish === 'singer' && m.name.endsWith('a') ? 3.31 : half;
+      for (const [k, a, b] of [[0, -right, limit], [1, 0.32, y], [2, near[owner] ? -2 : -0.65, 0.4]]) {
         poly = clip(clip(poly, k, 1, a), k, -1, b);
         if (!poly.length) break;
       }

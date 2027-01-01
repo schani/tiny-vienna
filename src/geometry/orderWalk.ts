@@ -1,4 +1,6 @@
 import { Part, type Mat } from './heroes/iconicKit';
+import { orderPortal } from './orderPortal';
+import { orderReveal, orderSetts, orderVault } from './orderVault';
 import type { ThroughWay } from './throughWays';
 
 // Deutschordenshaus, Singerstraße to the two courts. The white transverse
@@ -28,19 +30,13 @@ export function orderWalk(p: Part, way: ThroughWay, length: number, spring: numb
     const z = -0.44 - (length - 0.88) * k / bays;
     rib(z, k === 0 || k === bays ? 0.2 : 0.135, k === 0 || k === bays ? stone : plaster);
   }
-  if (outer) {
-    for (const side of [-1, 1]) {
-      const x = (r - 0.083) * side;
-      const oak = 'sash#603f2c';
-      p.box(oak, x - 0.038, x + 0.038, 0.25, 2.47, -2.02, -0.69, true);
-      for (const [lo, hi] of [[0.35, 0.85], [0.99, 2.33]]) {
-        const a = x - 0.055 * side;
-        for (const z of [-1.91, -0.8]) p.box(oak, a - 0.02, a + 0.02, lo, hi, z - 0.04, z + 0.04, true);
-        for (const y of [lo, hi]) p.box(oak, a - 0.02, a + 0.02, y - 0.04, y + 0.04, -1.95, -0.76, true);
-      }
-      p.ball('metal#977343', [x - side * 0.086, 1.23, -1.83], 0.044);
-    }
-  }
+  orderVault(p, r, spring, rise, length, bays);
+  orderSetts(p, r, length);
+  if (outer) orderPortal(p, r, spring, rise);
+  else orderReveal(p, r, spring, rise, 0.135);
+  const exit = new Part();
+  orderReveal(exit, r, spring, rise, 0.13);
+  p.add(exit, 0, 0, -length, Math.PI);
   for (let j = 0; j < (outer ? 3 : 1); j++) {
     const z = -length * (outer ? (0.15 + j * 0.35) : 0.37);
     const y = crown - (outer ? 0.49 : 0.24);

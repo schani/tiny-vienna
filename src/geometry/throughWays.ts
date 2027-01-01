@@ -27,6 +27,8 @@ export interface ThroughWay {
 // from the street. For 353893664 the Zwettlhof photo only shows the
 // courtyard. The rear opening on the Wollzeile side still lacks a view.
 export const ways = (routes as ThroughWay[]).filter((way) => way.approved === true);
+// Street fixtures beside a passage can extend beyond the hole in the wall.
+export const portalFixtures = new Map<string, Hole[]>();
 export const driveGates: Pt2[][] = [];
 export const hallsByHouse = new Map<string, ThroughWay[]>();
 export const cutsOf = new Map<ThroughWay, Hole[]>();
@@ -72,6 +74,11 @@ for (const way of ways) {
     const left = offset([a, b], clearance, false),
       right = offset([a, b], -clearance, false);
     if (i < way.path.length) wayFloors.push([left[0], left[1], right[1], right[0]]);
+    if (way.finish === 'singer') {
+      // The wall plate sits on the right, outside the stone surround.
+      const at = (t: number): Pt2 => [x + t * dx - 2.81 * dz, z + t * dz + 2.81 * dx];
+      portalFixtures.set(houses[0], [{ a: at(-0.65), b: at(0.65), hw: 0.61, top: 3.25 }]);
+    }
     const cut = { a, b, hw, top: ceiling(way), arch: barrel(way) };
     cuts.push(cut);
     for (const id of houses) {
