@@ -182,6 +182,19 @@ export function audit(dir: string, get: (id: string) => House, only?: string, sh
           throw new Error('Graben 16: broken junction at ' + flags.join(', '));
         if (p && (!p.tint.some((s, i) => s.startsWith('metal#') && p.pos[i * 9 + 1] > 31.45) || Math.max(...lines.map((l) => l.length)) < 23))
           throw new Error('Graben 16: missing zinc roof or incomplete outline');
+        if (p) {
+          // The five window facets end where the cap turns back over the two
+          // receding slopes. Both corners need a continuous return below it.
+          const pos = p.pos;
+          for (const [x, z] of [lines[1].a, lines[5].b]) {
+            const joined = p.tint.some((m, i) => {
+              const at = (j: number, y: number) =>
+                Math.hypot(pos[j] - x, pos[j + 1] - y, pos[j + 2] - z) < 0.01;
+              return m.startsWith('metal#') && (at(i * 9, 25.45) || at(i * 9 + 3, 25.45)) && at(i * 9 + 6, 29.81);
+            });
+            if (!joined) throw new Error('Graben 16: open shoulder below the cap');
+          }
+        }
       }
       if (p) clearStamps();
     }
