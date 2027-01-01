@@ -7,7 +7,7 @@ import { shrub } from './palaceKit';
  * Fronts from reference/streets/heroes/hochhaus-herrengasse, roof edges and heights from the city's LOD2.1 model,
  * terraces and plant from the 2025 orthophoto.
  */
-const PLASTER = '#efece2';
+const PLASTER = 'plaster#efece2';
 const SLAB = '#d9d6cb';
 const FRAME = '#eceae4';
 const STEEL = 'metal#aab0af';

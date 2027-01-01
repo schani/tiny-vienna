@@ -9,8 +9,8 @@ import { scroll } from './palaceKit';
  */
 
 const WHITE = '#efede7';
-const WALL = '#e9e6dd';
-const LINE = '#bdb9ae';
+const WALL = 'plaster#e9e6dd';
+const LINE = 'plaster#bdb9ae';
 const SOCLE = '#d6d2c8';
 const FRAME = '#f5f3ee';
 const PANE = '#46545d';

@@ -18,7 +18,7 @@ const SHADE = '#d6cfbd';
 const FRAME = '#3b332f';
 const TILE = 'tile#8a5546';
 const SHEET = 'seam#6f7880';
-const PLASTER = '#e6d6bd';
+const PLASTER = 'plaster#e6d6bd';
 
 const MID = 26.15;
 /** gabled bays at both ends of the balustrade */

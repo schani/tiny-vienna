@@ -16,7 +16,7 @@ import { ownGlow } from '../shopfronts';
 
 /**
  * Building parts for the landmarks of the inner streets.
- * A colour is '#rrggbb', optionally with a surface in front of it: 'glass#…' dark pane, 'warm#…' pane lit in the evening,
+ * A colour is '#rrggbb', optionally with a surface in front of it: 'plaster#…' painted render, 'glass#…' dark pane, 'warm#…' pane lit in the evening,
  * 'sky#…' mirror glass, 'clear#…' glass to look through, 'hall#…' walls of a lit room behind it, 'dom#…' curtain glass with local reflections, 'domwarm#…' the same, lit in the evening, 'metal#…', 'glow#…' lettering, 'lamp#…' white light boxes that are kept clean, 'bush#…' the triangle of a shrub, see greens.ts, and the textured ones, see TEXTURES.
  */
 export type V3 = [number, number, number];
@@ -1195,6 +1195,7 @@ function skin(kind: string): THREE.MeshStandardMaterial {
   // coloured glass gives coloured light; what the pale kind swallows is made up for
   else if (kind === 'glow') (m = ownGlow(new THREE.MeshStandardMaterial({ ...base, roughness: 0.5, emissive: new THREE.Color('#fff0d0'), emissiveIntensity: 0 }))).userData.share = 1.3;
   else if (kind === 'lamp') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.45, emissive: new THREE.Color('#f3f5ff'), emissiveIntensity: 0 })), 'G_CLEAN');
+  else if (kind === 'plaster') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.88 })), 'G_PLASTER');
   else if (kind === 'metal') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.38, metalness: 0.4 })), 'G_SHEET', 'G_PANES');
   else m = new THREE.MeshStandardMaterial({ ...base, roughness: kind === 'marble' ? 0.4 : 0.8, map: TEXTURES[kind]?.[1]() ?? null });
   if (kind === 'limestone' || kind === 'sandstone' || kind === 'granite' || kind === 'conglomerate') {

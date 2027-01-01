@@ -12,7 +12,7 @@ import { type Bay, COURTLY as T, EAVE, quiet } from './quiet';
  * The great court with Georg Raphael Donner's fountain, the gable with the clock on its north side and the small yard behind the fountain. West and north walls after
  * photographs, the others alike as far as they show at their edges. Relief, boys, angel and the groups on the gable are listed in sculptures.json.
  */
-const PLASTER: Mat = '#cbc4b4';
+const PLASTER: Mat = 'plaster#cbc4b4';
 /** vaulted way from a to b through a wing; it may narrow; closed at its end with doors */
 export function way(p: Part, a: Pt2, b: Pt2, w0: number, h0: number, w1: number, h1: number, shut = false) {
   const l = Math.hypot(b[0] - a[0], b[1] - a[1]);

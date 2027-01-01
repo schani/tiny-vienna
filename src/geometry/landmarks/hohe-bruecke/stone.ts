@@ -15,7 +15,7 @@ const STONE: Mat = '#cbbfa8';
 const TONES: Mat[] = ['#cdc1ab', '#c4b69d', '#d2c8b5', '#bfae93', '#c9bca3'];
 const CARVED: Mat = '#b7a88e';
 const HOUSE: Mat = '#cfcabb';
-const PLASTER: Mat = '#d6cfbd';
+const PLASTER: Mat = 'plaster#d6cfbd';
 
 const hash = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 /** slabs of uneven tone with fine joints; openings are left out */

@@ -10,7 +10,7 @@ import { frame, scroll, volute } from './palaceKit';
  * The figures of both are in sculpture/works/palace-portals.ts.
  */
 
-const PLASTER = '#e2ddd6';
+const PLASTER = 'plaster#e2ddd6';
 const TRIM = '#dfdad2';
 const FIGURE = '#efe9dd';
 const OAK = 'oak#835432';

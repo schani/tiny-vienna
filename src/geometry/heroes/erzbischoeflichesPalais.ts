@@ -24,7 +24,7 @@ const DOOR = '#5b2a24';
 const COPPER = 'seam#7fa893';
 const TILE = 'tile#65503f';
 const TILE_NEW = 'tile#a85b41';
-const PLASTER = '#ddd4c5';
+const PLASTER = 'plaster#ddd4c5';
 const ASHLAR = '#b7ac9a';
 const GLASS = '#4a5560';
 

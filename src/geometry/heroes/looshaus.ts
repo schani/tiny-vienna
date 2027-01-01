@@ -8,7 +8,7 @@ import { shrub, volute } from './palaceKit';
  * and the 2025 orthophoto.
  */
 const MARBLE = 'marble#a2aaa6';
-const PLASTER = '#f6f3e4';
+const PLASTER = 'plaster#f6f3e4';
 const BRONZE = '#33281f';
 const WOOD = '#5d3a2a';
 const COPPER = 'seam#9fc4b3';

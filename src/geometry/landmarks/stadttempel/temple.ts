@@ -6,7 +6,7 @@ import { DEEP, EAVE, WHITE } from './front';
  * Prayer hall with its oval roof and lantern, the low roofs round it, roof and back of the house in front. Plan from the city's records 2607 to 2610, heights from the
  * laser survey, roof coverings, ridges and chimneys from the aerial photograph of 2024. Windows of the back are guessed; no free photograph shows them.
  */
-const PLASTER: Mat = '#cfcabd';
+const PLASTER: Mat = 'plaster#cfcabd';
 const STONE: Mat = '#b9b9b0';
 const GREEN: Mat = '#65786c';
 const LIGHT: Mat = '#7f9186';

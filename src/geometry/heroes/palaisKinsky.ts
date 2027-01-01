@@ -17,7 +17,7 @@ const LEAD = '#4c5152';
 const TILE = 'tile#8a5546';
 const SHEET = 'seam#7f8a86';
 const COPPER = 'seam#5f8f7a';
-const PLASTER = '#e8dcc2';
+const PLASTER = 'plaster#e8dcc2';
 const OAK = '#4a2a1c';
 
 const AXES = [2.56, 6.54, 10.9, 15.1, 19.35, 23.5, 27.4];

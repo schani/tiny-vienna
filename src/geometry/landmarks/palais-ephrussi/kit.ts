@@ -8,7 +8,7 @@ import { boss, eye, turned } from '../universitaet/light';
 export const C = {
   cream: '#e6d3b0', pale: '#ecdcbd', rough: '#d1ba94', roughJoint: '#aa9674', low: '#dac59f', lowJoint: '#b49f7b', brick: '#c6aa7c', brickJoint: '#ab9068',
   terra: '#cfa878', terraDark: '#b98f60', gold: 'metal#d8a62c', sash: '#553428', bronze: '#3a3531', granite: '#a7a49c', iron: '#2b2c2c',
-  sheet: '#9aa6a9', sheetDark: '#7f8c90', clay: '#a5583f', pot: '#c08a5c', plaster: '#cdc3af', paving: '#8f8374',
+  sheet: '#9aa6a9', sheetDark: '#7f8c90', clay: '#a5583f', pot: '#c08a5c', plaster: 'plaster#cdc3af', paving: '#8f8374',
 } as const satisfies Record<string, Mat>;
 export const GLASS = '#33434b';
 

@@ -18,7 +18,7 @@ const GOLD = 'metal#c9a24a';
 const LETTER = '#3f3a33';
 const ROOF = '#cfd2ce';
 
-const PLASTER = '#e4d6bb';
+const PLASTER = 'plaster#e4d6bb';
 
 const FLOOR = 1.15;
 const CAP = 8.65;

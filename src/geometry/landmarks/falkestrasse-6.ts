@@ -40,4 +40,4 @@ export default (data: CityData): HeroModuleResult => {
   p.volume(RINGS['3038'], 0, 29.96, 'slab#a3a29c', PLASTER);
   return done('falkestrasse-6', p, data, 'context-3039', 0.35);
 };
-const PLASTER = '#d9d2c4';
+const PLASTER = 'plaster#d9d2c4';

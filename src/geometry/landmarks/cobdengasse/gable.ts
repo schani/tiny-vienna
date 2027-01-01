@@ -2,7 +2,7 @@ import type { Win } from '../../heroes/iconicKit';
 import type { Part } from '../../heroes/iconicKit';
 import { reveal } from '../einzelhaus/kit';
 
-export const PLASTER = '#dbd3d0';
+export const PLASTER = 'plaster#dbd3d0';
 export const EAVES = 25.6;
 const [BLADE, PLATE, DARK, STEEL] = ['#cdd6d4', '#97a19f', '#1e2325', '#5d6466'];
 

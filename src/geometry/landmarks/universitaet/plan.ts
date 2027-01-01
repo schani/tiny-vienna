@@ -27,7 +27,7 @@ export const TOP = 27.65;
 export const mir = ([u, w]: Pt2): Pt2 => [u, 2 * AXIS - w];
 
 export const C = {
-  stone: '#ddd3bf', pale: '#e6dfd0', ochre: '#bfa985', plaster: '#d3c6a6', frieze: '#c8b28d', rough: '#b3a892', roughDark: '#8f8573', side: '#e2dbcb', granite: '#a9aaa6',
+  stone: '#ddd3bf', pale: '#e6dfd0', ochre: '#bfa985', plaster: 'plaster#d3c6a6', frieze: '#c8b28d', rough: '#b3a892', roughDark: '#8f8573', side: '#e2dbcb', granite: '#a9aaa6',
   court: '#c3b8a3', courtDark: '#b3a893', sash: '#5b3b27', iron: '#23282a', lead: '#8f9ca1', leadDark: '#75838a', slate: '#54585d', slateLight: '#b9bcbb',
   gold: 'metal#c79a3c', tablet: '#4a5054', blue: '#3b5a86', brown: '#a08d78', brownDark: '#83725f', green: '#9d9a86', greenDark: '#8b8874', chalk: '#e4e4dd', sgraffito: '#8d8a78',
 } as const satisfies Record<string, Mat>;

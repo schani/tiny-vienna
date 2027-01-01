@@ -5,7 +5,7 @@ import type { Mat, Part, V3 } from '../../heroes/iconicKit';
 const STEEL = '#dfe4e4';
 const TUBE = 'metal#5d769c';
 const FRAME = '#7f8788';
-const PLASTER = '#e5e3dc';
+const PLASTER = 'plaster#e5e3dc';
 const GLASS: Mat = 'glass#6c8788';
 const PALE: Mat = 'glass#9db5b1';
 const LID = '#5f6769';
