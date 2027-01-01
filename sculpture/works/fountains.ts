@@ -2269,12 +2269,12 @@ export default works(
         moulded(s, plan, cap, 6.74, st);
         for (const [x, z] of [[-3.3, 1.2], [-2.74, 1.2], [-2.18, 1.2], [-1.2, 0.58], [-0.4, 0.58], [0.4, 0.58], [1.2, 0.58], [2.18, 1.2], [2.74, 1.2], [3.3, 1.2]]) s.block([x, 7.62, z], [0.32, 0.08, 0.34], st);
         // attic: dedication between two lamp pedestals
-        s.block([0, 8.55, 0.0], [3.9, 0.95, 0.9], st);
-        s.block([0, 9.06, 0.0], [4.0, 0.12, 1.05], st);
-        s.block([0, 8.56, 0.46], [3.3, 0.72, 0.04], '#d0d2d4');
+        s.block([0, 8.55, 0.2], [3.9, 0.95, 1.3], st);
+        s.block([0, 9.06, 0.2], [4.0, 0.12, 1.45], st);
+        s.block([0, 8.56, 0.86], [3.3, 0.72, 0.04], '#d0d2d4');
         // The projecting cornice of each column pair leaves a clear span of 2.4 m.
-        letter(s, 'FRANZ JOSEPH I.', [0, 8.74, 0.48], 0.21, -2.08, 'gold', { depth: 0.012, fat: 0.016 });
-        letter(s, 'DER STADT WIEN 1869.', [0, 8.43, 0.48], 0.17, -2.12, 'gold', { depth: 0.012, fat: 0.016 });
+        letter(s, 'FRANZ JOSEPH I.', [0, 8.74, 0.88], 0.21, -2.08, 'gold', { depth: 0.012, fat: 0.016 });
+        letter(s, 'DER STADT WIEN 1869.', [0, 8.45, 0.88], 0.17, -2.12, 'gold', { depth: 0.012, fat: 0.016 });
         for (const sx of [-1, 1]) {
           const x = sx * 2.74;
           moulded(s, [[x - 0.72, 0.98], [x + 0.72, 0.98], [x + 0.72, -0.5], [x - 0.72, -0.5]], [[0.08, 0], [0.08, 0.12], [0, 0.17], [0, 0.93], [0.07, 0.97], [0.1, 1.04], [0.1, 1.13], [0, 1.17]], 8.08, st);
