@@ -54,6 +54,7 @@ import { isYew } from './geometry/elisabethPlan';
 import { clockClearing } from './geometry/scenes/flowerClock';
 import { plantTerrace } from './geometry/scenes/pelargoniums';
 import { volksgarten } from './geometry/scenes/roses';
+import { grillparzer } from './geometry/scenes/grillparzer';
 import { pools } from './geometry/scenes/pools';
 import { buildChristmas, type Christmas } from './geometry/christmas';
 import { belowFloor, belowFree, belowKnown, belowStand, loadBelow } from './geometry/below';
@@ -379,6 +380,7 @@ async function init() {
   scene.add(highlights);
   const seasonal = new THREE.Group();
   scene.add(seasonal);
+  grillparzer(seasonal);
   const roses = volksgarten(seasonal, data.trees);
   roses(atmosphere.season);
   const pelargoniums = plantTerrace(seasonal, statueRecords);
