@@ -426,6 +426,13 @@ vec3 pave( vec2 at ) {
   pSlope = pSlope * mix( on, 1.0, pRelief * 0.5 ) + ( pReal > 0.0 ? mix( dust.slope, face.slope, on ) : ( grit.ba - 0.5 ) * 0.3 ) + pAge.x * ( ( deep.ba - 0.5 ) * 0.1 + ( wide.ba - 0.5 ) * 0.05 );
   pSlope.x += pSlope.y * slant;
   pRough = mix( 0.97, 0.74 + 0.16 * h.w, on );
+#ifndef P_LINING
+  // Shoes polish high spots on exposed stone. Use the filtered wear maps
+  // and let the lobe broaden again as the footfalls become subpixel.
+  float highStone = on * ( 1.0 - rim ) * ( 1.0 - pit ) * ( 1.0 - max( creep, split ) );
+  float polish = highStone * face.open * smoothstep( 0.18, 0.78, wide.r * 0.6 + deep.g * 0.4 );
+  pRough = mix( pRough, 0.49 + 0.06 * h.w, polish * ( 1.0 - smoothstep( 0.015, 0.07, fine ) ) );
+#endif
   pOpen = mix( dust.open, face.open, on );
   if ( pAge.x > 0.9 ) {
     // here and there a hole was filled with asphalt
