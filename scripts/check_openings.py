@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
 """Check both opaque ground layers independently against the *source* openings.
-Run after building roads. For vertical rays check the whole inset area. For
+Run after building roads. Pass --write to regenerate the worker's exclusion
+rings, --surfaces-only to omit the Node geometry build. For vertical rays
+check the whole inset area. For
 oblique rays intersect a sightline to the floor with every ground elevation.
 The datum here is before drape(), shared by the street and its cut surfaces.
 """
 import glob
+import subprocess
+import tempfile
+import numpy as np
 import math
 import json
 from pathlib import Path
@@ -15,7 +20,7 @@ from ramps import LANDMARKS, PITS, openings, poly
 
 root = Path(__file__).resolve().parents[1]
 path = root / "public/data/roads-detail.json"
-roads = json.load(open(sys.argv[1] if len(sys.argv) > 1 else path))
+roads = json.load(open(sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else path))
 f = roads["features"]
 targets = list(openings(f))
 for ramp in f["ramps"]:
@@ -59,6 +64,17 @@ for side in (-1, 1):
     well("Oper", -61.69, 304.5, math.radians(-18.5), side*28.9, side*30.1, 27.1, 52.3, .44)
     for key, x, z, turn in [("khm",-622.196,247.351,math.pi), ("nhm",-746.135,107.431,0)]:
         well(key, x, z, math.atan2(.66562,.74629)+turn, side*14.9, side*21.6, 10, 13.35, -.76)
+# The street worker also draws vertical risers and loose details with no
+# source polygon of their own. Include raised basins in their exclusion zone.
+mask = shapely.union_all([p for _, p in targets] + [p for _, p, _ in pools])
+pieces = shapely.get_parts(mask.buffer(.012, join_style="mitre").simplify(.004))
+rings = [[[round(v, 3) for xy in ring.coords[:-1] for v in xy]
+          for ring in [p.exterior, *p.interiors]] for p in pieces]
+file = root / "src/geometry/streetCuts.json"
+if "--write" in sys.argv:
+    file.write_text(json.dumps(rings, separators=(",", ":")) + "\n")
+if rings != json.loads(file.read_text()):
+    sys.exit("Stale street detail cuts. Run scripts/check_openings.py --write")
 failures = 0
 for name, shape, height in pools:
     core = shape.buffer(-.045)
@@ -95,5 +111,36 @@ for name, opening in targets:
     if hits:
         print(name, *sorted(hits))
         failures += 1
+# Independently test the generated detail geometry. Convex hull preserves a
+# vertical fascia as a line, which a test for overlap *area* alone misses.
+if "--surfaces-only" not in sys.argv:
+    core = mask.buffer(-.003)
+    shapely.prepare(core)
+    walls = np.asarray(roads["walls"]).reshape(-1, 7)
+    lines = shapely.linestrings(walls[:, :4].reshape(-1, 2, 2))
+    over = lines[shapely.intersects(core, lines)]
+    print(len(over), "survey risers and kerbs to clip across",
+          sum(bool(shapely.intersects(p, over).any()) for p in pieces), "distinct areas")
+    del walls, lines
+    with tempfile.TemporaryDirectory() as temp:
+        labels = Path(temp) / "layers.json"
+        with tempfile.TemporaryFile() as triangles:
+            subprocess.run(["node", "scripts/check_excavation.mjs", "--details", labels],
+                           cwd=root, stdout=triangles, check=True)
+            names = json.loads(labels.read_text())
+            triangles.seek(0)
+            total = 0
+            while len(rows := np.fromfile(triangles, dtype="float32", count=70000)):
+                data = rows.reshape(-1, 7)
+                total += len(data)
+                hulls = shapely.convex_hull(shapely.linestrings(data[:, 1:].reshape(-1, 3, 2)))
+                hits = shapely.intersects(core, hulls)
+                for index in np.unique(data[hits, 0]):
+                    bad = hits & (data[:, 0] == index)
+                    print(names[int(index)], bad.sum(), "over opening", hulls[bad][0])
+                    failures += 1
+            if not {"curbs", "paint", "cast-iron", "grime", "litter-leaves"} <= set(names):
+                sys.exit(f"Incomplete street detail export {names}")
+            print(total, "street detail triangles in", len(names), "layers")
 print(f"{len(targets)} openings, {failures} obstructed")
 sys.exit(bool(failures))
