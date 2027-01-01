@@ -108,7 +108,7 @@ try {
       const T=__tinyWien, w=T.walk;
       w.at.y=w.ground(w.at.x,w.at.z,T.living.grid());
     });
-    await page.waitForTimeout(audit ? name==='door'||name==='library0' ? 1900 : hall!=null ? 500 : 160 : name==='door' ? 5500 : 6500);
+    await page.waitForTimeout(audit ? name==='door'||name==='library0' ? 1900 : hall!=null ? 500 : name.startsWith('night') ? 1100 : 160 : name==='door' ? 5500 : 6500);
     for (const variant of audit ? ['fixed'] : probe ? ['live','variable','fixed','noiseOff','center','both','direct','noLamps'] : ['live','variable','fixed']) {
       const { first, map, ...stats } = await page.evaluate(async ({variant,audit,name})=>{
         const T=__tinyWien, gl=T.renderer.getContext(), nave=T.indoors.halls[0].nave;
@@ -126,6 +126,8 @@ try {
         for(let j=0;j<(audit?3:variant==='live'?20:18);j++) await frame();
         for(let j=0;j<(audit?24:variant==='live'?60:0);j++){
           const n=T.indoors.halls.find(h=>h.ready)?.nave;
+          const age=T.facade.self?.samples?.age;
+          if(age>=0 && age<18) { await frame(); continue; }
           if(!n || n.samples?.age<0 || (!n.list.missing && (!n.samples || n.samples.age>=18))) break;
           await frame();
         }
@@ -136,11 +138,14 @@ try {
         const active=T.indoors.halls.find(h=>h.ready)?.nave;
         const firstTriangles=active?.count.triangles, firstAge=active?.samples?.age;
         let streaming=false;
+        const firstTight=active?.clusters.tight;
         const size=24;
         for(let k=0;k<size;k++){
           const t=await frame();
           if(!k){start=t;pose=w.camera.matrixWorld.clone();}
           end=t;
+          const facadeAge=T.facade.self?.samples?.age;
+          if(facadeAge>=0 && facadeAge<18) streaming=true;
           if(active && (firstTriangles!==active.count.triangles || (active.samples?.age>=0 && active.samples.age<18))) streaming=true;
           drift=Math.max(drift,...pose.elements.map((e,i)=>Math.abs(e-w.camera.matrixWorld.elements[i])));
           gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,px);
@@ -167,7 +172,7 @@ try {
           return canvas.toDataURL().split(',')[1];
         }
         gpu.sort((a,b)=>a-b);
-        return {name,variant,audit,W,H,drift,streaming,missing:active?.list.missing,firstTriangles,firstAge,age:active?.samples?.age,facade:T.facade.self?.samples?.age,triangles:active?.count.triangles,gpu:gpu[gpu.length>>1],rms:Math.sqrt(energy/N),strong:strong/N,changed:changed/N,sharp:sharp/N,ms:(end-start)/(size-1),heap:performance.memory.usedJSHeapSize/1e6,gl:gl.getError(),fat:window.__fat,grid:T.pipeline.grid,fine:active?.fine,first:png(first),map:png(img)};
+        return {name,variant,audit,W,H,drift,firstTight,tight:active?.clusters.tight,streaming,missing:active?.list.missing,firstTriangles,firstAge,age:active?.samples?.age,facade:T.facade.self?.samples?.age,triangles:active?.count.triangles,gpu:gpu[gpu.length>>1],rms:Math.sqrt(energy/N),strong:strong/N,changed:changed/N,sharp:sharp/N,ms:(end-start)/(size-1),heap:performance.memory.usedJSHeapSize/1e6,gl:gl.getError(),fat:window.__fat,grid:T.pipeline.grid,fine:active?.fine,first:png(first),map:png(img)};
       },{variant,audit,name});
       const prefix=out+'/'+(audit?'audit-':'')+name+'-'+variant;
       writeFileSync(prefix+'.png',Buffer.from(first,'base64'));

@@ -310,7 +310,7 @@ class Outside {
     const W = target.width, H = target.height, [w, h] = [Math.round(W * this.fine), Math.round(H * this.fine)], m = this.fit(w, h, W, H);
     const auto = renderer.autoClear;
     renderer.autoClear = false;
-    clusters.step(2.5);
+    clusters.step(2.5, this.samples.moving);
     this.castFloods(G.gFlood.value);
     renderer.resetState();
     (u.uFillTo.value as THREE.Vector3).copy(around.fill.position).transformDirection(this.inv);

@@ -311,7 +311,7 @@ export class Clusters {
     }
   }
   /** Sends for what views have asked for and takes in what has come, up to so many megabytes. True when nothing is under way. */
-  step(megabytes: number): boolean {
+  step(megabytes: number, recover = true): boolean {
     const { gl } = this, now = performance.now();
     let left = megabytes * 1e6;
     if (this.arrived.length) {
@@ -369,8 +369,10 @@ export class Clusters {
       }
       if (full) { this.tight = Math.min(5, this.tight * 1.03); this.calm = now + 3000; }
     }
-    // try finer again after a while; what is not looked at makes room
-    if (this.tight > 1 && now > this.calm) this.tight = Math.max(1, this.tight * 0.997);
+    // Reclaim detail as the eye moves and pages leave the view. Under pressure
+    // retrying every frame at a fixed eye cycles through the same LODs forever,
+    // invalidating the entire accumulated picture even with no missing pages.
+    if (recover && this.tight > 1 && now > this.calm) this.tight = Math.max(1, this.tight * 0.997);
     this.wants.clear();
     return !this.busy && !this.arrived.length;
   }
