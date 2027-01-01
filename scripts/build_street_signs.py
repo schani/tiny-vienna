@@ -97,6 +97,12 @@ for r in city['roads']:
                 if placed:
                     break
 
+# The OSM outline misses the niches. Use the pier between Raab and Enns,
+# 73 mm behind its face, matching the sign fitter in check_signs.mjs.
+for sign in signs:
+    if sign[3] == 'Albertinaplatz' and math.hypot(sign[0] + 101.5, sign[1] - 198.6) < 4:
+        sign[:3] = [-100.771, 197.002, 1.261]
+
 path = data / 'streetscape.json'
 street = json.loads(path.read_text())
 street['signs'] = signs

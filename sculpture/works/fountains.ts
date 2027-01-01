@@ -2230,7 +2230,7 @@ export default works(
     place: 'Albertinaplatz, below the Albertina',
     artist: 'Moritz von Löhr, Johann Meixner',
     year: '1869',
-    about: 'Danubius and Vindobona sit in the central arch above a trefoil basin borne by tritons; the side niches hold eight marble maidens personifying the rivers of the monarchy.',
+    about: 'Danubius and Vindobona sit in the central arch above a trefoil basin borne by tritons. The Save and Theiss flank them. Six more rivers stand along the ramp.',
     x: -105.6,
     z: 209.2,
     facing: 144,
@@ -2272,8 +2272,9 @@ export default works(
         s.block([0, 8.55, 0.0], [3.9, 0.95, 0.9], st);
         s.block([0, 9.06, 0.0], [4.0, 0.12, 1.05], st);
         s.block([0, 8.56, 0.46], [3.3, 0.72, 0.04], '#d0d2d4');
-        letter(s, 'FRANZ JOSEPH I.', [0, 8.72, 0.48], 0.23, -3.0, 'gold', { depth: 0.012, fat: 0.016 });
-        letter(s, 'DER STADT WIEN 1869.', [0, 8.38, 0.48], 0.19, -3.0, 'gold', { depth: 0.012, fat: 0.016 });
+        // The projecting cornice of each column pair leaves a clear span of 2.4 m.
+        letter(s, 'FRANZ JOSEPH I.', [0, 8.74, 0.48], 0.21, -2.08, 'gold', { depth: 0.012, fat: 0.016 });
+        letter(s, 'DER STADT WIEN 1869.', [0, 8.43, 0.48], 0.17, -2.12, 'gold', { depth: 0.012, fat: 0.016 });
         for (const sx of [-1, 1]) {
           const x = sx * 2.74;
           moulded(s, [[x - 0.72, 0.98], [x + 0.72, 0.98], [x + 0.72, -0.5], [x - 0.72, -0.5]], [[0.08, 0], [0.08, 0.12], [0, 0.17], [0, 0.93], [0.07, 0.97], [0.1, 1.04], [0.1, 1.13], [0, 1.17]], 8.08, st);

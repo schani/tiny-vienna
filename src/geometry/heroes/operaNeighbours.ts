@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { backs } from './backs';
 import earcut from 'earcut';
 import type { CityData, Pt2 } from '../../types';
-import { Part, area, meshes, offset, type Mat, type V3, type Win } from './iconicKit';
+import { Part, area, meshes, offset, sides, type Mat, type V3, type Win } from './iconicKit';
+import { capitals } from './hofburgLetters';
 import { shrub } from './palaceKit';
 import { courtWall } from './looshaus';
 import { palmette, relief, scrollCapital, vase } from './ringOrnament';
@@ -915,22 +916,51 @@ function ashlar(p: Part, len: number, piers: number[], openings: Win[] = []) {
   for (const x of piers) p.pilaster(STONE, x, 1, 1.2, 7.1, 0, 0.26, 0.5);
 }
 
-/** three rendered panels with marble maidens in round-headed niches */
-function niches(p: Part, len: number) {
+/** Mur and March measure 247 and 246 pixels from foot to crown in openings
+ * 193 and 202 pixels wide. Their pedestals rise 78 and 90 pixels from the sill. */
+function niches(p: Part, len: number, names: string[]) {
   const xs = spread(1.2, len - 1.2, 3);
-  const holes = xs.map((x): Win => ({ x, w: 1.75, lo: 2, hi: 5.9, arch: true }));
-  p.wall(ASHLAR, 0, len, 0.2, 7.3, holes, 0, 0.7);
+  const radius = 0.95, spring = 4.94, sill = 1.82;
+  const holes = xs.map((x): Win => ({ x, w: 2 * radius, lo: sill, hi: spring + radius, arch: true }));
+  // Stop the reveals at the front of the half dome. Match the arch vertices in Part.wall.
+  const n = Math.max(8, sides(radius) >> 1);
+  const profile: Pt2[] = [[radius, sill], [radius, spring]];
+  for (let i = 1; i < n / 2; i++) {
+    const a = Math.PI * i / n;
+    profile.push([radius * Math.cos(a), spring + radius * Math.sin(a)]);
+  }
+  profile.push([0, spring + radius]);
+  p.wall(ASHLAR, 0, len, 0.2, 7.3, holes, 0, 0.05);
   p.box(STONE, 0, len, 0.2, 1.3, 0, 0.18);
-  holes.forEach((o) => {
-    p.wall('#f4f3ef', o.x - 1.45, o.x + 1.45, 1.4, 6.6, [o], 0.05, 0.05);
-    p.lathe('#d3cfc6', [[0.88, 2], [0.88, 5.02], [0.85, 5.26], [0.76, 5.48], [0.62, 5.67], [0.44, 5.8], [0.23, 5.88], [0, 5.9]], o.x, -0.05, 20, Math.PI * 1.5, Math.PI / 2);
-    p.surround(STONE, o, 0.05, 0.2, 0.12, 0);
-    p.box(STONE, o.x - 0.72, o.x + 0.72, 1.4, 2.25, -0.75, 0.3);
-    p.box(STONE, o.x - 0.6, o.x + 0.6, 2.25, 2.4, -0.72, 0.18);
-    p.box(STONE, o.x - 0.5, o.x + 0.5, 2.4, 2.86, -0.65, 0.1);
+  holes.forEach((o, i) => {
+    const x = o.x;
+    p.wall('#f4f3ef', x - 1.45, x + 1.45, 1.4, 6.6, [o], 0.05, 0.05);
+    p.lathe('#d3cfc6', profile, x, -0.05, 24, Math.PI * 1.5, Math.PI / 2);
+    p.arc(STONE, x, spring, radius, radius + 0.1, 0.05, 0.12, 0, Math.PI, 24);
+    p.arc(STONE, x, spring, radius + 0.1, radius + 0.22, 0.05, 0.17, 0, Math.PI, 24);
+    p.arc(STONE, x, spring, radius + 0.22, radius + 0.25, 0.05, 0.21, 0, Math.PI, 24);
+    p.lathe(STONE, [[radius, spring - 0.34], [0.92, spring - 0.29], [0.92, spring - 0.18], [0.87, spring - 0.1], [0.87, spring], [radius, spring]], x, -0.05, 24, Math.PI * 1.5, Math.PI / 2);
+    for (const s of [-1, 1]) {
+      const ledge = (r: number, a: number, b: number, z: number) => {
+        const l = x + s * r, h = x + s * 1.45;
+        p.box(STONE, Math.min(l, h), Math.max(l, h), a, b, 0.05, z);
+      };
+      ledge(0.93, spring - 0.34, spring - 0.28, 0.14);
+      ledge(0.95, spring - 0.28, spring - 0.1, 0.1);
+      ledge(0.87, spring - 0.1, spring, 0.2);
+    }
+    const course = (half: number, a: number, b: number, z: number) => p.box(STONE, x - half, x + half, a, b, -0.72, z);
+    course(0.99, sill - 0.14, sill, 0.24);
+    course(0.49, sill, 1.93, 0.16);
+    course(0.45, 1.93, 1.97, 0.13);
+    course(0.41, 1.97, 2.36, 0.1);
+    for (const [a, b, c, d] of capitals(names[i], x, 2.115, 0.1)) p.quad('#827865', [...a, 0.105], [...b, 0.105], [...c, 0.105], [...d, 0.105]);
+    course(0.45, 2.36, 2.41, 0.13);
+    course(0.52, 2.41, 2.49, 0.24);
+    course(0.62, 2.49, 2.62, 0.36);
   });
   const w = (len - 2.4) / 3;
-  for (let i = 0; i <= 3; i++) p.pilaster(STONE, Math.min(len - 0.6, Math.max(0.6, 1.2 + i * w)), 0.85, 1.3, 7.1, 0, 0.28, 0.5);
+  for (let i = 0; i <= 3; i++) p.pilaster(STONE, 1.2 + i * w, 1.02, 1.3, 7.1, 0, 0.28, 0.5);
 }
 
 /** museum entrance under the wing: three deep openings, the escalator in the first */
@@ -1095,7 +1125,7 @@ function albertina(): { palace: Part; bastion: Part; deck: Part; stairs: Part; w
   });
   deck.run([NW, ...ramp], top, STONE);
   wall(bastion, edge, (q, len, i) => {
-    if (i === 4 || i === 14) niches(q, len);
+    if (i === 4 || i === 14) niches(q, len, i === 4 ? ['MUR', 'SALZACH', 'MARCH'] : ['RAAB', 'ENNS', 'TRAUN']);
     else if (i !== 16 && i !== 17) ashlar(q, len, i === 0 ? [1, len * 0.27, len * 0.5, len * 0.73, len - 1] : []);
     crown(q, len);
   });

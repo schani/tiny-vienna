@@ -4,7 +4,7 @@ import { human, putto } from '../lib/figure.ts';
 import { lion } from '../lib/animals.ts';
 import type { Sculpt } from '../lib/sculpt.ts';
 import { works } from '../lib/work.ts';
-import { TAU, SIDES, acanthus, adler, figure, lady, many, oval, turned } from './ring-lib.ts';
+import { TAU, SIDES, acanthus, adler, figure, lady, oval } from './ring-lib.ts';
 
 /** Attic and terrace wall of the Albertina, hare of the Bitzinger stand. */
 const GREY = '#aea698';
@@ -239,35 +239,11 @@ function knabeTraube(s: Sculpt) {
 }
 
 // ---- terrace wall
-const NICHE = { y: 2.86, scale: 1.17 };
-const stone = (s: Sculpt) => { s.tone = 'marbleGrey'; s.nearTris = 15000; s.farTris = 700; };
-const stuetze = (s: Sculpt, x: number, h: number) => s.tube([[x, 0, -0.08], [x * 1.04, h * 0.5, -0.06], [x, h, -0.02]], [0.1, 0.075, 0.09], { k: 0.02, bump: { size: 0.09, amp: 0.012, long: 2 } });
-function krug(s: Sculpt, p: V3) {
-  s.at({ pos: p }, () => turned(s, [[0.05, 0], [0.06, 0.02], [0.13, 0.16], [0.12, 0.25], [0.05, 0.31], [0.05, 0.36], [0.075, 0.38]]));
-}
-function flussFrau(s: Sculpt) {
-  stone(s);
-  lady(s, 0.05, 1, { head: { yaw: -16, pitch: 8 }, handL: [0.24, 1.16, 0.2], elbowL: [1, -0.6, -0.1], handR: [-0.3, 0.84, 0.16], elbowR: [-1, 0, -0.4] }, { seed: 2 }, () => { stuetze(s, -0.32, 0.5); krug(s, [-0.33, 0.46, 0.04]); });
-}
-function flussSinnend(s: Sculpt) {
-  stone(s);
-  lady(s, 0.05, -1, { head: { yaw: 18, pitch: 14, tilt: 8 }, handR: [-0.02, 1.36, 0.22], elbowR: [-0.7, -0.8, 0.2], handL: [0.06, 1.04, 0.24], elbowL: [1, -0.4, 0] }, { seed: 5 }, () => stuetze(s, 0.32, 0.62));
-}
-function flussKnabe(s: Sculpt) {
-  stone(s);
-  figure(s, 0.05, {
-    dress: 'nude', muscle: 0.5, girth: 0.9, hair: 'curly', headScale: 1.12, head: { yaw: 20, pitch: 10 }, side: -6, footR: [-0.1, 0.07, 0], footL: [0.18, 0.07, 0.12],
-    handR: [-0.3, 0.86, 0.12], elbowR: [-1, 0, -0.4], handL: [0.26, 1.14, 0.24], elbowL: [1, -0.6, 0],
-  }, ({ j }) => {
-    s.detail(() => drape(s, [
-      [[-0.2, 1.0, 0.1], [0, 0.92, 0.16], [0.2, 0.98, 0.1], [0.24, 1.02, -0.04]],
-      [[-0.22, 0.84, 0.14], [0, 0.74, 0.2], [0.24, 0.78, 0.14], [0.32, 0.8, -0.04]],
-      [[-0.22, 0.66, 0.14], [0.02, 0.56, 0.2], [0.28, 0.42, 0.14], [0.36, 0.3, -0.04]],
-    ], { folds: 7, amp: 0.04, top: 0.5, seed: 4, hem: 0.03 }), 0.04, 0.8);
-    stuetze(s, -0.32, 0.6);
-    krug(s, add(j.gripL, [0, -0.1, 0.02]));
-  });
-}
+const NICHE = { y: 2.62, scale: 1.35 };
+// Each niche has a separate marble figure in sculpture/scans.
+const river = (name: string, x: number, z: number, facing: number, about: string) => ({
+  ...niche, ...NICHE, id: `albertina-fluss-${name.toLowerCase()}`, name, x, z, facing, about, build: () => {},
+});
 
 /** Dürer's hare, 1.2 m at the back, facing +z */
 function hase(s: Sculpt) {
@@ -325,8 +301,11 @@ export default works(
   { ...attic, id: 'albertina-posaune', name: 'Muse with trumpet', about: 'Attic figure of the terrace front.', ...place(-164.87, 143.59), build: posaune },
   { ...attic, id: 'albertina-knabe-rolle', name: 'Winged boy with scroll', about: 'Attic figure of the terrace front.', ...place(-177.1, 127.32), build: knabeRolle },
   { ...attic, id: 'albertina-knabe-traube', name: 'Boy with cornucopia', about: 'Attic figure of the terrace front.', ...place(-162.12, 147.44), build: knabeTraube },
-  { ...niche, id: 'albertina-fluss-frau', name: 'River maiden with jug', about: 'One of the marble rivers in the niches beside the Danubius fountain.', ...NICHE, ...many([{ x: -123.43, z: 208.86, facing: 181.7, ...NICHE }, { x: -101.65, z: 198.58, facing: 107.7, ...NICHE }]), build: flussFrau },
-  { ...niche, id: 'albertina-fluss-sinnend', name: 'Pensive river maiden', about: 'One of the marble rivers in the niches beside the Danubius fountain.', ...many([{ x: -120.08, z: 208.96, facing: 181.7, ...NICHE }, { x: -100.57, z: 195.21, facing: 107.7, ...NICHE }]), build: flussSinnend },
-  { ...niche, id: 'albertina-fluss-knabe', name: 'River youth with jug', about: 'One of the marble rivers in the niches beside the Danubius fountain.', ...many([{ x: -116.73, z: 209.06, facing: 181.7, ...NICHE }, { x: -99.5, z: 191.84, facing: 107.7, ...NICHE }]), build: flussKnabe },
+  river('Mur', -123.43, 208.86, 181.7, 'The Mur, a young man in a wide hat with a dragon-like beast at his side.'),
+  river('Salzach', -120.08, 208.96, 181.7, 'The Salzach, gathering the folds of her mantle.'),
+  river('March', -116.73, 209.06, 181.7, 'The March, holding a fish and a cornucopia above an eagle.'),
+  river('Raab', -101.65, 198.58, 107.7, 'The Raab, a young man holding a paddle and ears of grain.'),
+  river('Enns', -100.57, 195.21, 107.7, 'The Enns, with fruit in her apron and a wheel beside the flowing urn.'),
+  river('Traun', -99.5, 191.84, 107.7, 'The Traun, a young man with a long pole.'),
   { id: 'bitzinger-hase', name: 'Green hare', place: 'Würstelstand Bitzinger', artist: 'after Albrecht Dürer', year: '21st c.', about: 'Enlarged hare after Dürer’s watercolour in the Albertina, on the roof of the sausage stand.', photo: 'bitzinger', fixed: true, x: -110.73, z: 223.01, y: 4.02, facing: 70.1, build: hase },
 );
