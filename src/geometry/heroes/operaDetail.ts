@@ -845,3 +845,149 @@ export function dropBuried(root: THREE.Object3D, solids: THREE.Mesh[]): void {
     if (kept.length < index.count) g.setIndex(kept);
   });
 }
+
+/**
+ * The two carriage drives and the arcades between them. Each web springs
+ * from two capitals, rises to a transverse arch and then to the centre.
+ * The red fillets follow both the ribs and the octagonal lamp surround.
+ * commons.wikimedia.org/wiki/File:Perspective_Wiener_Staatsoper.jpg
+ * commons.wikimedia.org/wiki/File:Galerie_Staatsoper_Vienne.jpg
+ */
+export function operaVault(width: number, length: number, spring: number, rise: number) {
+  const plaster = 0, stone = 1, red = 2;
+  // Share coordinates within each web. The two opposite mouldings keep
+  // separate normals on their seam, as do the incised colour bands.
+  const parts = [plaster, stone, red].map(() => {
+    const ids = new Map<number[],number>(), positions: number[] = [], indices: number[] = [];
+    return {
+      triangle(a: number[], b: number[], c: number[]) {
+        for (const point of [a,b,c]) {
+          let index = ids.get(point);
+          if (index === undefined) {
+            index = positions.length/3;
+            ids.set(point,index);
+            positions.push(...point);
+          }
+          indices.push(index);
+        }
+      },
+      geometry() {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(positions,3));
+        g.setIndex(indices);
+        g.computeVertexNormals();
+        return g;
+      },
+    };
+  });
+  const crown = 6.68;
+  // One eighth of the bay. t measures distance to the transverse arch,
+  // s runs from the midrib to the diagonal. The ribs are part of the
+  // shell, so the red edges cannot float or fight with the plaster.
+  type Point = [number, number, number];
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const swap of [false, true]) {
+    // Distances to the midrib (positive) and arris (negative), in metres.
+    // The divider at 0.5 is the only point that moves with the web.
+    const profile = [
+      [0, .07, stone], [.045, .045, plaster], [.06, 0, red], [.09, 0, plaster],
+      [.112, 0, red], [.134, 0, plaster], [0.5, 0, plaster], [-.204, 0, red],
+      [-.18, 0, plaster], [-.155, 0, red], [-.116, 0, plaster], [-.092, .008, stone],
+      [-.067, .065, stone], [-.031, .046, stone], [0, .096, stone],
+    ];
+    // A circular suspension rose within a four-part octagon. The double
+    // bands return across the arch and around the perimeter of the boss.
+    const courses = [
+      [0, .145, stone], [.104, .125, stone], [.12, .073, stone], [.14, .084, red],
+      [.154, .052, -1], [.271, .052, red], [.286, .075, stone], [.308, .107, stone],
+      [.33, .035, red], [.345, 0, plaster], [.356, 0, red], [.366, 0, -1],
+      [.51, 0, -1], [.67, 0, -1], [.79, 0, -1], [.887, 0, red], [.898, 0, plaster],
+      [.909, 0, red], [.925, .01, stone], [.941, .07, stone], [.968, .055, stone], [1, .155, stone],
+    ];
+    const ring = (i: number) => profile.map(([offset, depth], j): Point => {
+      const [r, drop] = courses[i];
+      const span = (swap ? width : length) / 2;
+      const run = r * span;
+      const s = j === profile.length-1 ? 1 : offset < 0 ? 1 + offset / Math.max(.49, run) :
+        offset === .5 ? .45 : offset / Math.max(.49, run);
+      const octagon = 1 + .41421 * s;
+      const shape = r <= .14 ? Math.hypot(1,s) : octagon;
+      const t = r / (1 + (shape - 1) * Math.max(0, Math.min(1, (.67-r)/.30)));
+      const u = t * s;
+      const y = spring + rise * Math.sqrt(Math.max(0, 1-u*u)) +
+        (crown-spring-rise)*(1-t*t) - drop - depth * Math.min(1,r/.32);
+      return [sx * width/2 * (swap ? u : t), y, sz * length/2 * (swap ? t : u)];
+    });
+    let last = ring(0);
+    for (let i=1; i<courses.length; i++) {
+      const row = ring(i);
+      for (let j=1; j<profile.length; j++) {
+        const band = courses[i-1][2];
+        const paint = profile[j-1][2];
+        // The four inset panels return at the diagonals, skipping the
+        // longitudinal and transverse midribs inside the octagon.
+        const inset = j === 8 ? red : stone;
+        const into = parts[band < 0 ? (i === 5 ? inset : paint) : band];
+        const a = last[j-1], b = row[j-1], c = row[j], d = last[j];
+        const flip = (sx === sz) === swap;
+        into.triangle(a, flip ? c : b, flip ? b : c);
+        if (i > 1) into.triangle(a, flip ? d : c, flip ? c : d);
+      }
+      // Folded cable on the two faces of each diagonal moulding. Derive
+      // its foot from the actual mesh, including the last steep course.
+      if (i >= 12) {
+        const a = last.at(-2)!, b = row.at(-2)!, c = row.at(-1)!, d = last.at(-1)!;
+        const n = Math.max(1, Math.round(Math.hypot(b[0]-a[0], b[1]-a[1], b[2]-a[2])/.13));
+        for (let k=0; k<n; k++) {
+          const at = (t: number, u: number, relief: number) => {
+            const v = (k+t)/n;
+            return a.map((x,j) => (x + v*(b[j]-x))*(1-u) + (d[j]+v*(c[j]-d[j]))*u - (j===1 ? relief : 0));
+          };
+          const tip = at(.95,.94,0), edge = at(.52,.04,.008), root = at(.04,.8,0), fold = at(.56,.57,.032);
+          const flip = (sx === sz) === swap;
+          parts[stone].triangle(root, flip ? fold : edge, flip ? edge : fold);
+          parts[stone].triangle(edge, flip ? fold : tip, flip ? tip : fold);
+        }
+      }
+      last = row;
+    }
+  }
+  return parts.map(part => part.geometry());
+}
+
+/** Folded stone leaves. Each blade has two faces at its midvein and
+ * returns into the moulding at the tip, as on the Opera capitals. */
+export function operaLeaves(radius: number, count: number, width: number, relief: number, inner = 0) {
+  const p: number[] = [];
+  for (let i = 0; i < count; i++) {
+    const a = 2 * Math.PI * i / count, c = Math.cos(a), s = Math.sin(a);
+    const point = (t: number, u: number, h: number) => {
+      const r = inner + (radius - inner) * t;
+      return [c*r - s*u*width, -h*relief, s*r + c*u*width];
+    };
+    const base = point(0,0,0), ridge = point(.55,0,1), tip = point(1,0,.2);
+    for (const side of [-1,1]) {
+      const edge = point(.63,side,.33);
+      if (side > 0) p.push(...base,...ridge,...edge,...ridge,...tip,...edge);
+      else p.push(...base,...edge,...ridge,...ridge,...edge,...tip);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Engaged shafts, alternating hollows and fillets below the capital. */
+export function operaShaft(r: number, top: number) {
+  const g = turned([[1.21*r,.24],[1.21*r,.52],[1.1*r,.59],[1.16*r,.66],[r,.73],
+    [.93*r,top-.45],[r,top-.405],[.95*r,top-.37],[1.06*r,top-.34],[1.06*r,top-.29],
+    [1.19*r,top-.17],[1.21*r,top-.11],[1.32*r,top-.08],[1.32*r,top]],24);
+  const pos = g.getAttribute('position');
+  for (let i=0;i<pos.count;i++) {
+    const y = pos.getY(i);
+    if (y < .72 || y > top-.44 || Math.cos(12*Math.atan2(pos.getX(i),pos.getZ(i))) < 0) continue;
+    pos.setXYZ(i,pos.getX(i)*.92,y,pos.getZ(i)*.92);
+  }
+  g.computeVertexNormals();
+  return g;
+}

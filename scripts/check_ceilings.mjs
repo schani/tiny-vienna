@@ -96,6 +96,20 @@ function positions({open,piers,y,raised=[]}) {
   }
   return samples;
 }
+async function opera() {
+  const m = await load('opera-vault', `export {operaVault} from './heroes/operaDetail';
+    export {Mesh, Group, MeshBasicMaterial} from 'three';`);
+  for (const [name,w,l,h,r] of [['Staatsoper arcade',4.6,28.05/7,4.12,1.76],['Staatsoper drive',4.7,5.1,4.32,1.98]]) {
+    const group = new m.Group(), samples = [];
+    for (const g of m.operaVault(w,l,h,r)) group.add(new m.Mesh(g,new m.MeshBasicMaterial()));
+    for (let x=.01-w/2; x<w/2; x+=.065) for (let z=.01-l/2; z<l/2; z+=.065)
+      samples.push({x,z,eye:1.84,top:6.8});
+    survey(name,group,samples);
+    const heights = samples.map(q=>q.hit);
+    if (Math.max(...heights)-Math.min(...heights)<1.5) throw Error(name+' lost its vault');
+  }
+}
+
 async function district() {
   const byModel = new Map();
   for (const [key, footprint] of Object.entries(walks)) {
@@ -153,6 +167,7 @@ try {
     }
     survey(name,halls,samples);
   }
+  await opera();
   if (process.argv.length > 2) await district();
 } finally {
   stop();

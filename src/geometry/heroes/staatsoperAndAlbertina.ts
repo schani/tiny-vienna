@@ -3,7 +3,7 @@ import earcut from 'earcut';
 import type { BuildingRecord, CityData, Pt2 } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
 import { litSkins } from './iconicKit';
-import { arcadeStrip, arcMould, ashlar, balusters, bracket, copper, dropBuried, frond, glazing, lettering, loggiaWall, louvres, paneArch, panePlane, reliefDisc, reliefPlane, reliefs, ringStrip, shopWindow, slab, turned, type Slot } from './operaDetail';
+import { operaLeaves, operaShaft, operaVault, arcadeStrip, arcMould, ashlar, balusters, bracket, copper, dropBuried, frond, glazing, lettering, loggiaWall, louvres, paneArch, panePlane, reliefDisc, reliefPlane, reliefs, ringStrip, shopWindow, slab, turned, type Slot } from './operaDetail';
 import { buildOperaNeighbours } from './operaNeighbours';
 
 // ============================================================================
@@ -446,7 +446,8 @@ export function buildStaatsoperAndAlbertina(data: CityData): HeroModuleResult {
     const archWall = (w: number, h: number, d: number, arches: Array<{ x: number; y0: number; spring: number; r: number }>) => {
       const shape = new THREE.Shape();
       shape.moveTo(-w / 2, 0);
-      for (const a of arches.filter((q) => q.y0 <= 0)) {
+      // Mirrored entrances must still be traced from left to right.
+      for (const a of arches.filter((q) => q.y0 <= 0).sort((a,b) => a.x-b.x)) {
         shape.lineTo(a.x - a.r, 0);
         shape.lineTo(a.x - a.r, a.spring);
         shape.absarc(a.x, a.spring, a.r, Math.PI, 0, true);
@@ -468,7 +469,7 @@ export function buildStaatsoperAndAlbertina(data: CityData): HeroModuleResult {
 
     /** Half-ring moulding over an arch, springing at y = 0. */
     const archivolt = (r: number, band: number, d: number) =>
-      arcMould([[r, 0], [r, d * 0.7], [r + band * 0.5, d * 0.7], [r + band * 0.58, d * 1.1], [r + band, d * 0.3]]);
+      arcMould([[r + .012, -.018], [r, d * 0.7], [r + band * 0.5, d * 0.7], [r + band * 0.58, d * 1.1], [r + band, d * 0.3], [r + band, -.018]], 28);
 
     /** things narrower than `w` metres, left out from afar */
     const fine = (m: THREE.Mesh, w: number) => {
@@ -594,7 +595,7 @@ export function buildStaatsoperAndAlbertina(data: CityData): HeroModuleResult {
     const doorMat = new THREE.MeshStandardMaterial({ color: '#7c4026', roughness: 0.8 });
     const posterMat = new THREE.MeshStandardMaterial({ color: '#23262b', roughness: 0.4 });
     const screenRedMat = new THREE.MeshStandardMaterial({ color: '#8f2138', roughness: 0.5 });
-    const vaultMat = new THREE.MeshStandardMaterial({ color: '#cfc4a6', roughness: 0.9 });
+    const vaultMat = new THREE.MeshStandardMaterial({ color: '#f4ecd6', roughness: 0.9 });
     const mosaicMat = new THREE.MeshStandardMaterial({ color: '#d3bf92', roughness: 0.9 });
     const lanternMat = new THREE.MeshStandardMaterial({ color: '#f4f1e6', emissive: new THREE.Color('#ffdf9c'), emissiveIntensity: 0, roughness: 0.5 });
     emissiveMaterials.push(lanternMat);
@@ -840,10 +841,40 @@ export function buildStaatsoperAndAlbertina(data: CityData): HeroModuleResult {
     // ------------------------------------------------------------------------
     const wallX = 38.9; // back wall of the arcades
     const endX = 48.4;
-    const lantern = (x: number, z: number) => {
-      place(new THREE.CylinderGeometry(0.05, 0.05, 1.4, 4), ironMat, x, 6.1, z);
-      place(new THREE.CylinderGeometry(0.34, 0.34, 0.95, 16, 1, true), lanternMat, x, 4.95, z);
-      for (const oy of [4.45, 5.45]) place(new THREE.CylinderGeometry(0.4, 0.4, 0.12, 16), ironMat, x, oy, z);
+    const arcade = operaVault(4.6, 28.05 / 7, 4.12, 1.76);
+    const drive = operaVault(4.7, 5.1, 4.32, 1.98);
+    const stripe = new THREE.MeshStandardMaterial({ color: '#883b2d', roughness: 0.88 });
+    const carved = new THREE.MeshStandardMaterial({ color: '#cab9a7', roughness: .84 });
+    const finishes = [vaultMat, carved, stripe];
+    const rose = operaLeaves(.23, 14, .034, .086, .048);
+    const collar = turned([[0,6.53],[.1,6.485],[.19,6.51],[.204,6.485],[.222,6.498],[.235,6.56]],20);
+    const flower = operaLeaves(.095, 8, .022, .034);
+    const column = operaShaft(.215,4.16);
+    const pier = (x: number, z: number, side: number, wall = false) => {
+      // At the back wall the same order returns as a half pier.
+      for (const [u,v] of [[0,0],[0,-.30],[0,.30],[.30,0],[-.30,0]]) {
+        if (wall && u < 0) continue;
+        const px = x + side*u, pz = z+v;
+        place(column,carved,px,0,pz);
+        if (!u && !v) continue;
+        const bloom = fine(place(flower,operaTrimMat,px+side*u*.807,3.94,pz+v*.807),.13);
+        bloom.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),new THREE.Vector3(side*u,0,v).normalize());
+      }
+      for (const [w,y,h] of [[1.12,4.155,.09],[1.23,4.25,.11],[1.32,4.345,.08]])
+        addBox(w,h,w,x,y,z,carved);
+    };
+    // Opal base inside a rolled iron rim, not a solid black cap.
+    // commons.wikimedia.org/wiki/File:Staatsoper_Leuchte_2.jpg
+    const shade = turned([[0, 4.48], [.32, 4.48], [.34, 4.52], [.34, 5.4], [0, 5.4]], 20);
+    const bead = turned([[.318, 0], [.351, -.025], [.373, 0], [.373, .048], [.35, .073], [.318, .051], [.318, 0]], 20);
+    const stem = turned([[0, 5.4], [.36, 5.4], [.34, 5.47], [.13, 5.52], [.094, 5.64], [.034, 5.69], [.034, 6.35], [.096, 6.4], [.11, 6.5], [.18, 6.57], [.038, 6.59], [.038, 6.92]], 12);
+    const lantern = (x: number, z: number, vault: THREE.BufferGeometry[]) => {
+      vault.forEach((g, i) => fine(place(g, finishes[i], x, 0, z), .18));
+      place(collar, carved, x, 0, z);
+      fine(place(rose, operaTrimMat, x, 6.505, z), .16);
+      place(shade, lanternMat, x, 0, z);
+      place(stem, ironMat, x, 0, z);
+      for (const y of [4.46, 5.37]) place(bead, ironMat, x, y, z);
     };
     const dormer = (x: number, y: number, z: number, ry: number) => {
       const f = frame(x, z, ry);
@@ -868,8 +899,12 @@ export function buildStaatsoperAndAlbertina(data: CityData): HeroModuleResult {
         }
         addBox(9.4, 0.16, 16.8, side * 43.65, 0.16, tz, mosaicMat, false);
         addBox(9.4, 0.3, 16.6, side * 43.65, 7.05, tz, vaultMat);
-        for (const oz of [-2.55, 2.55]) addBox(1.0, 7.0, 1.0, side * 43.6, 3.5, tz + oz, operaStoneMat);
-        for (const oz of [-5.1, 0, 5.1]) for (const x of [41.2, 45.9]) lantern(side * x, tz + oz);
+        for (const oz of [-2.55, 2.55]) {
+          const x = side * 43.6;
+          pier(x, tz + oz, side);
+          pier(side * wallX, tz + oz, side, true);
+        }
+        for (const oz of [-5.1, 0, 5.1]) for (const x of [41.2, 45.9]) lantern(side * x, tz + oz, drive);
 
         for (const [k, x] of [-5.1, 0, 5.1].entries()) {
           windowBay(x, 8.7, 0, 0, 1, true, end);
@@ -1012,12 +1047,23 @@ export function buildStaatsoperAndAlbertina(data: CityData): HeroModuleResult {
       for (let i = 0; i < 8; i++) {
         const x = (i - 3.5) * pitch;
         place(turned([[0.62, 0.15], [0.62, 0.55], [0.56, 0.6], [0.5, 1.0], [0.56, 1.06], [0.5, 1.14], [0.42, 1.2], [0.42, 1.3], [0.4, 1.34], [0.4, 2.0], [0.44, 2.05], [0.38, 2.1], [0.35, 3.3], [0.4, 3.34], [0.38, 3.42], [0.54, 3.72]], 18), operaTrimMat, x, 0, -0.45, f);
-        boxOn(f, 1.0, 0.4, 1.0, x, 3.9, -0.45, operaTrimMat);
+        // Single round order along the shops (Wien-Oper_03.JPG), with
+        // a matching engaged pilaster against the opposite wall.
+        for (const [w,y,h] of [[.92,3.76,.11],[1.04,3.87,.12],[1.13,4.01,.16]]) {
+          boxOn(f,w,h,w,x,y,-.45,carved);
+          boxOn(f,w,h,.51,x,y,-4.48,carved);
+        }
+        boxOn(f,.78,3.51,.34,x,1.965,-4.58,carved);
+        boxOn(f,.94,.55,.44,x,.51,-4.52,operaTrimMat);
+        for (const offset of [-.28,0,.28]) {
+          const bloom = fine(place(flower, operaTrimMat, x+offset,3.87,-.96,f),.13);
+          bloom.rotation.x = Math.PI/2;
+        }
         if (i < 7) {
           const bx = x + pitch / 2;
           place(archivolt(1.6, 0.34, 0.14), operaTrimMat, bx, 4.1, 0, f);
           windowBay(bx, 8.7, 0, 0, 0.84, false, f);
-          lantern(side * 41.2, arcMid + (i - 3) * pitch);
+          lantern(side * 41.2, arcMid + (i - 3) * pitch, arcade);
         }
         if (i > 0 && i < 7) {
           medallion(0.34, x, 6.05, 0.01, f, 'plain');
