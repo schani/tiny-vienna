@@ -208,10 +208,27 @@ function pillar(s: Sculpt) {
 /** round-headed slab with a rose in its medallion */
 function stele(s: Sculpt) {
   s.reliefScan = true;
-  const w = 0.42, y = 1.02, o = (r: number, n = 12): V2[] => archLine(r, y, n), foot = (r: number): V2[] => o(r).map(([x]) => [x, 0]);
-  ribbonWall(s, foot(w), o(w), -0.13, 0.13, L);
-  for (const f of [0, 180]) s.at({ ry: f, pos: [0, 0, 0] }, () => {
-    moulding(s, [[0.36, 0.5], ...o(0.36), [-0.36, 0.5]] as P2[], 0.13, [[0.03, 0], [0.02, 0.012], [0, 0.0]], { m: L, front: null });
+  const w = 0.42, y = 1.02, arch = (r: number) => archLine(r, y, 48);
+  // The two narrow sunken panels terminate the legs of the arch. Leave
+  // their floors in the core and cut sloping reveals in the facing.
+  const top = arch(w);
+  ribbonWall(s, top.map(([x]) => [x, 0.75]), top, -0.13, 0.13, L);
+  s.block([0, 0.375, 0], [2 * w, 0.75, 0.21], L);
+  for (const f of [0, 180]) s.at({ ry: f }, () => {
+    const face = (x: number, width: number, a: number, b: number) =>
+      s.block([x, (a + b) / 2, 0.1175], [width, b - a, 0.025], L);
+    face(0, 2 * w, 0, 0.48);
+    face(0, 0.5, 0.48, 0.75);
+    for (const q of SIDES) {
+      face(q * 0.37, 0.1, 0.48, 0.75);
+      const x = q * 0.285;
+      moulding(s, [[x - 0.035, 0.48], [x + 0.035, 0.48], [x + 0.035, 0.75], [x - 0.035, 0.75], [x - 0.035, 0.48]],
+        0.13, [[0, 0], [-0.004, -0.002], [-0.017, -0.025]], { m: L, front: null });
+    }
+    moulding(s, [[0.36, 0.45], ...arch(0.36), [-0.36, 0.45], [-0.21, 0.45],
+      [-0.21, 0.74], [0.21, 0.74], [0.21, 0.45], [0.36, 0.45]], 0.13,
+      [[0.011, 0], [0.008, 0.014], [0.004, 0.018], [-0.004, 0.018], [-0.012, 0.01], [-0.024, 0]],
+      { m: L, front: null });
     // The photographed medallion is on the front. Keep the reverse.
     if (f === 180) {
       for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; cable(s, Array.from({ length: 5 }, (_, k): V3 => [Math.cos(a + k * 0.09) * 0.245, y + 0.02 + Math.sin(a + k * 0.09) * 0.245, 0.135]), 0.017, { m: L, n: 5, front: null }); }
@@ -219,8 +236,6 @@ function stele(s: Sculpt) {
       cable(s, spline([[0, y, 0.14], [0.0, y - 0.09, 0.145], [-0.09, y - 0.15, 0.14], [-0.2, y - 0.11, 0.135]], 4), 0.013, { m: L, n: 5, front: null });
       for (const [x, v, u, e] of [[-0.04, 0.02, -1, 0.5], [0.06, 0.0, 1, 0.3], [0.03, -0.07, 1, -0.5], [0.0, -0.1, 0.4, -1]]) leaf(s, [x, y + v, 0.135], norm([u, e, 0]), [0, 0, 1], 0.17, 0.06, { m: L, front: null });
     }
-    for (const q of SIDES) s.block([q * 0.24, 0.58, 0.135], [0.09, 0.26, 0.02], L);
-    s.block([0, 0.74, 0.135], [0.62, 0.03, 0.025], L);
   });
 }
 
