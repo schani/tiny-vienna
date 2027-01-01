@@ -110,11 +110,26 @@ class Masonry {
     this.pos.push(...a, ...b, ...c);
     for (let i = 0; i < 3; i++) this.colors.push(color.r * light, color.g * light, color.b * light);
   }
-  piece(point: (u: number, v: number, depth: number) => number[], width: number, height: number, depth: number, clay: boolean, tone: string, shade = 1) {
+  piece(point: (u: number, v: number, depth: number) => number[], width: number, height: number, depth: number, clay: boolean, tone: string, shade = 1, course = false) {
     const random = this.rnd;
     const color = new THREE.Color(tone).multiplyScalar(shade * (0.82 + random() * 0.32));
     const bevel = clay ? 0.055 : 0.16;
-    const rim = [[0, 0.2], [0.14, 0], [0.95, 0], [1, 0.77], [0.89, 1], [0.04, 1]];
+    if (course) {
+      // On upright faces only the projecting facets are visible. Two
+      // high points on a shallow ridge break up the face above the mortar.
+      const corner = (a: number, b: number) => point(a * width * (1 - random() * bevel), b * height * (1 - random() * bevel), -0.004);
+      const a = corner(-0.5, -0.5), b = corner(0.5, -0.5), c = corner(0.5, 0.5), d = corner(-0.5, 0.5);
+      const e = point(width * (-0.41 + random() * bevel), -0.21 * height, depth);
+      const f = point(width * (0.41 - random() * bevel), 0.21 * height, depth * (0.82 + random() * 0.18));
+      this.face(a, b, e, color, 0.83);
+      this.face(b, f, e, color, 0.95);
+      this.face(b, c, f, color, 0.74);
+      this.face(c, d, f, color, 1);
+      this.face(d, e, f, color, 0.92);
+      this.face(d, a, e, color, 0.81);
+      return;
+    }
+    const rim = clay ? [[0, 0], [1, 0], [1, 1], [0, 1]] : [[0, 0.2], [0.14, 0], [0.95, 0], [1, 0.77], [0.89, 1], [0.04, 1]];
     const back: number[][] = [], front: number[][] = [];
     for (const [u, v] of rim) {
       const x = (u - 0.5) * (1 - random() * bevel), y = (v - 0.5) * (1 - random() * bevel);
@@ -140,15 +155,17 @@ class Masonry {
       const ux = dx / len, uz = dz / len;
       const H = (t: number) => tops[i] + (tops[j] - tops[i]) * t / len;
       const at = (s: number, y: number, d: number) => [x + ux * s + uz * d, y, z + uz * s - ux * d];
-      for (let y = low; y < Math.max(tops[i], tops[j]);) {
-        const step = clay ? 0.093 : 0.135 + random() * 0.13;
+      // Below the visible return of the cellar lip the brick lining
+      // continues in the bonded courses of the recessed backing.
+      for (let y = cellar ? low + DEEP - 0.67 : low; y < Math.max(tops[i], tops[j]);) {
+        const step = clay ? 0.10 : 0.155 + random() * 0.14;
         for (let a = 0; a < len;) {
           const w = Math.min(len - a, (clay ? 0.285 : 0.39) * (a ? 0.8 + random() * 0.48 : 0.45 + random() * 0.55));
           const s = a + w / 2;
           a += w;
           const h = Math.min(step, H(s) - y);
           if (h < 0.035 || w < 0.045) continue;
-          this.piece((u, v, d) => at(s - u, y + h / 2 + v, d), w, h, clay ? 0.029 : 0.065, clay, pick(), cellar ? 0.32 + 0.65 * (y - low) / DEEP : 1);
+          this.piece((u, v, d) => at(s - u, y + h / 2 + v, d), w, h, clay ? 0.029 : 0.065, clay, pick(), cellar ? 0.32 + 0.65 * (y - low) / DEEP : 1, true);
         }
         y += step;
       }
@@ -187,6 +204,14 @@ export function buildRuins(pit: Pt2[], floorY: number): THREE.Group {
     brick.sides(wind(c, -1), floorY - DEEP, () => floorY + 0.02);
     rubble.lid(c, [], () => floorY - DEEP);
   }
+  const inside = (x: number, z: number, r: Pt2[]) => {
+    let yes = false;
+    r.forEach(([a, b], j) => {
+      const [c, d] = r[(j + 1) % r.length];
+      if (b > z !== d > z && x < a + (z - b) * (c - a) / (d - b)) yes = !yes;
+    });
+    return yes;
+  };
   for (const w of WALLS) {
     const f = w.brick ? brick : rubble;
     const broken = (px: number[], sign: number) => {
@@ -199,8 +224,19 @@ export function buildRuins(pit: Pt2[], floorY: number): THREE.Group {
       return wind(out, sign);
     };
     const outer = broken(w.px, 1), hole = w.hole && broken(w.hole, -1);
-    const tops = Array.from({ length: outer.length + (hole?.length ?? 0) }, () => floorY + w.h + (rnd() - 0.5) * 0.13);
+    const tops = Array.from({ length: outer.length + (hole?.length ?? 0) }, () => floorY + w.h + (rnd() - 0.5) * 0.034);
     relief.courses(outer, floorY, tops, !!w.brick);
+    // Rubble and small pale inclusions in the massive garden wall core.
+    if (w.h > 1.3) {
+      const xs = outer.map(p => p[0]), zs = outer.map(p => p[1]);
+      for (let x = Math.min(...xs); x < Math.max(...xs); x += 0.27 + rnd() * 0.14)
+        for (let z = Math.min(...zs); z < Math.max(...zs); z += 0.21 + rnd() * 0.12) {
+          const a = x + rnd() * 0.145, b = z + rnd() * 0.11;
+          if (!inside(a, b, outer)) continue;
+          relief.piece((u, v, d) => [a + u, floorY + w.h + d, b - v], 0.18 + rnd() * 0.15, 0.13 + rnd() * 0.14,
+            0.04 + rnd() * 0.07, false, rnd() < 0.27 ? '#c5bda9' : '#897c63');
+        }
+    }
     if (hole) relief.courses(hole, floorY, tops.slice(outer.length), true);
     f.lid(outer, hole ? [hole] : [], (i) => tops[i]);
     f.sides(outer, floorY - 0.05, (i) => tops[i]);
@@ -211,15 +247,7 @@ export function buildRuins(pit: Pt2[], floorY: number): THREE.Group {
   relief.piece((u, v, d) => [lintel[0] + 0.78 * u + 0.625 * v, floorY + 0.96 + d, lintel[1] + 0.625 * u - 0.78 * v], 1.82, 0.56, 0.19, true, '#d2c6ad');
   for (let i = 0; i < 800; i++) {
     const [x, z] = at(150 + rnd() * 760, 115 + rnd() * 1220);
-    const inside = (r: Pt2[]) => {
-      let yes = false;
-      r.forEach(([a, b], j) => {
-        const [c, d] = r[(j + 1) % r.length];
-        if (b > z !== d > z && x < a + (z - b) * (c - a) / (d - b)) yes = !yes;
-      });
-      return yes;
-    };
-    if (!inside(pit) || cellars.some(inside)) continue;
+    if (!inside(x, z, pit) || cellars.some(r => inside(x, z, r))) continue;
     const coin = rnd() < 0.25, leaf = !coin && rnd() < 0.6;
     const w = coin ? 0.025 : 0.045 + rnd() * 0.115, angle = rnd() * Math.PI;
     const a = Math.cos(angle), b = Math.sin(angle);
@@ -324,6 +352,14 @@ export function excavationPanel(a: Pt2, b: Pt2, rim: number) {
   ctx.rotate(1.22);
   ctx.scale(0.218, 0.218);
   ctx.translate(-525, -690);
+  const inside = (x: number, z: number, r: Pt2[]) => {
+    let yes = false;
+    r.forEach(([a, b], j) => {
+      const [c, d] = r[(j + 1) % r.length];
+      if (b > z !== d > z && x < a + (z - b) * (c - a) / (d - b)) yes = !yes;
+    });
+    return yes;
+  };
   for (const w of WALLS) {
     ctx.beginPath();
     for (let i = 0; i < w.px.length; i += 2) ctx.lineTo(w.px[i], w.px[i + 1]);
