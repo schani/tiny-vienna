@@ -316,6 +316,9 @@ export function graben16(p: Part, lines: Line[]) {
   rim.forEach(([x, z], i) => {
     const [u, v] = rim[(i + 1) % rim.length];
     const at = (t: number, r: number, y: number): V3 => [centre[0] + (x + (u - x) * t - centre[0]) * r, y, centre[1] + (z + (v - z) * t - centre[1]) * r];
+    // The five street facets have masonry up to the cornice. Behind them
+    // the mansards slope away, leaving the flanks of the drum exposed.
+    if (i >= corner.length) p.quad(zinc, at(0, 1, 25.45), at(1, 1, 25.45), at(1, 1, 29.81), at(0, 1, 29.81));
     for (let j = 0; j < 8; j++) {
       const profile = (k: number) => {
         const t = k / 8,
