@@ -822,12 +822,18 @@ def build_fountains(ctx, nodes):
     for x, z, p, g in ogd_points("TRINKBRUNNENOGD"):
         typ = p.get("BASIS_TYP_TXT") or ""
         v = "mist" if "Mobiler" in typ else ("tap" if "Auslauf" in typ else "hydrant")
+        # The city also lists ornamental fountains and the bowls of the
+        # Donauweibchen. Keep their points for matching OSM drinking taps.
+        if typ == "Zierbrunnen" or math.hypot(x - 719.2, z - 213.3) < 1:
+            v = None
         pts.append([x, z, v, "Tränke" in typ])
     for n in nodes:
         if n["tags"].get("amenity") == "drinking_water" and not near_any(n["x"], n["z"], pts, 6.0):
             pts.append([n["x"], n["z"], "hydrant", False])
     out = []
     for x, z, v, trough in pts:
+        if v is None:
+            continue
         p = ctx.push_out(x, z, 0.7)
         if p and ctx.in_bounds(*p, 10):
             out.append([r2(p[0]), r2(p[1]), round(ctx.face_street_yaw(*p), 3), v, 1 if trough else 0])

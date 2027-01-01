@@ -108,14 +108,14 @@ const rotenturm: Fountain = {
 
 const BOWLS: [string, string] = ['#8d8d66', '#6f7050'];
 
-const tritonPool: Fountain = { water: ['#85928a', '#556d68'], island: [0, 0, 1.22] };
+const tritonPool: Fountain = { water: ['#686e4f', '#364532'], island: [0, 0, 1.22], lively: 0.79 };
 
 export const FOUNTAINS: Record<string, Fountain> = {
   'mt-triton-hofmann': tritonPool,
   'mt-triton-haerdtl': tritonPool,
   'mt-triton-lap': tritonPool,
   'mt-triton-elder': tritonPool,
-  pinguine: { water: ['#95825d', '#635235'], lively: 0.48 },
+  pinguine: { water: ['#625b40', '#353724'], lively: 1.15, island: [0.2, 0.2, 0.16] },
   donauweibchen: { water: ['#b2c0b9', '#86938e'], lively: 0.5 },
   quelle: { water: ['#968e74', '#675c46'] },
   hannakenbrunnen: { water: ['#aaa38b', '#78735c'] },

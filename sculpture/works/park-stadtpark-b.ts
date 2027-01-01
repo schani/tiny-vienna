@@ -58,7 +58,7 @@ function weibchen(s: Sculpt) {
   const m = '#ebe9e3', M = '#f3f1ec', w = 0.36;
   s.nearTris = 60000; s.farTris = 5000;
   // Two octagonal steps below the four drinking bowls.
-  s.stack([{ r: 1.51, n: 8, h: 0.09, m: '#a39d93' }, { r: 1.15, n: 8, h: 0.12, m: '#b6afa4' }]);
+  s.stack([{ r: 1.51, n: 8, h: 0.09, m: '#a39d93' }, { r: 1.15, n: 8, h: 0.12, m: '#b6afa4' }], 0.06);
   s.stack([{ w: 1.0, d: 1.0, h: 0.42, m }, { w: 0.94, d: 0.94, w2: 0.78, d2: 0.78, h: 0.1, m }, { w: 0.72, d: 0.72, h: 1.12, m }, { w: 0.76, d: 0.76, h: 0.05, m }, { w: 0.8, d: 0.8, w2: 1.04, d2: 1.04, h: 0.1, m }, { w: 1.06, d: 1.06, h: 0.07, m }, { w: 0.98, d: 0.98, w2: 0.66, d2: 0.66, h: 0.06, m }, { w: 0.64, d: 0.64, h: 0.14, m }], 0.05);
   s.tone = m;
   for (const t of [0, 90, 180, 270]) s.at({ ry: t }, () => {
