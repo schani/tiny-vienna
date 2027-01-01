@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
+import { duplicates } from './duplicates.mjs';
 import { packedJson } from '../src/cityFiles.ts';
 
 const dist = process.argv[2] ?? 'dist';
@@ -14,8 +15,10 @@ for (const name of packedJson) {
 }
 const records = JSON.parse(readFileSync('public/data/statues.json'));
 const photos = new Set(records.filter(r => r.credit).map(r => r.photo));
+const shared = duplicates();
 for (const id of photos) {
-  const file = join(dist, 'photos/statues', id + '.webp');
+  const name = 'photos/statues/' + id + '.webp';
+  const file = join(dist, 'photos/statues', shared[name] ?? id + '.webp');
   const buf = readFileSync(file);
   assert.equal(buf.toString('ascii', 8, 12), 'WEBP', file);
 }

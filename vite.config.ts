@@ -7,6 +7,7 @@ import { promisify } from 'node:util';
 import { deflateRaw, gzip } from 'node:zlib';
 import { buildSync } from 'esbuild';
 import { defineConfig, type Plugin } from 'vite';
+import { duplicates } from './scripts/duplicates.mjs';
 import { packedJson } from './src/cityFiles';
 import { encodeRoadsPayload } from './src/geometry/roadsPack';
 
@@ -103,7 +104,7 @@ function filesHash(buildId: string): string {
 }
 
 /** The fine shapes of the statues are published compressed: a fifth less room on the server, the same way over the line. src/geometry/statues.ts unpacks them. */
-function packStatues(): Plugin {
+function packStatues(shared: Record<string, string>): Plugin {
   let out = '';
   return {
     name: 'pack-statues',
@@ -112,6 +113,8 @@ function packStatues(): Plugin {
     async closeBundle() {
       const dir = join(out, 'data/statues');
       if (!existsSync(dir)) return;
+      // Only the production loaders use aliases. Leave the source catalogue intact.
+      for (const path of Object.keys(shared)) await unlink(join(out, path));
       const files = readdirSync(dir).filter((f) => f.endsWith('.bin'));
       const next = async (): Promise<void> => {
         for (let f; (f = files.pop()); ) {
@@ -179,14 +182,15 @@ function packData(): Plugin {
 
 export default defineConfig(({ command }) => {
   const fronts = frontsIndex();
+  const shared = command === 'build' ? duplicates() : {};
   const buildId = command === 'build' ? build() : '';
   const filesId = command === 'build' ? filesHash(buildId) : '';
   return {
     base: './',
     build: { rollupOptions: { input: { city: 'index.html', demel: 'demo/demel/index.html' } } },
-    plugins: [fronts, packStatues(), packData()],
+    plugins: [fronts, packStatues(shared), packData()],
     // none while developing: a worker would bring back the shapes of yesterday's code
-    define: { __BUILD__: JSON.stringify(buildId), __FILES__: JSON.stringify(filesId) },
+    define: { __SHARED_FILES__: JSON.stringify(shared), __BUILD__: JSON.stringify(buildId), __FILES__: JSON.stringify(filesId) },
     // workers load the landmarks and street fronts one by one
     worker: { format: 'es', plugins: () => [fronts] },
     server: {

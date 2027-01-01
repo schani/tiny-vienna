@@ -1,4 +1,5 @@
 import { statueReliefs } from './statueRelief';
+import { sharedFile } from '../sharedFile';
 import { cityFile, need } from '../need';
 import * as THREE from 'three';
 import { breath, due } from '../render/breath';
@@ -393,7 +394,7 @@ export function bestView(r: StatueRecord, buildings: BuildingRecord[], tilt: num
 async function nearShape(id: string): Promise<Uint8Array> {
   await MeshoptDecoder.ready;
   if (!import.meta.env.PROD) return need(`./data/statues/${id}.bin`, async (res) => new Uint8Array(await res.arrayBuffer()));
-  return need(`./data/statues/${id}.bin.gz`, async (res) => {
+  return need('./data/statues/' + sharedFile('data/statues', id + '.bin') + '.gz', async (res) => {
     const bytes = new Uint8Array(await res.arrayBuffer());
     // some servers say `content-encoding: gzip` for such files, and the browser has unpacked them already
     if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return bytes;

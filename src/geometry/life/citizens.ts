@@ -1,3 +1,4 @@
+import { sharedFile } from '../../sharedFile';
 import { need } from '../../need';
 import * as THREE from 'three';
 import { mark } from '../../render/shading';
@@ -377,8 +378,8 @@ export function dressCitizens(renderer: THREE.WebGLRenderer, base: string): void
     if (!triangles) return w.terminate();
     for (let i = queue.shift(); i !== undefined; i = queue.shift()) {
       const p = people[i];
-      const a = await ask(w, { url: `${root}${p.name}.webp`, side: SIDE / less, many: 2, gaps: false, blocks });
-      const b = p.hair ? await ask(w, { url: `${root}${p.name}-hair.webp`, side: HAIR / less, many: 1, gaps: true, blocks }) : null;
+      const a = await ask(w, { url: root + sharedFile('data/people', p.name + '.webp'), side: SIDE / less, many: 2, gaps: false, blocks });
+      const b = p.hair ? await ask(w, { url: root + sharedFile('data/people', p.name + '-hair.webp'), side: HAIR / less, many: 1, gaps: true, blocks }) : null;
       if (a.error || b?.error) {
         console.error('somebody did not arrive', a.error ?? b?.error);
         continue;
