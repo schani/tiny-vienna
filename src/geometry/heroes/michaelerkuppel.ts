@@ -242,10 +242,36 @@ function field(p: Part, t: number) {
   for (const radius of [0.91, 1]) bead(p, 'shade', (f, k) => shell(pi * f, radius + k * 0.032, 0.156 - 0.078 * Math.abs(k)), 32);
   for (const radius of [0.17, 0.25, 0.35, 0.46, 0.58, 0.71, 0.83])
     bead(p, 'putty', (f, k) => shell(pi * f, radius + k * 0.012, 0.128 - 0.069 * Math.abs(k)), 24);
-  for (let i = 0; i < 35; i++) {
-    const a = (pi * (i + 0.5)) / 35;
-    bead(p, 'white', (f, k) => shell(a - 0.022 * k, 0.1 + 0.81 * f, 0.175 - 0.11 * Math.abs(k)), 3);
-  }
+  // Round the ribs into one fluted fan. The old two-tone beads gave
+  // opposite highlights on either side of the middle of the fan.
+  const flutes = 35,
+    n = flutes * 4;
+  const fold = (i: number, r: number) => {
+    const a = (pi * i) / n,
+      phase = (i * pi) / 2;
+    const v = foot - 0.008 - 0.147 * r * Math.sin(a),
+      u = t + 0.294 * r * Math.cos(a);
+    const slope = 0.36 * Math.sin(phase),
+      radial = rise * Math.sin(v);
+    const length = Math.hypot(radial, R * Math.cos(v));
+    const normal: P = [
+      (-Math.sin(u) * radial) / length + slope * Math.sin(a) * Math.cos(u),
+      (-R * Math.cos(v)) / length - slope * Math.cos(a),
+      (-Math.cos(u) * radial) / length - slope * Math.sin(a) * Math.sin(u),
+    ];
+    return { pt: shell(a, r, 0.071 + 0.029 * Math.cos(phase)), normal };
+  };
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < 3; j++) {
+      const r = 0.106 + j * 0.27;
+      const a = fold(i, r),
+        b = fold(i + 1, r),
+        c = fold(i + 1, r + 0.27),
+        d = fold(i, r + 0.27);
+      const tint = i % 4 === 1 || i % 4 === 2 ? 'sand' : 'chalk';
+      p.soft(tint, a.pt, b.pt, c.pt, a.normal, b.normal, c.normal);
+      p.soft(tint, a.pt, c.pt, d.pt, a.normal, c.normal, d.normal);
+    }
 }
 
 export function cupola(p: Part, front: number) {

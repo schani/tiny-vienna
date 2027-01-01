@@ -28,7 +28,7 @@ try {
   hall.traverse((o) => {
     if (!o.isMesh) return;
     const { attributes: a } = o.geometry;
-    triangles += a.position.count / 3;
+    triangles += (o.geometry.index?.count ?? a.position.count) / 3;
     for (const attr of Object.values(a)) bytes += attr.array.byteLength;
     if (o.material.defines?.G_CUPOLA === undefined) return;
     indoor++;
@@ -59,6 +59,24 @@ try {
       assert(hit && hit.distance < 22, 'sky gap over the lower passage at ' + y);
     }
   }
+  // From across the hall the edge of an apse can hide the gap behind
+  // it. Aim along the inner, middle and outer edges of every reveal.
+  const joints = [];
+  for (let bay = 0; bay < 8; bay++) {
+    const a = bay === 4 ? back : az + (bay * Math.PI) / 4;
+    const { hw } = bay % 2 ? ROTUNDA.niche : ROTUNDA.arch;
+    const frame = (u, h, v) => new Vector3(x + u * Math.cos(a) + v * Math.sin(a), h, z - u * Math.sin(a) + v * Math.cos(a));
+    for (const sign of [-1, 1]) {
+      const from = frame(sign * (hw + 2.2), 1.98, -4.2);
+      for (const y of [1.72, 3.9, 6.6, 8.34])
+        for (const offset of [-0.14, -0.08, 0.06]) {
+          const target = frame(sign * hw, y, Math.sqrt(ROTUNDA.r ** 2 - hw ** 2) - 0.02 + offset);
+          ray.set(from, target.sub(from).normalize());
+          if (!ray.intersectObject(hall).some((hit) => hit.distance < 18)) joints.push({ bay, sign, y, offset });
+        }
+    }
+  }
+  assert.deepEqual(joints, [], 'daylight through the jambs: ' + JSON.stringify(joints));
   const wells = [];
   for (let i = 0; i < 8; i++) {
     const a = az + (i * Math.PI) / 4;
@@ -97,7 +115,7 @@ try {
       offset: 0,
       array: a.array,
     }));
-    const { near } = shape({ id: o.id, index: null, parts, near: { tile: 128 }, coarse: null });
+    const { near } = shape({ id: o.id, index: o.geometry.index?.array ?? null, parts, near: { tile: 128 }, coarse: null });
     for (const a of [...near.arrays, near.index]) nearBytes += a.byteLength;
   });
   console.log({ triangles, bytes, nearBytes, wells });

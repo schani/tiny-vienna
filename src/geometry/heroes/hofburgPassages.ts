@@ -263,7 +263,9 @@ function rotunda(front: number, back: number, lamps: GridLamp[]): Part {
     } else {
       const g = new Part();
       if (hw === arch.hw) sidePortal(g, hw, spring);
-      else apse(g, hw, spring);
+      // Start the apse inside the reveal. Extending its rim towards the
+      // viewer past z0 leaves a vertical slit in oblique views.
+      else apse(g, hw, spring, deep);
       f.add(g, 0, 0, z1, Math.PI);
     }
     p.add(f, 0, 0, 0, t);

@@ -112,8 +112,7 @@ function shutter(p: Part, x: number, w: number, h: number) {
 
 /** Recessed pair of barred doors and the scalloped half dome between
  * two tall arches. Positive z points into the rotunda. */
-export function apse(p: Part, w: number, h: number) {
-  const depth = 1.36;
+export function apse(p: Part, w: number, h: number, depth: number) {
   const point = (a: number, b: number, k = 0): P => [
     (w - k) * Math.sin(a) * Math.cos(b),
     h + (w - k) * Math.sin(b),
@@ -185,23 +184,18 @@ export function sidePortal(p: Part, w: number, h: number) {
 
 /** Military trophies below the gallery. */
 export function trophy(p: Part, hand: number) {
-  // Pike bundles, draped standards and a cuirass with overlapping lappets.
+  // Crossed pikes, draped standards and a cuirass with overlapping lappets.
   for (const s of [-1, 1]) {
-    for (let j = 0; j < 3; j++) {
-      const x = s * (0.66 + j * 0.31),
-        h = 1.38 - 0.17 * j;
-      bar(p, 'sand', [-s * (0.19 + 0.21 * j), -1.17 + 0.097 * j, 0.041], [x, h, 0.053], 0.039);
-      p.limb('chalk', [x, h, 0.06], [x + 0.117 * s, h + 0.19, 0.06], 0.077, 0.003, 6);
-      leaf(p, [s * 0.27, 0.23, 0.129], [x, h, 0.085], 0.121);
-    }
+    bar(p, 'putty', [-s * 0.39, -1.04, 0.05], [s * 1.25, 1.16, 0.076], 0.035);
+    p.limb('trim', [s * 1.25, 1.16, 0.076], [s * 1.36, 1.29, 0.086], 0.065, 0.009, 6);
     // The cloth hangs from the pike, with wider folds and a dipped
     // hem towards the free corner. Follow the folds with the braid.
     const flag = (f: number, v: number): P => {
-      const ripple = Math.sin(5.5 * pi * f + 0.7 * v + hand * 0.35);
+      const ripple = Math.sin(3.7 * pi * f + 1.28 * v + hand * 0.35);
       return [
-        s * (0.17 + 1.17 * f + 0.11 * v - 0.13 * Math.sin(pi * v)),
-        0.24 + 1.03 * f - v * (0.51 + 0.28 * Math.sin(pi * f)) + 0.061 * v * ripple,
-        0.154 + 0.074 * ripple + 0.046 * v,
+        s * (0.093 + 1.19 * f - 0.29 * v * f - 0.071 * Math.sin(pi * v)),
+        0.05 + 1.13 * f - v * (0.91 + 0.19 * Math.sin(pi * f)) + 0.046 * v * ripple,
+        0.203 + 0.071 * ripple + 0.016 * v,
       ];
     };
     for (let j = 0; j < 22; j++) {
@@ -210,7 +204,7 @@ export function trophy(p: Part, hand: number) {
       for (let k = 0; k < 4; k++) {
         const c = k / 4,
           d = (k + 1) / 4;
-        p.quad('putty', flag(a, c), flag(b, c), flag(b, d), flag(a, d), 0.88 + 0.116 * Math.sin(5.5 * pi * a + 0.7 * c + hand * 0.35));
+        p.quad('putty', flag(a, c), flag(b, c), flag(b, d), flag(a, d), 0.95 + 0.086 * Math.sin(3.7 * pi * a + 1.28 * c + hand * 0.35));
       }
       const hem = (f: number, d: number): P => {
         const [x, y, z] = flag(f, 1);
