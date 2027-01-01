@@ -6,7 +6,7 @@ import { blutFloor, blutPoint } from '../src/geometry/blutYard.ts';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
-const ways = JSON.parse(readFileSync('src/geometry/throughWays.json'));
+const ways = JSON.parse(readFileSync('src/geometry/throughWays.json')).filter((way) => way.approved === true);
 const dir = resolve(process.argv[2]);
 const models = ['passages'];
 const extra = ['landmarks/dominikanerhof'];

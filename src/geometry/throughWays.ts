@@ -6,6 +6,8 @@ import { offset } from './rings';
 // Centre lines of the covered parts only. Each passage has a single
 // builder, even where it crosses cadastral boundaries between batches.
 export interface ThroughWay {
+  /** Only after comparing both mouths and the interior with photographs. */
+  approved?: boolean;
   osm: string;
   houses: string[];
   path: Pt2[];
@@ -19,13 +21,13 @@ export interface ThroughWay {
    * Gonzagagasse grating stands in an existing gap between houses. */
   barrier?: 'lift' | 'doors' | 'grating';
 }
-export const ways = routes as ThroughWay[];
+export const ways = (routes as ThroughWay[]).filter((way) => way.approved === true);
 export const driveGates: Pt2[][] = [];
 export const hallsByHouse = new Map<string, ThroughWay[]>();
 export const cutsOf = new Map<ThroughWay, Hole[]>();
 export const openings = new Map<string, Hole[]>();
 // The central court between the two arms of the Ferstelpassage.
-export const wayFloors: Pt2[][] = [
+export const wayFloors: Pt2[][] = ways.some((way) => way.osm === '184553838') ? [
   [
     [-357.4, -519.6],
     [-359.7, -525.3],
@@ -34,7 +36,7 @@ export const wayFloors: Pt2[][] = [
     [-347.6, -523.6],
     [-351.4, -518.8],
   ],
-];
+] : [];
 export const ceiling = (way: ThroughWay) =>
   way.joins ? 2.34 : way.skylight ? 5.35 : way.arcade ? 3.45 : (way.gilded ? 3.35 : 2.28) + way.width / 2;
 
