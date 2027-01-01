@@ -15,6 +15,7 @@ import type { Road } from './road';
 import type { Mover, TrafficData } from './types';
 import { Under } from './under';
 import { choices, keepWarm } from './citizens';
+import { attendance, outings } from './attendance';
 import { rotate } from './rotation';
 import { Party } from './party';
 import { PEOPLE } from '../christmas/sites';
@@ -130,6 +131,7 @@ export interface Crowd {
   update: (dt: number) => void;
   /** share of the daytime crowd that is out; 0 leaves the night owls */
   setBusy: (share: number) => void;
+  setHour: (hour: number) => void;
   setSeason: (season: Season) => void;
   setRain: (rain: boolean, snow?: boolean) => void;
   addStatic: (kind: StaticKind, x: number, z: number, yaw: number, opts?: { night?: boolean; /** height of the floor under a café chair, relief left out */ floor?: number }) => void;
@@ -688,10 +690,57 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     }
   }
 
-  // ---- who is out ----
-  let busy = 1;
+  // The pedestrian-zone register misses parks and large parts of the
+  // squares. Redistribute existing walkers without increasing mesh capacity.
+  const firstOuting = zones.length;
+  let source = 0;
+  for (const [name,x,z,rx,rz,count] of outings) {
+    const ring: Pt2[] = [[x-rx,z-rz],[x+rx,z-rz],[x+rx,z+rz],[x-rx,z+rz]];
+    const zone = zones.length;
+    zones.push({ name, ring, area: 4*rx*rz, dens: 0, box: [x-rx,z-rz,x+rx,z+rz] });
+    zoneGroups.set(name, [...(zoneGroups.get(name) ?? []), zone]);
+    for (let k = 0; k < count; k++) {
+      const point = zonePoint(zone);
+      if (!point) continue;
+      while (source < nWalk) {
+        const a = agents[source++], { w } = a;
+        if (a.low || a.dog >= 0 || a.night || Math.hypot(w.x,w.z) < 630) continue;
+        [w.x,w.z] = point;
+        a.mode = 'stroll';
+        a.zone = zone;
+        a.pace *= .84;
+        w.speed = 0;
+        a.tx = w.x;
+        a.tz = w.z;
+        seekFirst(a);
+        counts.route--;
+        counts.stroll++;
+        break;
+      }
+    }
+  }
+  function seekFirst(a: Agent) {
+    const p = zonePoint(a.zone, a.w);
+    if (!p) return;
+    [a.tx,a.tz] = p;
+    a.w.yaw = a.faceYaw = Math.atan2(a.tx-a.w.x,a.tz-a.w.z);
+    a.w.speed = a.pace;
+  }
+
+  let time = attendance(16), busy = 1;
   const cafesClosed = () => rain || season === 'winter';
-  const atHome = (ag: Agent): boolean => (ag.leader >= 0 ? atHome(agents[ag.leader]) : ag.party ? season !== 'winter' || ag.share >= busy * 1.7 : ag.guest && cafesClosed() ? true : !ag.night && ag.share >= busy);
+  const atHome = (ag: Agent): boolean => {
+    if (ag.leader >= 0) return atHome(agents[ag.leader]);
+    if (ag.party) return season !== 'winter' || ag.share >= Math.min(busy, time.shopping) * 1.7;
+    if (ag.guest && cafesClosed()) return true;
+    if (ag.w.seat && !ag.guest && (rain || snow)) return true;
+    if (ag.night) return false;
+    const park = ag.zone >= firstOuting && /garten|park/.test(zones[ag.zone].name);
+    const leisure = park || ag.w.seat;
+    const share = leisure ? time.walking : ag.zone >= firstOuting || ag.role === 'guide' ? time.visiting : time.shopping;
+    const cold = season === 'winter' ? (leisure ? .43 : .89) : season === 'autumn' ? .93 : 1;
+    return ag.share >= Math.min(busy, share) * cold * (rain ? leisure ? .32 : .72 : snow ? .8 : 1);
+  };
   const visible = (ag: Agent) => ag.w.here > 0;
 
   // ---- who is near ----
@@ -1468,6 +1517,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
   return {
     group,
     update,
+    setHour: (hour) => { time = attendance(hour); },
     setBusy: (share) => {
       busy = share;
     },
