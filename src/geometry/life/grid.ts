@@ -196,14 +196,18 @@ export class WalkGrid {
   }
 
   /** the squares a rectangle touches: `half` long and `side` wide each way from its middle, turned to `yaw` */
-  stampBox(x: number, z: number, yaw: number, half: number, side: number, flag: number): void {
+  stampBox(x: number, z: number, yaw: number, half: number, side: number, flag: number, added?: number[]): void {
     const s = Math.sin(yaw), c = Math.cos(yaw), step = this.res / 2;
     const n = Math.ceil(half / step), m = Math.ceil(side / step);
     for (let i = -n; i <= n; i++)
       for (let j = -m; j <= m; j++) {
         const a = (half * i) / n, b = (side * j) / m;
         const u = Math.floor((x + s * a + c * b - this.ox) / this.res), v = Math.floor((z + c * a - s * b - this.oz) / this.res);
-        if (u >= 0 && v >= 0 && u < this.w && v < this.h) this.cells[v * this.w + u] |= flag;
+        if (u >= 0 && v >= 0 && u < this.w && v < this.h) {
+          const k = v * this.w + u;
+          if (added && !(this.cells[k] & flag)) added.push(k);
+          this.cells[k] |= flag;
+        }
       }
   }
 

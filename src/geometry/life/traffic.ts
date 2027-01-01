@@ -144,7 +144,10 @@ export interface Traffic {
 /** where those who turn need the kerb */
 const NARROW: Pt2[] = [[20, 303], [477, -84], [483, -95], [353, 91], [307, 89], [408, 251], [441, 89], [486, 81], [332, 120], [-429, 38], [-436, 30], [492, 78], [390, 293], [215, 523], [389, 64], [248, -384], [-978, -350]];
 
-export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traffic> {
+export async function buildTraffic(T: TrafficData, street: WalkGrid): Promise<Traffic> {
+  // Parking searches mark and tow candidate cars and reserve entire Fiaker
+  // ranks. None of these provisional markings belongs to the walking map.
+  let grid = new WalkGrid({ ...street.parts, cells: street.cells.slice() });
   const group = new THREE.Group();
   group.name = 'traffic';
   const R = rng(4242);
@@ -375,10 +378,10 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
     if (taxis.some((o) => Math.abs((o.x - at[0]) * sin + (o.z - at[1]) * cos) < 4.9 && Math.abs((o.x - at[0]) * cos - (o.z - at[1]) * sin) < 1.8)) continue;
     [t.x, t.z] = at;
     t.yaw = direction(t.x, t.z, t.yaw);
-    parkedSpots.push({ kind: 'taxi', x: t.x, z: t.z, yaw: t.yaw });
     const m = parkedOf('taxi');
     const slot = m.take();
     if (slot < 0) break;
+    parkedSpots.push({ kind: 'taxi', x: t.x, z: t.z, yaw: t.yaw });
     m.dress(slot, pick(R, VEHICLES.taxi.colors), Math.floor(R() * 16));
     m.move(slot, R() * 2, 0, 0, 0);
     taxis.push({ slot, ...t });
@@ -401,9 +404,10 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
     const at = fit(lz.x, lz.z, yaw, Math.max(VEHICLES[kind].front, VEHICLES[kind].rear), VEHICLES[kind].half, pref, BLOCK | WATER | TRACK);
     if (!at) continue;
     const [x, z] = at;
-    const slot = placeStatic(kind, x, z, direction(x, z, yaw), R() < 0.5 ? 3 : 0);
+    const facing = direction(x, z, yaw);
+    const slot = placeStatic(kind, x, z, facing, R() < 0.5 ? 3 : 0);
     if (slot < 0) continue;
-    vansDay.push({ kind, slot, x, z, yaw });
+    vansDay.push({ kind, slot, x, z, yaw: facing });
     bump('loadingVan');
   }
 
@@ -479,6 +483,7 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
     m.pose(i, x, grid.height(x, z), z, yaw);
     m.move(i, 0, (R() - 0.5) * 0.8, 0, 0);
     grid.stampCircle(x, z, 0.5, BLOCK);
+    street.stampCircle(x, z, 0.5, BLOCK);
     bump('scooterParked');
     n++;
   }
@@ -590,6 +595,9 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
   if (due()) await breath();
   // ---------- where to ----------
   const wayOf = (way: Way) => (e: Edge) => (way === 'car' ? e.car : way === 'bus' ? e.bus : e.carr);
+  // Keep the layout for the traffic solver, release its temporary cell
+  // array once road widths and stands have been computed.
+  grid = street;
   const mouths = new Set(grid.ramps.map((r) => r.path.slice(-2)).flatMap(([x, z]) => T.nodes.flatMap((n, i) => (Math.hypot(n[0] - x, n[1] - z) < 1.8 ? [i] : []))));
   const onRamp = new Set(edges.filter((e) => mouths.has(e.from) || mouths.has(e.to)).map((e) => e.i));
   /** streets that lead through below a bridge */
@@ -1210,14 +1218,30 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
   });
   render(0);
 
+  let fenced: WalkGrid | undefined;
+  const conditional: number[] = [];
+  const park = (g: WalkGrid, kind: string, x: number, z: number, yaw: number, added?: number[]) => {
+    const v = VEHICLES[kind as VehicleKind], on = (v.front - v.rear) / 2;
+    g.stampBox(x + Math.sin(yaw) * on, z + Math.cos(yaw) * on, yaw, (v.front + v.rear) / 2 + 0.2, v.half + 0.2, PARKED, added);
+  };
   const applyNightStatics = () => {
+    // Only erase cells we added. A permanent car or bridge fence may
+    // already occupy a cell shared with the edge of a taxi.
+    if (fenced) for (const i of conditional) fenced.cells[i] &= ~PARKED;
+    conditional.length = 0;
     for (const t of taxis) {
-      if (night ? t.night : t.day) parkedOf('taxi').pose(t.slot, t.x, ROAD_Y, t.z, t.yaw);
+      if (night ? t.night : t.day) {
+        parkedOf('taxi').pose(t.slot, t.x, ROAD_Y, t.z, t.yaw);
+        if (fenced) park(fenced, 'taxi', t.x, t.z, t.yaw, conditional);
+      }
       else parkedOf('taxi').hide(t.slot);
     }
     for (const v of vansDay) {
       if (night) parkedOf(v.kind).hide(v.slot);
-      else parkedOf(v.kind).pose(v.slot, v.x, ROAD_Y, v.z, v.yaw);
+      else {
+        parkedOf(v.kind).pose(v.slot, v.x, ROAD_Y, v.z, v.yaw);
+        if (fenced) park(fenced, v.kind, v.x, v.z, v.yaw, conditional);
+      }
     }
     settled = '';
   };
@@ -1266,10 +1290,12 @@ export async function buildTraffic(T: TrafficData, grid: WalkGrid): Promise<Traf
     drivers,
     parked: parkedSpots,
     fence: (g) => {
+      const timed = new Set(vansDay.map(v => v.x + ',' + v.z));
       for (const { kind, x, z, yaw } of parkedSpots) {
-        const v = VEHICLES[kind as VehicleKind], on = (v.front - v.rear) / 2;
-        g.stampBox(x + Math.sin(yaw) * on, z + Math.cos(yaw) * on, yaw, (v.front + v.rear) / 2 + 0.2, v.half + 0.2, PARKED);
+        if (kind !== 'taxi' && !timed.has(x + ',' + z)) park(g, kind, x, z, yaw);
       }
+      fenced = g;
+      applyNightStatics();
     },
     still,
     settle: (zoom, x, z) => {
