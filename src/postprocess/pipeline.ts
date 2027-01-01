@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { edgeDepth } from '../outline';
+import { borderField, defocus, gather, seesOutside } from './border';
 import { air } from '../render/breeze';
 import { request } from '../render/programs';
 import { NOOK_AT, Nooks } from './nooks';
@@ -60,6 +62,7 @@ uniform sampler2D tPicture;
 uniform vec2 uTexel;
 varying vec2 vUv;
 float luma( vec3 c ) { return dot( c, vec3( 0.299, 0.587, 0.114 ) ); }
+${defocus}
 vec3 at( vec2 o ) { return textureLod( tPicture, vUv + o * uTexel, 0.0 ).rgb; }
 bool streak() {
   if ( uOpen <= 0.0 ) return false;
@@ -115,9 +118,8 @@ bool blown() {
   gl_FragColor = vec4( sqrt( sum / all ), 1.0 );
   return true;
 }
-void main() {
+void inFocus( vec3 mid ) {
   if ( streak() || blown() ) return;
-  vec3 mid = at( vec2( 0.0 ) );
   if ( uClean ) { gl_FragColor = vec4( mid, 1.0 ); return; }
   float m = luma( mid );
   float n = luma( at( vec2( 0.0, 1.0 ) ) ), s = luma( at( vec2( 0.0, - 1.0 ) ) ), e = luma( at( vec2( 1.0, 0.0 ) ) ), w = luma( at( vec2( - 1.0, 0.0 ) ) );
@@ -149,6 +151,16 @@ void main() {
   float all = ( 2.0 * ( n + s + e + w ) + ne + nw + se + sw ) / 12.0;
   float speck = smoothstep( 0.0, 1.0, clamp( abs( all - m ) / range, 0.0, 1.0 ) );
   gl_FragColor.rgb = at( side * max( shift, speck * speck * 0.6 ) );
+}
+void main() {
+  vec4 here = textureLod( tPicture, vUv, 0.0 );
+  float radius = here.a * uRadius;
+  if ( radius < 1.8 ) {
+    inFocus( here.rgb );
+    if ( radius == 0.0 ) return;
+    here.rgb = gl_FragColor.rgb;
+  }
+  gl_FragColor = vec4( soften( here ), 1.0 );
 }`;
 
 /** the depths around a place on the screen, in 24 bits */
@@ -201,6 +213,8 @@ void main() {
  */
 export class Pipeline {
   sceneTarget!: THREE.WebGLRenderTarget;
+  private readonly outside = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+  private readonly gatherMat: THREE.ShaderMaterial;
   private pictureTarget!: THREE.WebGLRenderTarget;
   private postScene = new THREE.Scene();
   private postCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -220,7 +234,8 @@ export class Pipeline {
 
   constructor(private renderer: THREE.WebGLRenderer) {
     const over = { vertexShader, depthTest: false, depthWrite: false, toneMapped: false } as const;
-    this.smoothMat = new THREE.ShaderMaterial({ ...over, uniforms: { uClean: { value: false }, tPicture: { value: null }, uTexel: { value: new THREE.Vector2() }, tDepth: { value: null }, uBefore: { value: new THREE.Matrix4() }, uOpen: { value: 0 }, uSamples: { value: 1 }, tNormal: { value: null }, uMoving: wind.uMoving }, fragmentShader: SMOOTH });
+    this.gatherMat = new THREE.ShaderMaterial({ ...over, uniforms: { tPicture: { value: null } }, fragmentShader: gather });
+    this.smoothMat = new THREE.ShaderMaterial({ ...over, uniforms: { tOutside: { value: null }, uRadius: { value: 0 }, uClean: { value: false }, tPicture: { value: null }, uTexel: { value: new THREE.Vector2() }, tDepth: { value: null }, uBefore: { value: new THREE.Matrix4() }, uOpen: { value: 0 }, uSamples: { value: 1 }, tNormal: { value: null }, uMoving: wind.uMoving }, fragmentShader: SMOOTH });
     this.probeMat = new THREE.ShaderMaterial({ ...over, uniforms: { tDepth: { value: null }, uAt: { value: new THREE.Vector2() }, uStep: { value: 1 } }, fragmentShader: DEPTHS });
     this.eyesMat = new THREE.ShaderMaterial({ ...over, transparent: true, uniforms: { tDepth: { value: null }, tColor: { value: null }, uShare: { value: 1 }, uMost: { value: WIDEST[0] } }, fragmentShader: EYES });
     this.postMat = new THREE.ShaderMaterial({
@@ -228,6 +243,8 @@ export class Pipeline {
       vertexShader: 'uniform highp sampler2D tEyes;\nuniform float uExposure, uAdapt;\nvarying float vExposure, vOpen;\nvarying vec2 vUv;\nvoid main() { vUv = uv; vExposure = uExposure; vOpen = mix( 1.0, max( 1.0, texelFetch( tEyes, ivec2( 0 ), 0 ).r ), uAdapt ); gl_Position = vec4( position.xy, 0.0, 1.0 ); }',
       uniforms: {
         ...this.nooks.uniforms,
+        ...borderField(),
+        uOutside: { value: false },
         tColor: { value: null },
         tDepth: { value: null },
         tNormal: { value: null },
@@ -279,6 +296,9 @@ export class Pipeline {
       },
       fragmentShader: /* glsl */ `
         precision highp float;
+        uniform sampler2D tBorder;
+        uniform vec4 uBorder;
+        uniform bool uOutside;
         uniform sampler2D tColor;
         uniform highp sampler2D tDepth;
         uniform sampler2D tNormal;
@@ -522,6 +542,13 @@ ${NOOK_AT}
           ivec2 at = ivec2(floor(place));
           vec2 css = place / uRatio;
           Pixel pC = pixel(at);
+          float radius = 0.0;
+          if (uOutside && pC.depth < 1.0) {
+            vec4 h = uWorld * vec4(vec3(vUv, pC.depth) * 2.0 - 1.0, 1.0);
+            float beyond = textureLod(tBorder, (h.xz / h.w - uBorder.xy) * uBorder.zw, 0.0).r * 255.0 - 8.0;
+            // The map has only the six metre ledge. On foot the suburbs reach the horizon.
+            radius = smoothstep(3.0, mix(8.0, 185.0, uFoot), beyond);
+          }
           if (pC.depth < 0.99999 && uInside < 0.5) {
             float far = uFoot > 0.5 ? metres(pC.depth) : pC.depth * 4000.0 - 2220.0;
             nook = nookAt(vUv, far, uFoot > 0.5 ? 0.02 + 0.015 * far : 0.25);
@@ -529,7 +556,7 @@ ${NOOK_AT}
           vec3 raw = colorAt(at);
           vec3 col = raw;
           // the church has real edges, and gets its pictures smoothed over time
-          if (uFoot > 0.5 && uInside < 0.5 && pC.depth < 1.0 && !pC.leafy && !pC.sharp) col = rounded(place, pC, col);
+          if (uFoot > 0.5 && uInside < 0.5 && pC.depth < 1.0 && radius < 0.25 && !pC.leafy && !pC.sharp) col = rounded(place, pC, col);
 
           if (uWet > 0.0 && uInside < 0.5 && pC.gloss > 0.04 && (pC.depth < 0.9995 || uFoot > 0.5 && pC.depth < 1.0)) {
             // slow ripples
@@ -694,7 +721,7 @@ ${NOOK_AT}
           // hides the steps of 8-bit colour in the sky and in fog
           col += (hash(vec2(at) + 0.5) - 0.5) / 255.0;
 
-          gl_FragColor = vec4(col, 1.0);
+          gl_FragColor = vec4(col, radius);
         }
       `,
     });
@@ -734,6 +761,10 @@ ${NOOK_AT}
     this.crosswind(camera, time);
     const { h, ratio } = this.grid;
     const css = (metres / h) * ratio;
+    const m = camera.matrixWorld.elements, t = -m[13] / m[9];
+    // A disc round the footprint of the view, including the tallest spire.
+    const reach = Math.hypot(metres * this.grid.w / h / 2, metres / 2 + 160) / Math.sin(tilt);
+    u.uOutside.value = edgeDepth(m[12] + t * m[8], m[14] + t * m[10]) < reach + 8;
     u.uDepthGain.value = Math.max(1, zoom / 3);
     // from the street things have no outlines; figures seen from closer still get theirs back
     const drawn = 1 - 0.9 * THREE.MathUtils.smoothstep(zoom, 9, 36) * (1 - THREE.MathUtils.smoothstep(zoom, 90, 200));
@@ -755,6 +786,7 @@ ${NOOK_AT}
     const u = this.postMat.uniforms;
     u.uFoot.value = camera ? 1 : 0;
     if (camera) u.uViewSun.value.copy(u.uSun.value).transformDirection(camera.matrixWorldInverse);
+    u.uOutside.value = !!camera;
     const blur = this.smoothMat.uniforms;
     if (!camera) {
       blur.uOpen.value = 0;
@@ -826,7 +858,8 @@ ${NOOK_AT}
     u.uResolution.value.set(w, h);
     u.uSamples.value = samples;
     u.uRatio.value = ratio;
-    this.smoothMat.uniforms.tPicture.value = this.pictureTarget.texture;
+    this.outside.setSize(Math.ceil(w / 2), Math.ceil(h / 2));
+    this.gatherMat.uniforms.tPicture.value = this.smoothMat.uniforms.tPicture.value = this.pictureTarget.texture;
     this.smoothMat.uniforms.uTexel.value.set(1 / w, 1 / h);
     this.nooks.resize(this.sceneTarget, w, h, samples);
     this.drawn = false;
@@ -836,7 +869,7 @@ ${NOOK_AT}
   prepare(scene: THREE.Scene, camera: THREE.Camera, part: THREE.Object3D = scene) {
     request(this.renderer, scene, camera, this.sceneTarget, true, part);
     if (part !== scene) return;
-    for (const [mat, target] of [[this.postMat, this.pictureTarget], [this.probeMat, this.probe], [this.eyesMat, this.eyes], [this.smoothMat, null], ...this.nooks.passes] as const) {
+    for (const [mat, target] of [[this.postMat, this.pictureTarget], [this.probeMat, this.probe], [this.eyesMat, this.eyes], [this.gatherMat, this.outside], [this.smoothMat, null], ...this.nooks.passes] as const) {
       this.quad.material = mat;
       request(this.renderer, this.postScene, this.postCamera, target);
     }
@@ -875,7 +908,7 @@ ${NOOK_AT}
   }
 
   /** `draw` paints the scene into the target it gets */
-  render(draw: (target: THREE.WebGLRenderTarget) => void) {
+  render(draw: (target: THREE.WebGLRenderTarget) => void, horizon?: import('../render/horizon').Horizon | null) {
     draw(this.sceneTarget);
     this.drawn = true;
 
@@ -886,10 +919,20 @@ ${NOOK_AT}
         this.renderer.render(this.postScene, this.postCamera);
       });
 
+    const u = this.postMat.uniforms;
+    if (u.uInside.value >= 1 || (horizon && !seesOutside(u.uEye.value, u.uClip.value, horizon))) u.uOutside.value = false;
     this.quad.material = this.postMat;
     this.renderer.setRenderTarget(this.pictureTarget);
     this.renderer.render(this.postScene, this.postCamera);
 
+    const blur = this.smoothMat.uniforms;
+    if (u.uOutside.value) {
+      this.quad.material = this.gatherMat;
+      this.renderer.setRenderTarget(this.outside);
+      this.renderer.render(this.postScene, this.postCamera);
+      blur.uRadius.value = (u.uFoot.value ? 12 : 4) * this.grid.ratio;
+    }
+    blur.tOutside.value = u.uOutside.value ? this.outside.texture : null;
     this.quad.material = this.smoothMat;
     this.renderer.setRenderTarget(null);
     this.renderer.render(this.postScene, this.postCamera);

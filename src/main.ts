@@ -1218,7 +1218,7 @@ async function init() {
     // by day eyes get used to the shade of a narrow street; under a roof they forget it, or they would be dazzled twice on coming out
     pipeline.adapt(dt);
     pipeline.setEyes(indoors.exposure * dark(), indoors.within, 1 - Math.max(atmosphere.look.night, indoors.within));
-    pipeline.render((target) => painter.walk(target, camera, atmosphere.look.night, indoors, facade, atmosphere.look.windows));
+    pipeline.render((target) => painter.walk(target, camera, atmosphere.look.night, indoors, facade, atmosphere.look.windows), painter.horizon);
     air.density = clear;
     G.gMist.value.x = over;
     minimap.draw(at.x, at.z, azimuth, walk.dash, dt, living.movers);

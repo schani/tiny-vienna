@@ -1,0 +1,91 @@
+import * as THREE from 'three';
+import { edgeDepth, OUTLINE, OUTLINE_BOX } from '../outline';
+
+/** Four metres per texel. The code is metres outside plus eight, so a linear
+ * sample can cross zero. Beyond the padding, clamping gives full blur. */
+export function borderField() {
+  const { x0, x1, z0, z1 } = OUTLINE_BOX;
+  const step = 4, pad = 252, left = x0 - pad, start = z0 - pad;
+  const w = Math.ceil((x1 + pad - left) / step), h = Math.ceil((z1 + pad - start) / step);
+  const data = new Uint8Array(w * h).fill(247);
+  // Only visit the strip around each edge. Mark odd crossings on each row
+  // separately so even narrow inlets and re-entrant corners work.
+  const cross = new Uint8Array(w * h);
+  OUTLINE.forEach(([ax, az], i) => {
+    const [bx, bz] = OUTLINE[(i + 1) % OUTLINE.length];
+    const dx = bx - ax, dz = bz - az, inv = 1 / (dx * dx + dz * dz || 1);
+    const lo = Math.floor((Math.min(ax, bx) - pad - left) / step), hi = Math.ceil((Math.max(ax, bx) + pad - left) / step);
+    for (let j = 0; j < h; j++) {
+      const z = start + (j + 0.5) * step;
+      if (z < Math.min(az, bz) - pad || z > Math.max(az, bz) + pad) continue;
+      if (az > z !== bz > z) cross[j * w + Math.ceil((ax + dx * (z - az) / dz - left) / step - 0.5)] ^= 1;
+      for (let k = Math.max(0, lo); k < Math.min(w, hi); k++) {
+        const x = left + (k + 0.5) * step - ax, y = z - az;
+        const t = Math.max(0, Math.min(1, (x * dx + y * dz) * inv));
+        const a = x - t * dx, b = y - t * dz, p = j * w + k;
+        data[p] = Math.min(data[p], Math.round(Math.sqrt(a * a + b * b)));
+      }
+    }
+  });
+  for (let i = 0, inside = 0; i < data.length; i++) {
+    inside ^= cross[i];
+    data[i] = inside ? Math.max(0, 8 - data[i]) : 8 + data[i];
+  }
+  const field = new THREE.DataTexture(data, w, h, THREE.RedFormat);
+  field.magFilter = field.minFilter = THREE.LinearFilter;
+  field.needsUpdate = true;
+  return { tBorder: { value: field }, uBorder: { value: new THREE.Vector4(left, start, 1 / (step * w), 1 / (step * h)) } };
+}
+
+/** Alpha of the finished picture holds the circle of confusion. Make the
+ * mip levels from outside samples only. A single sharp iron bar would
+ * otherwise darken the distant house for many pixels on either side. */
+export const gather = /* glsl */ `
+uniform sampler2D tPicture;
+vec4 outside(ivec2 p) {
+  vec4 c = texelFetch(tPicture, min(p, textureSize(tPicture, 0) - 1), 0);
+  float weight = min(1.0, c.a * 16.0);
+  return vec4(c.rgb * weight, weight);
+}
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy) * 2;
+  gl_FragColor = 0.25 * (outside(p) + outside(p + ivec2(1, 0)) + outside(p + ivec2(0, 1)) + outside(p + 1));
+}
+`;
+
+export const defocus = /* glsl */ `
+uniform sampler2D tOutside;
+uniform float uRadius;
+vec3 soften(vec4 here) {
+  float radius = here.a * uRadius;
+  float level = max(0.0, log2(radius * 0.5));
+  vec2 d = uTexel * radius * 0.48;
+  vec2 uv = gl_FragCoord.xy / (2.0 * vec2(textureSize(tOutside, 0)));
+  vec4 c = textureLod(tOutside, uv + d, level) + textureLod(tOutside, uv - d, level)
+         + textureLod(tOutside, uv + vec2(d.x, -d.y), level) + textureLod(tOutside, uv - vec2(d.x, -d.y), level);
+  return mix(here.rgb, c.rgb / max(c.a, 0.05), smoothstep(0.0, 1.8, radius) * smoothstep(0.05, 0.25, c.a));
+}
+`;
+
+const arc = Array.from({ length: 48 }, (_, i) => {
+  const a = i * Math.PI / 24;
+  return [Math.cos(a), Math.sin(a)];
+});
+const view = new THREE.Frustum(), box = new THREE.Box3();
+
+/** Every sightline to the suburbs crosses this ring within the district.
+ * In streets where even a steeple that close is hidden, skip the pyramid. */
+export function seesOutside(eye: THREE.Vector3, clip: THREE.Matrix4, horizon: import('../render/horizon').Horizon) {
+  const r = edgeDepth(eye.x, eye.z) - 10;
+  if (r < 150) return true;
+  view.setFromProjectionMatrix(clip);
+  // The square round each arc covers its ends as well as its middle.
+  const pad = r * Math.PI / arc.length;
+  for (const [dx, dz] of arc) {
+    const x = eye.x + r * dx, z = eye.z + r * dz;
+    box.min.set(x - pad, -60, z - pad);
+    box.max.set(x + pad, 150, z + pad);
+    if (view.intersectsBox(box) && !horizon.hidesBox(box)) return true;
+  }
+  return false;
+}
