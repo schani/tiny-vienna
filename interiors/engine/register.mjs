@@ -25,6 +25,13 @@ const along = {
   'zanoni': -2.517,
   'zwilling': 1.96,
 };
+// Custom elevations use a single straight line across one or more OSM
+// edges. Position each capture from the same endpoints as its builder.
+// [first vertex, last vertex, centre measured from first, depth of reveal]
+const fronts = {
+  pirker: [17, 18, null, 0.35],
+  heiner: [21, 19, 18.19, 0.16],
+};
 const table = [];
 for (const dir of readdirSync(base).sort()) {
   const file = 'interiors/registry/' + dir + '.json';
@@ -40,15 +47,17 @@ for (const dir of readdirSync(base).sort()) {
     const [u, v] = ring[(i + 1) % ring.length];
     return sum + x * v - z * u;
   }, 0);
-  const [x0, z0] = ring[p.e],
-    [x1, z1] = ring[slug === 'bucherer' ? 14 : (p.e + 1) % ring.length];
+  const front = fronts[slug];
+  const [x0, z0] = ring[front ? front[0] : p.e],
+    [x1, z1] = ring[front ? front[1] : slug === 'bucherer' ? 14 : (p.e + 1) % ring.length];
   const length = Math.hypot(x1 - x0, z1 - z0);
-  const nx = (Math.sign(area) * (z1 - z0)) / length,
-    nz = (Math.sign(area) * (x0 - x1)) / length;
+  const sign = front ? -1 : Math.sign(area);
+  const nx = (sign * (z1 - z0)) / length,
+    nz = (sign * (x0 - x1)) / length;
   // Use the window centres of the hand-built fronts instead of the POI
   // at the corner. Palais Equitable spans vertices 11 to 14.
-  const at = bay ? 1 - (bay[0] + bay[1]) / (2 * length) : slug === 'vomfass' ? 1 - 6.1 / length : slug === 'bucherer' ? 1 - 2.75 / length : p.t;
-  const recess = bay ? 0.16 : slug === 'bucherer' ? 0.42 : 0;
+  const at = front ? (front[2] === null ? 3.5 / 6 : front[2] / length) : bay ? 1 - (bay[0] + bay[1]) / (2 * length) : slug === 'vomfass' ? 1 - 6.1 / length : slug === 'bucherer' ? 1 - 2.75 / length : p.t;
+  const recess = front ? front[3] : bay ? 0.16 : slug === 'bucherer' ? 0.42 : 0;
   const w = a.x1 - a.x0,
     h = a.y1 - a.y0;
   // The masonry covers the edges of a uniformly enlarged image. Diglas
