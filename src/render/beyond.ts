@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { edgeDepth } from '../outline';
 import { groundHeight } from '../geometry/terrain';
 import { breath } from './breath';
 import { G } from './shading';
@@ -9,7 +10,7 @@ import type { Front, Paved } from './beyondNear';
 
 /**
  * What lies beyond the edge of the map, for somebody on foot who looks out of a street there: plain houses, ground, water and trees, coarse
- * (public/data/beyond.bin, made by scripts/build_beyond.py from the city's survey). Houses and ground of the first hundred metres show the
+ * (public/data/beyond.bin, made by scripts/build_beyond.py from the city's survey). Houses and ground of the first sixty metres show the
  * materials of the city (beyondNear.ts) and trees there are the city's own; what lies further off is one mesh with a small shader of its own
  * that needs no picture: storeys and windows are worked out from the size of each wall.
  * It is fetched when somebody walks for the first time and the city stands. Without the file all goes on as if there were nothing.
@@ -86,12 +87,22 @@ export function unpack(buf: ArrayBuffer): { mesh: Mesh; crowns: Mesh; tops: numb
 
   const [ax, bx, az, bz, a0, b0, a1, b1] = lines(nWalls), frontOf = column(nWalls), along = lengths(nWalls);
   const long = lengths(nFronts), low = lengths(nFronts), eaves = lengths(nFronts), style = column(nFronts), tints = [0, 1, 2].map(() => column(nFronts)), seeds = column(nFronts), floors_ = column(nFronts);
+  // The lens spreads a window frame over several pixels this far out.
+  // Keep a front whole, including its returns. The disc covers the entire
+  // segment even when it runs across a bend in the district border.
+  const detailed = new Uint8Array(nFronts);
+  for (let i = 0; i < nWalls; i++) {
+    const f = frontOf[i];
+    if (detailed[f] || !(style[f] & 48)) continue;
+    const r = Math.hypot(bx[i] - ax[i], bz[i] - az[i]) / 2;
+    if (edgeDepth((ax[i] + bx[i]) / 2, (az[i] + bz[i]) / 2) + r > -60) detailed[f] = 1;
+  }
   for (let i = 0; i < nWalls; i++) {
     const f = frontOf[i], dx = bx[i] - ax[i], dz = bz[i] - az[i], l = Math.hypot(dx, dz) || 1, n = [dz / l, 0, -dx / l];
     // file and picture have the same colours, light is counted without gamma in the shader
     const c = tints.map((t) => t[f]), kind = style[f] & 15, seed = seeds[f];
     for (let d = 0; d <= l; d += 1.5) tops.push(ax[i] + (dx * d) / l, az[i] + (dz * d) / l, a1[i] + ((b1[i] - a1[i]) * d) / l);
-    if (style[f] & 48) {
+    if (detailed[f]) {
       const known = near.get(f);
       if (known) known.x.push(bx[i]), known.z.push(bz[i]), known.top.push(b1[i]);
       else near.set(f, { x: [ax[i], bx[i]], z: [az[i], bz[i]], top: [a1[i], b1[i]], low: low[f], eaves: eaves[f], modern: kind === NEW, blank: kind === PLAIN, over: !!(style[f] & 32), period: (style[f] >> 6) & 3, stripped: !!(style[f] & 256), seldom: !!(style[f] & 512), storeys: floors_[f], paint: c, seed });
@@ -137,7 +148,7 @@ export function unpack(buf: ArrayBuffer): { mesh: Mesh; crowns: Mesh; tops: numb
   // simple trees turn to whoever looks
   const tx = lengths(nTrees, MID[0]), tz = lengths(nTrees, MID[1]), ty = lengths(nTrees), high = lengths(nTrees), wide = lengths(nTrees), genus = column(nTrees), leaves = rgb('#5f6b3c'), grown: TreeRecord[] = [];
   for (let i = 0; i < nTrees; i++) {
-    if (genus[i]) {
+    if (genus[i] && edgeDepth(tx[i], tz[i]) + wide[i] / 2 > -60) {
       const s = genera[genus[i] - 1];
       grown.push({ x: tx[i], z: tz[i], h: high[i], r: wide[i] / 2, conifer: CONIFERS.has(s), s, col: '#6f8a4a', off: ty[i] - STREET - groundHeight(tx[i], tz[i]) });
       continue;
