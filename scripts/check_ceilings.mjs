@@ -1,4 +1,4 @@
-// node scripts/check_ceilings.mjs [--routes] [--district] [walk name ...]
+// node scripts/check_ceilings.mjs [--fronts] [--routes] [--district] [walk name ...]
 // Upward orthographic rays. Rasterise only the XZ footprints of triangles
 // onto sampled walking positions, keeping the first visible face from below.
 import { execFileSync } from 'node:child_process';
@@ -8,7 +8,7 @@ import { openModels } from './walk_models.mjs';
 import { landmarkWalks } from './walks.mjs';
 
 const root = process.cwd(), walks = await landmarkWalks(root);
-const { tmp, load, raw } = await openModels(root);
+const { tmp, load, raw, city } = await openModels(root);
 const errors = [];
 function survey(name, group, samples, strict = true) {
   const bins = new Map();
@@ -270,6 +270,53 @@ print(json.dumps(ways))
   console.log(count,'mapped covered ways inside the outline, including service and transit alignments');
 }
 
+// Use the saved walking axes as an independent contract. A removed front
+// must leave a hole in this test even if its plan no longer declares a way.
+async function vestibules() {
+  const {drawFront,STREETS,Group,Mesh,MeshBasicMaterial,BufferGeometry,BufferAttribute} =
+    await load('fronts', `import './fronts/pieces'; export {drawFront} from './fronts/build';
+      export {STREETS} from './fronts/streets';
+      export {Group,Mesh,MeshBasicMaterial,BufferGeometry,BufferAttribute} from 'three';`);
+  const fronts = new Group(), stone = new MeshBasicMaterial();
+  const facades = JSON.parse(await readFile('public/data/facades.json','utf8'));
+  const axes = JSON.parse(await readFile('src/geometry/life/vestibules.json','utf8'));
+  for (const {fronts:plans} of Object.values(STREETS)) for (const plan of plans) {
+    if (!plan.open) continue;
+    const house = city.all.find(b=>b.id === plan.house);
+    if (!house) continue;
+    const o = house.outer, n = o.length;
+    const near = axes.filter(([x,z])=>o.some(([a,b],i)=>{
+      const dx=o[(i+1)%n][0]-a, dz=o[(i+1)%n][1]-b;
+      const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)));
+      return Math.hypot(x-a-t*dx,z-b-t*dz)<4;
+    }));
+    if (!near.length) continue;
+    const back = o.reduce((sum,[x,z],i)=>sum+x*o[(i+1)%n][1]-z*o[(i+1)%n][0],0)<0;
+    const p = drawFront(plan,back ? [...o].reverse() : o,e=>back ? (2*n-2-e)%n : e,facades[plan.house]?.kind);
+    // Keep the passage, release the upper floors and the other façades.
+    const pos = p.pos, kept=[];
+    for (let i=0;i<pos.length;i+=9) {
+      if (Math.min(pos[i+1],pos[i+4],pos[i+7])>10 || Math.max(pos[i+1],pos[i+4],pos[i+7])<1.64) continue;
+      if (near.some(([x,z,u,v,w])=>Math.min(pos[i],pos[i+3],pos[i+6])<=Math.max(x,u)+w &&
+          Math.max(pos[i],pos[i+3],pos[i+6])>=Math.min(x,u)-w &&
+          Math.min(pos[i+2],pos[i+5],pos[i+8])<=Math.max(z,v)+w &&
+          Math.max(pos[i+2],pos[i+5],pos[i+8])>=Math.min(z,v)-w)) kept.push(...pos.subarray(i,i+9));
+    }
+    const g = new BufferGeometry().setAttribute('position',new BufferAttribute(new Float32Array(kept),3));
+    fronts.add(new Mesh(g,stone));
+    p.free();
+  }
+  // Include the double-height Ringstrassen-Galerien entrance.
+  const points = [];
+  for (const [x,z,u,v,w] of axes) {
+    const length = Math.hypot(u-x,v-z), dx = (u-x)/length, dz = (v-z)/length;
+    for (let t=.35; t<length-.35; t+=.16) for (let side=.4-w/2; side<w/2-.39; side+=.15)
+      points.push({x:x+dx*t-dz*side,z:z+dz*t+dx*side,eye:1.64,top:10});
+  }
+  if (!points.length) throw Error('No vaulted entrances');
+  survey(axes.length+' vaulted street entrances',fronts,points);
+}
+
 async function district() {
   const byModel = new Map();
   for (const [key, footprint] of Object.entries(walks)) {
@@ -332,6 +379,7 @@ try {
   await landing();
   await below();
   await rivers();
+  if (process.argv.includes('--fronts')) await vestibules();
   if (process.argv.includes('--routes')) await routes();
   if (process.argv.includes('--district') || process.argv.slice(2).some(a=>!a.startsWith('--'))) await district();
 } finally {

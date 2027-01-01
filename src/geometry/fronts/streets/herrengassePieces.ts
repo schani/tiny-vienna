@@ -117,6 +117,9 @@ export function way(q: Part, x: number, w: number, spring: number, z0: number, z
     }
     for (const e of [-1, 1]) q.box(m, Math.min(x + e * half, x + e * (half - d)), Math.max(x + e * half, x + e * (half - d)), 0.04, spring, rear, z, true, 0.62);
   }
+  // Low garage portals cannot take a full suspended lantern.
+  const crown = spring + rise, flush = crown < 3.45;
+  const lightY = crown - (flush ? .105 : .89);
   if (!yard) q.flat(m, x - half, x + half, -1, spring + rise, z1, 0.45);
   if (yard) {
     const h = Math.min(spring + rise * 0.55, 3.4), v = Math.min(1.05, half * 0.62);
@@ -127,12 +130,17 @@ export function way(q: Part, x: number, w: number, spring: number, z0: number, z
       for (const y of [1.03, 1.33]) q.box(IRON, u-0.015, u+0.015, y, y+0.03, z1+0.03, z1+0.13);
       q.box('metal#967148', u-0.018, u+0.018, 1.03, 1.36, z1+0.13, z1+0.16);
     }
-    q.vestibule(opening, z1+0.03, 'sash#2c2a28', 0, lamp ? [x, spring+rise-0.89, z0+(z1-z0)*0.4] : undefined);
+    q.vestibule(opening, z1+0.03, 'sash#2c2a28', 0, lamp ? [x, lightY, z0+(z1-z0)*0.4] : undefined);
   }
   if (lamp) q.detail(0.12, () => {
     const y = spring + rise - 0.95, z = z0 + (z1 - z0) * 0.4;
+    if (flush) {
+      q.lathe(IRON, [[.16,crown-.09],[.19,crown-.085],[.19,crown+.01]], x,z,12);
+      q.lathe('glow#ffedcd', [[0,crown-.12],[.15,crown-.115],[.17,crown-.085]], x,z,12);
+      return;
+    }
     q.limb(IRON, [x, y + 0.34, z], [x, spring + rise, z], 0.012, 0.012, 4);
-    q.lathe('glow#ffdca0', [[0.1, y - 0.08], [0.15, y + 0.2]], x, z, 6); q.lathe(IRON, [[0.17, y + 0.2], [0.05, y + 0.34]], x, z, 6); q.lathe(IRON, [[0, y - 0.16], [0.11, y - 0.08]], x, z, 6);
+    q.lathe('glow#ffdca0', [[0.1, y - 0.08], [0.15, y + 0.2]], x, z, 6); q.lathe(IRON, [[0.14, y + 0.197], [0.17, y + 0.197], [0.17, y + 0.21], [0.05, y + 0.34], [0, y + 0.34]], x, z, 6); q.lathe(IRON, [[0, y - 0.16], [0.11, y - 0.08], [0.095, y - 0.075]], x, z, 6);
   });
 }
 
