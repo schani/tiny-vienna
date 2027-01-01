@@ -22,11 +22,13 @@ export function cityLamps(ground: THREE.Object3D, glow: THREE.Material | null, s
       else out.push({ x: p.x, y: p.y - 0.3, z: p.z, color: tall ? '#ffe6c4' : '#ffc27c', power: tall ? 9 : 5.5, reach: tall ? 25 : 18, down: tall });
     }
   });
-  // each lit shop has a pool of light on the pavement, four corners in a row
+  // The four marker corners describe the opening and its outward offset.
   for (const s of shops) {
     s.updateMatrixWorld(true);
+    const markers: THREE.Object3D[] = [];
     s.traverse((o) => {
       if (o.name !== 'shop-glow') return;
+      markers.push(o);
       const mesh = o as THREE.Mesh;
       const pos = mesh.geometry.getAttribute('position');
       const per = mesh.geometry.index ? 4 : 6;
@@ -35,9 +37,10 @@ export function cityLamps(ground: THREE.Object3D, glow: THREE.Material | null, s
         box.makeEmpty();
         for (let k = 0; k < per; k++) box.expandByPoint(p.fromBufferAttribute(pos, i + k).applyMatrix4(mesh.matrixWorld));
         box.getCenter(p);
-        out.push({ x: p.x, y: p.y + 1.7, z: p.z, color: '#ffe2b4', power: 0.9, reach: 9 });
+        out.push({ x: p.x, y: p.y + 1.7, z: p.z, color: '#ffe2b4', power: 1.5, reach: 7 });
       }
     });
+    for (const marker of markers) marker.removeFromParent();
   }
   return out;
 }

@@ -1635,7 +1635,7 @@ if ( follow && share<1. ) {
 #if NUM_DIR_LIGHTS > 0
   vec3 sunAt = directionalLights[ 0 ].direction * mat3( viewMatrix );
   sSun = vec3( dot( sunAt, vec3( vOut.z, 0.0, - vOut.x ) ), sunAt.y, - dot( sunAt, vOut ) );
-  sSunLight = directionalLights[ 0 ].color * gCloud( at_.xz ) * 0.8 * RECIPROCAL_PI;
+  sSunLight = gRoomSun * gCloud( at_.xz ) * 0.8 * RECIPROCAL_PI;
 #endif
   room = sSee( seenAt, normalize( into ), isOrthographic ? max( cone_, 0.004 ) : cone_, isOrthographic ? 0.0 : length( vEye ), power );
 }

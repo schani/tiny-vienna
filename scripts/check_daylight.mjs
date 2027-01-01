@@ -67,3 +67,21 @@ for (const { name, transmission, min, max } of sites) {
   assert.ok(shaded > min && shaded < max, `${name} canopy shade/open sun ${shaded}`);
   console.log(name, (100 * shaded).toFixed(1) + '%');
 }
+
+// A window contributes once, through a local light, even after the markers
+// have been transformed into world coordinates for packing.
+const { Group, Mesh, PlaneGeometry } = await import('three');
+const { cityLamps } = await import('../src/render/lamps.ts');
+const shop = new Group();
+shop.position.set(10, 2, -5);
+const marker = new Mesh(new PlaneGeometry(3, 1.3));
+marker.name = 'shop-glow';
+marker.rotateX(-Math.PI / 2);
+marker.position.set(0, 0.07, 0.8);
+shop.add(marker);
+const lamps = cityLamps(new Group(), null, [shop], () => 0);
+assert.equal(lamps.length, 1);
+assert.equal(shop.children.length, 0);
+assert.ok(Math.abs(lamps[0].z + 4.2) < 1e-5);
+assert.ok(Math.abs(lamps[0].y - 3.77) < 1e-5);
+assert.ok(lamps[0].reach < 9);

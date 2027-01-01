@@ -39,6 +39,7 @@ export const G = {
   gLampOn: { value: 0 },
   gLampMix: { value: 1 },
   gSunLight: { value: new THREE.Color() },
+  gRoomSun: { value: new THREE.Color() },
   /** lightens the shade while buildings are flattened to show the street */
   gOpen: { value: 0 },
   /** 1 while blades stand on the lawns around the viewer */
@@ -139,7 +140,7 @@ uniform sampler2D gGround;
 uniform sampler2D gGrain;
 #endif
 uniform vec4 gBox, gVeil;
-uniform vec3 gSunLight, gZenith, gHorizon, gEarth;
+uniform vec3 gRoomSun, gSunLight, gZenith, gHorizon, gEarth;
 uniform vec2 gMist;
 uniform vec4 gDome;
 #ifdef G_MIRROR
@@ -191,8 +192,13 @@ vec3 gBounced( highp sampler3D grid, vec3 c, vec3 n ) {
   float unused;
   return gBounced( grid, c, n, unused );
 }
+#if defined( G_PAVED ) || defined( G_TIMBER )
+vec3 gLocalLight = vec3( 0.0 ), gLocalDir = vec3( 0.0 );
+#endif
 vec3 gIndirect( vec3 w, vec3 n, vec4 sky, vec3 skyColor, vec3 groundColor, float leaves ) {
-#ifdef G_PANES
+  vec3 beam = gSunLight;
+#if defined( G_PANES ) && !defined( G_TIMBER )
+  beam = gRoomSun;
   skyColor *= gDome.w;
   groundColor *= gDome.w;
   leaves = 0.0;
@@ -212,7 +218,7 @@ vec3 gIndirect( vec3 w, vec3 n, vec4 sky, vec3 skyColor, vec3 groundColor, float
   vec3 c = gCell( w + n * reach );
 #endif
   vec3 warm = vec3( 0.0 );
-  if ( gSunLight.r + gSunLight.g + gSunLight.b > 0.001 ) {
+  if ( beam.r + beam.g + beam.b > 0.001 ) {
     warm = gSunMix < 1.0 ? gBounced( gSunBounceA, c, n ) : vec3( 0.0 );
     if ( gSunMix > 0.0 ) warm = mix( warm, gBounced( gSunBounceB, c, n ), gSunMix );
   }
@@ -227,12 +233,18 @@ vec3 gIndirect( vec3 w, vec3 n, vec4 sky, vec3 skyColor, vec3 groundColor, float
 #endif
   // 1 where the sky is seen down to the horizon, 0 where only the zenith is
   float wide = clamp( 2.0 - 2.0 * sky.y / max( sky.w, 0.02 ), 0.0, 1.0 );
-  vec3 e = skyColor * seen * mix( gDome.y, 1.0, wide ) * mix( gDome.x, 1.0, clamp( n.y, 0.0, 1.0 ) ) + cool * skyColor + warm * ${SUN_MOST.toFixed(2)} * gSunLight;
+  vec3 e = skyColor * seen * mix( gDome.y, 1.0, wide ) * mix( gDome.x, 1.0, clamp( n.y, 0.0, 1.0 ) ) + cool * skyColor + warm * ${SUN_MOST.toFixed(2)} * beam;
   if ( gLampOn > 0.0 ) {
     c = gCell( w + n * 0.9 );
     vec3 l = texture( gLamps, c ).rgb;
     vec3 d = texture( gLampDir, c ).rgb * 2.0 - 1.0;
-    e += l * l * 6.0 * gLampOn * gLampMix * ( 1.0 - 0.35 * gSnow ) * max( 0.0, 0.45 + 1.1 * dot( n, d ) );
+    vec3 local = l * l * 6.0 * gLampOn * gLampMix * ( 1.0 - 0.35 * gSnow );
+    // Retain only diffuse spill on surfaces facing away from a lamp.
+    e += local * ( 0.12 + 1.3 * max( 0.0, dot( n, d ) ) );
+#if defined( G_PAVED ) || defined( G_TIMBER )
+    gLocalLight = local;
+    gLocalDir = d;
+#endif
   }
   return mix( plain, e, gOn );
 }
@@ -1361,6 +1373,18 @@ chunk.lights_fragment_maps += /* glsl */ `
 #if defined( RE_IndirectSpecular )
   vec3 gR = reflect( - geometryViewDir, geometryNormal ) * mat3( viewMatrix );
   float gDull = 1.0;
+#if defined( G_PAVED ) || defined( G_TIMBER )
+  // The length of the mean direction measures how concentrated the
+  // incident light is. Opposing windows cannot make a single sharp glint.
+  if ( gLampOn > 0.0 && gOn > 0.0 ) {
+    float focus = length( gLocalDir );
+    vec3 toward = gLocalDir / max( focus, 0.001 );
+    float spread = 0.09 + material.roughness * material.roughness + ( 1.0 - min( focus, 1.0 ) );
+    float lobe = max( 0.0, dot( gR, toward ) );
+    float shape = spread / ( spread * spread + 2.0 * ( 1.0 - lobe ) );
+    radiance += gLocalLight * ( gOn * focus * lobe * shape * shape * RECIPROCAL_PI * max( 0.0, dot( gN, toward ) ) );
+  }
+#endif
 #ifdef G_INOX
   float satin = .24 * (1. - smoothstep( 16., 35., length( vViewPosition ) ));
   if ( satin > 0. ) {

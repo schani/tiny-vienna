@@ -71,17 +71,21 @@ export class Atmosphere {
 
     const { sun, sky, fill } = this.lights;
     sun.color.copy(l.sun);
-    sun.intensity = l.sunPower;
+    // Below civil twilight the old direction is only a reference for the
+    // captured rooms. A fixed south-east light cannot represent the moon.
+    const dusk = THREE.MathUtils.smoothstep(-deg, 4, 9);
+    sun.intensity = deg <= -4 ? 0 : l.sunPower;
     this.churchSun.copy(l.sun).multiplyScalar(l.churchSun);
     sky.color.copy(l.skyLight);
     sky.groundColor.copy(l.groundLight);
-    sky.intensity = l.skyPower;
-    fill.intensity = l.fill;
+    sky.intensity = l.skyPower * (1 - 0.5 * dusk);
+    fill.intensity = l.fill * (1 - dusk);
     (this.scene.background as THREE.Color).copy(l.background);
     (this.scene.fog as THREE.FogExp2).color.copy(l.horizon).lerp(l.background, 0.5);
 
     this.grid.setSun(this.light);
-    G.gSunLight.value.copy(l.sun).multiplyScalar(l.sunPower);
+    G.gSunLight.value.copy(l.sun).multiplyScalar(sun.intensity);
+    G.gRoomSun.value.copy(l.sun).multiplyScalar(l.sunPower);
     G.gZenith.value.copy(l.zenith);
     G.gHorizon.value.copy(l.horizon);
     G.gEarth.value.copy(l.groundLight).multiplyScalar(0.55);
@@ -89,7 +93,7 @@ export class Atmosphere {
     const grey = Math.max(now.rain, now.snow, now.fog), day = THREE.MathUtils.smoothstep(deg, 0, 12);
     // Canopy follows the trees' leaf-out. Preserve the lighting used to bake shop windows.
     const leaves = this.season === 'winter' ? 0.15 : this.season === 'spring' ? 0.7 : 1;
-    G.gDome.value.set(1 + THREE.MathUtils.lerp(0.1, -0.04, grey) * day, 1 + THREE.MathUtils.lerp(-0.35, 0.12, grey) * day, leaves, 1 + l.shopFill / l.skyPower);
+    G.gDome.value.set(1 + THREE.MathUtils.lerp(0.1, -0.04, grey) * day, 1 + THREE.MathUtils.lerp(-0.35, 0.12, grey) * day, leaves, (l.skyPower + l.shopFill) / sky.intensity);
     G.gSkyPower.value = 1 - 0.45 * l.night;
     G.gLampOn.value = THREE.MathUtils.clamp((l.lamps - 0.12) / 1.6, 0, 1.4);
     G.gFlood.value = THREE.MathUtils.clamp((l.lamps - 1.2) / 1.2, 0, 1);

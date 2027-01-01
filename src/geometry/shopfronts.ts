@@ -5,7 +5,7 @@ import { Corners, Extra } from './growing';
 import type { BuildingArchetype } from '../palette';
 import { roomMaterial, roomOf, type DisplayTile, type Unit } from './shopRooms';
 import { createLetterAtlas, letterMaterial, measure, trimEnd, type Setting } from './shopLetters';
-import { createGlowTexture, createIconAtlas, createTrimAtlas, OPEN_ICONS, type Icon, type Trim, type UvRect } from './shopTextures';
+import { createIconAtlas, createTrimAtlas, OPEN_ICONS, type Icon, type Trim, type UvRect } from './shopTextures';
 import { LUXURY_STREETS, resolveShopStyle, type Partial2, type ShopStyle } from './shopStyles';
 import { mark } from '../render/shading';
 
@@ -1118,7 +1118,7 @@ export function buildShopfronts(
       }
     }
 
-    if ((st.lit || model) && st.display !== 'vacant') glowPool(F, a, b, model ? 3.1 : 2.4);
+    if ((st.lit || model) && st.display !== 'vacant') glowPool(F, a, b, 1.45);
   }
 
   function slabs(F: Frame, s0: number, s1: number, y0: number, y1: number, o: number, c: THREE.Color) {
@@ -1308,17 +1308,9 @@ export function buildShopfronts(
   });
   const awningMat = flapping(new THREE.MeshStandardMaterial({ map: trim.map, vertexColors: true, side: THREE.DoubleSide, roughness: 0.85 }));
   mark(awningMat, 'G_CLOTH');
-  const glowMat = new THREE.MeshLambertMaterial({
-    color: '#000000',
-    emissive: new THREE.Color('#9a6a34'),
-    emissiveMap: createGlowTexture(),
-    emissiveIntensity: 0,
-    transparent: true,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-    polygonOffset: true,
-    polygonOffsetFactor: -4,
-  });
+  // These markers only place window lights in the grid. cityLamps removes
+  // them before packing so they never draw a second pool on the pavement.
+  const glowMat = new THREE.MeshBasicMaterial();
 
   add(trimB, trimMat);
   add(glassB, glassMat, false);
@@ -1334,11 +1326,10 @@ export function buildShopfronts(
   add(glowB, glowMat, false);
   for (const m of group.children) {
     if ((m as THREE.Mesh).material !== glowMat) continue;
-    m.renderOrder = 2;
     m.name = 'shop-glow';
   }
 
-  extraEmissives.push(glassMat, litLetterMat, lightboxMat, signMat, glowMat as unknown as THREE.MeshStandardMaterial);
+  extraEmissives.push(glassMat, litLetterMat, lightboxMat, signMat);
   extraEmissives.push(letterMat);
   return { group, stats };
 }
