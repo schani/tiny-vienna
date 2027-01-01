@@ -191,10 +191,12 @@ export const pigeonShapes = (): Shapes =>
   });
 
 /** Mallard on the water, 55 cm long; y 0 is the waterline. Slots: A flanks, B head, C back. */
-export function duckGeometry(): THREE.BufferGeometry {
+export function duckGeometry(section: 'whole' | 'head' | 'body' = 'whole', mandarin = false): THREE.BufferGeometry {
   const make = (lod: 0 | 1) => {
     const b = new PartBuilder();
+    let head = false;
     const add = (draw: (l: Loft, p: Part) => void, o: { slot?: number; color?: string }) => {
+      if (section !== 'whole' && head !== (section === 'head')) return;
       const l = new Loft(lod);
       draw(l, { bone: BONE.PROP, chain: [0, 0, 0, 0], axis: 'z', n: 16 });
       b.add(l.build(), 0, 0, 0, o);
@@ -204,11 +206,23 @@ export function duckGeometry(): THREE.BufferGeometry {
     add((l, p) => l.tube(p, [lying(-0.25, 0.012, 0.006, 0.006, 0.118), lying(-0.17, 0.062, 0.03, 0.02, 0.105), lying(-0.05, 0.1, 0.05, 0.03, 0.09), lying(0.06, 0.094, 0.048, 0.03, 0.088), lying(0.12, 0.05, 0.03, 0.02, 0.09)]), { slot: SLOT.C });
     add((l, p) => l.tube(p, [lying(-0.3, 0.02, 0.005, 0.005, 0.115), lying(-0.22, 0.045, 0.014, 0.016, 0.1), lying(-0.18, 0.05, 0.02, 0.02, 0.09)]), { color: '#d9d5ca' });
     for (const s of [-1, 1]) add((l, p) => l.tube({ ...p, n: 7 }, [lying(-0.13, 0.004, 0.014, 0.014, 0.088, { x: s * 0.098 }), lying(-0.07, 0.006, 0.018, 0.018, 0.084, { x: s * 0.106 }), lying(-0.02, 0.004, 0.014, 0.014, 0.084, { x: s * 0.108 })]), { color: '#33487e' });
+    // The orange sails of the drake are folded secondary feathers.
+    if (mandarin) for (const side of [-1, 1]) {
+      add((l,p) => l.tube({...p, axis: 'y', n: 7}, [
+        { y: 0.1, w: 0.012, f: 0.065, x: side * 0.07, z: -0.06 },
+        { y: 0.19, w: 0.008, f: 0.05, x: side * 0.08, z: -0.12 },
+        { y: 0.24, w: 0.004, f: 0.02, x: side * 0.08, z: -0.15 },
+      ]), { color: '#cf7126' });
+    }
+    head = true;
     const neck = (l: Loft, p: Part, r: Ring[]) => l.tube({ ...p, axis: 'y', n: 13 }, r);
     add((l, p) => neck(l, p, [{ y: 0.12, w: 0.052, f: 0.05, z: 0.15 }, { y: 0.16, w: 0.04, f: 0.04, z: 0.165 }]), { color: '#4e3024' });
-    add((l, p) => neck(l, p, [{ y: 0.158, w: 0.041, f: 0.041, z: 0.165 }, { y: 0.172, w: 0.039, f: 0.039, z: 0.17 }]), { color: '#e4e0d6' });
+    add((l, p) => neck(l, p, [{ y: 0.158, w: 0.041, f: 0.041, z: 0.165 }, { y: 0.172, w: 0.039, f: 0.039, z: 0.17 }]), section === 'whole' ? { color: '#e4e0d6' } : { slot: SLOT.E });
     add((l, p) => neck(l, p, [{ y: 0.17, w: 0.037, f: 0.037, z: 0.17 }, { y: 0.21, w: 0.034, f: 0.036, z: 0.18 }, { y: 0.245, w: 0.038, f: 0.05, b: 0.044, z: 0.19 }, { y: 0.275, w: 0.032, f: 0.04, z: 0.19 }, { y: 0.29, w: 0.012, f: 0.016, z: 0.188 }]), { slot: SLOT.B });
-    add((l, p) => l.tube({ ...p, n: 9 }, [lying(0.225, 0.02, 0.014, 0.014, 0.24), lying(0.26, 0.018, 0.007, 0.007, 0.232), lying(0.29, 0.02, 0.004, 0.004, 0.229), lying(0.298, 0.01, 0.002, 0.002, 0.229)]), { color: '#b39a3a' });
+    add((l, p) => l.tube({ ...p, n: 9 }, [lying(0.225, 0.02, 0.014, 0.014, 0.24), lying(0.26, 0.018, 0.007, 0.007, 0.232), lying(0.29, 0.02, 0.004, 0.004, 0.229), lying(0.298, 0.01, 0.002, 0.002, 0.229)]), section === 'whole' ? { color: '#b39a3a' } : { slot: SLOT.D });
+    if (mandarin) for (const side of [-1, 1]) {
+      add((l,p) => l.ball({...p, axis:'y', n:7}, 0.008, 0.016, 0.044, side * 0.031, 0.263, 0.182), { color: '#eee2c8' });
+    }
     if (!lod) for (const s of [-1, 1]) add((l, p) => l.ball({ ...p, axis: 'y', n: 7 }, 0.005, 0.006, 0.006, s * 0.035, 0.255, 0.215), { color: '#0d0c0c' });
     return b.build();
   };

@@ -1,3 +1,4 @@
+import { hands } from '../clockHands';
 import { roofCross, weathercock, orb } from './finials';
 import type { Kit, Opening, Tint, V2, V3 } from './churchKit';
 import { band, cornice, outline } from './churchKit';
@@ -270,7 +271,7 @@ function clock(k: Kit, x: number, y: number, z: number, r: number) {
   disc(BLACK, 0.9, 1, 0.04);
   disc(OCHRE, 1, 1.12, 0.12);
   k.numerals(BLACK, x, y, z + 0.035, r);
-  for (const [a, l, w] of [[Math.PI / 3, 0.5, 0.05], [0.03, 0.84, 0.035]]) k.limb(BLACK, [x - Math.sin(a) * r * 0.2, y - Math.cos(a) * r * 0.2, z + 0.07], [x + Math.sin(a) * r * l, y + Math.cos(a) * r * l, z + 0.07], r * w, r * w * 0.6, 6);
+  hands(k, BLACK, x, y, z + 0.07, r);
   k.ball(BLACK, [x, y, z + 0.07], 0.07, 8);
   const line = (pts: V2[]) => pts.slice(1).forEach((q, i) => k.limb(GOLD, [...pts[i], z + 0.02], [...q, z + 0.02], 0.022, 0.022, 5));
   const top = y + 1.16 * r;

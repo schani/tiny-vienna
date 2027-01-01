@@ -1,4 +1,4 @@
-import { add, cross, lerp, mul, norm, sub, type V3 } from '../lib/math.ts';
+import { add, lerp, mul, norm, sub, type V3 } from '../lib/math.ts';
 import { drape } from '../lib/drape.ts';
 import { spline } from '../lib/head.ts';
 import type { Sculpt } from '../lib/sculpt.ts';
@@ -199,53 +199,7 @@ function planter(s: Sculpt) {
   turned(s, [0, 0, 0], [[0.25, 0.54], [0.26, 0.6], [0.2, 0.64], [0.3, 0.74], [0.37, 0.92],
     [0.38, 1.02], [0.448, 1.07], [0.466, 1.09], [0.472, 1.117], [0.468, 1.132],
     [0.451, 1.142], [0.41, 1.142], [0.395, 1.134], [0.38, 1.08]], 72, { m: L, far: true, front: null });
-  // Low bedding inside the lip in reference/photos/elisabeth/2.jpg.
-  // Dense overlapping crowns, trailing stems at the sunny edge.
-  s.lathe([[0.385, 1.09], [0.2, 1.096], [0, 1.10]], '#392b24', 32);
-  const green = ['#334328', '#45542d', '#54592e', '#2e4025'];
-  for (let i = 0; i < 65; i++) {
-    const a = i * 2.39996, r = 0.35 * Math.sqrt(i / 65);
-    const root: V3 = [r * Math.sin(a), 1.09, r * Math.cos(a)];
-    const height = 0.105 - 0.14 * r + 0.023 * Math.sin(i * 1.9);
-    const crown = add(root, [0.021 * Math.sin(a), height, 0.021 * Math.cos(a)]);
-    cable(s, [root, crown], 0.004, { m: green[0], n: 4, front: null });
-    for (let j = 0; j < 8; j++) {
-      const t = a + j * 2.4, rise = 0.32 + 0.08 * j;
-      const d: V3 = [Math.sin(t), rise, Math.cos(t)];
-      const n = norm([-rise * d[0], 1, -rise * d[2]]);
-      leaf(s, lerp(root, crown, 0.16 + j * 0.112), d, n, 0.102 - j * 0.006, 0.033,
-        { m: green[(i + j * 3) % 4], front: null, lift: -0.27, far: j === 1 });
-    }
-    if (i % 5 === 0) continue;
-    const normal = norm([Math.sin(1.6 * a), 0.62 + 0.5 * Math.cos(a), Math.cos(a)]);
-    const x = norm(cross(normal, [0, 0, 1])), y = cross(normal, x);
-    const bud = add(crown, mul(normal, 0.018 + 0.014 * Math.sin(a * 2.7)));
-    const m = ['#b87572', '#d5bfaa', '#99565a', '#d7a28c'][i % 4];
-    const size = 0.024 + 0.009 * Math.cos(i * 0.7);
-    cable(s, [crown, bud], 0.0035, { m: green[2], n: 4, front: null });
-    if (i % 4 === 2) {
-      boss(s, bud, x, y, normal, [0.009, 0.009, 0.015], { m, n: 6, front: null });
-      continue;
-    }
-    boss(s, bud, x, y, normal, [0.008, 0.008, 0.009], { m: '#b4904c', n: 5, front: null });
-    for (let j = 0; j < 5; j++) {
-      const t = a + j * TAU / 5;
-      const d = add(mul(x, Math.cos(t)), mul(y, Math.sin(t)));
-      leaf(s, bud, add(d, mul(normal, 0.46)), normal, size, size * 0.57,
-        { m, front: null, lift: -0.25 });
-    }
-  }
-  for (let i = 0; i < 10; i++) {
-    const a = i * 2.4 + Math.sin(i * 1.8) * 0.21, d: V3 = [Math.sin(a), 0, Math.cos(a)];
-    const path = spline([[0.31, 1.09], [0.4, 1.176], [0.48, 1.164], [0.5, 1.084 + 0.052 * Math.cos(i * 1.83)]]
-      .map(([r, y]) => add(mul(d, r), [0, y, 0])), 3);
-    cable(s, path, 0.0035, { m: green[1], n: 4, front: null });
-    for (let j = 2; j < path.length; j++) {
-      const side = (j % 2 ? 1 : -1) * 0.7;
-      const axis = add(mul(d, 0.42), [side * d[2], 0.5 - j * 0.12, -side * d[0]]);
-      leaf(s, path[j], axis, norm(add(d, [0, 1, 0])), 0.061 + 0.014 * Math.sin(i + j), 0.022, { m: green[(i + j) % 4], front: null });
-    }
-  }
+  // Only the stone is permanent. The soil and seasonal plants are in plantTerrace.
   onlyNear(s, () => { for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU; cable(s, Array.from({ length: 9 }, (_, k): V3 => { const t = k / 8, b = a + (t * TAU) / 4, r = 0.39 - 0.03 * Math.sin(t * Math.PI); return [Math.sin(b) * r, 1.0 - 0.13 * Math.sin(t * Math.PI), Math.cos(b) * r]; }), (t) => 0.014 + 0.022 * Math.sin(t * Math.PI), { m: L, n: 6, front: null, ridge: { n: 4, amp: 0.3, turn: 20 } }); rose(s, [Math.sin(a) * 0.38, 1.0, Math.cos(a) * 0.38], [Math.sin(a), 0, Math.cos(a)], 0.045, L); } });
 }
 

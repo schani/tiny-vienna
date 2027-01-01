@@ -130,6 +130,21 @@ let curFoot: [number, number] | null = null;
 class Batch {
   readonly corners = new Corners();
   private readonly foot = new Extra();
+  private flex?: Extra;
+  hinge?: [number, number];
+
+  // Set before the first face of a suspended batch, including its rigid parts.
+  hang(pivot: number, lean: number) {
+    this.flex ??= new Extra();
+    this.hinge = [pivot, lean];
+  }
+
+  private offset(y: number) {
+    const [pivot, lean] = this.hinge!;
+    const distance = lean * Math.max(0, pivot - y);
+    this.flex!.two(distance, distance * Math.sin(pivot * 3.4));
+  }
+
   /** window panes: what lies behind them, see roomOf */
   private readonly room = new Extra();
   private readonly shop = new Extra();
@@ -157,6 +172,7 @@ class Batch {
     for (const [p, t] of [[a, ua], [b, ub], [cc, uc], [a, ua], [cc, uc], [d, ud]] as Array<[Vec3, [number, number]]>) {
       this.corners.add(p[0], p[1], p[2], nx, ny, nz, t[0], t[1], c.r, c.g, c.b, curBld);
       this.foot.two(curFoot?.[0] ?? p[0], curFoot?.[1] ?? p[2]);
+      if (this.flex) this.offset(p[1]);
       if (this.pane) {
         this.room.four(...this.pane.room);
         this.shop.four(...this.pane.shop);
@@ -168,6 +184,7 @@ class Batch {
     p.forEach((q, i) => {
       this.corners.add(q[0], q[1], q[2], n[0], n[1], n[2], uv[i][0], uv[i][1], c.r, c.g, c.b, curBld);
       this.foot.two(curFoot?.[0] ?? q[0], curFoot?.[1] ?? q[2]);
+      if (this.flex) this.offset(q[1]);
       if (this.pane) {
         this.room.four(...this.pane.room);
         this.shop.four(...this.pane.shop);
@@ -178,6 +195,7 @@ class Batch {
   geometry(): THREE.BufferGeometry {
     const g = this.corners.geometry();
     g.setAttribute('aFoot', this.foot.take(2));
+    if (this.flex) g.setAttribute('aFlex', this.flex.take(2));
     if (this.room.length) {
       g.setAttribute('aRoom', this.room.take(4));
       g.setAttribute('aShop', this.shop.take(4));
@@ -301,14 +319,8 @@ export function ownGlow(mat: THREE.MeshStandardMaterial): THREE.MeshStandardMate
   return mat;
 }
 
-/** The valance of an awning flaps inwards, never over its lettering. */
 export function flapping(mat: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
-  mat.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float gTime; uniform vec3 gAir;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-  if ( abs( normal.y ) < 0.3 ) transformed += normal * min( 0.0, dot( normal.xz, gAir.xy ) ) * 0.05 * ( 1.0 + 0.35 * sin( gTime * 4.3 ) );`);
-  };
+  mark(mat, 'G_FLEX');
   note(mat, 'flap');
   return mat;
 }
@@ -327,7 +339,7 @@ export function buildShopfronts(
     const facing = (Math.atan2(j.bz - j.az, -(j.bx - j.ax)) * 180) / Math.PI;
     for (const { poi } of j.pois) styles.set(poi, resolveShopStyle(poi, j.street, j.hash, facing, j.style));
   }
-  const pendingText: Array<{ target: Batch; F: Frame; text: string; setting: Setting; s: number; y: number; o: number; size: number; col: THREE.Color; bld: number; foot: typeof curFoot }> = [];
+  const pendingText: Array<{ target: Batch; hinge?: [number, number]; F: Frame; text: string; setting: Setting; s: number; y: number; o: number; size: number; col: THREE.Color; bld: number; foot: typeof curFoot }> = [];
 
   const trimB = new Batch();
   const glassB = new Batch();
@@ -376,7 +388,7 @@ export function buildShopfronts(
     f.lines.forEach((text, i) => {
       const m = measure(text, setting);
       const base = y - (f.cap * f.size) / 2 + ((f.lines.length - 1) / 2 - i) * f.pitch * f.size;
-      pendingText.push({ target, F, text, setting, s: s - ((m.right - m.left) * f.size) / 2, y: base, o, size: f.size, col, bld: curBld, foot: curFoot });
+      pendingText.push({ target, hinge: target === awnLetterB ? awnB.hinge : undefined, F, text, setting, s: s - ((m.right - m.left) * f.size) / 2, y: base, o, size: f.size, col, bld: curBld, foot: curFoot });
     });
   };
   const PLAIN: Setting = { face: 'grotesk' };
@@ -411,6 +423,7 @@ export function buildShopfronts(
     if (job.rustic) buildAshlar(F, L, job);
     for (const b of job.blinds ?? []) {
       const m = L / 2;
+      awnB.hang(b.y1, 0.012);
       face(awnB, F, m + b.s0, m + b.s1, b.y0, b.y1, b.o, R('plain'), new THREE.Color(b.col));
       if (b.text) writeText(awnLetterB, F, b.text, { face: 'classic', caps: true, track: 0.06 }, m + (b.s0 + b.s1) / 2, (b.y0 + b.y1) / 2, b.o + 0.01, b.s1 - b.s0 - 0.3, 0.4, new THREE.Color(b.textCol ?? '#d6b45c'), 0.3);
     }
@@ -1075,7 +1088,9 @@ export function buildShopfronts(
       const o0 = vordach ? 1.5 : st.frame === 'modern' || job.overlay === 'signs' ? 0.05 : 0.24;
       const tex = R(aw.stripes ? 'stripes' : 'awning');
       const c = aw.col;
+      awnB.hang(0, 0);
       awnB.quad(F.p(a, head - drop, o0 + proj), F.p(b, head - drop, o0 + proj), F.p(b, head, o0), F.p(a, head, o0), tex, c, [(F.nx * drop) / slope, proj / slope, (F.nz * drop) / slope]);
+      awnB.hang(head - drop, 0.078);
       face(awnB, F, a, b, head - drop - val, head - drop, o0 + proj, R('plain'), c.clone().multiplyScalar(0.92));
       if (!vordach) for (const x of [a + 0.1, b - 0.1]) bar(trimB, F, x, [[o0, head - 0.42], [o0 + proj * 0.5, head - 0.5], [o0 + proj - 0.02, head - drop - 0.02]], 0.035, R('plain'), new THREE.Color('#c9c6be'));
       if (aw.text && label) {
@@ -1087,6 +1102,7 @@ export function buildShopfronts(
       // fabric banner hanging from a pole at second-floor height, perpendicular to the facade
       const sb = b - 0.1;
       const yTop = job.gfTop + 3.4;
+      awnB.hang(yTop, 0.052);
       box(trimB, F, sb - 0.025, sb + 0.025, yTop, yTop + 0.05, 0, 1.45, R('pole'), iron);
       const sheet = (s: number, y0: number, y1: number, o0: number, o1: number, k: Trim, c: THREE.Color) =>
         awnB.quad(F.p(s, y0, o1), F.p(s, y0, o0), F.p(s, y1, o0), F.p(s, y1, o1), R(k), c, F.along);
@@ -1198,6 +1214,9 @@ export function buildShopfronts(
     const r = icons.rect(icon);
     const tw = 0.05;
     const L: Vec3 = [-F.dx, 0, -F.dz];
+    const yr = y + size / 2 + 0.1;
+    signB.hang(yr, 0.019);
+    awnB.hang(yr, 0.019);
     // both faces read from left to right
     signB.quad(F.p(s - tw, y - size / 2, o0), F.p(s - tw, y - size / 2, o1), F.p(s - tw, y + size / 2, o1), F.p(s - tw, y + size / 2, o0), r, WHITE, L);
     signB.quad(F.p(s + tw, y - size / 2, o1), F.p(s + tw, y - size / 2, o0), F.p(s + tw, y + size / 2, o0), F.p(s + tw, y + size / 2, o1), r, WHITE, F.along);
@@ -1207,11 +1226,10 @@ export function buildShopfronts(
         const [a, z] = [(k * 2 * Math.PI) / n, ((k + 1) * 2 * Math.PI) / n];
         const at = (t: number, e: number) => F.p(s + e, y + Math.sin(t) * q, om + Math.cos(t) * q);
         const m = (a + z) / 2;
-        trimB.quad(at(a, -tw), at(a, tw), at(z, tw), at(z, -tw), R('plain'), iron, [Math.cos(m) * F.nx, Math.sin(m), Math.cos(m) * F.nz]);
+        awnB.quad(at(a, -tw), at(a, tw), at(z, tw), at(z, -tw), R('plain'), iron, [Math.cos(m) * F.nx, Math.sin(m), Math.cos(m) * F.nz]);
       }
     }
     // wrought-iron bracket with a scroll
-    const yr = y + size / 2 + 0.1;
     bar(trimB, F, s, [[0, yr], [o1 + 0.12, yr]], 0.035, R('plain'), iron);
     bar(trimB, F, s, [[0.02, yr + 0.12], [0.02, yr - 0.5]], 0.045, R('plain'), iron);
     const scroll: Array<[number, number]> = [];
@@ -1220,7 +1238,7 @@ export function buildShopfronts(
       scroll.push([0.23 - Math.cos(t) * q, yr - 0.2 + Math.sin(t) * q]);
     }
     bar(trimB, F, s, [[0.03, yr - 0.46], ...scroll], 0.024, R('plain'), iron);
-    for (const o of [o0 + size * 0.2, o1 - size * 0.2]) bar(trimB, F, s, [[o, y + size * 0.36], [o, yr]], 0.018, R('plain'), iron);
+    for (const o of [o0 + size * 0.2, o1 - size * 0.2]) bar(awnB, F, s, [[o, y + size * 0.36], [o, yr]], 0.018, R('plain'), iron);
   }
 
   /** Glazed semicircular fanlight with a stepped stone archivolt above an arched shop bay. */
@@ -1278,6 +1296,8 @@ export function buildShopfronts(
   for (const p of pendingText) {
     curBld = p.bld;
     curFoot = p.foot;
+    // The atlas is ready only now. Recover this inscription's own rail.
+    if (p.hinge) p.target.hang(...p.hinge);
     for (const { rect, x0, x1, y0, y1 } of letters.letters(p.text, p.setting)) face(p.target, p.F, p.s + x0 * p.size, p.s + x1 * p.size, p.y + y0 * p.size, p.y + y1 * p.size, p.o, rect, p.col);
   }
 
@@ -1317,11 +1337,14 @@ export function buildShopfronts(
   add(letterB, letterMat, false);
   add(litLetterB, litLetterMat, false);
   add(lightboxB, lightboxMat);
-  add(signB, signMat);
+  const clothLetters = letterMaterial(letters.texture, '#5a4a30', 0.35);
+  mark(clothLetters, 'G_FLEX');
+  mark(signMat, 'G_FLEX');
   // drawn together, else the moving cloth covers its lettering; smaller than a pixel from further away
   const still = group.children.length;
+  add(signB, signMat);
   add(awnB, awningMat);
-  add(awnLetterB, letterMat, false);
+  add(awnLetterB, clothLetters, false);
   for (const m of group.children.slice(still)) m.userData.moves = 9;
   add(glowB, glowMat, false);
   for (const m of group.children) {
@@ -1330,6 +1353,6 @@ export function buildShopfronts(
   }
 
   extraEmissives.push(glassMat, litLetterMat, lightboxMat, signMat);
-  extraEmissives.push(letterMat);
+  extraEmissives.push(letterMat, clothLetters);
   return { group, stats };
 }

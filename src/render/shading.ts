@@ -1,4 +1,5 @@
 import { opticalDepth } from './extinction';
+import { timeShader } from '../geometry/clockHands';
 import { paintShader } from './tints';
 import { gridShader } from './streetGrid';
 import { streamBed } from './stream';
@@ -51,6 +52,8 @@ export const G = {
   gDome: { value: new THREE.Vector4(1, 1, 1, 1) },
   gSkyPower: { value: 1 },
   gTime: { value: 0 },
+  gCloth: { value: 0 },
+  gHands: { value: new THREE.Vector4(1, 0, 1, 0) },
   gAir: air,
   gDrift: drift,
   gWind: { value: 0.35 },
@@ -67,6 +70,8 @@ export const G = {
   gFlood: { value: 0 },
   /** Local reflection atlas and probe centre, with the initial ray distance in w */
   gFreeze: { value: 0 },
+  gSwimming: { value: 0 },
+  gWakes: { value: new Float32Array(16 * 4) },
   gPool: { value: null as THREE.Texture | null },
   gPoolAt: { value: new THREE.Vector4(0, 0, 0, 0) },
   gPoolClip: { value: new THREE.Matrix4() },
@@ -1561,6 +1566,40 @@ const hooks = new WeakMap<THREE.Material, Hook>();
 // Hooks often call their predecessor (e.g. cutaway). Decode exactly once,
 // after the outer hook has added the building attribute and the depth pass.
 let nesting = 0;
+// Wind stays in world metres, including on rotated, non-uniformly scaled
+// instances. The same hinge moves the paint and its underlying surface.
+function windShader(source: string): string {
+  return `
+uniform vec3 gAir;
+uniform float gCloth;
+#ifdef G_FLEX
+  attribute vec2 aFlex;
+#endif
+` + source.replace('#include <begin_vertex>', `#include <begin_vertex>
+  mat3 basisAir = mat3(modelMatrix);
+  #ifdef USE_INSTANCING
+    basisAir *= mat3(instanceMatrix);
+  #endif
+  vec3 flow = vec3(gAir.x, 0., gAir.y) * smoothstep(.015,.08,gAir.z) * basisAir;
+  #ifdef G_UMBRELLA
+    // Only the skirt can move. Even the lowest sag between ribs is held.
+    flow /= max(vec3(.0001), vec3(dot(basisAir[0],basisAir[0]),dot(basisAir[1],basisAir[1]),dot(basisAir[2],basisAir[2])));
+    transformed += flow * (.018 + .005 * sin(gCloth)) * smoothstep(.055,.17,-position.y);
+  #elif defined(G_HUNG)
+    // Small-angle rotation about the cable, common to hat and bowl.
+    vec2 lean = flow.xz * (.026 + .004 * sin(.5 * gCloth));
+    transformed.xz += (.55 - position.y) * lean;
+    transformed.y += dot(lean, position.xz);
+  #else
+    #ifdef G_FLEX
+      vec2 slack = aFlex;
+    #else
+      vec2 slack = uv;
+    #endif
+    transformed += flow * (slack.x + .34 * sin(gCloth) * slack.y);
+  #endif`);
+}
+
 Object.defineProperty(THREE.Material.prototype, 'onBeforeCompile', {
   configurable: true,
   get(this: THREE.Material): Hook {
@@ -1572,6 +1611,12 @@ Object.defineProperty(THREE.Material.prototype, 'onBeforeCompile', {
       } finally {
         nesting--;
       }
+      if (!nesting && this.defines) {
+        const d = this.defines;
+        if ('G_FLAG' in d || 'G_FLEX' in d || 'G_HUNG' in d || 'G_UMBRELLA' in d)
+          shader.vertexShader = windShader(shader.vertexShader);
+      }
+      if (!nesting && this.defines?.G_HANDS !== undefined) shader.vertexShader = timeShader(shader.vertexShader);
       if (!nesting && !(this as THREE.RawShaderMaterial).isRawShaderMaterial) shader.vertexShader = paintShader(gridShader(shader.vertexShader));
       if (this.defines?.G_STREAM !== undefined) G.gStreamBed.value ??= streamBed();
       if (this.defines?.G_WATER !== undefined) G.gWaves.value ??= waves();
@@ -1587,8 +1632,8 @@ THREE.Material.prototype.customProgramCacheKey = function (this: THREE.Material)
 };
 
 /** Paving cleared of snow, things kept clean, and so on. */
-export function mark(mat: THREE.Material, ...flags: Array<'G_CLOTH' | 'G_WATER' | 'G_RIVER' | 'G_INOX' | 'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_GLAZING' | 'G_PANES' | 'G_PANE' | 'G_SHEET' | 'G_TIMBER' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE' | 'G_SPRIG' | 'G_LAWN' | 'G_PATH' | 'G_SOIL' | 'G_CONCRETE' | 'G_SHARP' | 'G_STAIN'>): void {
+export function mark(mat: THREE.Material, ...flags: Array<'G_FLEX' | 'G_HUNG' | 'G_UMBRELLA' | 'G_FLAG' | 'G_CLOTH' | 'G_WATER' | 'G_RIVER' | 'G_INOX' | 'G_ROAD' | 'G_CLEAN' | 'G_NO_SNOW' | 'G_LEAF' | 'G_GHOST' | 'G_MIRROR' | 'G_GLAZING' | 'G_PANES' | 'G_PANE' | 'G_SHEET' | 'G_TIMBER' | 'G_PAVED' | 'G_STATUE' | 'G_PLASTER' | 'G_BACK' | 'G_WORN' | 'G_BASE' | 'G_SPRIG' | 'G_LAWN' | 'G_PATH' | 'G_SOIL' | 'G_CONCRETE' | 'G_SHARP' | 'G_STAIN'>): void {
   if (flags.includes('G_MIRROR') || flags.includes('G_GLAZING')) flags.push('G_PANES');
-  if (flags.includes('G_MIRROR') || flags.includes('G_RIVER')) mat.defines = { ...mat.defines, USE_UV: '' };
+  if (flags.includes('G_FLAG') || flags.includes('G_MIRROR') || flags.includes('G_RIVER')) mat.defines = { ...mat.defines, USE_UV: '' };
   mat.defines = { ...mat.defines, ...Object.fromEntries(flags.map((f) => [f, ''])) };
 }

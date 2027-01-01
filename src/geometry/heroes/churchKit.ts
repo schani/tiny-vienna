@@ -1,3 +1,4 @@
+import { hands, handCorner, fitHands } from '../clockHands';
 import { roofCross } from './finials';
 import { romanRing } from './hoop';
 import * as THREE from 'three';
@@ -152,8 +153,10 @@ export class Kit {
 
   /** `nor`: normals of the corners for curved surfaces; without them the face is flat */
   tri(t: Tint, a: V3, b: V3, c: V3, light = 1, uv?: [V2, V2, V2], nor?: [V3, V3, V3]) {
-    const { finish, rgb } = read(t);
+    const pointer = t.startsWith('minute#') || t.startsWith('hour#');
+    const { finish, rgb } = read(pointer ? t.slice(t.indexOf('#')) : t);
     const o = (this.buf[finish] ??= triangles());
+    if (pointer) handCorner(o.pos, o.pos.length / 3, t.startsWith('minute'));
     o.soft.one(nor ? 0 : this.soft);
     const e = this.m.elements;
     const p = this.flip ? [a, c, b] : [a, b, c];
@@ -551,7 +554,7 @@ export class Kit {
     romanRing(x, y, z, r, (...q) => this.quad(t, ...q));
   }
   /** round dial with Roman numerals, a ring of minutes and tapering hands */
-  clock(x: number, y: number, z: number, r: number, dial: Tint, marks: Tint, rim: Tint, time: V2 = [10.1, 9], hands: Tint = marks) {
+  clock(x: number, y: number, z: number, r: number, dial: Tint, marks: Tint, rim: Tint, ink: Tint = marks) {
     this.arc(dial, x, y, 0, r, z - 0.1, z + 0.06, 0, 2 * Math.PI, 48);
     this.arc(rim, x, y, r, r * 1.1, z - 0.1, z + 0.14, 0, 2 * Math.PI, 48);
     const f = z + 0.066;
@@ -580,11 +583,8 @@ export class Kit {
         u += wide[g];
       }
     });
-    for (const [a, l, w] of [[(time[0] / 6) * Math.PI, 0.56, 0.042], [(time[1] / 30) * Math.PI, 0.88, 0.028]]) {
-      stroke(a, [0, -0.16], [0, l * 0.72], w * 0.55, w, f + 0.03, hands);
-      stroke(a, [0, l * 0.72], [0, l], w, 0.004, f + 0.03, hands);
-    }
-    this.arc(hands, x, y, 0, r * 0.06, f, f + 0.05, 0, 2 * Math.PI, 16);
+    hands(this, ink, x, y, f + 0.03, r);
+    this.arc(ink, x, y, 0, r * 0.06, f, f + 0.05, 0, 2 * Math.PI, 16);
   }
   /** ball and cross on a rod, h tall in all */
   cross(t: Tint, x: number, y: number, z: number, h: number, arms: 'latin' | 'double' = 'latin', orb: Tint = t) {
@@ -671,7 +671,7 @@ export class Kit {
       g.setAttribute('color', new THREE.BufferAttribute(col.take(), 3));
       g.setAttribute('uv', new THREE.BufferAttribute(uv.take(), 2));
       g.setAttribute('normal', new THREE.BufferAttribute(normals(at, nor.take(), soft.take()), 3));
-      const m = new THREE.Mesh(g, mats[f]);
+      const m = new THREE.Mesh(g, fitHands(pos, g, mats[f]));
       m.castShadow = m.receiveShadow = true;
       return m;
     })];

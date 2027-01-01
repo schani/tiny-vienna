@@ -79,7 +79,7 @@ marker.name = 'shop-glow';
 marker.rotateX(-Math.PI / 2);
 marker.position.set(0, 0.07, 0.8);
 shop.add(marker);
-const lamps = cityLamps(new Group(), null, [shop], () => 0);
+const lamps = cityLamps(new Group(), [], [shop], () => 0);
 assert.equal(lamps.length, 1);
 assert.equal(shop.children.length, 0);
 assert.ok(Math.abs(lamps[0].z + 4.2) < 1e-5);

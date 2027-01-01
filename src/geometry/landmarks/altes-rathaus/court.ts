@@ -1,3 +1,4 @@
+import { hands } from '../../clockHands';
 import type { Pt2 } from '../../../types';
 import { type Mat, Part, type V3 } from '../../heroes/iconicKit';
 import { crest } from '../../heroes/edgeKit';
@@ -79,7 +80,7 @@ function north(p: Part) {
     q.detail(0.05, () => {
       q.arc(GOLD, c, v, 0.43, 0.445, z + 0.08, z + 0.09, 0, Math.PI * 2, 32);
       ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'].forEach((t, i) => { const g = new Part(); g.text(GOLD, t, 0, 0.49, 0.2, 0, 0.01, 5.6); const w = (i / 12) * Math.PI * 2; for (let k = 0; k < g.pos.length; k += 3) { const [x0, y0] = [g.pos[k], g.pos[k + 1]]; g.pos[k] = x0 * Math.cos(w) + y0 * Math.sin(w); g.pos[k + 1] = -x0 * Math.sin(w) + y0 * Math.cos(w); } q.add(g, c, v, z + 0.08); });
-      for (const [w, l, t] of [[1.72, 0.42, 0.035], [5.35, 0.62, 0.024]]) q.limb(GOLD, [c - Math.sin(w) * 0.1, v - Math.cos(w) * 0.1, z + 0.11], [c + Math.sin(w) * l, v + Math.cos(w) * l, z + 0.11], t, t * 0.4, 6);
+      hands(q, GOLD, c, v, z + 0.11, 0.72);
       q.ball(GOLD, [c, v, z + 0.11], 0.05, 8);
     });
     // plinths of the two groups on the slopes
@@ -180,10 +181,9 @@ function fountain(p: Part, x: number) {
   const plan = (k: number): Pt2[] => smooth([[-1.6, 0.05], [-1.62, 0.5], [-1.45, 0.78], [-1.12, 0.86], [-1.05, 1.0], [-0.6, 1.14], [0, 1.18], [0.6, 1.14], [1.05, 1.0], [1.12, 0.86], [1.45, 0.78], [1.62, 0.5], [1.6, 0.05]], 3).map(([u, v]): Pt2 => [u * k, v * k]);
   const prof: Pt2[] = [[0.02, FOOT], [0.02, 0.12], [-0.02, 0.16], [0.03, 0.22], [-0.05, 0.28], [0.0, 0.5], [0.05, 0.72], [0.0, 0.9], [-0.03, 0.96], [0.06, 1.0], [0.09, 1.06], [0.07, 1.11], [-0.2, 1.12], [-0.22, 0.95]];
   q.curve(() => q.run(plan(1), prof, '#d4cdbf'));
-  { const o = plan(0.86); for (let i = 0; i + 1 < o.length; i++) q.tri('sky#5d6d6c', [0, 0.97, 0.1], [o[i][0], 0.97, o[i][1]], [o[i + 1][0], 0.97, o[i + 1][1]]); }
+  // The basin and the stream from the dragon belong to scenes/fountains.
+  { const o = plan(0.86); for (let i = 0; i + 1 < o.length; i++) q.tri('#877f70', [0, 0.77, 0.1], [o[i][0], 0.77, o[i][1]], [o[i + 1][0], 0.77, o[i + 1][1]]); }
   q.box('#cfc9bc', -2.2, 2.2, FOOT, 0.05, 0, 1.75);
-  // water from the dragon's mouth
-  q.curve(() => { const o = Array.from({ length: 9 }, (_, i): V3 => { const t = i / 8; return [0.05, 2.4 - 1.42 * t * t, 0.02 + t * 0.42]; }); for (let i = 0; i < 8; i++) q.limb('sky#c9d8dc', o[i], o[i + 1], 0.012, 0.016, 5); });
   grate(q, plan(1.0).map(([u, v]): Pt2 => [u * 0.93, v * 0.95]), 1.1, 0.66, 0);
   balcony(q, M);
   p.add(q, x, 0, 0);

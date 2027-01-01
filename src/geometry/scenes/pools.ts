@@ -28,7 +28,7 @@ function island(p: Part, {x, z, id}: typeof pools[number], water: number) {
     const a = x + Math.sin(angle) * distance, b = z + Math.cos(angle) * distance;
     const radius = 0.23 + random() * 0.24, height = (1.5 - distance * 0.61) * (0.29 + random() * 0.31);
     const colour = ['#74675a', '#574e44', '#928771', '#565443', '#625850'][Math.floor(random() * 5)];
-    p.ball(colour, [a, water + height * 0.23 - 0.08, b], [radius, height * 0.77, radius * (0.63 + random() * 0.61)], 6);
+    p.ball('spray'+colour, [a, water + height * 0.23 - 0.08, b], [radius, height * 0.77, radius * (0.63 + random() * 0.61)], 6);
   }
   p.lathe('#55493b', [[0.13, water], [0.086, water + 0.83], [0.1, water + 0.87], [0.065, water + 0.9]], x, z, 14);
 }
@@ -52,5 +52,11 @@ export function poolRims(data: CityData) {
       [w + 0.008, top], [0.007, top], [-0.01, top - 0.017], [-0.01, top - 0.14], [0, top - 0.65],
     ], ['#9c9487', '#a8a193', '#b4a999', '#d8cfc0', '#c9bfac', '#d5cabb', '#9b9281', '#575744'], true);
   }
-  return meshes(p, data);
+  return meshes(p, data, '', (kind, usual) => {
+    if (kind !== 'spray') return usual();
+    const wet = usual().clone();
+    wet.color.setScalar(0.68);
+    wet.roughness = 0.21;
+    return wet;
+  });
 }

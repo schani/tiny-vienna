@@ -1,3 +1,4 @@
+import { handCorner, fitHands } from '../clockHands';
 import * as THREE from 'three';
 import type { CityData } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
@@ -51,6 +52,7 @@ const COLORS = {
   iron: '#24282b', wood: '#5a4334', dark: '#23262a', slate: '#3f4543', leadLight: '#75827b', copper: '#7fb39f', verdigris: '#4f9a84', letter: '#85714a',
   pane: '#8fb0ac', patch: '#93a98c', red: '#c8313a', gold: '#e6b23c', glass: '#33434f', tile: '#a2604c', blue: '#2f56a5', green: '#2f7d4a', brick: '#6b5444',
   cream: '#ece4c6', creamShade: '#ddd4b4', plaster: '#e6e3dc', chalk: '#ebe7db', putty: '#d5d0bf', tileBrown: '#6f5b4e', sand: '#c9bb9f', sandLight: '#dccfb6', grey: '#c6c1b0', sash: '#5b4032', oak: '#8f5a2c', bronze: '#3c4f47', dial: '#7d8a96',
+  minute: '#e6b23c', hour: '#e6b23c',
   gateRed: '#b8543f', gateDark: '#57504e', gateRoof: '#414a45',
   marble: '#c49a88', lining: '#e3dcca',
 } as const;
@@ -1500,7 +1502,7 @@ const SEAMED = new Set<Tint>(['copper', 'patch']);
 export function partMeshes(part: Part, { stone, gold, glass, tile, seam }: ReturnType<typeof partMaterials>, b: number, palette = TINT_RGB): THREE.Mesh[] {
   const meshes: THREE.Mesh[] = [];
   const { count: total, pos: pPos, tint: pTint, light: pLight, nor: pNor } = part.raw;
-  const kindOf = TINT_LIST.map((t) => (t === 'letter' ? 5 : t === 'gold' ? 3 : t === 'glass' ? 4 : TILED.has(t) ? 1 : SEAMED.has(t) ? 2 : 0));
+  const kindOf = TINT_LIST.map((t) => (t === 'letter' ? 5 : t === 'gold' || t === 'hour' || t === 'minute' ? 3 : t === 'glass' ? 4 : TILED.has(t) ? 1 : SEAMED.has(t) ? 2 : 0));
   const mats = [stone, tile, seam, gold, glass, stone];
   const counts = mats.map(() => 0);
   for (let i = 0; i < total; i++) counts[kindOf[pTint[i]]]++;
@@ -1520,6 +1522,7 @@ export function partMeshes(part: Part, { stone, gold, glass, tile, seam }: Retur
         softAt.push(to);
         softSrc.push(base);
       }
+      if (tid === TINT_ID.hour || tid === TINT_ID.minute) handCorner(pos, to / 3, tid === TINT_ID.minute);
       const rgb = palette[tid], l = pLight[i];
       const r = rgb[0] * l, g = rgb[1] * l, bl = rgb[2] * l;
       for (let k = 0; k < 9; k += 3) {
@@ -1553,7 +1556,7 @@ export function partMeshes(part: Part, { stone, gold, glass, tile, seam }: Retur
       }
       geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     }
-    const mesh = new THREE.Mesh(geo, mat);
+    const mesh = new THREE.Mesh(geo, fitHands(pos, geo, mat));
     // Painted strokes sit just 2 cm off their backing. They must not be
     // welded into the masonry or cast a shadow over the inscription.
     mesh.receiveShadow = true;

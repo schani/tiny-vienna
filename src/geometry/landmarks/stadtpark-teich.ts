@@ -3,7 +3,7 @@ import type { CityData, Pt2 } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
 import { litSkins, offset, Part, type Mat, type V3 } from '../heroes/iconicKit';
 import { dryBank, EDGE, islandRows } from './stadtpark-teich/ground';
-import { duck, reeds } from './stadtpark-teich/life';
+import { reeds } from './stadtpark-teich/life';
 import json from './stadtpark-teich/plan.json';
 import info from './stadtpark-teich.json';
 import { barField, fence, sloped } from './water/banks';
@@ -150,16 +150,6 @@ export default (data: CityData): HeroModuleResult => {
   };
   // where the bed is steep a little cascade of rocks feeds the pond from the east
   for (let i = 0; i < 11; i++) solid.ball(STONE, [769.6 + i * 0.68, 0 + 0.05 * i, 140.6 + 0.9 * (noise(i, 1) - 0.5)], [0.42 + 0.3 * noise(i, 2), 0.24 + 0.14 * noise(i, 3), 0.36], 6);
-  const [drake, hen] = [duck(true), duck(false)];
-  const pond = r.filter((q) => q[1] > 70);
-  for (let i = 0, k = 0; k < 17 && i < 200; i++) {
-    const [x, z] = [722 + 58 * noise(i, 21), 74 + 92 * noise(i, 22)];
-    if (!within(x, z, pond) || within(x, z, offset(PLAN.island, 2, true)) || r.some((q) => Math.hypot(q[0] - x, q[1] - z) < 1.4)) continue;
-    // they keep in pairs
-    solid.add(k % 2 ? drake : hen, x, y, z, noise(i, 23) * 6.3);
-    solid.add(k % 3 ? hen : drake, x + 0.8, y, z + 0.5, noise(i, 23) * 6.3 + 0.4);
-    k++;
-  }
   group.add(...coat.finish(stones, furnished(data)));
   group.add(...settled(solid, data, lift), ...settled(iron, data, lift, true), ...shrubs(green, lift));
   group.add(settle(sheet({ rings: [r, PLAN.island], y: level, cell: 9 }), lift));

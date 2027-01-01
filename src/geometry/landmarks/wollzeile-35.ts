@@ -1,3 +1,4 @@
+import { hands } from '../clockHands';
 import * as THREE from 'three';
 import type { CityData, Pt2 } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
@@ -93,7 +94,7 @@ export default (data: CityData): HeroModuleResult => {
   // the floor above the shops hangs over: its underside
   for (let i = 0; i < 6; i++) side(i, (q, l) => q.quad('#a08a7a', [0, FOOT - 0.12, -0.75], [l, FOOT - 0.12, -0.75], [l, FOOT - 0.12, 0], [0, FOOT - 0.12, 0]));
   // clock on its pole before the corner
-  { const [x, z] = [618.9, -195.9]; p.lathe('#25272a', [[0.09, 0.2], [0.09, 0.5], [0.045, 0.6], [0.045, 3.1]], x, z, 8); const q = new Part(); q.arc('#2c2e30', 0, 3.45, 0, 0.42, -0.1, 0.1, 0, Math.PI * 2, 24); for (const s of [0, Math.PI]) { const f = new Part(); f.arc('lamp#f1ead8', 0, 3.45, 0, 0.38, 0.1, 0.115, 0, Math.PI * 2, 24); for (let i = 0; i < 12; i++) { const a = (i * Math.PI) / 6; f.box('#2c2e30', Math.cos(a) * 0.32 - 0.013, Math.cos(a) * 0.32 + 0.013, 3.45 + Math.sin(a) * 0.32 - 0.013, 3.45 + Math.sin(a) * 0.32 + 0.013, 0.115, 0.12); } f.box('#2c2e30', -0.012, 0.012, 3.45, 3.72, 0.115, 0.122); f.box('#2c2e30', 0, 0.18, 3.438, 3.462, 0.115, 0.122); q.add(f, 0, 0, 0, s); } p.add(q, x, 0, z, 0.9); }
+  { const [x, z] = [618.9, -195.9]; p.lathe('#25272a', [[0.09, 0.2], [0.09, 0.5], [0.045, 0.6], [0.045, 3.1]], x, z, 8); const q = new Part(); q.arc('#2c2e30', 0, 3.45, 0, 0.42, -0.1, 0.1, 0, Math.PI * 2, 24); for (const s of [0, Math.PI]) { const f = new Part(); f.arc('lamp#f1ead8', 0, 3.45, 0, 0.38, 0.1, 0.115, 0, Math.PI * 2, 24); for (let i = 0; i < 12; i++) { const a = (i * Math.PI) / 6; f.box('#2c2e30', Math.cos(a) * 0.32 - 0.013, Math.cos(a) * 0.32 + 0.013, 3.45 + Math.sin(a) * 0.32 - 0.013, 3.45 + Math.sin(a) * 0.32 + 0.013, 0.115, 0.12); } hands(f, '#2c2e30', 0, 3.45, 0.124, 0.36); q.add(f, 0, 0, 0, s); } p.add(q, x, 0, z, 0.9); }
 
   // roofs: grey sheet with green copper gutters, a terrace round the corner before the set-back top floor
   const list = FACES as V3[][]; const on = (x: number, z: number): number => roofAt(list, x, z); const ring = [...FRONT, ...BACK.slice(1, -1)];

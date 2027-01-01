@@ -5,6 +5,7 @@ import { statue } from '../../heroes/eastKit';
 import { festoon, leaf, rosette } from '../../heroes/ringOrnament';
 import { shield } from '../../landmarks/arkaden/house';
 import { bevel, blocks, stamp, voussoirs } from '../../landmarks/palais-ephrussi/kit';
+import { hangingBoard } from '../cloth';
 import type { Place } from '../plan';
 
 /** Things that only the houses on Josefsplatz have. They stand on the plane z = 0 of their front, x0 metres from its left end. */
@@ -1105,7 +1106,12 @@ export function josefsplatzSevenGate(p: Part, { x0 }: Place): void {
 /** hanging sign of the bag maker beside the gate. y: pavement */
 export function josefsplatzHorn(p: Part, { x0 }: Place): void {
   p.limb(IRON, [x0, 4.75, 0.1], [x0, 4.75, 1.35], 0.03, 0.03, 6);
-  p.box('#e6e6e1', x0 - 0.03, x0 + 0.03, 3.75, 4.65, 0.42, 1.28, true); p.box(IRON, x0 - 0.04, x0 + 0.04, 3.72, 3.76, 0.4, 1.3, true); p.box(IRON, x0 - 0.04, x0 + 0.04, 4.64, 4.68, 0.4, 1.3, true);
+  hangingBoard(p, 4.75, () => {
+    for (const z of [0.56, 1.14]) p.limb(IRON, [x0, 4.75, z], [x0, 4.66, z], 0.011, 0.011, 6);
+    p.box('#e6e6e1', x0 - 0.03, x0 + 0.03, 3.75, 4.65, 0.42, 1.28, true);
+    p.box(IRON, x0 - 0.04, x0 + 0.04, 3.72, 3.76, 0.4, 1.3, true);
+    p.box(IRON, x0 - 0.04, x0 + 0.04, 4.64, 4.68, 0.4, 1.3, true);
+  });
 }
 
 // ---------------------------------------------------------------- Habsburgergasse 14, the low yellow house

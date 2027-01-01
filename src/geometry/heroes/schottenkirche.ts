@@ -1,3 +1,4 @@
+import { hands } from '../clockHands';
 import type { Pt2 } from '../../types';
 import { SCHOTTEN } from './edgeRoofs';
 import { hoop, romanRing } from './hoop';
@@ -43,11 +44,7 @@ function dial(p: Part, x: number, y: number, z: number, r: number, plate: string
   hoop(p, '#31363a', x, y, r * 0.3, r * 0.52, z + 0.08, z + 0.1, 40, true);
   hoop(p, '#f0eee8', x, y, 0, r * 0.3, z + 0.08, z + 0.12, 32, true);
   romanRing(x, y, z + 0.13, r, (...q) => p.quad('#31363a', ...q));
-  for (const [a, l, w] of [[0.35, 0.86, 0.045], [2, 0.56, 0.06]]) {
-    const v = (d: number, u: number): V3 => [x + (Math.sin(a) * d + Math.cos(a) * u) * r, y + (Math.cos(a) * d - Math.sin(a) * u) * r, z + 0.18];
-    p.quad(GOLD, v(-0.16, -w), v(-0.16, w), v(l * 0.7, w), v(l * 0.7, -w));
-    p.tri(GOLD, v(l * 0.7, -w * 1.6), v(l * 0.7, w * 1.6), v(l, 0));
-  }
+  hands(p, GOLD, x, y, z + 0.18, r, true);
 }
 
 /** half-round window in a wide frame */

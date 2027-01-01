@@ -6,6 +6,9 @@ import assert from 'node:assert/strict';
 
 const require = createRequire(import.meta.url);
 const bundle = buildSync({ stdin: { resolveDir: process.cwd(), contents: `
+  export { FOUNTAINS } from './src/geometry/scenes/fountainWater';
+  export { waterfowl } from './src/geometry/scenes/waterfowl';
+  export { within } from './src/geometry/landmarks/water/plan';
   export { buildFountains } from './src/geometry/scenes/fountains';
   export { buildPond } from './src/geometry/scenes/pond';
   export { pools } from './src/geometry/scenes/pools';
@@ -40,9 +43,59 @@ for (const { id, x, z, r, ring, y } of pools) {
   const target = Math.abs(THREE.ShapeUtils.area(ring.map(([x, z]) => new THREE.Vector2(x, z))));
   assert.ok(Math.abs(area - target) < 0.01, 'missing or inverted water ' + id);
 }
+// A full arc must still be moving downward when it lands. Inspect the
+// actual buffers, including the pond jets and the two Rathauspark fans.
+const works = require('../public/data/statues.json');
+const streams = mod.exports.buildFountains(works).group.getObjectByName('streams');
+const { aSpeed, aPull, aLook, aCorner, aSlot } = streams.geometry.attributes;
+const sizes = new Map();
+let arcs = 0;
+for (let i = 0; i < aLook.count; i++) {
+  if (aCorner.getX(i) !== -1) continue;
+  const slot = aSlot.getX(i);
+  if (aLook.getX(i) === 0 && aCorner.getY(i) === 0) {
+    const life = aSpeed.getW(i);
+    assert.ok(Number.isFinite(life) && life > 0 && aPull.getY(i) < 0);
+    assert.ok(aSpeed.getY(i) + life * aPull.getY(i) < 0, 'cut off stream in slot ' + slot);
+    arcs++;
+  }
+  if (aLook.getX(i) === 2 && aCorner.getY(i) === -1) {
+    if (!sizes.has(slot)) sizes.set(slot, []);
+    sizes.get(slot).push(2000 * aLook.getY(i));
+  }
+}
+const sources = works.filter(w => mod.exports.FOUNTAINS[w.id]);
+assert.equal(arcs, 3 + 30 + 46 + sources.reduce((n, w) => n + (mod.exports.FOUNTAINS[w.id].jets?.length ?? 0), 0));
+for (const [slot, mm] of sizes) {
+  assert.ok(new Set(mm).size > mm.length / 2 && Math.max(...mm) < 8, 'oversized or identical drops ' + slot);
+}
+const drops = [...sizes.values()].flat();
+assert.ok(drops.filter(d => d >= 2 && d <= 6).length > drops.length * 0.6);
+console.log(arcs, 'complete streams and', drops.length, 'drops');
+// Follow the flock for a full circuit of the largest swimming patch.
+const parkPlan = require('../src/geometry/landmarks/stadtpark-teich/plan.json');
+const flock = new THREE.Group(), ducks = mod.exports.waterfowl(flock);
+const here = {x: 752, z: 131, zoom: 14};
+for (const [season, count] of [['spring', 15], ['summer', 11], ['winter', 0]]) {
+  ducks.season(season);
+  for (let step = 0; step < 360; step++) {
+    ducks.update(0.5, here);
+    assert.equal(G.gSwimming.value, count);
+    const w = G.gWakes.value;
+    for (let j = 0; j < count * 4; j += 4) {
+      const x = w[j], z = w[j+1];
+      assert.ok(mod.exports.within(x,z,parkPlan.ring) && !mod.exports.within(x,z,parkPlan.island), 'ashore at ' + [x,z]);
+      assert.ok(Math.hypot(x-741,z-152) > 4 && Math.hypot(x-757.4,z-121) > 2, 'under spray');
+      for (let k = 0; k < j; k += 4) assert.ok(Math.hypot(x-w[k],z-w[k+1]) > (k >= 44 ? 0.22 : j >= 44 ? 0.37 : 0.65), 'collision ' + [j,k]);
+    }
+  }
+}
+ducks.season('spring');
+ducks.update(0.1, {...here, x: 100});
+assert.equal(G.gSwimming.value, 0);
 // Feed the renderer unrotated works so the actual impact rings can be
 // checked against their stone lips in sculptor's coordinates.
-for (const [id, n, y] of [['elisabeth-brunnen', 2, 0.55], ['elisabeth-schale', 1, 1.76], ['uni-kastalia', 1, -1.11], ['tuchmacher', 4, 1.81]]) {
+for (const [id, n, y] of [['austriabrunnen', 4, 1.17], ['andromedabrunnen', 1, 0.07], ['elisabeth-brunnen', 2, 0.55], ['elisabeth-schale', 1, 1.76], ['uni-kastalia', 1, -1.11], ['tuchmacher', 4, 1.81]]) {
   const f = mod.exports.buildFountains([{ id, x: 0, y: 0, z: 0, facing: 180 }]);
   const { aLook, aSlot, position } = f.group.getObjectByName('streams').geometry.attributes;
   let rings = 0;
@@ -50,6 +103,8 @@ for (const [id, n, y] of [['elisabeth-brunnen', 2, 0.55], ['elisabeth-schale', 1
     if (aSlot.getX(i) || aLook.getX(i) !== 1) continue;
     const r = aLook.getY(i), x = position.getX(i), z = position.getZ(i);
     assert.ok(Math.abs(position.getY(i) - y - 0.012) < 0.001);
+    if (id === 'austriabrunnen') assert.ok(Math.hypot(x,z) > 1.53 && Math.hypot(x,z)+r < 2.35);
+    if (id === 'andromedabrunnen') assert.ok(z-r > 0.39 && z+r < 1.25);
     if (id === 'elisabeth-brunnen') assert.ok(Math.abs(x) + r < 1.95 && z - r > 0.02 && z + r < 1.38);
     if (id === 'elisabeth-schale') assert.ok(Math.hypot(x, z) + r < 0.81);
     if (id === 'uni-kastalia') assert.ok(Math.hypot(x, z - 1.25) + r < 0.48);

@@ -60,6 +60,32 @@ export interface Banner extends Lettered {
 const IRON = 'iron#22252a', CASE = '#d6d2c8';
 type Skin = (u: number, v: number) => V3;
 
+// The two coordinates give deflections in metres. Leave the top seam
+// stationary. On a tensioned banner the bottom rail stays put as well.
+const folds = new WeakMap<Skin, Skin>();
+function suspend(f: Skin, slack: number, phase: number, held = false) {
+  folds.set(f, (u, v) => {
+    const weight = slack * (held ? Math.sin(Math.PI * v) : 1 - v);
+    return [weight, weight * Math.sin(u * 6.6 + v * 1.3 + phase), 0];
+  });
+}
+function clothFace(p: Part, i: number, offset: V3[]) {
+  p.tint[i] = 'fabric' + p.tint[i].slice(p.tint[i].indexOf('#'));
+  p.rooms[i] = offset.flatMap(([x, y]) => [x, y]);
+}
+
+/** A stiff board and its two links pivot together beneath a fixed arm. */
+export function hangingBoard(p: Part, pivot: number, build: () => void) {
+  const first = p.tint.length;
+  build();
+  for (let i = first; i < p.tint.length; i++) {
+    clothFace(p, i, [1, 4, 7].map((k) => {
+      const bend = 0.017 * Math.max(0, pivot - p.pos[i * 9 + k]);
+      return [bend, 0.3 * bend, 0];
+    }));
+  }
+}
+
 /** normal of a skin, to the side from which u runs right and v up */
 function up(f: Skin, u: number, v: number): V3 {
   const e = 0.004, [a, b, c, d] = [f(u - e, v), f(u + e, v), f(u, v - e), f(u, v + e)];
@@ -79,10 +105,18 @@ const flatly = (f: Skin, nu: number, nv: number): Skin => (u, v) => {
 
 /** cloth seen from both sides; `tint` by the middle of each square */
 function sheet(p: Part, f: Skin, nu: number, nv: number, tint: (u: number, v: number) => Mat, back = 0.8): void {
+  const bend = folds.get(f);
   for (const side of [1, -1]) p.curve(() => {
     for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
-      const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => f(a / nu, b / nv)), m = tint((i + 0.5) / nu, (j + 0.5) / nv);
+      const corners = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]];
+      const c = corners.map(([a, b]) => f(a / nu, b / nv)), m = tint((i + 0.5) / nu, (j + 0.5) / nv);
       if (side > 0) p.quad(m, c[0], c[1], c[2], c[3]); else p.quad(m, c[3], c[2], c[1], c[0], back);
+      if (bend) {
+        if (side < 0) corners.reverse();
+        const [a, b, c, d] = corners.map(([x, y]) => bend(x / nu, y / nv));
+        clothFace(p, p.tint.length - 2, [a, b, c]);
+        clothFace(p, p.tint.length - 1, [a, c, d]);
+      }
     }
   });
 }
@@ -93,7 +127,13 @@ function lay(p: Part, t: Part, f: Skin, w: number, h: number, side: 1 | -1, nu: 
     const u = side > 0 ? t.pos[k] / w : 1 - t.pos[k] / w, v = t.pos[k + 1] / h, c = g(u, v), n = up(f, u, v), d = off * side;
     return [c[0] + n[0] * d, c[1] + n[1] * d, c[2] + n[2] * d];
   };
-  t.tint.forEach((m, i) => { p.tri(m, at(i * 9), at(i * 9 + 3), at(i * 9 + 6)); p.like(t, i); });
+  const bend = folds.get(f), offset = bend && flatly(bend, nu, nv);
+  t.tint.forEach((m, i) => {
+    p.tri(m, at(i * 9), at(i * 9 + 3), at(i * 9 + 6));
+    p.like(t, i);
+    if (offset) clothFace(p, p.tint.length - 1, [i * 9, i * 9 + 3, i * 9 + 6].map((k) =>
+      offset(side > 0 ? t.pos[k] / w : 1 - t.pos[k] / w, t.pos[k + 1] / h)));
+  });
 }
 
 /** bold letters around (x, y), `climb`: from bottom to top, `sink`: from top to bottom */
@@ -120,8 +160,9 @@ export function awning(p: Part, o: Awning, x0: number, x1: number, y: number, z:
     };
     sheet(p, f, nu, 8, tint);
     const g: Skin = (u, v) => { const c = f(u, 0); return [c[0], c[1] - val * (1 - v), c[2]]; };
+    if (val) suspend(g, Math.min(0.024, val * 0.081), x0 + y);
     if (val) sheet(p, g, nu, 1, tint);
-    if (o.s) lay(p, letters(o.ink ?? CASE, o.s, w * 0.5, val / 2, val * 0.6, w * 0.5), g, w, val, 1, nu, 1);
+    if (o.s && val) lay(p, letters(o.ink ?? CASE, o.s, w * 0.5, val / 2, val * 0.6, w * 0.5), g, w, val, 1, nu, 1);
     return;
   }
   const shut = o.shape === 'shut', d = shut ? 0.2 : o.d, fall = shut ? 0.04 : drop, z0 = z + 0.09, slope = Math.hypot(d, fall);
@@ -153,6 +194,7 @@ export function awning(p: Part, o: Awning, x0: number, x1: number, y: number, z:
   };
   const g: Skin = (u, v) => [x0 + u * w, rail - 0.01 - val * (1 - v) * edge(u), front + 0.012 + (1 - v) * 0.02 * Math.sin(u * w * 7.3 + x0 * 3)];
   const m = o.cut && o.cut !== 'straight' ? teeth * k : Math.max(n, Math.round(w * 4));
+  if (val) suspend(g, Math.min(0.024, val * 0.081), x0 + y);
   if (val) sheet(p, g, m, 1, tint);
   if (!o.s) return;
   const ink = o.ink ?? CASE;
@@ -180,6 +222,7 @@ export function flag(p: Part, o: Flag, x: number, y: number, z: number): void {
     const drawn = q * o.w * c * 0.1 * Math.sin(Math.PI * Math.min(1, 1.3 * (1 - u)));
     return [x + fold, y + at * s - 0.03 - long * q, z + at * c + drawn];
   };
+  suspend(f, Math.min(0.28, o.h * 0.14), turn);
   const n = o.m.length, nu = Math.max(18, n * 6);
   sheet(p, f, nu, 8, (u, v) => o.m[Math.min(n - 1, Math.floor((o.across ? 1 - v : u) * n))]);
   if (!o.s) return;
@@ -203,6 +246,7 @@ export function banner(p: Part, o: Banner, x: number, y: number, z: number): voi
   if (o.held) rod(y - o.h);
   const wave = (u: number, v: number) => { const q = o.held ? Math.sin(Math.PI * v) * 0.5 : 1 - v; return q * (0.045 * Math.sin(u * 5.3 + x + v * 2) + 0.018 * Math.sin(u * 14 + y + v * 5)); };
   const f: Skin = o.flat ? (u, v) => [x + (u - 0.5) * o.w, y - o.h * (1 - v), z + gap + 0.02 + Math.abs(wave(u, v))] : (u, v) => [x + wave(u, v), y - o.h * (1 - v), z + gap + u * o.w];
+  suspend(f, Math.min(o.flat ? gap * 0.38 : 0.21, o.h * (o.held ? 0.016 : 0.065)), x + y, o.held);
   sheet(p, f, 10, 10, () => o.m);
   if (!o.s) return;
   const climb = o.way !== 'level', size = o.size ?? o.w * (climb ? 0.42 : 0.24);

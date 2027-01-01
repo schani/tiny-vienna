@@ -3,7 +3,7 @@ import { Part, type Mat, type V3 } from '../../heroes/iconicKit';
 import type { Vine } from '../water/creepers';
 import type { Shrub } from '../water/shrubs';
 import { flat3, noise, type Plan } from '../water/plan';
-import { BACK, POOL, SILL } from './ground';
+import { BACK, POOL, SILL, spouts, basinWall } from './ground';
 import { arcade } from './promenade';
 
 /**
@@ -21,34 +21,23 @@ export function basins(p: Part, green: Shrub[], vines: Vine[]) {
   const [y, top] = [POOL, -2.05];
   const ring: Pt2[] = [SILL[0], ...BACK, SILL[1]];
   p.curve(() => { for (let i = 1; i + 1 < ring.length; i++) p.up('#3d4433', [ring[0][0], y, ring[0][1]], [ring[i][0], y, ring[i][1]], [ring[i + 1][0], y, ring[i + 1][1]]); });
-  const long = [0];
-  BACK.forEach((a, i) => { if (i) long.push(long[i - 1] + Math.hypot(a[0] - BACK[i - 1][0], a[1] - BACK[i - 1][1])); });
-  const L = long[long.length - 1];
   for (let i = 0; i + 1 < BACK.length; i++) p.on(BACK[i], BACK[i + 1], (q, l) => {
     q.quad('ashlar#c4bbab', [0, y - 0.3, 0], [l, y - 0.3, 0], [l, top, 0], [0, top, 0]);
     q.box(GRANITE, -0.02, l + 0.02, top, top + 0.2, -0.55, 0.08, true);
     q.box(GRANITE, -0.02, l + 0.02, top - 0.34, top - 0.27, 0, 0.035);
   });
-  const at = (s: number): [Pt2, Pt2] => {
-    const i = Math.max(1, long.findIndex((v) => v >= s));
-    const k = (s - long[i - 1]) / (long[i] - long[i - 1]);
-    const [a, b] = [BACK[i - 1], BACK[i]];
-    const l = long[i] - long[i - 1];
-    return [[a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]];
-  };
   // three spouts under a crust of lime, dark and wet, a thread of water before each
-  for (const s of [0.33, 0.52, 0.71]) {
-    const [[x, z], [u, v]] = at(L * s);
+  for (const s of spouts) {
+    const [[x, z], [u, v]] = basinWall(s);
     const q = new Part();
     for (let k = 0; k < 13; k++) {
       const t = k / 12;
       q.ball(k % 3 ? WET : '#6f695b', [(noise(k, s) - 0.5) * 0.2, top - 0.02 - t * 1.6, 0.06 + 0.05 * Math.sin(t * 3)], [0.14 + 0.1 * t + 0.05 * noise(s, k), 0.13, 0.13 + 0.1 * t], 5);
     }
-    q.quad('#cfdcdb', [-0.05, y, 0.42], [0.05, y, 0.42], [0.03, top - 0.16, 0.26], [-0.03, top - 0.16, 0.26]);
     p.add(q, x, 0, z, Math.atan2(u, v));
   }
   for (const s of [0.13, 0.92]) {
-    const [[x, z], [u, v]] = at(L * s);
+    const [[x, z], [u, v]] = basinWall(s);
     bollard(p, x + u * 0.12, top + 0.28, z + v * 0.12, 0.52, -3.4);
   }
   // sill over the river wall with five ornaments of bronze below it

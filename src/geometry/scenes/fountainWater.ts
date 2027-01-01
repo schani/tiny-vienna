@@ -151,7 +151,15 @@ export const FOUNTAINS: Record<string, Fountain> = {
   danubius: { water: ['#5c605a', '#393e3b'], jets: danubiusDrips() },
   josefsbrunnen: { water: ['#cbdfd9', '#aecfc9'], jets: around(2, 0.5, 0.93, 2.54, 1.3, 0.3, { r: 0.011, breaks: 0.6, spray: 14 }), island: [0, 0, 0.9] },
   leopoldsbrunnen: { water: ['#969a6e', '#727a52'], jets: around(2, 0.5, 0.93, 2.54, 1.3, 0.3, { r: 0.011, breaks: 0.6, spray: 14 }), island: [0, 0, 0.9] },
-  austriabrunnen: { water: ['#6b6656', '#3d3e36'], jets: around(4, 0, 0.95, 1.5, 0.9, 0.6, { r: 0.012, breaks: 0.55, white: 0.6, spray: 18 }), island: [0, 0, 0.9] },
+  // The bright arcs clear the rust-stained ledges on all four lobes.
+  austriabrunnen: {
+    water: ['#938858', '#504e39'], lively: 0.94, island: [0, 0, 0.88],
+    jets: around(4, 0, 0.904, 2.035, 1.69, 0.12, { r: 0.022, breaks: 0.49, white: 0.69, spray: 39, rings: 0.62 }),
+  },
+  andromedabrunnen: {
+    water: ['#717965', '#3e483e'],
+    jets: [{ from: [0, 1.5, 0.37], v: [0.04, 0, 0.81], r: 0.011, spray: 15, rings: 0.31 }],
+  },
   donaunixenbrunnen: { water: [['#54402d', '#21180f'], ['#5a4c38', '#40362a']], jets: around(3, 0, 0.76, 1.87, 0.15, -0.1, { r: 0.012, breaks: 0.6, spray: 10 }), island: [0, 0, 0.45] },
   // The little spout in the mask, below the seated Kastalia.
   'uni-kastalia': {

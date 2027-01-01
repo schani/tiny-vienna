@@ -346,7 +346,7 @@ function dial(k: DomKit, x: number, y: number, s: number) {
   // twelve scallops round the dial
   for (let i = 0; i < 12; i++) k.arc(GOLD, x + Math.cos(((i + 0.5) / 12) * TAU) * 0.86, y + Math.sin(((i + 0.5) / 12) * TAU) * 0.86, 0.235, 0.29, -0.3, -0.12, ((i + 0.5) / 12) * TAU - 1.45, ((i + 0.5) / 12) * TAU + 1.45, 8);
   k.arc('#78a3ab', x, y, 0.8, 1.1, -0.42, -0.3, 0, TAU, 40);
-  k.clock(x, y, -0.33, 0.84, '#75829a', '#273244', '#78a3ab', undefined, GILT);
+  k.clock(x, y, -0.33, 0.84, '#75829a', '#273244', '#78a3ab', GILT);
 }
 
 /** relief in a niche, aedicule over a red slab, slit between them */

@@ -1,3 +1,4 @@
+import { hands } from '../../clockHands';
 import { Part, type Mat, type V3 } from '../../heroes/iconicKit';
 import { Tracery } from '../../heroes/domTracery';
 import type { Pt2 } from '../../../types';
@@ -213,12 +214,7 @@ function clock(p: Part, y: number, z: number) {
   });
   // star of thin rays behind the hands
   p.detail(0.08, () => { for (let i = 0; i < 16; i++) { const [a, r] = [(i / 16) * Math.PI * 2, i % 2 ? 0.6 : 0.85]; const at = (q: number, t: number): V3 => [Math.sin(a) * q + Math.cos(a) * t, y + Math.cos(a) * q - Math.sin(a) * t, z + 0.062]; p.tri('#a98b45', at(0, -0.045), at(0, 0.045), at(r, 0)); } });
-  // gilt hands at half past ten, as in the photograph
-  for (const [a, r, w, d] of [[-0.79, 1.12, 0.17, 0.12], [Math.PI * 1.03, 1.55, 0.13, 0.17]]) {
-    const at = (q: number, t: number): Pt2 => [Math.sin(a) * q + Math.cos(a) * t, y + Math.cos(a) * q - Math.sin(a) * t];
-    const o: Pt2[] = [at(-0.42, 0.05), at(-0.3, w * 0.6), at(r * 0.55, w * 0.35), at(r * 0.66, w * 0.95), at(r, 0), at(r * 0.66, -w * 0.95), at(r * 0.55, -w * 0.35), at(-0.3, -w * 0.6)];
-    for (let i = 1; i + 1 < o.length; i++) { p.tri('metal#dba93c', [...o[0], z + d], [...o[i + 1], z + d], [...o[i], z + d]); p.tri('metal#dba93c', [...o[0], z + d], [...o[i], z + d], [...o[i + 1], z + d]); }
-  }
+  hands(p, '#dba93c', 0, y, z + 0.15, 1.8, true);
   p.arc('metal#dba93c', 0, y, 0, 0.13, z, z + 0.2, 0, Math.PI * 2, 12);
 }
 

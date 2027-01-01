@@ -1,3 +1,4 @@
+import { setHands } from '../clockHands';
 import * as THREE from 'three';
 import type { CityData } from '../../types';
 import type { StatueRecord } from '../statues';
@@ -8,6 +9,7 @@ import { buildFlags } from './flags';
 import { buildFolk, SCENE_SPOTS } from './folk';
 import { buildFountains } from './fountains';
 import { flowerClock } from './flowerClock';
+import { waterfowl } from './waterfowl';
 import { buildPond } from './pond';
 import { poolRims } from './pools';
 import { elisabethGarden } from './elisabeth';
@@ -47,6 +49,7 @@ export function buildScenes(data: CityData, streetscape: StreetscapeData | null,
   group.name = 'scenes';
   const flags = buildFlags(data);
   const pond = buildPond(data);
+  const birds = waterfowl(group);
   const clock = flowerClock();
   group.add(clock.group);
   const garden = elisabethGarden(data);
@@ -62,11 +65,13 @@ export function buildScenes(data: CityData, streetscape: StreetscapeData | null,
     group,
     set: (s) => {
       const winter = s.season === 'winter';
+      setHands(G.gHands.value, s.hour);
       clock.set(s.hour, s.season);
       const cold = winter || s.season === 'autumn' || s.weather === 'snow';
       const open = s.hour < 4 || s.hour >= 8;
       flags.setWind(s.wind);
       pond.setIce(winter);
+      birds.season(s.season);
       garden.setAutumn(s.season === 'autumn');
       for (const pad of garden.pads) pad.visible = !winter;
       G.gFreeze.value = winter ? 1 : 0;
@@ -82,6 +87,7 @@ export function buildScenes(data: CityData, streetscape: StreetscapeData | null,
       const inView = (p: { x: number; z: number; r: number }) => Math.hypot(p.x - view.x, p.z - view.z) < reach + p.r;
       flags.update(dt, view.zoom);
       fountains.update(dt, view, hidden);
+      birds.update(dt, view);
       steam.mesh.visible = view.zoom >= NEAR;
       if (steam.mesh.visible) steam.update();
       folk.group.visible = view.zoom >= NEAR && folk.count() > 0 && (PEOPLE.some(inView) || folk.stalls.some(inView));

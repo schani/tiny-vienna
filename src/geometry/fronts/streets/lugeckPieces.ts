@@ -1,3 +1,4 @@
+import { hands } from '../../clockHands';
 import { Part, type Mat, type V3, type Win } from '../../heroes/iconicKit';
 import { leaf, mask, vase } from '../../heroes/ringOrnament';
 import { shield } from '../../landmarks/arkaden/house';
@@ -496,7 +497,7 @@ export const watchSign = (name: string): Draw => (p, { x0: x, y }) => {
     q.text(gilt, name, at(1.25), -0.16, 0.36, 0.141, 0.03); q.text(gilt, 'UHREN', at(1.45), -0.84, 0.36, 0.121, 0.03);
     q.arc('#e4e4df', at(1.9), 1.05, 0, 0.62, 0.0, 0.2, 0, Math.PI * 2, 22); q.arc(red, at(1.9), 1.05, 0.62, 0.7, 0.0, 0.24, 0, Math.PI * 2, 22);
     for (let k = 0; k < 12; k++) { const a = (k * Math.PI) / 6; q.limb(red, [at(1.9) + Math.sin(a) * 0.45, 1.05 + Math.cos(a) * 0.45, 0.205], [at(1.9) + Math.sin(a) * 0.58, 1.05 + Math.cos(a) * 0.58, 0.205], 0.02, 0.035, 4); }
-    q.limb(red, [at(1.9), 1.05, 0.215], [at(1.9) + 0.3, 1.0, 0.215], 0.04, 0.03, 4); q.limb(red, [at(1.9), 1.05, 0.215], [at(1.9) + 0.16, 0.58, 0.215], 0.035, 0.025, 4);
+    hands(q, red, at(1.9), 1.05, 0.215, 0.57);
     p.add(q, x, y, 0, s > 0 ? -Math.PI / 2 : Math.PI / 2);
   }
   // edges

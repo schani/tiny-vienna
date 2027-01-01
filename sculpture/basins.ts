@@ -59,6 +59,10 @@ for (const { id, lods: [l] } of records) {
     }
   }
 }
+// The Andromeda relief is set 27 cm into the Old Town Hall court wall.
+// The basin belongs to altes-rathaus/court.ts, relative to that wall.
+out.andromedabrunnen = [[0.07, -1.35, 0.39, -1.34, 0.68, -1.19, 0.87, -0.87, 1, -0.77, 1.12, -0.45, 1.22,
+  0, 1.25, 0.45, 1.22, 0.77, 1.12, 0.87, 1, 1.19, 0.87, 1.34, 0.68, 1.35, 0.39]];
 // Kastalia's pedestal and receiving bowl are built by universitaet/court.ts,
 // outside the statue bake. Work in figure-local coordinates. Court + 0.55
 // lies 1.11 m below the seat, with the bowl 1.25 m in front of its centre.

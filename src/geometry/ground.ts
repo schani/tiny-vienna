@@ -14,7 +14,7 @@ import { surveyed, unflat, type RoadsDetail } from './streets';
 import { bikeGreenTex, grassTex, gravelTex, shared, smooth, type SurfaceTex } from './streetTextures';
 import { gardenWay, walkStroke } from './gardenPaths';
 import { pavingMaterial } from './paving';
-import { bush, plantMat } from './trees';
+import { clefPlant } from './flowerbeds';
 
 export interface FurnitureResult {
   group: THREE.Group;
@@ -180,11 +180,11 @@ function buildBurggartenHighlights(): THREE.Group {
       ].map(([x, y]) => new THREE.Vector3(x * 1.55, 0, 25 - y * 1.55))
     );
     const steps = 230;
-    const beds: Xf[][] = [[], []];
+    const beds: Xf[][] = [[], [], [], []];
     let fi = 0;
     const plant = (x: number, z: number) => {
       const j = Math.sin(fi * 12.9898) * 0.5;
-      beds[fi++ % 2].push([x + j * 0.08, 0.1, z - j * 0.08, fi, 0.22 * (1 + j * 0.4)]);
+      beds[fi++ % beds.length].push([x + j * 0.08, 0.145, z - j * 0.08, fi, 1 + j * 0.29]);
     };
     for (let i = 0; i < steps; i++) {
       const pt = curve.getPointAt(i / (steps - 1));
@@ -192,9 +192,12 @@ function buildBurggartenHighlights(): THREE.Group {
       for (const o of [-0.24, 0, 0.24]) plant(pt.x - tan.z * o, pt.z + tan.x * o);
     }
     for (let i = 0; i < 24; i++) plant(-1.35 + Math.sin(i * 2.4) * Math.sqrt(i) * 0.1, 23.3 + Math.cos(i * 2.4) * Math.sqrt(i) * 0.1);
-    ['#d93535', '#c22a2e'].forEach((red, i) => {
-      const im = instanced(mg, bush('ovate', red, 61 + i, 22, 1.1), plantMat(), beds[i], false)!;
-      setShapes(im, im.geometry, bush('ovate', red, 61 + i, 5, 1.8), CLOSE);
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.55 });
+    mark(mat, 'G_CLEAN');
+    beds.forEach((spots, i) => {
+      const im = instanced(mg, clefPlant(i, true), mat, spots, true, 'Mozart · Blumen')!;
+      const far = clefPlant(i, false);
+      setShapes(im, im.geometry, far, CLOSE, far, far, 9);
     });
 
     mg.traverse((o) => (o.userData.seasons = ['spring', 'summer', 'autumn']));

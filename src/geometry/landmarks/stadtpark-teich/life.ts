@@ -24,17 +24,3 @@ export function reeds(p: Part, x: number, y: number, z: number, r: number, h: nu
     }
   });
 }
-/** duck afloat, looking along +x; drake or hen */
-export function duck(drake: boolean): Part {
-  const p = new Part();
-  const [back, side, head, bill]: Mat[] = drake ? ['#7d7468', '#b9b4aa', '#2f6b4c', '#c9b23f'] : ['#7a6248', '#8f7454', '#856b4e', '#b98a4a'];
-  p.ball(side, [0, 0.05, 0], [0.24, 0.11, 0.13], 9);
-  p.ball(back, [-0.04, 0.1, 0], [0.21, 0.09, 0.1], 8);
-  p.limb(back, [-0.2, 0.1, 0], [-0.34, 0.17, 0], 0.06, 0.015, 5);
-  if (drake) p.ball('#5a3527', [0.17, 0.07, 0], [0.09, 0.09, 0.1], 7);
-  p.limb(head, [0.17, 0.1, 0], [0.23, 0.24, 0], 0.05, 0.036, 6);
-  if (drake) p.limb('#eceae4', [0.19, 0.15, 0], [0.2, 0.17, 0], 0.047, 0.045, 6);
-  p.ball(head, [0.25, 0.28, 0], [0.066, 0.055, 0.05], 7);
-  p.limb(bill, [0.3, 0.27, 0], [0.38, 0.255, 0], 0.024, 0.016, 5);
-  return p;
-}
