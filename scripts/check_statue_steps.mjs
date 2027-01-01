@@ -6,7 +6,9 @@
  * heights. The second sample rejects thin mouldings. A 50 mm lateral search
  * tolerates corner chamfers. This screens exposed edges, not internal voids.
  * Fail for a straight projecting wall at least half a metre long. Report
- * shorter or irregular runs for review (e.g. a projecting foot or a rock).
+ * shorter or irregular runs and rises below 10 cm for review (e.g. a projecting foot or a rock).
+ * For a stair the riser also has to reach down to the preceding course.
+ * A gap between stacked quarry stones can otherwise read as a whole step.
  */
 import { readFileSync } from 'node:fs';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
@@ -81,27 +83,29 @@ function audit({ id, lods, scale = 1 }) {
     for (const axis of [0, 2]) {
       const u = axis ? z : x, v = axis ? x : z;
       const start = l.lo[axis] * scale - pitch, n = Math.ceil((l.hi[axis] * scale - start) / pitch) + 2;
-      const [lower, below, foot, mass] = [previous / 100 - h - 0.04, -0.04, 0.035, 0.13].map(d => outline(h + d, u, v, start, n));
+      const [lower, riser, below, foot, mass] = [previous / 100 - 0.04, previous / 100 + 0.01, h - 0.04, h + 0.035, h + 0.13]
+        .map(level => outline(level, u, v, start, n));
       for (const side of [0, 1]) {
-        let run = 0, peak = 0, at = 0, min = Infinity, max = -Infinity;
+        let run = 0, vertical = 0, peak = 0, at = 0, min = Infinity, max = -Infinity;
         for (let j = 2; j < n - 1; j++) {
           const outer = Math.max(...below[side].subarray(j - 2, j + 3));
           const face = Math.min(foot[side][j], mass[side][j]);
           const depth = face - outer;
           if (Number.isFinite(depth) && depth > 0.045 && lower[side][j] > outer + 0.08) {
             run++;
+            if (Math.abs(riser[side][j] - below[side][j]) < 0.05) vertical++;
             min = Math.min(min, face);
             max = Math.max(max, face);
             if (depth > peak) { peak = depth; at = start + j * pitch; }
           } else {
             const span = run * pitch;
             if (span >= 0.2) {
-              const wall = span >= 0.5 && max - min < 0.02;
+              const wall = cm - previous >= 10 && span >= 0.5 && vertical >= run * 0.9 && max - min < 0.02;
               issues.push({ id, h, side: (side ? '-' : '+') + (axis ? 'x' : 'z'), at, peak, span, wall });
             }
             min = Infinity;
             max = -Infinity;
-            run = peak = 0;
+            run = vertical = peak = 0;
           }
         }
       }
