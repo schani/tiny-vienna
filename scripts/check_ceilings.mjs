@@ -1,6 +1,7 @@
-// node scripts/check_ceilings.mjs [--district] [walk name ...]
+// node scripts/check_ceilings.mjs [--routes] [--district] [walk name ...]
 // Upward orthographic rays. Rasterise only the XZ footprints of triangles
 // onto sampled walking positions, keeping the first visible face from below.
+import { execFileSync } from 'node:child_process';
 import { readFile, rm } from 'node:fs/promises';
 import { stop } from 'esbuild';
 import { openModels } from './walk_models.mjs';
@@ -110,6 +111,45 @@ async function opera() {
   }
 }
 
+// Keep OSM way IDs. A covered way can be split into several line strings,
+// and a tag alone cannot distinguish a walkable passage from a locked yard.
+async function routes() {
+  const outline = JSON.parse(await readFile('src/outline.json','utf8'));
+  const ways = JSON.parse(execFileSync('python3', ['-I','-c',`
+import json, math, xml.etree.ElementTree as ET
+nodes,ways={},[]
+for _,e in ET.iterparse('scripts/raw_osm_wide.xml'):
+ if e.tag not in ('node','way'): continue
+ i=e.get('id')
+ if e.tag=='node':
+  nodes[i]=[round((float(e.get('lon'))-16.37)*111195*math.cos(math.radians(48.2061)),2),round((48.2061-float(e.get('lat')))*111195,2)]
+ else:
+  t={a.get('k'):a.get('v') for a in e.findall('tag')}
+  if t.get('tunnel')=='building_passage' or t.get('covered')=='yes' and 'highway' in t:
+   if t.get('foot')!='no' and t.get('access') not in ('private','no') and t.get('area')!='yes' and not t.get('layer','0').startswith('-'):
+    ways.append([i,t,[nodes[n.get('ref')] for n in e.findall('nd') if n.get('ref') in nodes]])
+ e.clear()
+print(json.dumps(ways))
+`], {encoding:'utf8'}));
+  let count = 0;
+  for (const [id,tags,line] of ways) {
+    if (!line.some(([x,z]) => inside(outline,x,z))) continue;
+    const plans = new Set();
+    for (let j=1;j<line.length;j++) {
+      const [a,b] = line[j-1], [u,v] = line[j];
+      const n = Math.ceil(Math.hypot(u-a,v-b)*2);
+      for (let i=0;i<n;i++) {
+        const x=a+(u-a)*(i+.5)/n, z=b+(v-b)*(i+.5)/n;
+        for (const [name,plan] of Object.entries(walks))
+          if (plan.open.some(r=>inside(r,x,z))) plans.add(name);
+      }
+    }
+    count++;
+    console.log(id,tags.name ?? '',tags.highway ?? '',tags.tunnel ?? 'covered',line[0],line.at(-1),[...plans].join(', '));
+  }
+  console.log(count,'mapped covered ways inside the outline, including service and transit alignments');
+}
+
 async function district() {
   const byModel = new Map();
   for (const [key, footprint] of Object.entries(walks)) {
@@ -168,7 +208,8 @@ try {
     survey(name,halls,samples);
   }
   await opera();
-  if (process.argv.length > 2) await district();
+  if (process.argv.includes('--routes')) await routes();
+  if (process.argv.includes('--district') || process.argv.slice(2).some(a=>!a.startsWith('--'))) await district();
 } finally {
   stop();
   await rm(tmp,{recursive:true,force:true});
