@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Pt2 } from '../../../types';
 import type { V3 } from '../../heroes/iconicKit';
-import { noise } from '../water/plan';
+import { moved, noise, turned } from '../water/plan';
 import { boulders, rubble } from './channel';
 import { gravelly } from './gravel';
 
@@ -33,9 +33,18 @@ export function shore(ring: Pt2[], sides: (x: number, z: number) => Pt2, level: 
   function apron(r: V3[]) {
     if (r.length < 100) return;
     const source = r.slice();
+    // Opposite the gravel edge the slab meets the retaining wall.
+    // The two surveys round their points independently to centimetres.
+    // Bed the slab 15 mm into the masonry to cover that rounding.
+    const slab: Pt2[] = source.map(([x, , z]) => [x, z]);
+    const joint = moved(slab, turned(slab) > 0 ? -0.015 : 0.015);
     const dirs = source.map(([x, , z]) => z > -145 && z < 373 ? edge(x, z) : 0);
     source.forEach(([x, , z], i) => {
-      if (!dirs[i] || !extent(z)) return;
+      if (!extent(z)) return;
+      if (!dirs[i]) {
+        if (Math.min(...sides(x, z)) < -2.9) r[i] = [joint[i][0], source[i][1], joint[i][1]];
+        return;
+      }
       const u = x + dirs[i] * extent(z) * spread(z, dirs[i]);
       r[i] = [u, level(u, z) + 0.147, z];
     });

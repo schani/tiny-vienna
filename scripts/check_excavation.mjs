@@ -1,6 +1,6 @@
 // Test what the walker can see, including the fallback plaza and ribbons which
 // are not present in the source polygons checked by check_openings.py.
-import { build } from 'esbuild';
+import { build, stop } from 'esbuild';
 import { readFile, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -18,6 +18,7 @@ await build({
     export { Group, MeshStandardMaterial, Matrix4 } from 'three';` },
   bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error', plugins: [await groundFiles(root)],
 });
+await stop();
 // Canvas drawing cannot affect these intersections.
 const ctx = new Proxy({ createImageData: (w,h) => ({data: new Uint8ClampedArray(w*h*4)}), getImageData: (x,y,w,h) => ({data:new Uint8ClampedArray(w*h*4)}), measureText: text => ({width: text.length * 50, actualBoundingBoxLeft: 0, actualBoundingBoxRight: text.length * 50, actualBoundingBoxAscent: 70, actualBoundingBoxDescent: 20}) }, { get: (o,k) => o[k] ?? (() => ctx) });
 globalThis.window = { innerWidth: 960, innerHeight: 540 };

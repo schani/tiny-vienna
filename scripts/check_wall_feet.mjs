@@ -13,7 +13,7 @@ import { readFileSync, writeFileSync, existsSync, mkdtempSync, rmSync } from 'no
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { homedir, tmpdir } from 'node:os';
-import { build } from 'esbuild';
+import { build, stop } from 'esbuild';
 import earcut from 'earcut';
 const json = path => JSON.parse(readFileSync(path, 'utf8'));
 const rd = json(process.env.ROADS_PLAN ?? 'public/data/roads-detail.json'), city = json('public/data/innere-stadt.json');
@@ -25,6 +25,7 @@ const src = await build({ stdin: { resolveDir: process.cwd(), contents: `
   export { triangles } from './src/geometry/landmarks/water/floor';
   export { vaultBed,ground,levels,mend,unwanted } from './src/geometry/landmarks/wienfluss/ground';
   export { stairwell } from './src/geometry/stairwell';` }, bundle:true, write:false, format:'esm' });
+await stop();
 const { copingRing,flat2,flat3,waterAt,LEVEL,toWorld,TOP,dryBank,triangles,vaultBed,ground,levels,mend,unwanted,stairwell } =
   await import('data:text/javascript;base64,' + Buffer.from(src.outputFiles[0].contents).toString('base64'));
 

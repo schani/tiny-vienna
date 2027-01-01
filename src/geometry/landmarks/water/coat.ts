@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mark } from '../../../render/shading';
 import { once } from '../../../render/recipes';
 import type { CityData, Pt2 } from '../../../types';
 import { Growing } from '../../growing';
@@ -130,8 +131,10 @@ export class Coat {
         const b = pts[(i + 1) % n], [x, y, z] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
         const by = this.at(x + out[i][0] * 0.14, z + out[i][1] * 0.14, y + 0.25);
         if (by && by.y > y - 0.3) return !soft(by.surface) && s === 'grass' ? 'kerb' : '';
-        // The low concrete apron runs into gravel, without a quay coping.
-        if (soft(s) || (s === 'lining' && this.margins && Math.abs(Math.min(...this.margins(x, z))) < 2.9)) return '';
+        // The lining already carries a wet edge and drain streaks.
+        // A second, nearly opaque house-foot strip makes a black slot
+        // at the retaining wall and scatters cigarette ends in the bed.
+        if (soft(s) || s === 'lining') return '';
         if (this.wet(x + out[i][0] * 0.5, z + out[i][1] * 0.5)) return 'water';
         // a wall, stairs or a drop
         return 'wall';
@@ -246,7 +249,9 @@ export class Coat {
   private skin(name: string): THREE.Material {
     if (name === 'iron') return new THREE.MeshStandardMaterial({ map: once('cast-iron', castIronAtlas), roughness: 0.6, metalness: 0.3 });
     if (name === 'kerb' || isPaving(name)) return pavingMaterial(name as 'kerb');
-    return new THREE.MeshStandardMaterial({ map: shared(SOFT[name as keyof typeof SOFT][0]).tex, vertexColors: true, roughness: 0.95 });
+    const mat = new THREE.MeshStandardMaterial({ map: shared(SOFT[name as keyof typeof SOFT][0]).tex, vertexColors: true, roughness: 0.95 });
+    mark(mat, name === 'grass' ? 'G_LAWN' : 'G_SOIL');
+    return mat;
   }
   /** corners at one place share their normal, so that slopes run into each other; kerbs keep their edges */
   private geometry({ pos, col, uv }: Bucket, name: string): THREE.BufferGeometry {
