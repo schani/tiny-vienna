@@ -136,7 +136,7 @@ vec3 gSunPart = vec3( 0.0 );
 float gBehind = 0.0;
 #if defined( G_PANES ) || defined( G_STATUE )
 /** how much of what is drawn here is a window pane or as smooth as one, what that throws back of light from straight ahead, and which way it leans */
-float gPane = 0.0, gPaneShine = 0.17, gPaneBlur = 0.0;
+float gPane = 0.0, gPaneShine = 0.17, gPaneBlur = 0.035;
 vec3 gPaneTo = vec3( 0.0, 0.0, 1.0 );
 #endif
 
@@ -1083,7 +1083,7 @@ chunk.lights_fragment_maps += /* glsl */ `
     // At grazing incidence the reflection covers the room behind the pane.
     diffuseColor.a = mix( diffuseColor.a, 1., pow( 1. - abs( dot( geometryViewDir, geometryNormal ) ), 5. ) );
 #endif
-#ifdef G_MIRROR
+#if defined(G_MIRROR) && defined(OPAQUE)
     // UVs run edge to edge on each pane. A small tilt and the slope of a
     // shallow paraboloid, with a cylindrical bend on the two round bays.
     vec2 seed = floor( vUv * 0.5 + 0.25 );
@@ -1115,9 +1115,14 @@ chunk.lights_fragment_maps += /* glsl */ `
     float f = silver + ( 1. - silver ) * pow( 1. - clamp( dot( eye, n ), 0., 1. ), 5. );
 #ifdef G_MIRROR
     vec3 image = gMirrorAt.w > 0. && distance( gW, gMirrorAt.xyz ) < 42. ? gCurtain( gW, ray, gAbove ) : gAcross( gW, ray, n, 16. );
+#ifdef OPAQUE
     float grey = dot( image, vec3( 0.213, 0.715, 0.072 ) );
     image = mix( image, vec3( grey ), 0.48 ) * vec3( 0.99, 1.04, 0.89 );
     image *= 0.81 + 0.19 * smoothstep( 0., 0.045, min( level, 1. - level ) );
+#else
+    // Uncoated display glazing. Alpha already carries the Fresnel term.
+    f = 0.64 + 0.36 * f;
+#endif
 #else
     vec3 image = gAcross( gW, ray, n, 12. );
 #endif

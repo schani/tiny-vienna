@@ -1121,6 +1121,9 @@ function skin(kind: string): THREE.MeshStandardMaterial {
   const base = { vertexColors: true, roughness: 0.84 };
   if (kind === 'glass') m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2, map: (rooms ??= panes()) });
   else if (kind === 'sky') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.2 })), 'G_GLAZING');
+  else if (kind === 'display') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.09, transparent: true, opacity: 0.105, depthWrite: false, side: THREE.DoubleSide })), 'G_CLEAN', 'G_MIRROR');
+  else if (kind === 'inox') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.32, metalness: 0.46 })), 'G_CLEAN');
+  else if (kind === 'food') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.45 })), 'G_CLEAN');
   else if (kind === 'clear') mark((m = new THREE.MeshStandardMaterial({ ...base, roughness: 0.06, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide })), 'G_CLEAN', 'G_GLAZING');
   else if (kind === 'hall') {
     // walls of a lit room behind glass: by night they glow faintly in the light of its lamps
@@ -1283,7 +1286,7 @@ export function meshes(p: Part, data: CityData, id = '', dress = (_kind: string,
       geo.setAttribute('aShop', new THREE.BufferAttribute(shop.take(), 4));
     }
     const mesh = new THREE.Mesh(geo, dress(kind, () => skin(kind)));
-    mesh.castShadow = kind !== 'shop' && kind !== 'clear' && (!fine || fine === FINE[2]);
+    mesh.castShadow = kind !== 'shop' && kind !== 'clear' && kind !== 'display' && (!fine || fine === FINE[2]);
     mesh.receiveShadow = true;
     if (fine) mesh.userData.fine = fine;
     if (index >= 0) tagMesh(mesh, () => index);
