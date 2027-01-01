@@ -170,18 +170,20 @@ export class Horizon {
     if (ring < 0) return true;
     const slope = (top - this.y) / near;
     const mid = Math.atan2((z0 + z1) / 2 - z, (x0 + x1) / 2 - x) * FULL;
-    let from = 0, to = 0, d = Math.atan2(z0 - z, x0 - x) * FULL - mid;
-    if (d > BINS / 2) d -= BINS; else if (d < -BINS / 2) d += BINS;
-    if (d < from) from = d; if (d > to) to = d;
-    d = Math.atan2(z0 - z, x1 - x) * FULL - mid;
-    if (d > BINS / 2) d -= BINS; else if (d < -BINS / 2) d += BINS;
-    if (d < from) from = d; if (d > to) to = d;
-    d = Math.atan2(z1 - z, x0 - x) * FULL - mid;
-    if (d > BINS / 2) d -= BINS; else if (d < -BINS / 2) d += BINS;
-    if (d < from) from = d; if (d > to) to = d;
-    d = Math.atan2(z1 - z, x1 - x) * FULL - mid;
-    if (d > BINS / 2) d -= BINS; else if (d < -BINS / 2) d += BINS;
-    if (d < from) from = d; if (d > to) to = d;
+    // Only the two tangent corners can extend the angular interval.
+    // For an observer opposite an edge both tangents touch that edge.
+    // Keep the midpoint subtraction, including its rounding at bin edges.
+    const right = x0 >= x, left = x1 <= x, above = z0 >= z, below = z1 <= z;
+    const ax = above ? x1 : below ? x0 : right ? x0 : x1;
+    const az = right ? z0 : left ? z1 : above ? z0 : z1;
+    const bx = above ? x0 : below ? x1 : right ? x0 : x1;
+    const bz = right ? z1 : left ? z0 : above ? z0 : z1;
+    let from = Math.atan2(az - z, ax - x) * FULL - mid;
+    let to = Math.atan2(bz - z, bx - x) * FULL - mid;
+    if (from > BINS / 2) from -= BINS; else if (from < -BINS / 2) from += BINS;
+    if (to > BINS / 2) to -= BINS; else if (to < -BINS / 2) to += BINS;
+    from = Math.min(0, from);
+    to = Math.max(0, to);
     const base = ring * BINS, end = Math.ceil(mid + to);
     for (let k = Math.floor(mid + from); k <= end; ) {
       const q = k & MASK;
