@@ -53,6 +53,31 @@ function hotWell(p: Part, seed: number) {
   for (let i = 0; i < 3; i++) p.limb(i === seed % 3 ? 'food#a9321e' : coal, [i * .16 - .16, 1.16, -.068], [i * .16 - .16, 1.16, -.047], .02, .017, 8);
 }
 
+// Fruit, a whipped cream siphon and chocolate spread beside the irons.
+function spread(p: Part, u: number, h: number, z: number, berry: boolean) {
+  p.lathe(berry ? 'food#842824' : 'food#46201a', [[.049, h], [.057, h + .021], [.055, h + .115], [.045, h + .131]], u, z, 10);
+  p.lathe(berry ? 'food#b62529' : 'food#fff6e7', [[.049, h + .13], [.049, h + .16], [0, h + .16]], u, z, 10);
+  p.lathe('food#fff5db', [[.058, h + .032], [.058, h + .112]], u, z, 10, -1.35, 1.35);
+  print(p, berry ? 'Marille' : 'nutella', u, h + .071, z, .115, .027, '#ac2316', .059);
+}
+
+function crepes(p: Part, len: number) {
+  const x = len - .47;
+  p.lathe(trim, [[.11, 1.1], [.152, 1.243], [.148, 1.251], [.141, 1.198]], x, -.153, 16);
+  p.lathe('food#edd39f', [[.143, 1.217], [0, 1.217]], x, -.153, 16);
+  p.limb(trim, [x - .094, 1.21, -.15], [x - .209, 1.439, -.18], .008, .012);
+  p.lathe('food#e7e5de', [[.043, 1.1], [.043, 1.354], [.025, 1.379], [.025, 1.412]], x + .224, -.135, 10);
+  p.limb('food#993422', [x + .224, 1.387, -.135], [x + .151, 1.421, -.135], .015, .008);
+  print(p, 'SAHNE', x + .224, 1.261, -.135, .081, .02, '#274578', .044);
+  for (let j = 0; j < 3; j++) spread(p, .16 + .136 * j, 1.1, -.112, j === 2);
+  p.box('food#344f45', .069, .537, 1.1, 1.158, .027, .191, true);
+  for (let j = 0; j < 23; j++) {
+    const u = .101 + .055 * (j % 8), v = .063 + Math.floor(j / 8) * .049, y = 1.164 + .012 * Math.sin(j);
+    p.ball(j % 3 ? 'food#a4161c' : 'food#c93324', [u, y, v], [.023, .031, .024], 6);
+    p.ball('food#496327', [u, y + .03, v], [.014, .006, .014], 4);
+  }
+}
+
 function wares(p: Part, kind: Trade, seed: number) {
   if (kind === 'flowers') {
     for (let i = 0; i < 3; i++) {
@@ -91,6 +116,13 @@ function wares(p: Part, kind: Trade, seed: number) {
     if (kind === 'waffles') {
       for (const x of [-.18, .18]) {
         p.lathe(trim, [[.158, 1.17], [.158, 1.19], [0, 1.19]], x, -.2, 16);
+        p.limb(coal, [x, 1.172, -.12], [x, 1.172, .04], .018, .016);
+        p.box(coal, x - .151, x + .151, 1.172, 1.462, -.391, -.355, true);
+        for (let k = 0; k < 9; k++) {
+          const off = k * .03;
+          p.box(trim, x - .122 + off, x - .112 + off, 1.19, 1.444, -.355, -.343);
+          p.box(trim, x - .131, x + .131, 1.19 + off, 1.20 + off, -.355, -.343);
+        }
         p.box('food#bd7330', x - .1, x + .1, 1.19, 1.21, -.3, -.1, true);
         for (let i = -4; i <= 4; i++) {
           p.box('food#d09348', x - .1, x + .1, 1.21, 1.22, -.205 + .021 * i, -.195 + .021 * i);
@@ -119,6 +151,10 @@ export function kiosk(p: Part, id: string, title: string, ring: Pt2[], front: nu
   ring.forEach((a, i) => {
     const b = ring[(i + 1) % ring.length];
     const out = (b[0] - a[0]) * (a[1] - cz) - (b[1] - a[1]) * (a[0] - cx) > 0;
+    if (!outlyingById.has(id)) {
+      const [u, v] = out ? [a, b] : [b, a];
+      p.tri(coal, [cx, .16, cz], [u[0], .16, u[1]], [v[0], .16, v[1]]);
+    }
     p.on(out ? a : b, out ? b : a, (q, l) => {
       const main = i === front;
       const rear = l > 1.22 && (i + Math.floor(ring.length / 2)) % ring.length === front;
@@ -188,7 +224,20 @@ export function kiosk(p: Part, id: string, title: string, ring: Pt2[], front: nu
             if ((k * 17 + j + seed) % 8 === 0) continue;
             const u = .1 + (l - .2) * (k + .5) / cols, tint = ['food#c49b54', 'food#e7ddca', 'food#902e27', 'food#405f55'][(seed + j + k) % 4];
             if (food) {
-              if (k < 4 && j > 0) bottle(back, u, h + .021, .091, k + seed + j);
+              const rack = (seed + j * 11 + Math.floor(k / 4)) % 5;
+              if (trade === 'waffles') {
+                if (j === 1 || rack === 2) spread(back, u, h + .021, .091, rack === 2);
+                else {
+                  const box = ['food#eee5c5', 'food#781e28', 'food#8c5d33'][rack % 3];
+                  back.box(box, u - .067, u + .067, h + .021, h + .275, 0, .135, true);
+                  print(back, ['ZUCKER', 'KAKAO', 'MEHL'][rack % 3], u, h + .18, .137, .122, .028, rack % 3 ? '#ffeddc' : '#643621');
+                }
+              } else if (trade === 'loaf' && j < 2) {
+                for (let r = 0; r < 3; r++) back.ball(r % 2 ? 'food#d69a55' : 'food#bb7c3d', [u, h + .06 + .067 * r, .088], [.071, .041, .061], 7);
+              } else if (trade === 'doner' && j === 0) {
+                back.box('food#ced1d2', u - .072, u + .072, h + .021, h + .136, 0, .165, true);
+                for (let r = 0; r < 3; r++)back.ball(k % 2 ? 'food#73913d' : 'food#b42e21', [u + .04 * (r - 1), h + .146, .081], [.033, .03, .064], 6);
+              } else if (rack < 2 || (market && j > 0)) bottle(back, u, h + .021, .091, [0, 1, 2, 3, 6, 7][(seed + k + j) % 6]);
               else {
                 back.lathe(tint, [[.061, h + .021], [.062, h + .171], [.052, h + .19], [0, h + .19]], u, .092, 8);
                 back.lathe(trim, [[.056, h + .188], [.056, h + .207], [0, h + .207]], u, .092, 8);
@@ -212,14 +261,18 @@ export function kiosk(p: Part, id: string, title: string, ring: Pt2[], front: nu
       }
       if (!main) {
         q.flat('display#b5c3c1', .024, l, 1.1, 2.27, -.014);
-        if (food && l > 1.25) {
+        if (food && trade !== 'waffles' && l > 1.25) {
           q.box(trim, .13, .68, 1.48, 1.497, -.22, -.022, true);
           for (let j = 0; j < 4; j++) bottle(q, .21 + j * .123, 1.497, -.103, seed + j + i);
         }
         return;
       }
       const mid = l / 2;
-      if (!gold && !rene && !market) print(q, opera ? 'ZUR OPER' : title.toUpperCase(), mid, soda ? 2.388 : 2.441, .031, l - .115, soda ? .146 : .185,
+      if (soda) {
+        q.box(trim, .02, l - .02, 2.87, 3.119, .567, .595, true);
+        print(q, 'WIENER WÜRSTL', mid, 2.993, .597, l * .77, .158, '#ab2117');
+      }
+      if (!gold && !rene && !market && !soda) print(q, opera ? 'ZUR OPER' : title.toUpperCase(), mid, soda ? 2.388 : 2.441, .031, l - .115, soda ? .146 : .185,
         soda ? '#ab241b' : opera ? '#352515' : '#' + sign);
       if (opera) {
         q.box(coal, .02, l - .02, 2.797, 3.058, .259, .314, true);
@@ -232,9 +285,10 @@ export function kiosk(p: Part, id: string, title: string, ring: Pt2[], front: nu
       menu(q, l - board / 2 - .076, 1.89, .067, board, tradeMenus[trade].slice(0, board > .74 ? 2 : 1));
       const stock = new Part();
       wares(stock, trade, seed);
-      const shift = l > 2.9 ? Math.sin(seed) * .23 : 0;
+      const shift = trade === 'doner' ? -.19 * l : l > 2.9 ? Math.sin(seed) * .23 : 0;
       q.add(stock, mid + shift, 0, 0);
-      if (food) {
+      if (trade === 'waffles') crepes(q, l);
+      else if (food) {
         condiments(q, .32, 1.1, .125);
         if (l > 2.85 && trade === 'grill') plates(q, mid + .51, 1.1, .105, 1);
         if (l > 2.32) for (let j = 0; j < 3; j++) bottle(q, l - .38 + j * .12, 1.1, -.09, seed + j);

@@ -8,9 +8,9 @@ import { rounded } from './ringOrnament';
  * Würstelstand Bitzinger, Albertinaplatz (Schuberth und Schuberth 2008), OSM 'w202489567', after
  * reference/streets/heroes/albertina/shop-3…5, front-bitz-7 and front-bitz-8.
  */
-const STEEL = 'inox#765841';
-const LIGHT = 'inox#a18d78';
-const DARK = 'inox#594434';
+const STEEL = 'inox#766759';
+const LIGHT = 'inox#998f83';
+const DARK = 'inox#514941';
 const JOINT = '#4b423a';
 const GLASS = 'display#b3c5ba';
 
@@ -317,22 +317,20 @@ export function buildBitzinger(b: BuildingRecord): Part {
   folded(p,LIGHT,x0,x1,3.39,3.47,z0,z1,.012);
   const [tx0, tx1, tz0, tz1] = [x0 + 0.35, hx + 0.55, z0 + 0.35, z1 - 0.5];
   p.box('#5d4736', tx0, tx1, 3.47, 3.72, tz0, tz1, true);
-  // Shallow sedum mat with soil showing through the scorched margins.
-  p.box('food#453923', tx0, tx1, 3.72, 3.756, tz0, tz1, true);
-  const tones = ['#474829', '#52532c', '#3f4624', '#69552e', '#725d3d'];
-  const dx = (tx1-tx0)/27, dz = (tz1-tz0)/21;
-  for (let i=0;i<27;i++) for(let j=0;j<21;j++) {
-    const x=tx0+i*dx, z=tz0+j*dz;
-    const margin = !i || !j || i===26 || j===20;
-    const r = Math.sin(127*i+57*j)*.5+.5;
-    const tone = margin || Math.sin(x*4+z)*Math.cos(z*4)>.78 ? 3 : 0;
-    const mat = tones[tone+Math.min(1,Math.floor(2*r))];
-    const y=3.779+.017*r-(margin?.018:0);
-    p.quad(mat,[x,y,z],[x,y,z+dz],[x+dx,y,z+dz],[x+dx,y,z]);
-    for(let k=0;k<3;k++){
-      const u=x+r*dx, v=z+(k+.5)*dz/3;
-      p.tri(tones[(i+j+k)%5],[u-.032,y,v],[u+.033,y,v],[u+.04*Math.sin(i+k),y+.02+.051*r,v+.01]);
-    }
+  // The turf in the overhead view is bleached around the rim. Scatter
+  // tufts across a continuous mat so the canopy has no tiled pattern.
+  p.box('food#444929', tx0, tx1, 3.72, 3.785, tz0, tz1, true);
+  const tones = ['#454724', '#545330', '#39411e', '#625533', '#695c39'];
+  for (let i = 0; i < 2400; i++) {
+    const x = tx0 + ((i * .754877666) % 1) * (tx1 - tx0);
+    const z = tz0 + ((i * .569840291) % 1) * (tz1 - tz0);
+    const r = .5 + .5 * Math.sin(i * 57.244);
+    const margin = Math.min(x - tx0, tx1 - x, z - tz0, tz1 - z);
+    const dry = margin < .19 * r || Math.sin(x * 3 + z) * Math.cos(z * 4) > .84;
+    const mat = tones[dry ? 3 + i % 2 : i % 3];
+    const a = i * 2.4, u = .049 * Math.cos(a), v = .049 * Math.sin(a);
+    p.tri(mat, [x - u, 3.782, z - v], [x + u, 3.782, z + v],
+      [x + v, 3.793 + .052 * r, z - u]);
   }
   champagne(p, hx - 0.25, 3.8, -hz * 0.35 + 1.15, 1.1);
 

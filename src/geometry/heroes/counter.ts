@@ -19,7 +19,7 @@ export function counterSkin(kind: string, usual: () => MeshStandardMaterial) {
 /** The print follows the curvature of the label, including the margin around each glyph. */
 export function print(p: Part, text: string, x: number, y: number, z: number, width: number, size: number, color = '#241d18', radius = 0) {
   if (typeof document === 'undefined') return; // geometry only when baking
-  sheet ??= createLetterAtlas([{ text: 'ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜabcdefghijklmnopqrstuvwxyzäöüßéèÉ0123456789.,:–-€&+()/’!', setting }]);
+  sheet ??= createLetterAtlas([{ text: 'ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜabcdefghijklmnopqrstuvwxyzäöüßéèÉÊ0123456789.,:–-€&+()/’!', setting }]);
   const m = measure(text, setting);
   const scale = Math.min(size, width / (m.left + m.right));
   const at = (u: number, v: number): V3 => {

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { fronts, outlying } from '../kioskSites';
 import type { StreetscapeData } from '../streetscape';
 import type { CityData } from '../../types';
-import { groundHeight } from '../terrain';
+import { baseOf, groundHeight } from '../terrain';
 import { BodyMesh, WEAR, wears } from '../life/bodyMesh';
 import { bodyShapes, type BodyKind } from '../life/figures';
 import { pick, rng } from '../life/kit';
@@ -161,7 +161,7 @@ export function buildFolk(data: CityData, kiosks: StreetscapeData['kiosks'] = []
   // The service edge, in the same ring order as shops.json. From a narrow
   // booth the attendant works in the centre, elsewhere a step behind the grill.
   const edge: Record<string, number> = {
-    w351265513: 1, w462196757: 0, w537251665: 8, w1140381276: 3, w1140381277: 3,
+    w351265513: 1, w462196757: 2, w537251665: 8, w1140381276: 3, w1140381277: 3,
     w1140381278: 4, w1140381279: 0, w1184653263: 5, w1184653264: 0, w1201803761: 2,
     w1201803762: 2, w1414449504: 1, w1429933399: 3,
   };
@@ -183,7 +183,10 @@ export function buildFolk(data: CityData, kiosks: StreetscapeData['kiosks'] = []
     for (const {id,x,z,yaw} of staff) {
       const [kind,apron] = fronts[id];
       if (state.hour >= 20 && ['flowers','gift','press','waffles'].includes(kind)) continue;
-      place(anyone(),x,z,yaw+.34*(R()-.5),'talk',{vendor:true, umbrella:null,
+      // The rubber mat is level with the plinth, 16 cm above the slab.
+      // Its support follows the building foundation, not the sloping road.
+      const y = id in edge ? .36 + baseOf(id) - groundHeight(x, z) : null;
+      place(anyone(),x,z,yaw+.34*(R()-.5),'talk',{vendor:true, y: y ?? undefined, umbrella:null,
         top:'#'+apron, bottom:'#272525', accent:'#e7d6b4', with:R()<.4?[WEAR.CAP]:[]});
     }
   };

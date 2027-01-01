@@ -100,7 +100,8 @@ export function buildStands(buildings: BuildingRecord[], shops: ShopData | null,
       slab(solid, b.outer, H, STAND_HEIGHT, '#8f989c');
     } else {
       const poi = shops?.pois.find((p) => p.b === b.id && p.name);
-      const front = poi?.e ?? roof.reduce((m, s, e) => (s.len > roof[m].len ? e : m), 0);
+      // The longest edge of the press booth is shared with fabrari. Serve Stallburggasse.
+      const front = b.id === 'w462196757' ? 2 : poi?.e ?? roof.reduce((m, s, e) => (s.len > roof[m].len ? e : m), 0);
       const title = poi?.name || b.name || (b.id === 'w1140381279' ? 'Blumen' : 'Presse');
       for (const m of fit(b.id, title, inset(b.outer,.26), front)) {
         m.userData.buried = true;

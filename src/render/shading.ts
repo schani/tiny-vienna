@@ -138,7 +138,7 @@ uniform float gOn, gLampOn, gSunMix, gOpen, gSkyPower, gTime, gClouds, gSnow, gW
 vec3 gSunPart = vec3( 0.0 );
 // how far what is seen lies behind the surface that is drawn, along the sight line in metres
 float gBehind = 0.0;
-#if defined( G_PANES ) || defined( G_STATUE ) || defined( G_GILT )
+#if defined( G_PANES ) || defined( G_STATUE ) || defined( G_GILT ) || defined( G_INOX )
 /** how much of what is drawn here is a window pane or as smooth as one, what that throws back of light from straight ahead, and which way it leans */
 float gPane = 0.0, gPaneShine = 0.17, gPaneBlur = 0.035;
 vec3 gPaneTo = vec3( 0.0, 0.0, 1.0 );
@@ -344,7 +344,7 @@ vec3 gCurtain( vec3 w, vec3 r, float above ) {
   return mix( gGlassSky( r ), shade, recess );
 }
 #endif
-#if defined( G_PANES ) || defined( G_STATUE ) || defined( G_GILT )
+#if defined( G_PANES ) || defined( G_STATUE ) || defined( G_GILT ) || defined( G_INOX )
 /**
  * What a window at w shows along r: sky and clouds above the roofs, or the house across the street, found in the heights of the city.
  * n: out of the wall it sits in; steps: how carefully to look.
@@ -988,25 +988,17 @@ float gGloss = 0.0;
 /** for the ink lines, which follow the shape and not its grain */
 vec3 gEven = normal;
 #ifdef G_INOX
-  // Satin sheet. Polish follows the rolling direction and wears smoother
-  // on the upturned lip. Filter lines narrower than a screen pixel.
-  vec2 plane = vec2( dot( gW.xz, vec2( gN.z, -gN.x ) ), gW.y );
-  plane = mix( plane, gW.xz, abs( gN.y ) );
-  float grain = gNoise( plane * vec2( 4., 390. ) ) - .5;
-  float cut = 1. - smoothstep( .001, .006, fwidth( plane.y ) );
-  float rub = gNoise( plane * vec2( 3.4, 6.1 ) ) - .5;
-  // The sheet stops just above the paving. Water carries dirt down the
-  // folds, while hands polish the worktop and leave greasy streaks below.
+  // Keep the polish in the plane of the sheet. Interpolated bevel
+  // normals would stretch the fine lines diagonally across the panel.
+  vec2 plane = abs( gN.y ) > .7 ? gW.xz : vec2( abs( gN.x ) > abs( gN.z ) ? gW.z : gW.x, gW.y );
   float hSheet = gW.y - gStreet( gW.xz ) - .2;
-  float mottling = gNoise( plane * 12.3 ) - .5;
-  float drip = smoothstep( .53, .89, gNoise( plane * vec2( 65., 1.8 ) ) );
-  float foot = 1. - smoothstep( .15, .55, hSheet + .18 * mottling );
+  float clouds = gNoise( plane * 5.2 ) - .5;
+  float marks = gNoise( plane * vec2( 27., 3.5 ) ) - .5;
+  float foot = 1. - smoothstep( .15, .55, hSheet + .18 * clouds );
   float hands = 1. - smoothstep( .02, .21, abs( hSheet - 1.09 ) );
   float oil = hands * smoothstep( .32, .72, gNoise( plane * vec2( 15., 28. ) ) );
-  diffuseColor.rgb *= 1. + .14 * grain * cut + .29 * rub + .17 * mottling
-    - .18 * drip - foot * (.28 + .24 * mottling) + hands * .1 - .24 * oil;
-  roughnessFactor += .12 * foot + .11 * oil - .09 * hands;
-  roughnessFactor += .08 * rub + .1 * grain * cut - .06 * abs( gN.y );
+  diffuseColor.rgb *= 1. + .18 * clouds + .066 * marks - foot * (.22 + .2 * clouds) + hands * .1 - .12 * oil;
+  roughnessFactor += .08 * foot + .11 * oil - .06 * hands + .08 * marks - .045 * abs( gN.y );
 #endif
 {
 #ifndef G_CLEAN
@@ -1192,6 +1184,13 @@ chunk.lights_fragment_maps += /* glsl */ `
 #if defined( RE_IndirectSpecular )
   vec3 gR = reflect( - geometryViewDir, geometryNormal ) * mat3( viewMatrix );
   float gDull = 1.0;
+#ifdef G_INOX
+  float satin = .24 * (1. - smoothstep( 16., 35., length( vViewPosition ) ));
+  if ( satin > 0. ) {
+    radiance += satin * gAcross( gW, gR, gN, 7. );
+    gDull -= satin;
+  }
+#endif
 #if defined( G_STATUE ) || defined( G_GILT )
   if ( metalnessFactor > 0.5 && gPixel < 0.045 ) {
     float shine = 1.0 - smoothstep( 0.018, 0.045, gPixel );
