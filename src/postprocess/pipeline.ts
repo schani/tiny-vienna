@@ -952,7 +952,7 @@ ${NOOK_AT}
       this.quad.material = this.gatherMat;
       this.renderer.setRenderTarget(this.outside);
       this.renderer.render(this.postScene, this.postCamera);
-      blur.uRadius.value = u.uFoot.value ? 12 * this.grid.ratio : THREE.MathUtils.clamp(3 / u.uMetres.value, 4 * this.grid.ratio, 16 * this.grid.ratio);
+      blur.uRadius.value = u.uFoot.value ? 7 * this.grid.ratio : THREE.MathUtils.clamp(3 / u.uMetres.value, 4 * this.grid.ratio, 16 * this.grid.ratio);
     }
     blur.tOutside.value = u.uOutside.value ? this.outside.texture : null;
     this.quad.material = this.smoothMat;
