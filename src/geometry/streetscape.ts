@@ -1456,6 +1456,15 @@ function buildGreenery(group: THREE.Group, data: StreetscapeData) {
 // 9. Schanigärten: tables, chairs, parasols, decks and planter borders
 // -----------------------------------------------------------------------------
 
+export function parasolHeight(w: number, d: number, own: number) {
+  const eave = 2.3 + 0.12 * own, rise = Math.min(1.25, 0.6 + Math.max(w, d) * 0.12);
+  return { eave, rise, scale: (eave + 0.62 * rise) / 2.85 };
+}
+
+export function parasolPole() {
+  return new Kit().turn([[0.24, 0], [0.24, 0.05], [0.05, 0.08], [0.045, 0.3], [0.024, 0.31], [0.024, 2.85]], '#a9aeb1');
+}
+
 /**
  * Square market umbrella, unit footprint: cloth sagging between eight ribs, hanging valance and finial.
  * Corner colours multiply the instance colour.
@@ -1469,6 +1478,20 @@ export function umbrella(fine: boolean, round = false): THREE.BufferGeometry {
       col.push(k, k, k);
     }
   };
+  // Eight-part centre-pole frame (Graben/furn-7 and MAY Schattello).
+  // Keep the frame in the same instance as the canopy so its ribs stay
+  // on the seams even when the head is tilted. Only the valance moves.
+  const collar = (r: number, low: number, high: number) => {
+    const at = (i: number, y: number) => [Math.cos(i * Math.PI / 4) * r, y, Math.sin(i * Math.PI / 4) * r];
+    for (let i = 0; i < 8; i++) {
+      const a = at(i, low), b = at(i + 1, low), c = at(i, high), d = at(i + 1, high);
+      push(0.27, a, c, b, b, c, d);
+      push(0.15, a, b, [0, low, 0]);
+      push(0.37, c, [0, high, 0], d);
+    }
+  };
+  collar(0.023, H - 0.097, H - 0.016);
+  collar(0.018, 0.024, 0.118);
   const rim: number[][] = [[0.5, 0.5], [0, 0.5], [-0.5, 0.5], [-0.5, 0], [-0.5, -0.5], [0, -0.5], [0.5, -0.5], [0.5, 0]];
   if (round) for (const p of rim) if (p[0] && p[1]) p[0] *= Math.SQRT1_2, p[1] *= Math.SQRT1_2;
   rim.forEach((a, i) => {
@@ -1484,17 +1507,43 @@ export function umbrella(fine: boolean, round = false): THREE.BufferGeometry {
         push(k, at(t0, s0), at(t1, s0), at(t1, s1));
         if (m) push(k, at(t0, s0), at(t1, s1), at(t0, s1));
       }
-    for (let n = 0; n < ACROSS * 2; n++) {
+    // Use exactly the canopy's outer edges. Sampling the sag again
+    // between vertices opened a 5 cm slit above the far valance.
+    for (let n = 0; n < ACROSS; n++) {
       const drop = (s: number) => {
         const [x, y, z] = at(1, s);
         return [x * 1.002, y - 0.17 - (fine ? 0.03 * Math.abs(Math.sin(s * Math.PI * 2)) : 0), z * 1.002];
       };
-      const s0 = n / ACROSS / 2, s1 = (n + 1) / ACROSS / 2;
+      const s0 = n / ACROSS, s1 = (n + 1) / ACROSS;
       push(0.9, at(1, s0), drop(s0), drop(s1), at(1, s0), drop(s1), at(1, s1));
     }
-    if (!fine) return;
-    // seam over the rib
-    const [e, up] = [0.004, 0.008], n = [-a[1] * e * 2, a[0] * e * 2];
+    // Folded sections with a dark web and two narrow, lighter faces.
+    // Both ends of the stretcher are inside their sockets.
+    const l = Math.hypot(...a);
+    const section = (t: number, y: number, width: number, depth: number) => {
+      const x = a[0] * t, z = a[1] * t, u = a[1] * width / l, v = -a[0] * width / l;
+      return [[x + u, y, z + v], [x - u, y, z - v], [x, y - depth, z]];
+    };
+    const spar = (p: number[][], q: number[][]) => {
+      for (let j = 0; j < 3; j++) {
+        const next = (j + 1) % 3;
+        push([0.18, 0.39, 0.29][j], p[j], q[j], p[next], p[next], q[j], q[next]);
+      }
+    };
+    const y = (t: number) => H * (1 - (fine ? t ** 0.93 : t));
+    const rib = (t: number) => section(t, y(t) + 0.0005, 0.004, 0.034);
+    const mid = 0.4;
+    if (fine) {
+      spar(rib(0.02), rib(0.2));
+      spar(rib(0.2), rib(mid));
+      spar(rib(mid), rib(1));
+    } else spar(rib(0.02), rib(1));
+    spar(section(0.014, 0.087, 0.0033, 0.022), section(mid, y(mid) - 0.01, 0.0033, 0.022));
+    // Cap the outer cut at the hem.
+    const [one, two, three] = rib(1);
+    push(0.18, one, two, three);
+    // Seam over the rib, on both levels.
+    const [e, up] = [0.005, 0.002], n = [-a[1] * e * 2, a[0] * e * 2];
     for (let m = 0; m < STEPS; m++) {
       const p = at(m / STEPS, 0), q = at((m + 1) / STEPS, 0);
       const side = (v: number[], s: number) => [v[0] + n[0] * s, v[1] + up, v[2] + n[1] * s];
@@ -1582,10 +1631,11 @@ function buildSchanigarten(group: THREE.Group, data: StreetscapeData, isClear: (
     if (on) continue;
     q.setFromAxisAngle(up, r);
     const y = gy(x, z);
-    poles.push([x, y, z, r]);
     // each stands a little higher or lower than the next, and none quite level
     const own = hash(x, z), tip = new THREE.Quaternion().setFromEuler(new THREE.Euler((own - 0.5) * 0.03, 0, (hash(z, x) - 0.5) * 0.03));
-    const at = new THREE.Matrix4().compose(new THREE.Vector3(x, y + 2.3 + 0.12 * own, z), q.clone().multiply(tip), new THREE.Vector3(w - 0.08, Math.min(1.25, 0.6 + Math.max(w, d) * 0.12), d - 0.08));
+    const { eave, rise, scale } = parasolHeight(w, d, own);
+    poles.push([x, y, z, r, scale]);
+    const at = new THREE.Matrix4().compose(new THREE.Vector3(x, y + eave, z), q.clone().multiply(tip), new THREE.Vector3(w - 0.08, rise, d - 0.08));
     (k === 'round' ? domes : canopies).push(at);
     (k === 'round' ? domeCols : canopyCols).push(new THREE.Color(col).multiplyScalar(0.96 + 0.06 * hash(z, w)));
     if (k === 'diamonds') diamonds.push(at);
@@ -1653,7 +1703,7 @@ function buildSchanigarten(group: THREE.Group, data: StreetscapeData, isClear: (
       (cx, cz, cw, cd, furl) => {
         if (furl) furled.push([cx, base(cx, cz), cz, g.r]);
         else {
-          poles.push([cx, base(cx, cz), cz, g.r]);
+          poles.push([cx, base(cx, cz), cz, g.r, (2.35 + 0.62) / 2.85]);
           // separate square canopies with a gap between neighbours
           canopies.push(new THREE.Matrix4().compose(new THREE.Vector3(cx, base(cx, cz) + 2.35, cz), q, new THREE.Vector3(Math.min(5.5, cw - 0.35), 1, Math.min(5.5, cd - 0.35))));
           canopyCols.push(new THREE.Color(g.col));
@@ -1676,7 +1726,7 @@ function buildSchanigarten(group: THREE.Group, data: StreetscapeData, isClear: (
   for (let i = 0; i < 4; i++) metal.pad(0.4, 0.045, 0.014, 0.005, '#4a4643', 0, 0.56 + i * 0.08, -0.215 - i * 0.016, 0, -0.2);
   instanced(group, metal, bodyMat, chairs[0], true, 'sg-chairs');
   instanced(group, woodenChair(), bodyMat, chairs[1], true, 'sg-chairs');
-  instanced(group, new Kit().turn([[0.24, 0], [0.24, 0.05], [0.05, 0.08], [0.045, 0.3], [0.024, 0.31], [0.024, 2.85]], '#a9aeb1'), bodyMat, poles, false);
+  instanced(group, parasolPole(), bodyMat, poles, true);
   const cloth = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.85, side: THREE.DoubleSide });
   mark(cloth, 'G_CLOTH', 'G_UMBRELLA');
   for (const [tops, cols, round] of [[canopies, canopyCols, false], [domes, domeCols, true]] as const) {

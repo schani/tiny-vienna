@@ -161,6 +161,16 @@ export function awning(p: Part, o: Awning, x0: number, x1: number, y: number, z:
       return [(x0 + x1) / 2 + Math.cos(a) * (w / 2), y - high + c * high * Math.sin(b) * s, z + 0.03 + c * o.d * Math.cos(b) * s];
     };
     sheet(p, f, nu, 8, tint);
+    // The hoops fan out from two common wall hinges. Their centres
+    // follow the actual cloth vertices, including the small creases.
+    for (const v of [0, 0.25, 0.5, 0.75, 1]) {
+      const hoop = (i: number): V3 => {
+        const [a, b, c] = f(i / nu, v);
+        return [a, b - 0.009 * Math.sin(v * Math.PI / 2), c - 0.009 * Math.cos(v * Math.PI / 2)];
+      };
+      for (let i = 0; i < nu; i++) p.limb(CASE, hoop(i), hoop(i + 1), 0.011, 0.011, 4);
+    }
+    for (const x of [x0, x1]) p.box(CASE, x - 0.023, x + 0.023, y - high - 0.05, y - high + 0.05, z, z + 0.055, true);
     const g: Skin = (u, v) => { const c = f(u, 0); return [c[0], c[1] - val * (1 - v), c[2]]; };
     if (val) suspend(g, Math.min(0.024, val * 0.081), x0 + y);
     if (val) sheet(p, g, nu, 1, tint);
@@ -181,6 +191,8 @@ export function awning(p: Part, o: Awning, x0: number, x1: number, y: number, z:
   if (!shut) for (const x of [x0 + 0.14, x1 - 0.14]) {
     // a folding arm: shoulder below the roller, elbow turned inwards
     const s = x < (x0 + x1) / 2 ? 1 : -1, elbow: V3 = [x + s * Math.min(0.5, w * 0.2), y - fall * 0.55 - 0.16, z0 + d * 0.5];
+    p.box(CASE, x - 0.038, x + 0.038, y - 0.19, y - 0.03, z, z + 0.065, true);
+    p.lathe(CASE, [[0, elbow[1] - 0.03], [0.032, elbow[1] - 0.03], [0.032, elbow[1] + 0.03], [0, elbow[1] + 0.03]], elbow[0], elbow[2], 8);
     p.limb(CASE, [x, y - 0.14, z + 0.02], elbow, 0.024, 0.022, 6);
     p.limb(CASE, elbow, [x, rail - 0.03, front - 0.04], 0.022, 0.018, 6);
   }

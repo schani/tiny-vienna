@@ -534,7 +534,8 @@ async function covers() {
   const m = await load('street-covers',`
     export { Group, Mesh, MeshBasicMaterial, BufferGeometry, BufferAttribute, DoubleSide } from 'three';
     export { gableHut,eaveHut,archHut } from './christmas/markets';
-    export { umbrella,shelterRoof } from './streetscape';
+    export { umbrella,shelterRoof,parasolPole,parasolHeight } from './streetscape';
+    export { hash } from './cafeLayout';
     export { Kit } from './kit';
     export { awning } from './fronts/cloth';
     export { Part } from './heroes/iconicKit';
@@ -554,7 +555,33 @@ async function covers() {
     }
     for (const round of [true,false]) {
       const points=sample(-.49,.49,-.49,.49,-.4,1,.022).filter(({x,z})=>!round || Math.hypot(x,z)<.46);
-      survey((round?'Round':'Square')+' parasol '+lod,new m.Mesh(m.umbrella(fine,round),cloth),points);
+      const canopy=new m.Mesh(m.umbrella(fine,round),cloth);
+      // Every undirected edge between the skirt and the roof needs
+      // the same two endpoints in both pieces, even on a far model.
+      const edge=new Map(), pos=canopy.geometry.attributes.position;
+      const key=i=>[pos.getX(i),pos.getY(i),pos.getZ(i)].map(v=>Math.round(v*1e5)).join(',');
+      for (let i=0;i<pos.count;i+=3) {
+        const skirt=Math.min(...[0,1,2].map(j=>pos.getY(i+j)))<-.14;
+        for (let j=0;j<3;j++) {
+          const a=i+j,b=i+(j+1)%3;
+          if (pos.getY(a)<-.051 || pos.getY(b)<-.051) continue;
+          const k=[key(a),key(b)].sort().join('/');
+          edge.set(k,(edge.get(k)??0)|(skirt?1:2));
+        }
+      }
+      const hem=[...edge.values()].filter(v=>v&1);
+      if (hem.length<8 || hem.some(v=>v!==3)) throw Error('Detached '+lod+' parasol valance');
+      // A bare canopy also passes the coverage test. Probe the eight
+      // stretcher and rib pairs from below, clear of the central collar.
+      for (let i=0;i<8;i++) {
+        const angle=i*Math.PI/4, radius=!round && i%2 ? Math.SQRT1_2 : .5;
+        for (const [t,top] of [[.2,.28],[.63,.22]]) {
+          const q={x:radius*t*Math.cos(angle),z:radius*t*Math.sin(angle),eye:-.4,top};
+          survey('parasol hardware',canopy,[q],false,true);
+          if (q.hit==null) throw Error('Missing '+lod+' parasol support '+i+' at '+t);
+        }
+      }
+      survey((round?'Round':'Square')+' parasol '+lod,canopy,points);
     }
   }
   for (const shape of ['basket','open','shut']) {
@@ -566,7 +593,18 @@ async function covers() {
     survey('Awning '+shape,new m.Mesh(g,mat),points);
     p.free();
   }
-  const {shelters}=JSON.parse(await readFile('public/data/streetscape.json','utf8'));
+  const {shelters,umbrellas}=JSON.parse(await readFile('public/data/streetscape.json','utf8'));
+  const pole=m.parasolPole().shape();
+  pole.computeBoundingBox();
+  let count=0, oldGap=0;
+  for (const {x,z,w,d,on} of umbrellas) if (!on) {
+    const {scale,eave,rise}=m.parasolHeight(w,d,m.hash(x,z));
+    const top=eave+.62*rise;
+    if (Math.abs(pole.boundingBox.max.y*scale-top)>.01) throw Error('Parasol shaft misses its crown');
+    if (top-pole.boundingBox.max.y>.01) oldGap++;
+    count++;
+  }
+  console.log(count,'street parasol shafts,',oldGap,'short at fixed height, 0 now');
   // The old flat glass plate hid a missing intrados from coverage rays.
   // Check the solid canopy alone, including the projected eaves.
   const kit=new m.Kit(), roof=[];
