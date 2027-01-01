@@ -135,6 +135,54 @@ async function porches() {
   survey('Michaelerkirche portico',porch,steps);
 }
 
+// The two ramps, the restaurant and the quay are different storeys. Test
+// below the steel skin, so an upward-facing walking surface cannot pass.
+async function landing() {
+  const m = await load('schiffstation', `
+    export {station,ROOF,WEST,EAST,lining} from './landmarks/donaukanal/station';
+    export {DECK,FLOOR} from './landmarks/donaukanal/afloat';
+    export {Part} from './heroes/iconicKit';
+    export {Mesh,BufferGeometry,BufferAttribute,MeshBasicMaterial} from 'three';`);
+  const part = new m.Part();
+  m.station(part,-6.2);
+  // Isolate the cladding. V-shaped legs span the camera plane on the
+  // quay, so an eye inside a steel tube would see its backface first.
+  const panels = [], pos = part.pos;
+  part.tint.forEach((mat,i) => {
+    if (mat === m.lining) panels.push(...pos.subarray(i*9,i*9+9));
+  });
+  part.free();
+  const g = new m.BufferGeometry().setAttribute('position',new m.BufferAttribute(new Float32Array(panels),3));
+  const skin = new m.Mesh(g,new m.MeshBasicMaterial());
+  for (const [name,ring,y] of [['quay',m.DECK,-6.2],['west ramp',m.WEST,m.FLOOR],
+    ['east ramp',m.EAST,m.FLOOR],['restaurant',m.ROOF,m.FLOOR]]) {
+    const points = positions({open:[ring],piers:[],y});
+    if (!points.length) throw Error('Missing '+name+' plan');
+    for (const p of points) p.top = y<0 ? m.FLOOR-1.24 : 4.3;
+    survey('Schiffstation '+name,skin,points);
+  }
+}
+
+async function below() {
+  const bridge = await load('span', "export {world,low} from './landmarks/hohe-bruecke/plan'");
+  const street = [];
+  for (let u=-4; u<=4; u+=.15) for (let v=-7; v<=7; v+=.15) {
+    const [x,z] = bridge.world(u,v);
+    street.push({x,z,eye:bridge.low(u,v)+1.7,top:.6});
+  }
+  survey('Hohe Brücke',(await raw('hohe-bruecke')).group,street);
+  const station = await load('pit', `export {level} from './landmarks/schottentor/level';
+    export {clear,PLATFORM} from './landmarks/schottentor/form';`);
+  const hall = [];
+  for (let x=-659; x<-571; x+=.42) for (let z=-917; z<-840; z+=.42) {
+    if (!station.clear(x,z,.4)) continue;
+    const q=station.level(x,z,station.PLATFORM);
+    if (q?.kind==='hall') hall.push({x,z,eye:q.y+1.6,top:0});
+  }
+  if (!hall.length) throw Error('No station hall');
+  survey('Schottentor',(await raw('schottentor')).group,hall);
+}
+
 // Keep OSM way IDs. A covered way can be split into several line strings,
 // and a tag alone cannot distinguish a walkable passage from a locked yard.
 async function routes() {
@@ -233,6 +281,8 @@ try {
   }
   await opera();
   await porches();
+  await landing();
+  await below();
   if (process.argv.includes('--routes')) await routes();
   if (process.argv.includes('--district') || process.argv.slice(2).some(a=>!a.startsWith('--'))) await district();
 } finally {

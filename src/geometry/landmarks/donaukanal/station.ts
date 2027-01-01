@@ -1,3 +1,4 @@
+import earcut from 'earcut';
 import type { Pt2 } from '../../../types';
 import { offset, Part, type Mat, type V3 } from '../../heroes/iconicKit';
 import { DECK, ENTRY, FLOOR, HALL } from './afloat';
@@ -9,27 +10,42 @@ import { bars, glazing } from './ships';
  * Plan from the air photograph, heights from photographs (the laser scan is older than the building).
  */
 const WHITE: Mat = '#e2e3df', WOOD: Mat = '#9a8d7c', RAIL: Mat = 'metal#c9cdcd', RED: Mat = '#c62f2c';
-const ROOF: Pt2[] = [[558.1, -678.3], [580.6, -671.9], [603.9, -662.8], [619.4, -654.4], [615, -649.2], [600.6, -654.4], [586.1, -661.1], [560.6, -676.7]];
+export const ROOF: Pt2[] = [[558.1, -678.3], [580.6, -671.9], [603.9, -662.8], [619.4, -654.4], [615, -649.2], [600.6, -654.4], [586.1, -661.1], [560.6, -676.7]];
 const TOP = 4.3;
+export const WEST: Pt2[] = [[523.3,-681.1],[550.3,-681.3],[550.3,-677.8],[524.8,-678.3]];
+export const EAST: Pt2[] = [[619.4,-654.4],[633.7,-638.9],[630.6,-638],[615,-649.2]];
 
-/** height of a roof edge: the ramps' roofs fall towards the street */
+// Fasch & Fuchs, Schiffstation Wien City, pp. 17–20. The lower quay
+// sees the steel lining, not the upper deck through the open fascias.
+// https://faschundfuchs.com/index.php?id=273&inc=file
+export const lining: Mat = 'metal#c8cac6';
+function soffit(p: Part, ring: Pt2[], height: (q: Pt2, i: number) => number) {
+  const pts = ring.map((q,i): V3 => [q[0],height(q,i),q[1]]);
+  // Earcut winds counterclockwise in XZ, i.e. down in world space.
+  const ix = earcut(ring.flat());
+  for (let i=0; i<ix.length; i+=3) p.tri(lining,pts[ix[i]],pts[ix[i+1]],pts[ix[i+2]]);
+}
+
+/** The ramp covers are inclined planes. Their legs meet the underside
+ * at different heights even within a single V. */
 const slab = (p: Part, ring: Pt2[], y: (q: Pt2, i: number) => number, d: number, m: Mat) => {
-  const n = ring.length;
-  const top = ring.map((q, i): V3 => [q[0], y(q, i), q[1]]);
-  const mid: V3 = [ring.reduce((s, q) => s + q[0] / n, 0), top.reduce((s, q) => s + q[1] / n, 0) + 0.12, ring.reduce((s, q) => s + q[1] / n, 0)];
-  top.forEach((a, i) => {
-    const b = top[(i + 1) % n];
-    p.up(m, a, b, mid);
-    const [u, v]: V3[] = [[a[0], a[1] - d, a[2]], [b[0], b[1] - d, b[2]]];
-    p.quad(m, u, v, b, a);
-    p.quad(m, v, u, a, b);
+  const top = ring.map((q,i): V3 => [q[0],y(q,i),q[1]]);
+  const ix = earcut(ring.flat());
+  for (let i=0; i<ix.length; i+=3) p.up(m,top[ix[i]],top[ix[i+1]],top[ix[i+2]]);
+  soffit(p,ring,(q,i)=>y(q,i)-d);
+  top.forEach((a,i) => {
+    const b = top[(i+1)%top.length];
+    const u: V3 = [a[0],a[1]-d,a[2]], v: V3 = [b[0],b[1]-d,b[2]];
+    p.quad(m,u,v,b,a);
+    p.quad(m,v,u,a,b);
   });
 };
 export function station(p: Part, quay: number) {
   // hull: deck of planks in a white band
   p.volume(DECK, FLOOR - 1.25, FLOOR, WOOD, WHITE);
   p.volume(ENTRY, FLOOR + 0.01 - 0.35, FLOOR + 0.01, '#8d8981', WHITE);
-  p.volume(offset(DECK, -0.25, true), FLOOR - 1.27, FLOOR - 1.26, '#4c5154', null);
+  soffit(p,DECK,()=>FLOOR-1.25);
+  soffit(p,ENTRY,()=>FLOOR-.34);
   // planks run across: thin shadows
   const north = DECK.slice(0, 5);
   p.detail(0.03, () => north.slice(0, -1).forEach((a, i) => {
@@ -45,12 +61,16 @@ export function station(p: Part, quay: number) {
   // arrival hall below, dark glass behind white legs in pairs
   p.volume(HALL, quay - 0.6, quay + 0.12, '#8b8d8a', '#5b6062');
   glazing(p, HALL, quay + 0.1, FLOOR - 1.25, { wall: '#5b6062', sill: 0.1, head: 0.2, step: 2.1, post: '#4a5052', glass: 'glass#2b3a42' });
-  const legs = (a: Pt2, b: Pt2, lo: number, hi: number, inset: number, step: number, r: number) => {
+  const legs = (a: Pt2, b: Pt2, lo: number, hi: number | ((q: Pt2) => number), inset: number, step: number, r: number) => {
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const n = Math.max(1, Math.round(l / step));
     const o: Pt2 = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
     const at = (t: number, y: number, d: number): V3 => [a[0] + ((b[0] - a[0]) * t) / n + o[0] * d, y, a[1] + ((b[1] - a[1]) * t) / n + o[1] * d];
-    for (let i = 0; i < n; i++) for (const s of [0.08, 0.92]) p.limb(WHITE, at(i + 0.5, lo, inset), at(i + s, hi, inset * 0.4), r, r, 8);
+    for (let i = 0; i < n; i++) for (const s of [0.08, 0.92]) {
+      const head = at(i+s,0,inset*.4);
+      head[1] = typeof hi === 'number' ? hi : hi([head[0],head[2]])-.42+r;
+      p.limb(WHITE,at(i+.5,lo,inset),head,r,r,8);
+    }
   };
   for (let i = 1; i < 3; i++) legs(DECK[i], DECK[i + 1], quay, FLOOR - 1.2, 1.4, 6.5, 0.17);
   legs(DECK[0], DECK[1], quay, FLOOR - 1.2, 1.4, 8, 0.17);
@@ -61,12 +81,14 @@ export function station(p: Part, quay: number) {
   p.lathe('metal#aeb4b5', [[0.7, TOP + 0.3], [0.7, TOP + 1.1], [0.5, TOP + 1.2], [0, TOP + 1.2]], 603.2, -657.2, 14);
   p.lathe('metal#aeb4b5', [[0.45, TOP + 0.3], [0.45, TOP + 0.8], [0, TOP + 0.85]], 586, -664.8, 12);
   // roofs over the ramps, on slanting legs in pairs
-  slab(p, [[523.3, -681.1], [550.3, -681.3], [550.3, -677.8], [524.8, -678.3]], (q) => 3.3 + (q[0] - 523) * 0.03, 0.42, WHITE);
-  slab(p, [[619.4, -654.4], [633.7, -638.9], [630.6, -638], [615, -649.2]], (q) => 4.2 - Math.max(0, q[0] - 617) * 0.055, 0.42, WHITE);
-  legs([550, -678.2], [525, -678.6], FLOOR, 3, 0.2, 8, 0.12);
-  legs([525, -680.9], [550, -681], FLOOR, 3, 0.2, 8, 0.12);
-  legs([619.2, -654], [633, -639.2], FLOOR, 3.4, 0.2, 7, 0.12);
-  legs([630.4, -638.5], [615.4, -649.4], FLOOR, 3.4, 0.2, 7, 0.12);
+  const west = ([x]: Pt2) => 3.3 + (x - 523) * .03;
+  const east = ([x]: Pt2) => 4.2 - (x - 617) * .055;
+  slab(p, WEST, west, .42, WHITE);
+  slab(p, EAST, east, .42, WHITE);
+  legs([550,-678.2],[525,-678.6],FLOOR,west,.2,8,.12);
+  legs([525,-680.9],[550,-681],FLOOR,west,.2,8,.12);
+  legs([619.2,-654],[633,-639.2],FLOOR,east,.2,7,.12);
+  legs([630.4,-638.5],[615.4,-649.4],FLOOR,east,.2,7,.12);
   // name on the roof of the western ramp, towards the street
   const sign = new Part();
   sign.text(RED, 'SCHIFFSTATION', 7.4, 0, 1, 0, 0.1, 6.6);
