@@ -849,12 +849,12 @@ export class Stage {
   }
 
   /** Where things may be in view or cast a shadow into it. */
-  liveArea(): Area {
+  liveArea(tall = 40): Area {
     const { w, h } = this.grid();
     const { state } = this.controller;
     const halfH = 330 / state.zoom;
     const { x, y } = this.controller.offset;
-    return groundArea(state, x, y, (halfH * w) / h, halfH, 40, this.lights.direction, 4);
+    return groundArea(state, x, y, (halfH * w) / h, halfH, tall, this.lights.direction, 4);
   }
 
   // ---------- on foot ----------

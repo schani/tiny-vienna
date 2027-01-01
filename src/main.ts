@@ -32,7 +32,7 @@ import { pip, unflat, type RoadsDetail } from './geometry/streets';
 import { readRoads } from './geometry/roadsPack';
 import { getStreetscapeData, setStreetscapeData, setStreetscapeSurfaces, type StreetscapeData } from './geometry/streetscape';
 import { setLifeView } from './geometry/life/kit';
-import { peopleFrom } from './geometry/life/bodyMesh';
+import { bodyPixels, peopleFrom } from './geometry/life/bodyMesh';
 import { rideView } from './geometry/life/ride';
 import { interiors } from './render/interiors';
 import { dressShopFolk } from './geometry/shopFolk';
@@ -1224,7 +1224,7 @@ async function init() {
     pipeline.setStreet(camera, G.gZenith.value, azimuth, walk.tilt, atmosphere.time, gap / 1000);
     dressCitizens(renderer, './data/');
     dressShopFolk(renderer, './data/');
-    peopleFrom(camera.position);
+    peopleFrom(camera.position, camera, renderer.domElement.height);
     indoors.update(camera.position, outside(), dt);
     facade.update(camera.position);
     readPanels(camera, dt);
@@ -1303,6 +1303,9 @@ async function init() {
     }
     working = grid.busy;
     setLifeView(painter.liveArea(), v.zoom < FAR_ZOOM, v.zoom);
+    const pixels = renderer.domElement.height;
+    if (bodyPixels(controller.camera, pixels, 0, 0, 0, 1) >= 7) dressCitizens(renderer, './data/', true);
+    peopleFrom(null, controller.camera, pixels, painter.liveArea(3));
     rideView.zoom = v.zoom;
     rideView.eye = null;
     rideView.near = { x: v.x, z: v.z, r: v.zoom > 14 ? 660 / v.zoom : 0 };
