@@ -63,6 +63,7 @@ export function buildScenes(data: CityData, streetscape: StreetscapeData | null,
       const open = s.hour < 4 || s.hour >= 8;
       flags.setWind(s.wind);
       pond.setIce(winter);
+      garden.setAutumn(s.season === 'autumn');
       for (const pad of garden.pads) pad.visible = !winter;
       G.gFreeze.value = winter ? 1 : 0;
       pond.setWind(s.wind);

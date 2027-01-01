@@ -13,7 +13,7 @@ const angle = Math.PI / 6;
  * The front of the arch looks down the axis joining the two bowls. */
 function trellis() {
   const p = new Part(), iron = 'metal#abae97';
-  p.box('#435035', -7.8, 7.8, -0.3, 4.36, -0.52, 0, true);
+  p.box('#28381f', -7.8, 7.8, -0.3, 4.36, -0.52, 0, true);
   p.box('#959581', -7.86, 7.86, 4.32, 4.45, -0.55, 0.04, true);
   const spring = 2.81, radius = 2.25;
   for (const r of [radius, radius + 0.125]) p.arc(iron, 0, spring, r, r + 0.047, 0.1, 0.17, 0, Math.PI, 42);
@@ -75,6 +75,10 @@ export function elisabethGarden(data: CityData) {
     const [x, z] = gardenPoint(u, v);
     plants.push({ x, z, r, h, bloom, y: y(u, v) + foot });
   };
+  const box = (u: number, v: number, r: number, foot: number) => {
+    const [x, z] = gardenPoint(u, v);
+    plants.push({ x, z, r, h: 2 * r, y: y(u, v) + foot, clipped: true });
+  };
   const ivy = (u: number, v: number, a: number, length: number, top: number) => {
     const at = (d: number): V3 => {
       const [x, z] = gardenPoint(u + Math.cos(a) * d, v - Math.sin(a) * d);
@@ -102,11 +106,11 @@ export function elisabethGarden(data: CityData) {
       const tub = new Part();
       tub.lathe('#c8c2a7', [[0.43, 0.26], [0.47, 0.35], [0.42, 0.4], [0.52, 0.92], [0.56, 0.97], [0.56, 1.04], [0.48, 1.06], [0.46, 0.94], [0, 0.94]], 0, 0, 20);
       put(tub, side * 12.36, edge * 5.42);
-      bush(side * 12.36, edge * 5.42, 0.58, 1.05, 0.89);
+      box(side * 12.36, edge * 5.42, 0.53, 0.93);
     }
     for (let i = 0; i <= 7; i++) {
       const v = 16.13 + 3.5 * i;
-      bush(sideAt(side, v) - side * 0.37, v, 0.355 + random() * 0.04, 0.63 + random() * 0.06);
+      box(sideAt(side, v) - side * 0.37, v, 0.298 + random() * 0.014, 0.334);
     }
     for (let i = 0; i < 44; i++) bush(side * 9.1 + 1.45 + 0.011 * i, 15.85 + i * 0.69, 0.53, 0.95 + random() * 0.1);
   }
@@ -124,5 +128,7 @@ export function elisabethGarden(data: CityData) {
   const pads = new Part();
   pads.add(lilies(pool.y), -597.1, base, -355.71, angle);
   const lift = (x: number, _y: number, z: number) => groundHeight(x, z);
-  return { fixed: [...meshes(stone, data), ...shrubs(plants, lift), ...creepers(vines, lift)], pads: meshes(pads, data) };
+  const ivySeason = { setAutumn: (_autumn: boolean) => {} };
+  const fixed = [...meshes(stone, data), ...shrubs(plants, lift), ...creepers(vines, lift, ivySeason)];
+  return { fixed, pads: meshes(pads, data), setAutumn: ivySeason.setAutumn };
 }

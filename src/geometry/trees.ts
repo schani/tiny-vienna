@@ -149,6 +149,28 @@ export function bush(leaf: Leaf, color: string, seed: number, sprigs = 90, size 
   return g;
 }
 
+/** Boxwood pruned to a sphere. Each twig ends near the shears' surface,
+ * with a second, darker layer behind the gaps between the tips. */
+export function boxwood(count: number): THREE.BufferGeometry {
+  const R = random(1962), s = soup(), tint = new THREE.Color('#5e7936');
+  const width = Math.sqrt(39 / count);
+  for (let i = 0; i < count; i++) {
+    const h = 1 - 2 * (i + 0.5) / count, d = Math.sqrt(1 - h * h), a = i * 2.399963;
+    const normal = new THREE.Vector3(d * Math.cos(a), h, d * Math.sin(a));
+    const up = new THREE.Vector3(R() - 0.5, R() - 0.5, R() - 0.5).normalize();
+    const face = normal.clone().addScaledVector(up, R() - 0.5).normalize();
+    const r = (i % 4 ? 0.95 : 0.78) - width * width * 0.17 + 0.038 * R();
+    sprig(s, normal.clone().multiplyScalar(r), face, up, normal, width, width, 'ovate',
+      (i % 4 ? 0.8 : 0.42) + 0.34 * R(), (R() - 0.5) * 0.16);
+  }
+  for (let i = 0; i < s.col.length; i += 3) {
+    s.col[i] *= tint.r;
+    s.col[i + 1] *= tint.g;
+    s.col[i + 2] *= tint.b;
+  }
+  return toGeometry(s);
+}
+
 /** Clipped hedge of the given size, standing on the ground. */
 export function hedge(w: number, h: number, d: number, color: string, seed: number, dense = 34, size = 0.3): THREE.BufferGeometry {
   const R = random(seed);

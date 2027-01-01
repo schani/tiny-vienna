@@ -2,19 +2,20 @@ import * as THREE from 'three';
 import { setShapes } from '../../../render/detail';
 import { CLOSE } from '../../kit';
 import { groundHeight } from '../../terrain';
-import { bush, plantMat } from '../../trees';
+import { boxwood, bush, plantMat } from '../../trees';
 import type { Lift } from './height';
 import { noise } from './plan';
 
 /** foot in the middle, half width, height; `bloom`: with flowers */
-export interface Shrub { x: number; y: number; z: number; r: number; h: number; bloom?: boolean }
+export interface Shrub { x: number; y: number; z: number; r: number; h: number; bloom?: boolean; clipped?: boolean }
 
 /** Leafy shrubs, all of a place in one draw call (those with flowers in another), each with a turn and a green of its own. */
 export function shrubs(list: Shrub[], lift: Lift): THREE.InstancedMesh[] {
-  return [false, true].flatMap((bloom) => {
-    const some = list.filter((s) => !!s.bloom === bloom);
+  return [0, 1, 2].flatMap((kind) => {
+    const clipped = kind === 2, bloom = kind === 1;
+    const some = list.filter((s) => (s.clipped ? 2 : s.bloom ? 1 : 0) === kind);
     if (!some.length) return [];
-    const shape = (sprigs: number, size: number) => bush(bloom ? 'fan' : 'ovate', '#7d9155', 47 + +bloom, sprigs, size, bloom ? '#d0607a' : '');
+    const shape = (sprigs: number, size: number) => clipped ? boxwood(Math.max(40, sprigs * 2)) : bush(bloom ? 'fan' : 'ovate', '#7d9155', 47 + +bloom, sprigs, size, bloom ? '#d0607a' : '');
     const near = shape(170, 0.44);
     const mesh = new THREE.InstancedMesh(near, plantMat(), some.length);
     const [m, turn, c] = [new THREE.Matrix4(), new THREE.Quaternion(), new THREE.Color()];
@@ -23,7 +24,7 @@ export function shrubs(list: Shrub[], lift: Lift): THREE.InstancedMesh[] {
       // the app adds the ground's height at the foot; the river's own differs from it
       const at = y + h * 0.5 + lift(x, y, z) - groundHeight(x, z);
       const k = noise(x, z);
-      mesh.setMatrixAt(i, m.compose(new THREE.Vector3(x, at, z), turn.setFromAxisAngle(up, k * 6.28), new THREE.Vector3(r * (0.95 + 0.25 * k), h * 0.58, r * (1.2 - 0.25 * k))));
+      mesh.setMatrixAt(i, m.compose(new THREE.Vector3(x, at, z), turn.setFromAxisAngle(up, k * 6.28), clipped ? new THREE.Vector3(r, h / 2, r) : new THREE.Vector3(r * (0.95 + 0.25 * k), h * 0.58, r * (1.2 - 0.25 * k))));
       const l = 0.72 + 0.36 * noise(z, x);
       mesh.setColorAt(i, c.setRGB(l * (0.92 + 0.2 * noise(x, 4)), l, l * 0.92));
     });
