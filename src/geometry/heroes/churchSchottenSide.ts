@@ -56,6 +56,7 @@ function chapel(k: Kit, w: number, door: boolean) {
   k.box(TRIM, -0.16, 0.16, 11.12, 12.88, 0, 0.14);
   k.mould(TRIM, shelf(1.6, 0.05), [[0, 10.84], [0.05, 10.88], [0.12, 11], [0.16, 11.02], [0.16, 11.12], [-0.05, 11.14]]);
   if (door) {
+    k.doorFields(way, '#776d52', '#493f31', 3);
     k.surround(TRIM, way, 0.3, 0, 0.18, true);
     k.surround(TRIM, way, 0.1, 0.18, 0.24, true);
     for (const s of [-1, 1]) k.box(TRIM, s * 1.32 - 0.16, s * 1.32 + 0.16, 3.1, 3.82, 0, 0.18);
