@@ -12,6 +12,8 @@ const mozart = [
 ];
 
 const slabs = new Map([
+  ['prinz-eugen', { area: 232 * 320, width: 0.44, height: 0.6, top: 3.67 }],
+  ['joseph-ii', { area: 744 * 396, width: 2.92, height: 1.56, top: 3.25 }],
   ['schiller', { area: 4 * 266 * 266, width: 0.601, height: 0.601, top: 2.7205 }],
   ['erzherzog-karl', { area: 510 * 546, width: 1.60, height: 1.70, top: 3.55 }],
   ['karl-grosse', { area: 620 * 536, width: 4.68, height: 5.055, top: 5.73 }],
@@ -56,7 +58,11 @@ export function statueReliefs(id: string, mesh: THREE.Mesh, redraw: () => void):
       uv[2 * i + 1] = unit((Number(z < 0) + v) / 2);
       continue;
     }
-    if (id === 'schiller') {
+    if (id === 'joseph-ii') {
+      uv[2 * i] = unit(0.5 + (mesh.position.z + p.getZ(i) * mesh.scale.z) / width);
+    } else if (id === 'prinz-eugen') {
+      uv[2 * i] = unit(0.5 - x / width);
+    } else if (id === 'schiller') {
       // Each quarter turn brings another medallion to the front.
       const z = mesh.position.z + p.getZ(i) * mesh.scale.z;
       const alongX = Math.abs(x) > Math.abs(z);
@@ -89,7 +95,7 @@ export function statueReliefs(id: string, mesh: THREE.Mesh, redraw: () => void):
     g.addGroup(start, end - start, part);
   }
   let gone = false;
-  const metal = lead || drum || id === 'leopoldsbrunnen' || id === 'schiller' || id === 'erzherzog-karl';
+  const metal = lead || drum || id === 'leopoldsbrunnen' || id === 'schiller' || id === 'erzherzog-karl' || id === 'prinz-eugen' || id === 'joseph-ii';
   const prints = panels.map(({ file }) => {
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: metal ? 0.65 : 0.76, metalness: metal ? 0.12 : 0 });
     mark(mat, 'G_CLEAN');
