@@ -37,7 +37,7 @@ function ramp(u: number, sign: number) {
 }
 const drive = {
   name: 'Löwe an der Auffahrtsrampe', place: 'Neue Burg, Heldenplatz', artist: 'Fritz Zerritsch',
-  year: '1913', wall: 'w1041903648', fixed: true, build: rampPier,
+  year: '1913', wall: 'w1041903648', fixed: true, preserveFar: true, build: rampPier,
 };
 export default [
   { ...drive, id: 'neueburg-loewe-rechts', photo: 'neueburg-loewe-rechts',

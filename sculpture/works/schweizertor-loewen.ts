@@ -10,7 +10,7 @@ function guard(side: number) {
   return {
     x: -334.3 + u * c + v * s, z: -105.1 - u * s + v * c, facing: 360 - a * 180 / Math.PI + turn,
     place: 'In der Burg, Schweizertor', artist: 'Unknown', year: '18th century',
-    wall: 'w293340846', fixed: true, photo: 'schweizertor-loewen',
+    wall: 'w293340846', fixed: true, preserveFar: true, photo: 'schweizertor-loewen',
     build(sculpt: Sculpt) {
       sculpt.at({ ry: turn }, () => courses(sculpt, [
         [0.093, 0.89, 0.89, '#aa9985'], [0.205, 0.87, 0.87, '#bfad97'],
