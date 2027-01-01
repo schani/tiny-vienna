@@ -601,7 +601,7 @@ async function init() {
     );
     inspPhoto.hidden = !r.credit;
     if (r.credit) {
-      photoImg.src = `./photos/statues/${r.photo}.jpg`;
+      photoImg.src = `./photos/statues/${r.photo}.webp`;
       photoImg.alt = `Photograph of ${r.name}`;
       photoCredit.textContent = `Photo: ${r.credit.artist}, ${r.credit.license}`;
       photoCredit.href = r.credit.page;

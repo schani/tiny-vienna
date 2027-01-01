@@ -47,7 +47,7 @@ def patina(pixels):
 
 @lru_cache(None)
 def photo(name):
-    path = ROOT / 'public/photos/statues' / (name + '.jpg')
+    path = ROOT / 'public/photos/statues' / (name + '.webp')
     if not name or not path.exists():
         return None
     with Image.open(path) as image:
