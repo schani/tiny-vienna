@@ -38,6 +38,11 @@ export type Rights = 'sole' | 'shared' | 'keep';
 export function taskFor(mesh: THREE.Mesh, id: number, cell: number, rights: Rights): Task {
   const { geometry: g } = mesh;
   const { lod } = mesh.userData;
+  // The last authored level is already the simplified one. Snapping it
+  // again (55–75 cm) welds opposite sides of pinnacles and pulls window
+  // reveals away from the glass in another material. The fixed parts of
+  // the cathedral share the same joints. Keep one welded copy of each.
+  const authored = lod || (!Array.isArray(mesh.material) && mesh.material.userData.carved);
   const arrays = new Map<THREE.TypedArray, THREE.TypedArray>();
   const parts: Part[] = [];
   const corners = scanCorners.get(g);
@@ -54,7 +59,7 @@ export function taskFor(mesh: THREE.Mesh, id: number, cell: number, rights: Righ
     index: (corners ? g.index!.array.slice(g.drawRange.start, g.drawRange.start + g.drawRange.count) : g.index?.array.slice() ?? null) as Task['index'],
     parts,
     near: rights === 'keep' ? null : { tile: lod ? Infinity : TILE },
-    coarse: lod?.upTo ? null : { cell: cell / mesh.matrixWorld.getMaxScaleOnAxis(), tile: TILE * 2 },
+    coarse: lod?.upTo || (authored && rights !== 'keep') ? null : { cell: cell / mesh.matrixWorld.getMaxScaleOnAxis(), tile: TILE * 2 },
   };
 }
 

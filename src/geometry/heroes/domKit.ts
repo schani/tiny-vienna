@@ -217,14 +217,27 @@ export class DomKit extends Kit {
     const small = Math.max(w, h, d) < 0.6;
     if (Math.min(w, h) > FINE && d > FINE && !small) return draw();
     this.either(draw, () => {
-      if (Math.min(w, h) <= FINE) return;
+      if (Math.min(w, h) <= (this.level === 'far' ? COARSE : FINE)) return;
       this.quad(t, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], light);
       if (d > FINE) this.quad(t, [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], light);
     });
   }
+  limb(t: Tint, a: V3, b: V3, r0: number, r1 = r0, seg = 6) {
+    this.either(() => super.limb(t, a, b, r0, r1, seg), () => {
+      if (this.level === 'mid' || Math.max(r0, r1) >= COARSE / 2) super.limb(t, a, b, r0, r1, 4);
+    });
+  }
+  ridge(t: Tint, a: V3, b: V3, r: number) {
+    // The overlap of neighbouring tiles is below the map's resolution.
+    this.either(() => super.ridge(t, a, b, r), () => super.limb(t, a, b, r, r, 5));
+  }
   arc(t: Tint, cx: number, cy: number, r0: number, r1: number, z0: number, z1: number, a0 = 0, a1 = Math.PI, n = 12) {
     const draw = (n: number) => super.arc(t, cx, cy, r0, r1, z0, z1, a0, a1, n);
-    this.either(() => draw(n), () => draw(Math.ceil(n / 3)));
+    this.either(() => draw(n), () => {
+      // Hairline rings of the clocks and frieze sit on continuous stone.
+      if (this.level === 'far' && r1 - r0 < COARSE && z1 - z0 < COARSE) return;
+      draw(Math.ceil(n / 3));
+    });
   }
   mould(t: Tint, path: V2[], prof: V2[], closed = false, light = 1) {
     const draw = (p: V2[]) => super.mould(t, path, p, closed, light);
@@ -238,7 +251,7 @@ export class DomKit extends Kit {
 
   /** moulded bars standing out from the plane z */
   bars(t: Tint, list: Bar[], x: number, y: number, z: number, deep = 1, lean?: (y: number) => number) {
-    this.either(() => this.moulded(t, list, x, y, z, deep, lean), () => this.moulded(t, this.level === 'mid' ? fewer(list, 0.035, this.stray, 1.1) : fewer(list, 0.065, this.stray, 1.25), x, y, z, deep, lean));
+    this.either(() => this.moulded(t, list, x, y, z, deep, lean), () => this.moulded(t, this.level === 'mid' ? fewer(list, 0.035, this.stray, 1.1) : fewer(list, COARSE, this.stray, 1.1), x, y, z, deep, lean));
   }
   private moulded(t: Tint, list: Bar[], x: number, y: number, z: number, deep: number, lean?: (y: number) => number) {
     for (const { p, w, d } of list) {
@@ -287,12 +300,15 @@ export class DomKit extends Kit {
     if (!this.level) return this.either(...both(() => this.blind(x0, x1, y0, y1, z, n, t)));
     const far = this.level !== 'near';
     const l = (x1 - x0) / n;
+    // The recess is shallower than a far pixel. Keep the entire bearing
+    // face instead of subpixel strips standing in front of the backing.
+    if (this.level === 'far') return this.quad(t, [x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], 0.9);
     const hw = l * 0.4;
     const back = z - Math.min(0.12, l * 0.16);
     const tall = y1 - y0 > l * 3.2;
     const spring = y1 - hw * 1.75 - l * (tall ? 0.75 : 0.14);
     this.quad(t, [x0, y0, back], [x1, y0, back], [x1, y1, back], [x0, y1, back], 0.84);
-    const K = far ? (this.level === 'mid' ? 2 : 1) : 3;
+    const K = far ? 2 : 3;
     for (let i = 0; i < n; i++) {
       const c = x0 + (i + 0.5) * l;
       for (const s of [-1, 1]) {
@@ -399,6 +415,7 @@ export class DomKit extends Kit {
   /** wall front at z with splayed tracery windows let into it */
   /** hollows and rolls of a jamb from the wall to the glass: [share of the splay, share of the depth] */
   protected jambs(size: number, far: boolean): V2[] {
+    if (this.level === 'far') return [[1, 0], [0, 1]];
     return far
       ? [[1, 0], [0.72, 0.12], [0.45, 0.42], [0.18, 0.55], [0, 1]]
       : size > 0.3
@@ -465,6 +482,11 @@ export class DomKit extends Kit {
 
   /** leaf crocket pointing along +z from the origin of the frame, ending in a bulge */
   bud(t: Tint, x: number, y: number, z: number, s: number): void {
+    if (!this.level) return this.either(...both(() => this.bud(t, x, y, z, s)));
+    if (this.level === 'far') {
+      if (s >= COARSE * 3) this.sprig(t, x, y, z, s);
+      return;
+    }
     // large ones are bunches of leaves
     if (s > 0.42) {
       this.bud(t, x, y, z, s * 0.62);
@@ -497,20 +519,21 @@ export class DomKit extends Kit {
     this.tri(t, root, tip, r, 1, undefined, [[0.5, 0.6, 0], [0.4, 0.5, 0.8], [1, 0.1, 0.4]]);
     this.tri(t, root, l, tip, 1, undefined, [[-0.5, 0.6, 0], [-1, 0.1, 0.4], [-0.4, 0.5, 0.8]]);
     this.tri(t, l, r, tip, 1, undefined, [[-0.8, 0, 0.6], [0.8, 0, 0.6], [0, 0.35, 1]]);
+    this.tri(t, root, r, l);
   }
   /** cross-shaped flower of leaves on a stem, h tall */
   finial(t: Tint, x: number, y: number, z: number, h: number) {
-    if (h >= 0.7 && !this.level) return this.either(...both(() => this.finial(t, x, y, z, h)));
+    if (!this.level) return this.either(...both(() => this.finial(t, x, y, z, h)));
     this.at(x, y, z, 0, () => {
       if (h < 0.7 && this.level === 'far') return;
       if (h < 0.7) return this.lathe(t, [[0, 0], [h * 0.24, h * 0.5], [0, h]], 0, 0, 4);
       if (this.level !== 'near') {
-        const [big, far] = [h >= 1.5, this.level === 'far'];
-        if (far && !big) return this.lathe(t, [[0, 0], [h * 0.19, h * 0.55], [0, h]], 0, 0, 4);
-        this.lathe(t, big && !far ? [[h * 0.1, 0], [h * 0.05, h * 0.72], [h * 0.085, h * 0.88], [0, h]] : [[h * 0.08, 0], [0, h]], 0, 0, 4);
+        if (this.level === 'far') return super.lathe(t, [[0, 0], [h * 0.19, h * 0.52], [0, h]], 0, 0, 4);
+        const big = h >= 1.5;
+        this.lathe(t, big ? [[h * 0.1, 0], [h * 0.05, h * 0.72], [h * 0.085, h * 0.88], [0, h]] : [[h * 0.08, 0], [0, h]], 0, 0, 4);
         return this.ring(4, 0, () => {
           if (!big) return this.sprig(t, 0, h * 0.4, h * 0.05, h * 0.27);
-          const leaf = (y: number, s: number) => (far ? this.sprig(FOIL, 0, y, h * 0.05, s) : this.bud(FOIL, 0, y, h * 0.06, s));
+          const leaf = (y: number, s: number) => this.bud(FOIL, 0, y, h * 0.06, s);
           leaf(h * 0.36, h * 0.38);
           leaf(h * 0.62, h * 0.28);
         });
@@ -534,6 +557,13 @@ export class DomKit extends Kit {
       const s = h * shaft;
       const g = Math.min(h * 0.2, w * 1.5);
       const r = w / 2;
+      if (this.level === 'far') {
+        // Keep the shaft, coping and taper on the same four arrises. At
+        // this distance the separate gables would be thinner than a pixel.
+        const a = r * Math.SQRT2;
+        super.lathe(t, [[0, 0], [a, 0], [a * 1.08, s + g * 0.12], [0, h]], 0, 0, 4, [1, 1], Math.PI / 4);
+        return;
+      }
       for (let i = 0; i < 4; i++)
         this.at(0, 0, 0, (i * Math.PI) / 2, () => {
           if (w > 0.55 && s > w * 2.4) this.blind(-r, r, 0, s, r, 1);
@@ -548,7 +578,7 @@ export class DomKit extends Kit {
       this.lathe(t, [[r * 1.05, y0], [this.level === 'near' ? r * 0.14 : 0, top]], 0, 0, 4, [1, 1], Math.PI / 4);
       for (let i = 0; i < 4; i++)
         this.at(0, 0, 0, ((i + 0.5) * Math.PI) / 2, () => {
-          for (let k = 0; k < rows; k += this.level === 'far' ? 2 : 1) {
+          for (let k = 0; k < rows; k++) {
             const u = (k + 0.6) / rows;
             this.bud(t, 0, y0 + (top - y0) * u, r * 1.05 * (1 - u * 0.87), w * 0.3);
           }
@@ -690,6 +720,14 @@ export class DomKit extends Kit {
     if (!this.level) return this.either(...both(() => this.saint(x, y, z, h, spire)));
     const far = this.level !== 'near';
     this.at(x, y, z, 0, () => {
+      if (this.level === 'far') {
+        // A closed corbel and hood, centred on the same seat as the statue.
+        // Do not straighten the profiles again or the end caps disappear.
+        super.lathe(TRIM, [[0, -h * 0.46], [h * 0.23, -h * 0.04], [h * 0.23, 0], [0, 0]], 0, h * 0.16, 6);
+        if (!spire) return super.lathe(TRIM, [[0, h * 1.04], [0.4, h * 1.04], [0.4, h * 1.04 + 0.4], [0, h * 1.04 + 0.5]], 0, 0.02, 6);
+        const r = w * 0.85 * Math.SQRT2;
+        return super.lathe(TRIM, [[0, h * 1.04], [r, h * 1.04], [r, h * 1.14], [w * 0.45, h * 1.55], [0, h * 2.35]], 0, w * 0.6, 4, [1, 0.71], Math.PI / 4);
+      }
       this.lathe(TRIM, [[0.02, -h * 0.46], [h * 0.07, -h * 0.42], [h * 0.07, -h * 0.35], [h * 0.12, -h * 0.32], [h * 0.12, -h * 0.26], [h * 0.19, -h * 0.22], [h * 0.17, -h * 0.17], [h * 0.17, -h * 0.07], [h * 0.23, -h * 0.03], [h * 0.23, 0], [0, 0]], 0, h * 0.16, 8);
       const top = h * (spire ? 1.1 : 1.04);
       if (!spire) {
@@ -721,6 +759,7 @@ export class DomKit extends Kit {
     this.either(
       () => this.lobes(t, x, y, z, r, a),
       () => {
+        if (this.level === 'far' && r < COARSE * 2) return;
         const at = (i: number): V3 => { const b = a + (i / 5) * Math.PI * 2; return [x + Math.cos(b) * r * 0.8, y + Math.sin(b) * r * 0.8, z]; };
         for (let i = 0; i < 5; i++) this.tri(t, [x, y, z + 0.13], at(i), at(i + 1), 0.89);
       },
@@ -764,13 +803,6 @@ function noise(x: number, y: number, z: number) {
     w
   );
 }
-/** a small face high up, looking down so steeply that no view from 22° above the horizon reaches it */
-const unseen = (p: Float32Array, o: number) => {
-  const [ax, ay, az, bx, by, bz] = [p[o + 3] - p[o], p[o + 4] - p[o + 1], p[o + 5] - p[o + 2], p[o + 6] - p[o], p[o + 7] - p[o + 1], p[o + 8] - p[o + 2]];
-  const [x, y, z] = [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx];
-  return p[o + 1] > 12 && y < 0 && y > -0.06 && Math.hypot(x, z) < -y * 0.4;
-};
-
 /** darkens stone in upright streaks; `soot` gives how black a place has become, 0 to 1; faces below `least` square metres stay whole */
 export function weather(g: THREE.BufferGeometry, soot: (x: number, y: number, z: number) => number, least: number, LIMIT = 1.7) {
   /** the streaks are longer than wide */
@@ -815,8 +847,8 @@ export function weather(g: THREE.BufferGeometry, soot: (x: number, y: number, z:
   const at = src[pi];
   for (let i = 0; i < count; i += 3) {
     const o = i * 3;
-    if (unseen(at, o)) continue;
-    const small = [[0, 3], [3, 6], [6, 0]].every(([a, b]) => Math.hypot(at[o + a] - at[o + b], (at[o + a + 1] - at[o + b + 1]) * RISE, at[o + a + 2] - at[o + b + 2]) < LIMIT);
+    // From the street even the smallest soffits are visible while the detailed shell loads.
+    const small = LIMIT === Infinity || [[0, 3], [3, 6], [6, 0]].every(([a, b]) => Math.hypot(at[o + a] - at[o + b], (at[o + a + 1] - at[o + b + 1]) * RISE, at[o + a + 2] - at[o + b + 2]) < LIMIT);
     if (small) {
       for (let q = 0; q < src.length; q++) {
         const a = src[q], s = sizes[q], dst = out[q], base = i * s;

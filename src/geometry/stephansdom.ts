@@ -75,7 +75,13 @@ export function buildStephansdom(parts: BuildingRecord[], share: DomShare): { gr
   const stones = new Set([mats.finishes.plain, mats.finishes.block, mats.finishes.joint]);
   for (const [k, soot] of stone)
     for (const m of k.meshes(mats.finishes)) {
-      if (stones.has(m.material as THREE.Material)) weather(m.geometry, soot, m.material === mats.finishes.block ? 0.015 : 0.7, m.userData.lod?.over === 0 ? 1.7 : 2.5);
+      if (stones.has(m.material as THREE.Material)) {
+        // Keep the shared edges of the permanent shell intact. Extra
+        // vertices for streaks belong to the two closer levels only.
+        const { lod } = m.userData;
+        const limit = lod?.over === 0 ? 1.7 : lod?.upTo ? 2.5 : Infinity;
+        weather(m.geometry, soot, m.material === mats.finishes.block ? 0.015 : 0.7, limit);
+      }
       root.add(m);
     }
   if (mine.includes('roofs')) root.add(buildDomRoofs());
