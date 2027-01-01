@@ -62,6 +62,15 @@ const TINT_LIST = Object.keys(COLORS) as Tint[];
 const TINT_ID = Object.fromEntries(TINT_LIST.map((k, i) => [k, i])) as Record<Tint, number>;
 const TINT_RGB = TINT_LIST.map((k) => RGB[k]);
 
+// The Neue Burg facing is Marzana and Brač limestone. Other Hofburg
+// buildings share this kit but use plaster. Preserve their palette.
+// Sgobbi et al., IJCS 2016, table 6, Istrian stone L* 71–79 (Y .43–.55).
+// https://iris.unive.it/bitstream/10278/3672430/1/IJCS-16-SI16_Sgobbi.pdf#page=10
+const LIMESTONE: Partial<Record<Tint, string>> = {
+  rustic: '#b7ae9b', trim: '#c7bfaf', wall: '#beb6a4', white: '#c8c3b8',
+};
+const BURG_RGB = TINT_LIST.map((k) => LIMESTONE[k] ? new THREE.Color(LIMESTONE[k]).toArray() : RGB[k]);
+
 const grow = <T extends Float32Array | Uint8Array | Int8Array>(a: T, need: number, min: number): T => {
   if (need <= a.length) return a;
   const b = new (a.constructor as new (n: number) => T)(Math.max(need, a.length * 2, min));
@@ -1488,7 +1497,7 @@ export function partMaterials() {
 /** meshes of a Part that belongs to the building with index b */
 const TILED = new Set<Tint>(['tile', 'tileBrown']);
 const SEAMED = new Set<Tint>(['copper', 'patch']);
-export function partMeshes(part: Part, { stone, gold, glass, tile, seam }: ReturnType<typeof partMaterials>, b: number): THREE.Mesh[] {
+export function partMeshes(part: Part, { stone, gold, glass, tile, seam }: ReturnType<typeof partMaterials>, b: number, palette = TINT_RGB): THREE.Mesh[] {
   const meshes: THREE.Mesh[] = [];
   const { count: total, pos: pPos, tint: pTint, light: pLight, nor: pNor } = part.raw;
   const kindOf = TINT_LIST.map((t) => (t === 'letter' ? 5 : t === 'gold' ? 3 : t === 'glass' ? 4 : TILED.has(t) ? 1 : SEAMED.has(t) ? 2 : 0));
@@ -1511,7 +1520,7 @@ export function partMeshes(part: Part, { stone, gold, glass, tile, seam }: Retur
         softAt.push(to);
         softSrc.push(base);
       }
-      const rgb = TINT_RGB[tid], l = pLight[i];
+      const rgb = palette[tid], l = pLight[i];
       const r = rgb[0] * l, g = rgb[1] * l, bl = rgb[2] * l;
       for (let k = 0; k < 9; k += 3) {
         pos[to] = pPos[base + k];
@@ -1751,9 +1760,9 @@ export function buildNeueBurg(data: CityData): HeroModuleResult {
   const mats = partMaterials();
 
   const indexOf = (id: string) => data.buildings.findIndex((b) => b.id === id);
-  for (const [part, id] of [[crescent, IDS.crescent], [centre, IDS.centre], [garden, IDS.garden], [corps, IDS.corps], [hall, IDS.hall]] as const) group.add(...partMeshes(part, mats, indexOf(id)));
+  for (const [part, id] of [[crescent, IDS.crescent], [centre, IDS.centre], [garden, IDS.garden], [corps, IDS.corps], [hall, IDS.hall]] as const) group.add(...partMeshes(part, mats, indexOf(id), BURG_RGB));
 
-  for (const mesh of partMeshes(stairs, mats, indexOf(IDS.garden))) {
+  for (const mesh of partMeshes(stairs, mats, indexOf(IDS.garden), BURG_RGB)) {
     mesh.userData.rigid = true;
     group.add(mesh);
   }
