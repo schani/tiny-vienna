@@ -1,3 +1,4 @@
+import { MONUMENT, treads } from './plinth';
 import type { Pt2 } from '../../../types';
 import { Part, type V3, type Win } from '../../heroes/iconicKit';
 import { leaf, shell } from '../../heroes/palaceKit';
@@ -13,7 +14,7 @@ import { fitted, hash, letter } from './parts';
  * height of the terrace, checked with the laser surface model (crown 18.9 m over the street).
  */
 
-export const MONUMENT = { x: -684.46, z: 176.7, ry: Math.atan2(0.74629, -0.66562) };
+export { MONUMENT } from './plinth';
 
 const BROWN = '#a39489';
 const DARK = '#8b7b70';
@@ -53,7 +54,7 @@ function terrace(p: Part) {
   const [ex, ez] = diag(15.1, 3.35);
   sides(p, ez, ex, (q) => {
     // three steps, each a little narrower, laid of long slabs
-    for (const [i, w, d] of [[0, 3.1, 1.11], [1, 2.55, 0.74], [2, 2, 0.37]]) {
+    for (const [i, w, d] of treads) {
       const cuts = [-w, -w * 0.36 + i * 0.1, w * 0.4 - i * 0.15, w];
       for (let k = 0; k < 3; k++) p2(q, cuts[k] + 0.004, cuts[k + 1] - 0.004, 0.2 + i * 0.22, 0.42 + i * 0.22, d, 0.97 + 0.07 * hash(i, k));
     }

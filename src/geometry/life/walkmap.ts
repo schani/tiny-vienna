@@ -1,3 +1,4 @@
+import { plinth } from '../landmarks/museums/plinth';
 import { groundHeight } from '../terrain';
 import { driveGates, wayFloors } from '../throughWays';
 import { hanuschLamp, spanMasts, lampFoot } from '../lampFeet';
@@ -229,6 +230,7 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
     grid.stampLine([...ring, ring[0]], 0.6, BLOCK);
   }
   for (const { raised } of walks) if (raised) grid.fillRings(raised, (i) => (grid.cells[i] |= BLOCK));
+  grid.fillPoly(plinth, BLOCK);
   for (const ring of NEUE_BURG_STEPS) solid(ring);
   for (const ring of FRONT_SOLIDS) solid(ring);
   for (const ring of PAVILION_WALLS) solid(ring);

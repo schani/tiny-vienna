@@ -1,5 +1,6 @@
 import type { Block } from './landmarks/schottentor/faces';
 import { entranceWalks } from './entranceWalk';
+import { plinthFloor } from './landmarks/museums/plinth';
 import { loadSteps } from './steps';
 import { BLUT_HOUSE, blutFloor, blutRail } from './blutYard';
 import { baseOf, groundHeight, landmarkLift } from './terrain';
@@ -89,6 +90,15 @@ async function read(): Promise<void> {
   const steps = await loadSteps().catch(() => []);
   places = [
     ...entranceWalks(),
+    {
+      box: [-701, 160, -668, 193],
+      level: (x,z) => {
+        const h = plinthFloor(x,z);
+        if (h === undefined) return;
+        return h === 'wall' ? { y: groundHeight(x,z)+0.86, kind: 'wall' } : { y: groundHeight(x,z)+h, kind: 'stairs' };
+      },
+      wall: none,
+    },
     {
       box: [341, -176, 352, -163],
       level: (x, z) => {
