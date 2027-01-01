@@ -11,6 +11,7 @@ import { HUTS, TABLES, UMBRELLAS } from '../christmas/sites';
 import { gardenTables, kioskExtras, roundTable, underUmbrella } from '../cafeLayout';
 import type { StreetscapeData } from '../streetscape';
 import solids from './solids.json';
+import vestibules from './vestibules.json';
 
 export interface StatueLite {
   x: number;
@@ -145,9 +146,17 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
     const carKinds = new Set(['primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'service']);
     for (const r of data.roads) if (carKinds.has(r.kind)) grid.stampLine(r.pts, r.width, ROAD);
   }
+  const floors = new Set<number>();
+  // The paving of way() in photo fronts, from scripts/fronts/run.mjs
+  // passages. Extend through the reveal and footprint margin at the street
+  // end only. Leave the rear door, the side ribs and all later stamps solid.
+  for (const [x, z, u, v, width] of vestibules as number[][]) {
+    const depth = Math.hypot(u - x, v - z), dx = (u - x) / depth, dz = (v - z) / depth;
+    const floor = rectPts((x + u) / 2 - dx * 0.95, (z + v) / 2 - dz * 0.95, Math.atan2(dx, dz), width - 0.24, depth + 1.3);
+    grid.fillRings([floor], (i) => (floors.add(i), (grid.cells[i] &= ~BLOCK)));
+  }
   // arcades and passages: first all floors, as those of neighbours run into one another, then what stands on them
   walks = [...walks, GATE_FLOOR];
-  const floors = new Set<number>();
   for (const { open, y } of walks) grid.fillRings(open, (i) => (floors.add(i), (grid.cells[i] &= ~BLOCK), (grid.heights[i] = Math.round(y * 100))));
   for (const ring of walks.flatMap((w) => w.piers)) {
     grid.fillPoly(ring, BLOCK);

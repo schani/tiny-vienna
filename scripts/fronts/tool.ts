@@ -1,5 +1,6 @@
 import * as fs from 'node:fs';
 import { drawFront, layLines } from '../../src/geometry/fronts/build';
+import { PASSAGE_PAVING } from '../../src/geometry/fronts/streets/herrengassePieces';
 import { PIECES } from '../../src/geometry/fronts/pieces';
 import type { FrontPlan } from '../../src/geometry/fronts/plan';
 import { STREETS } from '../../src/geometry/fronts/streets';
@@ -277,12 +278,41 @@ function check(only?: string): boolean {
   return good;
 }
 
+/** The paving quad of way() after all rotations, shifts and cuts to fit the
+ * house. Keep both ends, since these vestibules have a closed rear wall.
+ * Rebuild with node scripts/fronts/run.mjs passages after editing fronts. */
+function passages(): boolean {
+  const floors: number[][] = [];
+  for (const { fronts } of Object.values(STREETS)) for (const plan of fronts) {
+    if (!plan.open || replaced.has(plan.house)) continue;
+    const house = data.buildings.find((b) => b.id === plan.house);
+    if (!house) continue;
+    const { ring, toRing } = laid(house.outer as P[]);
+    const p = drawFront(plan, ring, toRing, facades[plan.house]?.kind);
+    const pos = p.pos;
+    for (let i = 0; i < p.tint.length; i++) {
+      if (p.tint[i] !== PASSAGE_PAVING || p.tint[i + 1] !== PASSAGE_PAVING || p.light[i] !== 0.75) continue;
+      const [a, b, c, d] = [0, 3, 6, 15].map((j) => pos.subarray(9 * i + j, 9 * i + j + 3));
+      const w = Math.hypot(b[0] - a[0], b[2] - a[2]);
+      if (w < 0.9 || Math.hypot(c[0] - b[0], c[2] - b[2]) < 1 || Math.abs(a[1] - b[1]) > 0.01) continue;
+      const mid = (u: Float32Array, v: Float32Array) => [(u[0] + v[0]) / 2, (u[2] + v[2]) / 2];
+      floors.push([...mid(a, b), ...mid(c, d), w].map((v) => +v.toFixed(2)));
+      i++;
+    }
+    p.free();
+  }
+  fs.writeFileSync('src/geometry/life/vestibules.json', '[\n' + floors.map((r) => JSON.stringify(r)).join(',\n') + '\n]\n');
+  console.log(floors.length, 'vaulted entrances');
+  return !!floors.length;
+}
+
 export async function run(what?: string, name?: string): Promise<boolean> {
+  if (what === 'passages') return passages();
   if (what === 'houses' && name) return houses(name);
   if ((what === 'roofs' || what === 'check' || what === 'ground') && name && !STREETS[name]) { console.log(`no such file; there are ${Object.keys(STREETS).join(', ')}`); return false; }
   if (what === 'roofs' && name) return heights(name);
   if (what === 'ground' && name) { await layGround(); return ground(name); }
   if (what === 'check') { await layGround(); return check(name); }
-  console.log('houses "<street>" | roofs <file> | ground <file> | check [file]');
+  console.log('houses "<street>" | roofs <file> | ground <file> | check [file] | passages');
   return false;
 }
