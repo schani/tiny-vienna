@@ -8,7 +8,6 @@ import json from './stadtpark-teich/plan.json';
 import info from './stadtpark-teich.json';
 import { barField, fence, sloped } from './water/banks';
 import { Coat, furnished } from './water/coat';
-import { blob } from './water/green';
 import { shrubs, type Shrub } from './water/shrubs';
 import { liftOf, settle, settled } from './water/lift';
 import { along, between, noise, within } from './water/plan';
@@ -173,11 +172,10 @@ export default (data: CityData): HeroModuleResult => {
   r.forEach(([x, z], i) => {
     const b = r[(i + 1) % r.length];
     // beside the trough of the brook, at the pond's very edge
-    if (z < 62 ? noise(i, 11) > 0.6 : noise(i, 11) > 0.86) z < 62 ? PLAN.decks.some((d) => d.some((q) => Math.hypot(q[0] - bank[i][0], q[1] - bank[i][1]) < 2.2) || within(bank[i][0], bank[i][1], d)) || reeds(iron, bank[i][0], 0.12, bank[i][1], 0.55, 0.85, 60, i) : reeds(iron, (x + b[0]) / 2, level(x, z) - 0.05, (z + b[1]) / 2, 0.75, 1.5, 70, i);
+    if (z < 62 ? noise(i, 11) > 0.6 : noise(i, 11) > 0.86) z < 62 ? PLAN.decks.some((d) => d.some((q) => Math.hypot(q[0] - bank[i][0], q[1] - bank[i][1]) < 2.2) || within(bank[i][0], bank[i][1], d)) || reeds(iron, bank[i][0], 0.12, bank[i][1], 0.55, 0.85, 40, i) : reeds(iron, (x + b[0]) / 2, level(x, z) - 0.05, (z + b[1]) / 2, 0.64, 1.31, 45, i);
   });
   for (const [x, z, h] of [[724.2, 128.8, 2], [725.6, 126.8, 2.2], [727.2, 124.9, 2.3], [729.1, 123.1, 2.4], [731.1, 121.7, 2.3], [733.2, 120.4, 2.1], [735.2, 119.2, 1.9], [771.2, 152, 1.8], [749.8, 91, 1.7]]) {
-    blob(solid, '#5f6f42', [x, y + h * 0.26, z], [0.95, h * 0.36, 0.95]);
-    reeds(iron, x, y + 0.02, z, 1.3, h, 420, x);
+    reeds(iron, x, y - 0.05, z, 1.3, 0.65 * h, 240, x);
   };
   // where the bed is steep a little cascade of rocks feeds the pond from the east
   for (let i = 0; i < 11; i++) solid.ball(STONE, [769.6 + i * 0.68, 0 + 0.05 * i, 140.6 + 0.9 * (noise(i, 1) - 0.5)], [0.42 + 0.3 * noise(i, 2), 0.24 + 0.14 * noise(i, 3), 0.36], 6);

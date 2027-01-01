@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 
 const require = createRequire(import.meta.url);
 const bundle = buildSync({ stdin: { resolveDir: process.cwd(), contents: `
+  export { Part } from './src/geometry/heroes/iconicKit';
+  export { reeds } from './src/geometry/landmarks/stadtpark-teich/life';
   export { FOUNTAINS } from './src/geometry/scenes/fountainWater';
   export { waterfowl } from './src/geometry/scenes/waterfowl';
   export { within } from './src/geometry/landmarks/water/plan';
@@ -24,6 +26,22 @@ const bundle = buildSync({ stdin: { resolveDir: process.cwd(), contents: `
 const mod = { exports: {} };
 new Function('require', 'module', 'exports', bundle.outputFiles[0].text)(require, mod, mod.exports);
 const { shore, margins, boulders, streamBed, WaterView, waves, G, sheet, flat2, flat3, waterAt } = mod.exports;
+// Check the real double-sided tuft. The old shore blades were 7 cm
+// wide, with one flat triangle for each half of the seed head.
+const tuft = new mod.exports.Part();
+mod.exports.reeds(tuft, 0, 0, 0, 0.64, 1.31, 100, 127);
+const starts = tuft.tint.map((m, i) => i).filter(i => tuft.pos[i * 9 + 1] === 0 && tuft.pos[i * 9 + 4] === 0);
+let blades = 0;
+for (const i of starts) {
+  const v = tuft.pos, k = i * 9;
+  if (tuft.tint[i] === '#646835') continue;
+  const width = Math.hypot(v[k] - v[k + 3], v[k + 2] - v[k + 5]);
+  assert.ok(width >= 0.0099 && width <= 0.0201);
+  blades++;
+}
+assert.equal(blades, 100);
+assert.ok(tuft.tint.includes('#56331e'));
+assert.ok(tuft.pos.every(Number.isFinite));
 const THREE = require('three');
 // Test the geometry that reaches WebGL. Two fountain bowls in an empty
 // basin used to pass a test that merely looked for water near the centre.
