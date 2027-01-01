@@ -1185,12 +1185,12 @@ ${WATER_SURFACE}
   float rough = smoothstep( 0.15, 0.4, roughnessFactor );
   diffuseColor.rgb = mix( clean, diffuseColor.rgb, 0.25 + 0.75 * rough );
   gLean *= rough;
-#endif
-  normal = normalize( normal + mat3( viewMatrix ) * gLean );
   if ( gSlopeVariance > 0.0 ) {
     float alpha = roughnessFactor * roughnessFactor;
-    roughnessFactor = min( 1.0, sqrt( sqrt( alpha * alpha + gSlopeVariance ) ) );
+    roughnessFactor = min( 1.0, sqrt( sqrt( alpha * alpha + rough * rough * gSlopeVariance ) ) );
   }
+#endif
+  normal = normalize( normal + mat3( viewMatrix ) * gLean );
 #if defined( G_TIMBER ) && defined( USE_MAP )
   if ( gPolish > 0.0 ) {
     roughnessFactor = mix( 0.32, 0.09, gPolish );
