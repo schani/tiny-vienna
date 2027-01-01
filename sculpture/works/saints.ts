@@ -375,28 +375,6 @@ function crown(s: Sculpt, p: V3, r: number, m = 'gold') {
   }, Math.max(0.018, r * 0.075));
 }
 
-type Cupid = 'climb' | 'sit' | 'fly' | 'dive' | 'twist';
-/** Winged child of the cloud, 1.3 m tall at k = 1, with its back to the axis: bearing a, radius r, height y. */
-function cupid(s: Sculpt, a: number, r: number, y: number, kind: Cupid, k: number, seed: number, m: string) {
-  const [dx, dz] = dir2(a), f = seed % 2 ? 1 : -1, q = 0.15 * Math.sin(seed * 2.4);
-  const X = (v: V3): V3 => [v[0] * f, v[1], v[2]];
-  const poses: Record<Cupid, [V3, V3, V3, HumanOpt]> = {
-    climb: [[0, 0.5, 0.16], X([0.2, 1, -0.2]), [0, 0, -1], { handL: [-0.36, 1.28 + q, -0.1], handR: [0.34, 1.12 - q, 0.0], footL: [-0.24, 0.12, 0.06], footR: [0.16, -0.1, 0.18], kneeL: [-0.8, 0.3, -0.5], kneeR: [0.3, 0, -1], head: { yaw: 40 * f, pitch: -12 } }],
-    sit: [[0, 0.3, 0.04], X([0.15, 1, 0.08]), X([0.2, 0, 1]), { handL: [0.46, 1.0 + q, 0.34], handR: [-0.4, 0.42 - q, 0.16], footL: [0.22, -0.14, 0.42], footR: [-0.12, -0.3, 0.3], kneeL: [0.4, 0.5, 1], kneeR: [-0.3, 0.3, 1], head: { yaw: 25 * f, pitch: 10 } }],
-    fly: [[0, 0.5, 0.22], X([0.25, 0.55, 0.9]), X([0.2, -0.8, 0.5]), { handL: [0.5, 0.86 + q, 0.8], handR: [-0.36, 0.5, 0.98], footL: [0.22, 0.2, -0.24], footR: [-0.12, 0.46, -0.32], head: { pitch: -30, yaw: 12 * f } }],
-    dive: [[0, 0.62, 0.24], X([0.2, -0.75, 0.62]), X([0.1, 0.6, 0.7]), { handL: [0.34, -0.06, 0.72], handR: [-0.34, 0.1 + q, 0.84], footL: [0.18, 1.1, -0.06], footR: [-0.2, 1.0, 0.2], kneeR: [-0.4, 0.4, 1], head: { pitch: -34 } }],
-    twist: [[0, 0.5, 0.12], X([0.55, 0.85, 0.1]), X([0.5, 0, 0.9]), { handL: [0.72, 1.02 + q, 0.12], handR: [0.12, 1.2, 0.36], footL: [0.02, -0.02, 0.24], footR: [-0.34, 0.14, 0.08], kneeR: [-0.5, 0.4, 0.8], head: { yaw: -25 * f, pitch: 12 } }],
-  };
-  const [p, up, front, o] = poses[kind];
-  s.at({ pos: [dx * r, y, dz * r], ry: a, scale: k }, () => s.piece(() => {
-    const j = pose(s, p, up, front, 1, { child: true, dress: 'nude', hair: 'short', girth: 1.15, headScale: 1.08, face: false, tone: m, ...o });
-    const w = j.W;
-    for (const x of [-1, 1]) plumes(s, [w(x * 0.04, 0.98, -0.1), w(x * 0.2, 1.12, -0.22), w(x * 0.34, 1.08, -0.3), w(x * 0.4, 0.9, -0.32)], norm(sub(w(-x * 0.05, 0, 0), w(0, 1, 0))), norm(sub(w(x * 0.35, 0, 0), w(0, 1, 0))), 0.24, { n: 5, m });
-    // scrap of cloth fluttering off the hips
-    drape(s, [[w(-0.14, 0.76, 0.08), w(0.02, 0.7, 0.15), w(0.16, 0.76, 0.06)], [w(-0.16, 0.62, 0.12), w(0.04, 0.56, 0.19), w(0.24, 0.66, 0.06)], [w(0.04, 0.5, 0.16), w(0.2, 0.52, 0.16), w(0.42, 0.62, 0.0)]], { m, folds: 4, amp: 0.03, thick: 0.04 });
-  }, 0.027));
-}
-
 interface Seraph extends HumanOpt { bare?: boolean; seated?: boolean; flip?: number; spread?: number; props?: (j: ReturnType<typeof pose>) => void }
 /** Great angel, 1.8 m at scale 1, standing or seated: long wings, robe girt at the hips and blown to the side `flip`. */
 function seraph(s: Sculpt, a: number, r: number, y: number, yaw: number, k: number, m: string, { bare, seated, flip = 1, spread = 1, props, ...o }: Seraph) {
@@ -1791,7 +1769,7 @@ export default works(
         );
         // great parchments rolling off the upper corners, with the dedications to the three divine persons
         const DEDIC: Record<number, string[]> = { 300: ['DEO', 'PATRI', 'CREATORI'], 60: ['DEO', 'FILIO', 'REDEMPTORI'], 180: ['DEO', 'SPIRITVI', 'SANCTIFICATORI'] };
-        CORNERS.forEach((ca, i) => {
+        CORNERS.forEach((ca) => {
           s.at({ ry: ca }, () => {
             const z = 2.48, lean = (y: number) => z + 0.02 + 0.2 * ((y - 5.75) / 0.85) ** 2 + (y < 5.4 ? 0.22 * (5.4 - y) : 0);
             s.piece(() => {
@@ -1803,7 +1781,6 @@ export default works(
             }, 0.045);
             DEDIC[ca].forEach((t, e) => letter(s, t, [0, 6.18 - e * 0.33, 0], 0.2, -0.72, '#7a6a4c', { depth: 0.036, fat: 0.02, on: (_, y) => lean(y) + 0.062 }));
           });
-          cupid(s, ca - 8, 2.54, 6.62, i % 2 ? 'twist' : 'sit', 0.78, i, ST);
         });
       });
 
@@ -1890,13 +1867,8 @@ export default works(
         });
       });
 
-      // ------------------------------------------------ pyramid of clouds
-      // Three banks on each level turn out above the cornice, then wind
-      // in alternating directions behind the angels. The continuous stone
-      // shell and the heads share the untextured cast.
-      const axis = (y: number): P2 => [0.24 * Math.sin(y * 1.5), 0.24 * Math.cos(y * 1.5)];
-      for (const [a, r, y, h] of [[20, 2.35, 7.3, 0.27], [98, 2.2, 7.35, 0.27], [140, 2.35, 7.25, 0.27], [218, 2.2, 7.4, 0.27], [262, 2.35, 7.3, 0.27], [338, 2.2, 7.4, 0.27], [8, 1.55, 10.3, 0.24], [250, 1.2, 10.7, 0.24], [130, 1.2, 10.9, 0.24], [305, 0.85, 14.5, 0.25], [75, 0.8, 14.3, 0.25]]) { const [dx, dz] = dir2(a); cherubHead(s, [dx * r * 0.77, y + (y > 13 ? 1 : 0.2), dz * r * 0.77], [dx, 0.1, dz], h, ST, 1, 1.7); }
-
+      // The cloud banks are continuous in the untextured cast. The former
+      // putti intersected the banks, leaving isolated heads and limbs.
       // ------------------------------------------------ the nine angels
       const lance = (grip: V3, direction: V3, below: number, above: number) => {
         const d = norm(direction), b = add(grip, mul(d, above));
@@ -1914,14 +1886,6 @@ export default works(
       seraph(s, 60, 1.21, 9.83, 0, S, ST, { bare: true, flip: -1, handL: [0.36, 1.2, 0.26], handR: [-0.06, 1.08, 0.32], elbowR: [-1, -0.4, 0], footL: [0.18, 0.3, 0.22], kneeL: [0.4, 0.2, 1], head: { yaw: 18, pitch: 12 }, props: (j) => s.detail(() => { s.ell(j.W(-0.12, 1.02, 0.25), [0.19, 0.14, 0.09], { m: ST, rz: 28, k: 0.005 }); s.limb(j.W(0.0, 1.1, 0.28), j.W(0.4, 1.28, 0.27), 0.026, 0.02, { m: ST, k: 0.005 }); s.limb(j.W(0.4, 1.28, 0.27), j.W(0.42, 1.28, 0.16), 0.026, 0.02, { m: ST, k: 0.005 }); }, 0.022) });
       seraph(s, 180, 1.21, 9.83, 0, S, ST, { hat: 'laurel', flip: 1, handR: [-0.3, 0.88, 0.18], fistR: true, handL: [0.3, 1.0, 0.22], head: { yaw: 14, pitch: -8 }, props: (j) => s.detail(() => { s.limb(add(j.handR, [0, 0.1, 0]), add(j.handR, [-0.1, -0.62, 0.1]), 0.026, 0.01, { m: G, k: 0.003 }); s.limb(add(j.handR, [-0.12, 0.06, 0]), add(j.handR, [0.12, 0.04, 0]), 0.016, 0.016, { m: G, k: 0.003 }); }, 0.02) });
 
-      // ------------------------------------------------ putti tumbling up the column
-      for (const [i, [a, y, kind, r]] of ([[330, 10.9, 'climb', 0.85], [35, 11.15, 'sit', 0.85], [95, 10.8, 'climb', 0.85], [160, 11.3, 'fly', 0.8], [222, 11.0, 'twist', 0.85], [282, 11.55, 'dive', 0.85], [345, 11.85, 'fly', 0.8], [55, 12.2, 'climb', 0.7], [115, 11.9, 'dive', 0.75], [190, 12.4, 'climb', 0.7], [250, 12.5, 'twist', 0.7], [318, 12.75, 'climb', 0.65], [20, 13.0, 'dive', 0.65], [85, 13.1, 'fly', 0.65], [150, 13.35, 'twist', 0.6], [215, 13.5, 'fly', 0.6], [290, 13.75, 'sit', 0.6], [355, 13.9, 'climb', 0.55], [70, 14.0, 'climb', 0.55], [135, 14.2, 'sit', 0.55]] as Array<[number, number, Cupid, number]>).entries()) {
-        const [ax, az] = axis(y), [dx, dz] = dir2(a);
-        s.at({ pos: [ax, 0, az] }, () => cupid(s, a, r - 0.14 + 0.04 * Math.abs(dx * dz), y - 0.19 + (y - 10.9) * 0.27, kind, 0.74, i, ST));
-      }
-      // three more playing on the ledge below
-      cupid(s, 14, 1.47, 7.02, 'climb', 0.78, 2, ST); cupid(s, 338, 1.47, 7.02, 'twist', 0.78, 5, ST); cupid(s, 128, 1.47, 7.02, 'sit', 0.78, 3, ST); cupid(s, 232, 1.47, 7.02, 'climb', 0.78, 4, ST);
-
       // ------------------------------------------------ gilt clouds and the Holy Trinity
       s.at({ pos: [0, 1.22, 0] }, () => {
         s.tone = G;
@@ -1937,8 +1901,6 @@ export default works(
           }
           s.ell([0, 15.85, 0], [1.05, 0.24, 0.62], { m: CL, k: 0.05 });
         }, 0.045);
-        for (const [i, [a, y, r, kind]] of ([[285, 14.95, 0.95, 'fly'], [75, 14.85, 0.95, 'sit'], [255, 15.3, 1.0, 'twist'], [105, 15.35, 1.0, 'fly'], [180, 15.1, 0.9, 'climb'], [150, 14.75, 0.75, 'dive'], [215, 14.8, 0.75, 'sit'], [18, 15.35, 0.85, 'dive'], [325, 15.4, 0.85, 'twist']] as Array<[number, number, number, Cupid]>).entries()) cupid(s, a, r + 0.22, y - 0.25, kind, 0.7, i, G);
-        for (const [a, y] of [[0, 15.05], [40, 15.5], [320, 14.75], [165, 15.55], [230, 15.55]]) { const [dx, dz] = dir2(a); cherubHead(s, [dx * 1.32, y, dz * 1.2], [dx, 0, dz], 0.27, G, 1, 1.7); }
         // Christ with the cross, bare to the waist, his mantle flying out to the side
         s.at({ pos: [-0.62, 15.95, 0.14], scale: 1.2 }, () => {
           const top: V3 = [-0.86, 2.85, 0.1], foot: V3 = [-0.12, 0.3, 0.44];
