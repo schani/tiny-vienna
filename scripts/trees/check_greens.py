@@ -21,11 +21,21 @@ VIEWS = [
 ]
 
 
-def measure(im, boxes):
+def measure(im, boxes, sun=False):
     h, w = im.shape[:2]
     rects = np.rint(np.array(boxes) * [w / 820, h / 574, w / 820, h / 574])
     pixels = np.vstack([im[y:v, x:u].reshape(-1, 3) for x, y, u, v in rects.astype(int)])
     lab = cv.cvtColor(pixels.astype('f').reshape(-1, 1, 3) / 255, cv.COLOR_BGR2Lab)[:, 0]
+    if sun:
+        # Isolate lit green pixels from the stems, signs and deep shadows.
+        # Five June–August Vienna lawns (Volksgarten twice, Heldenplatz,
+        # Stadtpark, Rathauspark) gave median L/a/b 70.5/-25.3/51.6,
+        # C 57.5 and hue 119.6 degrees. Photograph exposures vary widely.
+        green = lab[(lab[:, 0] > 46) & (lab[:, 1] < -4)]
+        if len(green) < len(lab) / 10:
+            raise ValueError('Check the sunlit lawn crop')
+        light, a, b = np.median(green, axis=0)
+        print('Sunlit grass L/a/b/C/h', np.array([light, a, b, np.hypot(a, b), np.degrees(np.arctan2(b, a))]).round(1))
     return np.r_[np.percentile(lab[:, 0], [10, 50, 90]), np.median(np.hypot(lab[:, 1], lab[:, 2]))]
 
 
@@ -36,7 +46,7 @@ if __name__ == '__main__':
         if image is None or abs(image.shape[1] / image.shape[0] - 10 / 7) > 0.01:
             raise ValueError(f'Expected a 10:7 sRGB screenshot at {path}')
         for name, boxes in [('crowns', crowns), ('lawn', lawn)]:
-            values = measure(image, boxes)
+            values = measure(image, boxes, place == 'Volksgarten' and name == 'lawn')
             print(place, name, 'L* 10/50/90 and median C*', values.round(1))
             if values[3] < 8 or values[1] < 15:
                 raise ValueError(f'Check black or grey {name} in {place}')

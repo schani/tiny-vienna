@@ -124,13 +124,21 @@ export const LAWN = /* glsl */ `
 vec4 gTurf( vec2 p ) {
   // The mower leaves long, faint passes. Keep most of the variation at blade scale.
   vec2 q = mat2( -0.746, 0.666, 0.666, 0.746 ) * ( p - vec2( -416.7, -43.6 ) );
-  float pass = gNoise( q * vec2( 0.035, 0.58 ) ), small = gNoise( p * 0.83 ), tuft = gNoise( p * 3.1 + 5.0 );
+  float pass = gNoise( q * vec2( 0.035, 0.58 ) ), small = gNoise( p * 0.83 );
+  // Warp and rotate the clumps with the longer changes in moisture
+  // and mowing direction, so their widths vary across the lawn.
+  float tuft = gNoise( q * 3.1 + vec2( small - pass, small + pass ) * 1.55 );
   vec3 tint = vec3( 0.745 + 0.18 * pass + 0.12 * small + 0.21 * tuft );
   // Closely cropped grass exposes the low moss between clumps in damp
   // hollows. Both ground and geometry follow the same world-space patches.
   if ( ! isOrthographic ) {
     float moss = smoothstep( 0.61, 0.85, small ) * ( 1.0 - smoothstep( 0.2, 0.64, tuft ) );
-    tint *= mix( vec3( 0.83 + 0.34 * tuft ), vec3( 0.56, 0.74, 0.46 ), moss );
+    // Roughly a third of a metre per patch. Short damp grass stays
+    // green while tips on the drier clumps bleach first. Preserve the
+    // muted aerial average when the clumps are smaller than a pixel.
+    float straw = smoothstep( 0.57, 0.90, tuft + 0.19 * ( pass - small ) );
+    vec3 blades = mix( vec3( 0.84, 1.05, 0.59 ), vec3( 1.27, 1.10, 0.80 ), straw );
+    tint *= mix( blades * ( 0.77 + 0.46 * tuft ), vec3( 0.46, 0.70, 0.35 ), moss );
   }
   float worn = 0.0;
   // Heldenplatz, from the city's summer orthophoto. Measure along and across the road

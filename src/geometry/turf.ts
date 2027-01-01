@@ -140,7 +140,11 @@ ${SKY_NOISE}${LAWN}`)
       .replace('#include <color_vertex>', `#include <color_vertex>
   vec2 tTurn = vec2( cos( aHow.x * 6.2832 ), sin( aHow.x * 6.2832 ) );
   mat2 tRotate = mat2( tTurn.x, tTurn.y, - tTurn.y, tTurn.x );
-  vec4 tTurf = gTurf( aAt.xz + tRotate * position.xz * 0.8 );
+  float tSpread = aHow.y;
+#ifdef TUFTS
+  tSpread *= mix( 1.0, 0.53, aHow.w );
+#endif
+  vec4 tTurf = gTurf( aAt.xz + tRotate * position.xz * tSpread );
   vColor.rgb *= tTurf.rgb * ( 0.78 + 0.44 * aHow.z );
   vTip = step( 0.0, position.y );
   // from afar nobody sees between them
@@ -157,7 +161,7 @@ ${SKY_NOISE}${LAWN}`)
   vec3 transformed = position;
 #ifdef TUFTS
   float tHigh = mix( 0.071, 0.17, aHow.w ) * ( 0.8 + 0.4 * aHow.z );
-  transformed.xz *= mix( 1.0, 0.53, aHow.w ) * aHow.y;
+  transformed.xz *= tSpread;
   // thinner and thinner with distance, and where the earth is worn bare
   float tGone = mix( 15.0, 4.0, sqrt( aSide.z ) );
   if ( aSide.z > 0.0 ) tSize *= 1.0 - smoothstep( tGone, tGone * 1.35, tAway );
