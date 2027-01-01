@@ -458,7 +458,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     const mesh = (reveller && revellers[kind]) || meshes[kind];
     const slot = mesh.alloc();
     if (slot < 0) return null;
-    const w = new Walker(mesh, slot, kind, size ?? (kind === 'child' ? 0.8 + R() * 0.38 : 0.945 + R() * 0.1), R);
+    const w = new Walker(mesh, slot, kind, size ?? (kind === 'child' ? 0.985 + R() * 0.09 : 0.945 + R() * 0.1), R);
     w.x = x;
     w.z = z;
     w.yaw = R() * 6.283 - Math.PI;
@@ -472,10 +472,9 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     counts[mode] = (counts[mode] ?? 0) + 1;
     return ag;
   };
-  const anyone = (): BodyKind => {
-    const r = R();
-    return r < 0.06 ? 'child' : r < 0.53 ? 'woman' : 'man';
-  };
+  // Children go out with a guided group. Its guide picks the route and the whole
+  // party comes and goes together, including at closing time (atHome).
+  const adult = (): BodyKind => (R() < 0.52 ? 'woman' : 'man');
   const anyRole = (): Role => (R() < 0.35 ? 'tourist' : 'street');
   const paceOf = (kind: BodyKind, role: Role) => (kind === 'child' ? 0.95 + R() * 0.25 : role === 'tourist' ? 0.85 + R() * 0.35 : 1.05 + R() * 0.48);
 
@@ -504,13 +503,13 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
   const nWalk = Math.floor(total * 0.55);
   for (let i = 0; i < nWalk; i++) {
     if (due()) await breath();
-    const kind = anyone(), role = anyRole();
+    const kind = adult(), role = anyRole();
     const ag = add(kind, 'route', role, 0, 0);
     if (!ag) continue;
     ag.pace = paceOf(kind, role);
     ag.night = R() < 0.16;
     drop(ag);
-    if (R() >= 0.025 || kind === 'child' || !dogMeshes.length) continue;
+    if (R() >= 0.025 || !dogMeshes.length) continue;
     const { mesh, legs, breed } = pick(R, dogMeshes), slot = mesh.alloc();
     if (slot < 0) continue;
     const dog: Dog = { mesh, legs, slot, size: 0.86 + R() * 0.24, feet: newFeet(R), settled: false, glides: false, glide: newGlide(), gaze: 0, clock: R() * 60, x: ag.w.x, z: ag.w.z, yaw: ag.w.yaw, speed: ag.w.speed, turn: 0 };
@@ -528,7 +527,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     for (let k = 0; k < n; k++) {
       const p = zonePoint(zi);
       if (!p) continue;
-      const kind = anyone(), role = anyRole();
+      const kind = adult(), role = anyRole();
       const ag = add(kind, 'stroll', role, p[0], p[1]);
       if (!ag) break;
       ag.zone = zi;
@@ -547,13 +546,14 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     drop(lead, 4);
     lead.u = 0.5;
     const li = agents.length - 1;
-    const size = 8 + Math.floor(R() * 10);
+    const size = 8 + Math.floor(R() * 10), family = g % 2 === 1;
     for (let k = 0; k < size; k++) {
       const back = 1.4 + Math.floor(k / 3) * 0.9, side = ((k % 3) - 1) * 0.8;
       const fx = Math.sin(lead.w.yaw), fz = Math.cos(lead.w.yaw);
       let x = lead.w.x - fx * back + fz * side, z = lead.w.z - fz * back - fx * side;
       if (between(lead.w.x, lead.w.z, x, z) !== 0 || !grid.free(x, z)) [x, z] = [lead.w.x - fx * 0.1 * k, lead.w.z - fz * 0.1 * k];
-      const f = add(R() < 0.52 ? 'woman' : 'man', 'follow', 'tourist', x, z);
+      // In the middle of the first row, flanked by two adults.
+      const f = add(family && k === 1 ? 'child' : adult(), 'follow', 'tourist', x, z);
       if (!f) break;
       f.leader = li;
       f.rank = k;
@@ -570,7 +570,6 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     if (ag.w.gesture === 'free') ag.rest = ag.w.gesture = pick(R, ['free', 'pockets', 'folded', 'free', 'free'] as GestureName[]);
     return ag;
   };
-  const adult = (): BodyKind => (R() < 0.52 ? 'woman' : 'man');
   /** café guests come last */
   let firstGuest = Infinity;
   const addStatic: Crowd['addStatic'] = (kind, x, z, yaw, opts = {}) => {
@@ -667,7 +666,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     for (let k = 0; k < 6; k++) {
       const a = yaw + (k / 5 - 0.5) * 2.2, d = 2.6 + R() * 1.2;
       const x = p[0] + Math.sin(a) * d, z = p[1] + Math.cos(a) * d;
-      if (grid.clearDisc(x, z, 0.4)) stay(anyone(), 'tourist', x, z, Math.atan2(p[0] - x, p[1] - z));
+      if (grid.clearDisc(x, z, 0.4)) stay(adult(), 'tourist', x, z, Math.atan2(p[0] - x, p[1] - z));
     }
   }
   // waiting at the stops (OEFFHALTESTOGD positions)
@@ -678,7 +677,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
       const p = findFree(st.x, st.z, 4, 0.4);
       if (!p || taken.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.7)) continue;
       taken.push(p);
-      stay(anyone(), 'street', p[0], p[1], R() * 6.28, k < 2);
+      stay(adult(), 'street', p[0], p[1], R() * 6.28, k < 2);
     }
   }
 
