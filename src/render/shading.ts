@@ -488,6 +488,9 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   // A linear shoulder preserves the order of stones across the transition.
   float excess = max( light - 0.48, 0.0 ) / max( light, 0.48 );
   vec3 stone = c * ( 1.0 - chalk * 0.69 * excess * ( 0.55 + 0.45 * age ) );
+  // Direct rain keeps exposed ridges and parapet figures light.
+  float washedStone = ( 1.0 - cover ) * open * smoothstep( -0.18, 0.56, n.y );
+  stone *= 1.0 + 0.20 * washedStone * chalk * smoothstep( 0.28, 0.58, light );
   stone *= 1.0 + mix( 0.64, 0.32, marble ) * speckle;
   float porous = age * smoothstep( 0.10, 0.49, light ) * ( 1.0 - gGranite() );
   stone *= 1.0 - porous * ( min( 0.70, soil ) * mix( 1.0, 0.82, marble ) + film * vec3( 0.21, 0.18, 0.27 ) );

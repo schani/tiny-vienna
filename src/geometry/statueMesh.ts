@@ -158,6 +158,15 @@ export function statueMesh(bin: ArrayBuffer, l: StatueLod, sink = 0.08, finish: 
       lin[i + 3] = 0;
       continue;
     }
+    // Warm carved sandstone in the older palette reads as ochre in
+    // sunlight. Bring it towards buff limestone, leaving iron-rich red
+    // terracotta, gilding, polished granite and the dark cavity tint alone.
+    const red = rgb[i], green = rgb[i + 1], blue = rgb[i + 2];
+    if (red > 140 && green > 0.8 * red && blue > 0.55 * red && blue < 0.8 * red && rgb[i + 3] === 255) {
+      const buff = Math.min(1, (red - 140) / 50, (green / red - 0.8) * 24, (0.8 - blue / red) * 10);
+      lin[i + 1] += (lin[i] - lin[i + 1]) * 0.46 * buff;
+      lin[i + 2] += (lin[i] - lin[i + 2]) * 0.54 * buff;
+    }
     const amount = bronze(rgb[i], rgb[i + 1], rgb[i + 2]);
     lin[i + 3] = amount * 52428;
     if (!rgb[i + 3] || amount < 0.6) continue;

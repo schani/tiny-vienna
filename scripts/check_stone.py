@@ -18,10 +18,10 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def tone(pixels):
+def tone(pixels, neutral_only=True):
     """Upper decile of CIE L* (D65) for low-chroma pixels, ignoring gold and sky."""
     rgb = pixels.astype(float) / 255
-    neutral = rgb[np.ptp(rgb, axis=1) < .16]
+    neutral = rgb[np.ptp(rgb, axis=1) < .16] if neutral_only else rgb
     if len(neutral) < 40:
         return None
     linear = np.where(neutral > .04045, ((neutral + .055) / 1.055) ** 2.4, neutral / 12.92)
@@ -41,14 +41,19 @@ def photo(name):
 
 
 def render(folder, name):
+    # A second reading exposes cases where the neutral mask missed the
+    # subject (ochre stone, terracotta or patinated copper).
+    def readings(rgb):
+        return tone(rgb), tone(rgb, False)
+
     path = Path(folder) / (name + '_sun.png')
     if path.exists():
         with Image.open(path) as im:
             rgba = np.asarray(im.convert('RGBA')).reshape(-1, 4)
-        return tone(rgba[rgba[:, 3] > 240, :3])
+        return readings(rgba[rgba[:, 3] > 240, :3])
     rgba = np.fromfile(path.with_suffix('.rgba'), dtype=np.uint8).reshape(-1, 4)
     rgb = rgba[:, :3]
-    return tone(rgb[np.any(rgb != [255, 0, 255], axis=1)])
+    return readings(rgb[np.any(rgb != [255, 0, 255], axis=1)])
 
 
 def delta(a, b):
@@ -61,10 +66,11 @@ if __name__ == '__main__':
     for work in json.loads((ROOT / 'public/data/statues.json').read_text()):
         name = work['id']
         ref = photo(work['photo']) if work.get('credit') else None
-        old, new = render(before, name), render(after, name)
+        (old, full_old), (new, full_new) = render(before, name), render(after, name)
         rows.append([name, 1 + len(work.get('also', [])), work['photo'], ref, old, new,
-                     delta(old, ref), delta(new, ref), work.get('credit', {}).get('page') if work.get('credit') else ''])
+                     delta(old, ref), delta(new, ref), work.get('credit', {}).get('page') if work.get('credit') else '',
+                     full_old, full_new])
     out = csv.writer(sys.stdout)
     out.writerow(['mesh', 'placements', 'photo', 'photo_L90', 'before_L90', 'after_L90',
-                  'before_minus_photo', 'after_minus_photo', 'source'])
+                  'before_minus_photo', 'after_minus_photo', 'source', 'before_all_L90', 'after_all_L90'])
     out.writerows(sorted(rows, key=lambda row: row[6] if row[6] is not None else -101, reverse=True))
