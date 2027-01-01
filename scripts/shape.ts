@@ -1,5 +1,5 @@
 import { closeSync, openSync, readFileSync, readSync } from 'node:fs';
-import { MARK, Reader, code, page } from '../src/render/pages';
+import { MARK, Reader, code, page } from '../src/render/pages.ts';
 
 /** Reads the clustered shapes of scripts/clusters/cluster.cpp, packed by pack.mjs beside it, for scripts: triangles that stray from the full shape by at most `error`. */
 export interface Triangles { pos: Float32Array; /** as -1…1 */ nor: Float32Array; /** 0…255, stuff in the fourth */ col: Uint8Array; index: Uint32Array; lo: number[]; hi: number[] }
