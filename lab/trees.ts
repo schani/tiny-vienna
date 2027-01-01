@@ -1,3 +1,4 @@
+import { setBreeze } from '../src/render/breeze';
 import * as THREE from 'three';
 import { buildTrees, bush, curtain, hedge, plantMat, type Trees } from '../src/geometry/trees';
 import type { TreeRecord } from '../src/types';
@@ -203,6 +204,7 @@ const look = async (v: View) => {
   atmosphere.time = v.time ?? 3;
   atmosphere.update(0, camera, foot ? 8 : zoom, false, true);
   if (v.wind !== undefined) G.gWind.value = v.wind;
+  setBreeze(atmosphere.time, G.gWind.value, 0);
   lines.visible = !!v.studio;
   (ground.material as THREE.MeshStandardMaterial).color.set(v.studio ? '#26282a' : '#9a958b');
   if (v.studio && v.grey) (ground.material as THREE.MeshStandardMaterial).color.setScalar(v.grey);
