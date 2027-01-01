@@ -263,9 +263,9 @@ layout( location = 1 ) out vec4 outNormal;
 uniform sampler2D tPicture, tMore;
 uniform highp sampler2D tDepth;
 uniform usampler2D tNor;
-uniform mat3 uLook;
+uniform mat3 uLook, uBalance;
 uniform vec2 uCity, uOuter;
-uniform float uMore, uGain, uSharp, uExposure;
+uniform float uMore, uGain, uSharp, uExposure, uShadowLift;
 ${METRES}
 ${UNFOLD}
 float light( vec3 c ) { float l = dot( c, vec3( 0.25, 0.6, 0.15 ) ) * uExposure; return l / ( 1.0 + l ); }
@@ -287,7 +287,11 @@ void main() {
   gl_FragDepth = d >= 1.0 ? 0.99999 : clamp( uCity.y * ( z - uCity.x ) / ( z * ( uCity.y - uCity.x ) ), 0.0, 0.99999 );
   vec2 size = vec2( textureSize( tNor, 0 ) );
   vec3 n = uLook * unfold( vec2( texelFetch( tNor, ivec2( vAt * size ), 0 ).xy ) / 65535.0 * 2.0 - 1.0 );
-  outColor = vec4( col, c.a );
+  // The eye sees into the nave despite the bright glass. Compress contrast
+  // in linear light, with a common gain for all three colour channels.
+  col = max( uBalance * col, vec3( 0.0 ) );
+  float luminance = dot( col, vec3( 0.2126, 0.7152, 0.0722 ) ) * uExposure;
+  outColor = vec4( col * ( 1.0 + uShadowLift / ( 1.0 + 18.0 * luminance ) ), c.a );
   outNormal = vec4( n * 0.5 + 0.5, 1.0 );
 }`;
 
@@ -317,6 +321,8 @@ float before( float z, float soft ) { return clamp( ( metres( texelFetch( tDepth
 export const FLAME_VERTEX = /* glsl */ `${HEAD}
 in vec3 position;
 in vec4 aFlame;
+uniform float uChandeliers;
+out float vLevel;
 uniform mat4 uClip;
 uniform vec3 uEye;
 uniform float uTime;
@@ -340,12 +346,14 @@ void main() {
   at += side * q.x * h * 1.1;
   vAt = vec2( q.x * 1.1, up );
   vLife = vec3( shiver, seed, draught );
+  vLevel = aFlame.y > 5.0 ? uChandeliers : 1.0;
   gl_Position = uClip * vec4( at, 1.0 );
   vZ = gl_Position.w;
 }`;
 export const FLAME_FRAGMENT = /* glsl */ `${HEAD}
 in vec2 vAt;
 in vec3 vLife;
+in float vLevel;
 in float vZ;
 out vec4 outColor;
 uniform float uTime, uBright;
@@ -367,7 +375,7 @@ void main() {
   float r = length( vec2( x, ( y - 0.42 ) * 0.62 ) );
   c += vec3( 1.0, 0.46, 0.14 ) * 0.055 * pow( max( 0.0, 1.0 - r / 0.42 ), 2.0 );
   float visible = before( vZ, 0.02 );
-  outColor = vec4( c * uBright * ( 1.0 + 0.12 * vLife.x ) * visible, visible > 0.0 ? 2.0 : 0.0 );
+  outColor = vec4( c * uBright * vLevel * ( 1.0 + 0.12 * vLife.x ) * visible, visible > 0.0 ? 2.0 : 0.0 );
 }`;
 /** Dust that drifts by and lights up where the sun or a lamp catches it. */
 export const moteVertex = ({ box, air }: Hall) => /* glsl */ `${HEAD}precision highp sampler3D;

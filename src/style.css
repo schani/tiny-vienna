@@ -573,7 +573,8 @@ body {
   z-index: 10;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 8px 14px;
+  width: max-content;
   max-width: calc(100vw - 24px);
   padding: 8px 9px 8px 16px;
   border: 1.5px solid var(--ink);
@@ -589,7 +590,20 @@ body {
   font-family: 'Cormorant Garamond', serif;
   font-size: 19px;
   color: var(--ink);
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 880px) {
+  .walk-bar {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .walk-keys {
+    order: 1;
+    width: 100%;
+    text-align: center;
+  }
 }
 
 .walk-bar kbd {

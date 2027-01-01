@@ -55,8 +55,9 @@ export const BLOCK_ = of('stuff == BLOCK', /* glsl */ `    Laid l = laid( q / 1.
     s.rough = 0.90 - 0.10 * l.stone.z;
     endless( s, 0.28, 0.40, 0.5 );`);
 export const PLAIN_ = of('stuff == PLAIN', /* glsl */ `    s.base *= 1.0 + 0.42 * ( cloud.r - 0.5 ) + 0.28 * ( patch_.r - 0.5 );
-    s.base = mix( s.base, s.base * vec3( 1.09, 0.99, 0.84 ), smoothstep( 0.4, 0.7, cloud.g ) );
     if ( ! scan ) {
+      // The carved figures already carry the stone tint and the dirt in their folds.
+      s.base = mix( s.base, s.base * vec3( 1.09, 0.99, 0.84 ), smoothstep( 0.4, 0.7, cloud.g ) );
       // piers and shafts are put together of drums
       float r = floor( q.y / 0.83 );
       if ( q.y < r * 0.83 + 0.2 * hash( vec2( r, 9.0 ) ) ) r -= 1.0;
