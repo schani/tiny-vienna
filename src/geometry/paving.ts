@@ -406,7 +406,9 @@ vec3 pave( vec2 at ) {
 #ifdef P_LINING
   // Silt remains in the open joints. The quickest growth is at the
   // damp seams on the concrete apron left by the retreating water.
-  float growth = smoothstep( 0.42, 0.75, wide.r * 0.5 + deep.r * 0.35 + grit.r * 0.24 );
+  // Recast patches interrupt the old aggregate at complete slab edges.
+  if ( fate.y > 0.86 ) tone = mix( tone, vec3( 0.42, 0.415, 0.38 ) * ( 0.73 + 0.45 * grit.r ), 0.68 );
+  float growth = smoothstep( 0.39, 0.66, wide.r * 0.5 + deep.r * 0.35 + grit.r * 0.24 );
   float seam = smoothstep( -0.095, -0.012, d + ( chips.r - 0.5 ) * 0.09 );
   tone = mix( tone, vec3( 0.054, 0.073, 0.016 ) * ( 0.48 + grit.g ), seam * growth );
   bed *= 0.64;
@@ -620,7 +622,7 @@ const LINING = /* glsl */ `
 #ifdef P_LINING
   vec3 grit = texture( gGrain, vUv * vec2( 0.24, 0.61 ) ).rgb;
   float stain = texture( gGrain, vUv * vec2( 0.019, 0.087 ) ).r;
-  float bank = vColor.r * 10. + ( stain - 0.5 ) * 0.38 + ( grit.r - 0.5 ) * 0.14;
+  float bank = max( 0., vColor.r * 10. - 1.24 ) + ( stain - 0.5 ) * 0.38 + ( grit.r - 0.5 ) * 0.14;
   float damp = 1. - smoothstep( 0.06, 0.58, bank );
   float old = 1. - smoothstep( 0.85, 1.3, bank + 0.46 * stain );
   float line = 1. - smoothstep( 0.02, 0.13, abs( bank - 0.94 + 0.42 * stain ) );
@@ -628,11 +630,19 @@ const LINING = /* glsl */ `
   diffuseColor.rgb *= 1. - 0.21 * line - 0.26 * stain;
   float slime = smoothstep( 0.23, 0.64, 0.58 * stain + 0.42 * grit.r );
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.032, 0.042, 0.013 ) * ( 0.36 + grit.g ), damp * ( 0.42 + 0.56 * slime ) );
-  vec3 atWater = cameraPosition - vViewPosition * mat3( viewMatrix );
-  vec3 scum = texture( gGrain, atWater.xz * 0.57 ).rgb;
-  float toe = 1. - smoothstep( 0., 0.18, vColor.r * 10. + ( scum.r - 0.52 ) * 0.28 + ( scum.g - 0.5 ) * 0.12 );
-  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.019, 0.026, 0.009 ) * ( 0.39 + scum.g ), toe );
-  pRough = mix( pRough, 0.42, damp );
+  // U follows the course, V crosses the slabs. Water from a drain
+  // leaves a narrow run at the wall and a wider fan by the low bed.
+  vec3 patchy = texture( gGrain, vUv * vec2( 0.093, 0.137 ) ).rgb;
+  float trail = vUv.x + 0.14 * vUv.y + 0.48 * patchy.r + 0.15 * grit.r;
+  float drain = floor( trail / 23. ) + ( vUv.y > 0. ? 51. : 0. );
+  vec2 outlet = textureLod( gGrain, vec2( drain * 0.0317, 0.38 ), 0. ).rg;
+  float run = abs( mod( trail, 23. ) - 4. - 15. * outlet.x );
+  float width = 0.22 + 1.48 * exp( -0.43 * max( 0., bank ) ) + 0.44 * grit.r;
+  float wash = ( 1. - smoothstep( 0.08, width, run ) ) * smoothstep( 0.26, 0.56, outlet.y );
+  float dirt = smoothstep( 0.49, 0.73, patchy.g * 0.51 + grit.g * 0.23 + stain * 0.42 );
+  diffuseColor.rgb *= 1. - 0.38 * dirt;
+  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.026, 0.033, 0.017 ) * ( 0.58 + grit.g ), wash * 0.86 );
+  pRough = mix( pRough, 0.42, max( damp, wash ) );
 #else
   #include <color_fragment>
 #endif

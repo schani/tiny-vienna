@@ -1,4 +1,3 @@
-import { boulders } from './channel';
 import type { Pt2 } from '../../../types';
 import { Part, type Mat, type V3 } from '../../heroes/iconicKit';
 import type { Vine } from '../water/creepers';
@@ -105,35 +104,5 @@ export function boxes(plan: Plan, green: Shrub[], vines: Vine[]) {
     const m: Pt2 = [c[0] + o[0] * (far + 0.12), c[2] + o[1] * (far + 0.12)];
     vines.push({ a: [m[0] - d[0] * 1.2, y + 0.15, m[1] - d[1] * 1.2], b: [m[0] + d[0] * 1.2, y + 0.15, m[1] + d[1] * 1.2], out: o, drop: 1.6 + 2.4 * noise(c[0], c[2]) });
     for (const k of [-0.6, 0.6]) green.push({ x: c[0] + d[0] * k, y: y - 0.1, z: c[2] + d[1] * k, r: 0.6, h: 0.6 });
-  }
-}
-
-/** rocks that break the current where the bed was made natural again */
-export function rocks(p: Part, water: (x: number, z: number) => number) {
-  for (const { x, z, r, seed } of boulders) {
-    const y = water(x, z), n = 11, lean = noise(seed, 52) - 0.5;
-    const h = r * (0.36 + 0.29 * noise(seed, 51));
-    const stone = ['#776e5d', '#696357', '#807868', '#696a5e'][seed % 4];
-    const row = (width: number, high: number): V3[] => Array.from({ length: n }, (_, i) => {
-      const a = (i / n) * 2 * Math.PI + seed;
-      const s = r * width * (0.81 + 0.27 * noise(seed, i));
-      const t = Math.max(0, high);
-      return [x + Math.cos(a) * s + lean * r * t * 0.6,
-        y + h * high + t * r * (0.1 * Math.sin(a) + 0.08 * (noise(seed, i + 23) - 0.5)),
-        z + Math.sin(a) * s * 0.82 - t * r * 0.08];
-    });
-    const top: V3 = [x + lean * r * 0.6, y + h, z - 0.08 * r];
-    p.curve(() => {
-      let a = row(0.78, -1.4);
-      for (const [width, high, paint, light] of [
-        [1, 0.04, '#35382a', 0.7], [0.98, 0.24, '#464736', 0.85],
-        [0.91, 0.53, stone, 0.68], [0.69, 0.83, stone, 0.92], [0.34, 0.96, stone, 1],
-      ] as const) {
-        const b = row(width, high);
-        a.forEach((q, i) => { const j = (i + 1) % n; p.quad(paint, a[j], q, b[i], b[j], light * (0.93 + 0.12 * noise(i, seed))); });
-        a = b;
-      }
-      a.forEach((q, i) => p.up(stone, q, a[(i + 1) % n], top));
-    });
   }
 }
