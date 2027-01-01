@@ -1,7 +1,7 @@
 import type { Pt2 } from '../../../types';
 import { Part, type V3 } from '../../heroes/iconicKit';
 import { IRON, level, PALE, ROUGH } from './members';
-import { PLATFORM } from './portico';
+import { PLATFORM, THRESHOLD } from './portico';
 
 /**
  * Steps between the lions, the drive that climbs to the portico from both sides, and its curved parapets.
@@ -16,7 +16,7 @@ const BOW: Pt2[] = [[8.75, 9.3], [11, 9.3], [13, 9.32], [14.8, 9.55], [16.4, 10.
 /** the drive goes on until the street in the south, a good metre lower, is above it */
 const FOOT = -1.58;
 /** height of the drive by distance from the axis */
-const KNOTS: Pt2[] = [[7, PLATFORM], [10, 1.5], [14, 1.13], [18, 0.62], [22, 0.12], [27, -0.9], [30.5, FOOT]];
+const KNOTS: Pt2[] = [[7, PLATFORM], [10, 0.4], [14, 0.08], [18, -0.42], [22, -0.76], [27, -1.12], [30.5, FOOT]];
 const drive = (x: number) => {
   const a = Math.abs(x);
   for (let i = 0; i + 1 < KNOTS.length; i++) if (a < KNOTS[i + 1][0]) return KNOTS[i][1] + (KNOTS[i + 1][1] - KNOTS[i][1]) * Math.max(0, (a - KNOTS[i][0]) / (KNOTS[i + 1][0] - KNOTS[i][0]));
@@ -51,11 +51,14 @@ function parapet(p: Part, path: Pt2[], top: number[], w: number, s: number) {
 export function steps(): Part {
   const p = new Part();
   // steps to the square; below the lions they swing out in front of the pedestals
-  const rise = 0.16;
-  const run = 0.41;
-  for (let i = 0; i < 18; i++) {
+  // Schmerlingplatz, 2015 DOM and 2026 DGM. Along the centre line
+  // the flight falls to -0.95 m by z=13.2 (photo b7bc1851, 2024).
+  // Eleven exposed risers and one buried tread for the crossfall.
+  const rise = 0.15;
+  const run = 0.42;
+  for (let i = 0; i < 12; i++) {
     const y = PLATFORM - (i + 1) * rise;
-    const z = 8.6 + (i + 1) * run;
+    const z = 8.82 + (i + 1) * run;
     const d = Math.max(0, z - 11.35);
     const w = 6.62;
     const ring: Pt2[] = [[-w, 8.4], [w, 8.4]];
@@ -70,8 +73,8 @@ export function steps(): Part {
     p.volume(ring.map(([x, q]): Pt2 => [x * 1.003, q + (q > 9 ? 0.03 : 0)]), y - 0.05, y, STEP, STEP);
   }
   // platform and drive
-  level(p, 'slab#c3bbab', [[-7, 2.5], [7, 2.5], [7, 8.62], [-7, 8.62]], PLATFORM);
-  p.flat(STEP, -6.62, 6.62, PLATFORM - 0.2, PLATFORM, 8.62);
+  level(p, 'slab#c3bbab', [[-7, 2.5], [7, 2.5], [7, 8.84], [-7, 8.84]], PLATFORM);
+  p.flat(STEP, -6.62, 6.62, PLATFORM - 0.2, PLATFORM, 8.84);
   const xs = [7, 8.5, 10, 12, 14, 16, 18, 20, 22, 24.5, 27, 30.5];
   for (const s of [-1, 1]) {
     // outer edge follows the parapet, the inner one swings to the kerb before the trees
@@ -96,11 +99,12 @@ export function steps(): Part {
         else p.quad(PALE, h[1], h[0], h[3], h[2]);
       }
     }
-    parapet(p, BOW, [2.55, 2.5, 2.35, 2.15, 1.95, 1.75, 1.6, 1.55], 0.5, s);
+    parapet(p, BOW, BOW.map(([x]) => drive(x) + 0.92), 0.5, s);
     // block with a scroll at the end of the parapet
-    p.box(PALE, s * 18.75 - 0.5, s * 18.75 + 0.5, LOW, 1.5, 12.0, 13.0, true);
-    p.box(PALE, s * 18.75 - 0.58, s * 18.75 + 0.58, 1.5, 1.66, 11.92, 13.08, true);
-    p.lathe(PALE, [[0.42, 1.66], [0.44, 1.8], [0.3, 1.98], [0, 2.04]], s * 18.75, 12.5, 14);
+    const coping = drive(18.75) + 0.92;
+    p.box(PALE, s * 18.75 - 0.5, s * 18.75 + 0.5, LOW, coping, 12.0, 13.0, true);
+    p.box(PALE, s * 18.75 - 0.58, s * 18.75 + 0.58, coping, coping + 0.16, 11.92, 13.08, true);
+    p.lathe(PALE, [[0.42, coping + 0.16], [0.44, coping + 0.3], [0.3, coping + 0.48], [0, coping + 0.54]], s * 18.75, 12.5, 14);
     // pedestal of a lion: rough base, moulded shaft with sunk panels
     const [x, z0, z1] = [s * 7.72, 8.55, 11.3];
     p.box(ROUGH, x - 1.06, x + 1.06, LOW, 1.85, z0, z1, true);
@@ -112,14 +116,14 @@ export function steps(): Part {
     p.surround(PALE, { x, w: 0.86, lo: 2.62, hi: 3.1 }, z1 - 0.3, 0.09, 0.05, 0);
     // handrail along the outer steps
     const rail = (dx: number) => {
-      const at = (z: number, h: number): V3 => [x - s * dx, PLATFORM - ((z - 8.6) / run) * rise + h, z];
+      const at = (z: number, h: number): V3 => [x - s * dx, PLATFORM - ((z - 8.82) / run) * rise + h, z];
       p.limb(IRON, at(8.4, 0.95), at(12.9, 0.95), 0.025, 0.025, 6);
       for (const z of [8.5, 9.9, 11.3, 12.8]) p.limb(IRON, at(z, -0.1), at(z, 0.95), 0.02, 0.02, 5);
     };
     rail(1.32);
   }
   // steps between the pedestals up to the doors
-  for (const [c, w] of [[-4.02, 1.18], [0, 1.18], [4.02, 1.18]]) for (let i = 0; i < 5; i++) p.box(STEP, c - w, c + w, 1.2, PLATFORM + (i + 1) * 0.15, 2.0, 5.0 - i * 0.33, true);
-  p.box('slab#c3bbab', -6.9, 6.9, 1.2, 2.5, 1.4, 3.5, true);
+  for (const [c, w] of [[-4.02, 1.18], [0, 1.18], [4.02, 1.18]]) for (let i = 0; i < 5; i++) p.box(STEP, c - w, c + w, PLATFORM - 0.3, PLATFORM + (i + 1) * 0.15, 2.0, 5.0 - i * 0.33, true);
+  p.box('slab#c3bbab', -6.9, 6.9, PLATFORM - 0.3, THRESHOLD, 1.4, 3.5, true);
   return p;
 }

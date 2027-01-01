@@ -11,8 +11,9 @@ import { storeys, twinBay, twinHoles } from './fronts';
  */
 /** wall behind the columns, platform in front of it, floor inside */
 const Z = 2.4;
-export const PLATFORM = 1.75;
-const FLOOR = drawn(2.5);
+export const PLATFORM = 0.8;
+export const THRESHOLD = PLATFORM + 5 * 0.15;
+const FLOOR = drawn(THRESHOLD);
 /** top of the pedestals below, of those above */
 const [LOWER, HIGHER] = [drawn(4.35), 13.55];
 const W = 14.1;
@@ -65,7 +66,7 @@ function gate(q: Part, x: number, w: number, y1: number, arch: boolean) {
   // lintel that closes the gap between the porch and the light over it
   q.box('#39443f', x - r, x + r, s - 0.1, s + 0.05, z - 0.27, z + 0.05, true);
   for (const e of [-1, 0, 1]) q.box('#39443f', x + e * 0.46 - 0.035, x + e * 0.46 + 0.035, FLOOR, 4.55, z - 0.25, z - 0.17);
-  for (const e of [-1, 1]) q.box('metal#b9b9ae', x + e * 0.1 - 0.015, x + e * 0.1 + 0.015, 3.1, 3.7, z - 0.14, z - 0.11);
+  for (const e of [-1, 1]) q.box('metal#b9b9ae', x + e * 0.1 - 0.015, x + e * 0.1 + 0.015, drawn(THRESHOLD + 0.9), drawn(THRESHOLD + 1.48), z - 0.14, z - 0.11);
   q.box('#39443f', x - r, x + r, 4.55, 4.66, z - 0.26, z - 0.1);
   q.detail(0.05, () => {
     // screen over the leaves
@@ -131,7 +132,7 @@ function wall(): Part {
   // doors: the middle one square under a gable, with an arched light over it
   gate(q, 0, 2, 6.5, false);
   for (const e of [-1, 1]) {
-    q.box(m, e * 1.17 - 0.17, e * 1.17 + 0.17, PLATFORM, 6.2, 0, 0.24);
+    q.box(m, e * 1.17 - 0.17, e * 1.17 + 0.17, drawn(PLATFORM), 6.2, 0, 0.24);
     corbel(q, m, e * 1.17, 6.2, 6.8, 0, 0.5, 0.3);
     q.detail(0.1, () => { for (let i = 0; i < 9; i++) rosette(q, m, e * 1.17, 2.9 + i * 0.36, 0.24, 0.1, 0.05); });
   }
@@ -153,7 +154,7 @@ function wall(): Part {
     q.arc(m, x, c, 0.8, 0.98, 0, 0.12);
     q.arc(m, x, c, 0.98, 1.12, 0, 0.18);
     for (const e of [-1, 1]) {
-      q.box(m, x + e * 1 - 0.18, x + e * 1 + 0.18, PLATFORM, c - 0.14, 0, 0.14);
+      q.box(m, x + e * 1 - 0.18, x + e * 1 + 0.18, drawn(PLATFORM), c - 0.14, 0, 0.14);
       q.box(m, x + e * 1 - 0.22, x + e * 1 + 0.22, c - 0.14, c + 0.02, 0, 0.2);
     }
     // garland with a head over the door
