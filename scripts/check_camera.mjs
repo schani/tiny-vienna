@@ -25,3 +25,39 @@ for (const [i, [, end, start, width, coefficients]] of pieces.entries()) {
   }
 }
 console.log('Daylight camera curve passes all 11 anchors with continuous positive slope.');
+
+// Median eye buffer and soft highlight counts from the fixed 16 x 16
+// samples in the summer street captures. Compare the same granite Y at
+// two pitches and ensure low-light frames do not trip the second meter.
+const smooth = (lo, hi, x) => {
+  const u = Math.min(1, Math.max(0, (x - lo) / (hi - lo)));
+  return u * u * (3 - 2 * u);
+};
+const intervals = [...shader.matchAll(/smoothstep\(([\d.]+), ([\d.]+), meter.g\)/g)].map(m => m.slice(1).map(Number));
+assert.equal(intervals.length, 2);
+const limit = Number(shader.match(/clamp\(vShort, ([\d.]+) \* gain/)[1]);
+const short = Number(shader.match(/vShort = ([\d.]+) \//)[1]);
+const mid = Number(shader.match(/y3 \/ \(y3 \+ ([\d.]+)/)[1]);
+function ev(y, aperture, count) {
+  const open = Math.max(1, aperture), exposure = Math.min(1, aperture);
+  const knee = 0.25 + 0.025 * Math.max(0, open - 1.5);
+  const b = y * 0.86 * exposure;
+  const long = exposure * open * (b + knee) / (knee + open * b);
+  const weight = intervals.reduce((sum, [a, b]) => sum + 0.5 * smooth(a, b, count), 0);
+  return Math.log2(long + (Math.min(long, Math.max(short, limit * long)) - long) * weight * y ** 3 / (y ** 3 + mid ** 3));
+}
+for (const [view, eye, score] of [
+  ['Graben', 1.39, 0.136], ['Graben down', 0.93, 0.22], ['Heldenplatz', 1.02, 0.075],
+  ['Ring', 2.34, 0.046], ['Freyung', 1.8, 0.018], ['Roses', 3.9, 0], ['Stephansplatz', 4.09, 0],
+]) {
+  let last = 0;
+  for (let i = 1; i <= 2000; i++) {
+    const y = i / 1000, stops = ev(y, eye, score), delta = stops - ev(y, eye, 0);
+    assert.ok(delta >= -0.90001 && delta <= 0 && (y > 0.07 || delta > -0.05), view);
+    const response = y * 2 ** stops;
+    assert.ok(response > last, view);
+    last = response;
+  }
+  console.log(view, 'highlight change in EV', (ev(0.55, eye, score) - ev(0.55, eye, 0)).toFixed(3));
+}
+assert.ok(Math.abs(ev(0.55, 1.39, 0.136) - ev(0.55, 0.93, 0.22)) < 0.15);

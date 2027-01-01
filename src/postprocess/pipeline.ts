@@ -195,12 +195,14 @@ uniform highp sampler2D tDepth, tColor;
 uniform float uShare, uMost;
 void main() {
   vec2 size = vec2( textureSize( tColor, 0 ) );
-  float sum = 0.0, n = 0.0;
+  float sum = 0.0, n = 0.0, highlights = 0.0;
   for ( int k = 0; k < ${METER * METER}; k ++ ) {
     ivec2 p = ivec2( ( vec2( float( k % ${METER} ), float( k / ${METER} ) ) + 0.5 ) / ${METER.toFixed(1)} * size );
     if ( texelFetch( tDepth, p, 0 ).r > 0.99999 ) continue;
     vec3 c = min( texelFetch( tColor, p, 0 ).rgb, vec3( 4.0 ) );
-    sum += log2( max( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ), 0.001 ) );
+    float luminance = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
+    sum += log2( max( luminance, 0.001 ) );
+    highlights += smoothstep( 0.45, 0.70, luminance );
     n += 1.0;
   }
   // in a deep lane there is nothing bright left that would hold them back
@@ -211,7 +213,10 @@ void main() {
   // middle grey and leave dusk and artificial light at their own exposure.
   float day = smoothstep( 1.25, 9.0, uMost );
   wide *= mix( 1.0, clamp( 0.28 / mean, 0.5, 1.0 ), day );
-  gl_FragColor = vec4( wide, 0.0, 0.0, uShare );
+  // Count bright surfaces against the full frame. A few glints in a
+  // narrow lane should not close the aperture. Filter the fraction
+  // over time before choosing the exposure in the vertex shader.
+  gl_FragColor = vec4( wide, highlights / ${(METER * METER).toFixed(1)}, 0.0, uShare );
 }`;
 
 /**
@@ -254,7 +259,23 @@ export class Pipeline {
     this.eyesMat = new THREE.ShaderMaterial({ ...over, transparent: true, uniforms: { tDepth: { value: null }, tColor: { value: null }, uShare: { value: 1 }, uMost: { value: WIDEST[0] } }, fragmentShader: EYES });
     this.postMat = new THREE.ShaderMaterial({
       ...over,
-      vertexShader: 'uniform highp sampler2D tEyes;\nuniform float uExposure, uAdapt;\nvarying float vExposure, vOpen;\nvarying vec2 vUv;\nvoid main() { vUv = uv; float aperture = mix( 1.0, max( 0.5, texelFetch( tEyes, ivec2( 0 ), 0 ).r ), uAdapt ); vExposure = uExposure * min( aperture, 1.0 ); vOpen = max( aperture, 1.0 ); gl_Position = vec4( position.xy, 0.0, 1.0 ); }',
+      vertexShader: /* glsl */ `
+        uniform highp sampler2D tEyes;
+        uniform float uExposure, uAdapt;
+        varying float vExposure, vOpen, vHighlights, vShort;
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          vec2 meter = texelFetch(tEyes, ivec2(0), 0).rg;
+          float aperture = mix(1.0, max(0.5, meter.r), uAdapt);
+          vExposure = uExposure * min(aperture, 1.0);
+          vOpen = max(aperture, 1.0);
+          // A sunlit wall calls for half the correction of a sunlit square.
+          vHighlights = smoothstep(0.76, 0.97, uAdapt) * 0.5 *
+            (smoothstep(0.006, 0.036, meter.g) + smoothstep(0.082, 0.14, meter.g));
+          vShort = 0.565 / min(aperture, 1.0);
+          gl_Position = vec4(position.xy, 0.0, 1.0);
+        }`,
       uniforms: {
         ...this.nooks.uniforms,
         ...this.mapField,
@@ -335,7 +356,7 @@ export class Pipeline {
         uniform mat4 uWorld, uClip;
         uniform float uFoot;
         uniform float uInside;
-        varying float vExposure, vOpen;
+        varying float vExposure, vOpen, vHighlights, vShort;
         uniform vec3 uEye, uZenith;
         uniform vec2 uReach, uLens;
 
@@ -410,11 +431,22 @@ export class Pipeline {
         }
 
         // the church has been lit and exposed for a curve of its own
+        float highlights = 0.0;
         vec3 tonemapColor(vec3 hdr) {
           // eyes and cameras draw the shade up and leave walls in the sun and the sky nearly as they are
-          float bright = dot(hdr, vec3(0.2126, 0.7152, 0.0722)) * vExposure;
+          float luminance = dot(hdr, vec3(0.2126, 0.7152, 0.0722));
+          float bright = luminance * vExposure;
           float knee = 0.25 + 0.025 * max(0.0, vOpen - 1.5);
-          hdr *= vOpen * (bright + knee) / (knee + vOpen * bright);
+          float gain = vOpen * (bright + knee) / (knee + vOpen * bright);
+          if (highlights > 0.0) {
+            // Blend the two exposures in scene light before the camera
+            // response. Keep the long exposure in shade. Limit the short
+            // one to 0.9 EV below it, independently of the view direction.
+            float y3 = luminance * luminance * luminance;
+            float weight = y3 / (y3 + 0.175 * 0.175 * 0.175);
+            gain = mix(gain, clamp(vShort, 0.535887 * gain, gain), highlights * weight);
+          }
+          hdr *= gain;
           // where all light comes from the blue of the sky, white is taken for white after a while: a part of the blue goes
           hdr *= mix(vec3(1.0), mix(vec3(1.03, 1.0, 0.94), vec3(1.06, 1.0, 0.88), uNightFactor), smoothstep(1.3, 4.5, vOpen));
           if (uInside >= 1.0) return linearToSRGB(acesFilm(hdr * (1.12 * vExposure)));
@@ -601,6 +633,7 @@ ${NOOK_AT}
           ivec2 at = ivec2(floor(place));
           vec2 css = place / uRatio;
           Pixel pC = pixel(at);
+          if (!pC.captured && uInside == 0.0) highlights = vHighlights;
           float radius = 0.0, dissolve = 0.0;
           if (uOutside && pC.depth < 1.0) {
             vec4 h = uWorld * vec4(vec3(vUv, pC.depth) * 2.0 - 1.0, 1.0);
@@ -989,7 +1022,9 @@ ${NOOK_AT}
   /** Lets the eyes get used to what was drawn last. */
   adapt(dt: number): void {
     if (!this.drawn) return;
-    this.eyesMat.uniforms.uShare.value = this.opened ? 1 - Math.exp(-dt * 2.2) : 1;
+    // In daylight let a passing pedestrian move the meter only slowly.
+    const rate = THREE.MathUtils.lerp(2.2, 1.25, THREE.MathUtils.smoothstep(this.postMat.uniforms.uAdapt.value, 0.76, 0.97));
+    this.eyesMat.uniforms.uShare.value = this.opened ? 1 - Math.exp(-dt * rate) : 1;
     this.opened = true;
     this.quad.material = this.eyesMat;
     this.renderer.setRenderTarget(this.eyes);
