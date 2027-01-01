@@ -49,7 +49,7 @@ export function sampleMaterials(): THREE.Group {
   // walls and roofs (mark G_PLASTER before glazed() so define order matches facadeMaterial.ts)
   const wall = lit();
   mark(wall, 'G_PLASTER');
-  glazed(wall, picture, { grid: [1, 1, 1], pier: 0, openings: [[0, 0, 1, 1], [0, 0, 1, 1], [0, 0, 1, 1], [0, 0, 1, 1]], deep: [0, 0, 0], frame: '#fff', accent: [0, 0, 0, 0] });
+  glazed(wall, { grid: [1, 1, 1], pier: 0, openings: [[0, 0, 1, 1], [0, 0, 1, 1], [0, 0, 1, 1], [0, 0, 1, 1]], deep: [0, 0, 0], frame: '#fff', accent: [0, 0, 0, 0] });
   show(wall);
   const plaster = lit();
   mark(plaster, 'G_PLASTER');
@@ -84,6 +84,10 @@ export function sampleMaterials(): THREE.Group {
   show(marked({ side: THREE.DoubleSide, alphaTest: 0.5 }, 'G_CLEAN', 'G_SPRIG'), 'instances', true);
   show(marked({}, 'G_TIMBER', 'G_PANES'), 'mesh', false);
   show(marked({}, 'G_PANES', 'G_PANE'), 'mesh', false);
+  const casement = lit({ map: null });
+  casement.defines = { ...casement.defines, USE_UV: '', G_CASEMENT: '' };
+  mark(casement, 'G_PANES', 'G_PANE');
+  show(casement, 'mesh', false);
   show(marked({}, 'G_WORN'), 'mesh', false);
   show(marked({}, 'G_MIRROR'), 'mesh', false);
 

@@ -327,7 +327,7 @@ function scan(group, M) {
       pos = g.attributes.position,
       m = o.material;
     const names = M.recipesOf(m).map((x) => x[0]);
-    const sheet = M.recipesOf(m).find((x) => x[0] === 'facade')?.[2];
+    const sheet = M.recipesOf(m).find((x) => x[0] === 'facade')?.[1];
     const letters = m.userData.streetInk || names.includes('letters');
     if (m.transparent && !letters) return;
     const kind = letters

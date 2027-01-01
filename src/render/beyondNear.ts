@@ -154,25 +154,23 @@ type Row = [out: number, up: number];
 /** what draws the fronts; `lit`: glows in the evening */
 export function buildFronts(fronts: Front[], surface: Surface): { meshes: THREE.Mesh[]; lit: THREE.MeshStandardMaterial[] } {
   const lit: THREE.MeshStandardMaterial[] = [], skins = new Map<string, Skin>();
-  let rooms: THREE.Texture | undefined;
   const windows = (map: THREE.Texture, of: Glazing): THREE.MeshStandardMaterial => {
     const mat = new THREE.MeshStandardMaterial({ map, emissive: new THREE.Color('#ffc46b'), emissiveIntensity: 0, vertexColors: true, roughness: 0.9, metalness: 0.02 });
     mark(mat, 'G_PLASTER');
     lit.push(mat);
-    return edged(glazed(mat, rooms!, of));
+    return edged(glazed(mat, of));
   };
   for (const name of Object.keys(SHEETS)) {
     const theirs = surface(`stock-${name}`), recipe = theirs && recipesOf(theirs).find(([n]) => n === 'facade');
     if (!recipe) continue;
-    const of = recipe[2] as Glazing;
-    rooms ??= recipe[1] as THREE.Texture;
+    const of = recipe[1] as Glazing;
     skins.set(name, new Skin(windows(theirs.map!, of), of.grid, true));
   }
   const plain = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0.02 });
   mark(plain, 'G_PLASTER');
   const plaster = new Skin(edged(plain), [1, 1, 1], false);
   const all = [plaster, ...skins.values()];
-  if (rooms) {
+  if (skins.size) {
     const s = streetSheet();
     const street = new Skin(windows(s.map, { grid: s.grid, pier: s.pier, openings: s.openings.map((o) => o.toArray()), deep: [s.recess, s.arch, s.tall], frame: s.frame, accent: [0, 0, 0, 0] }), s.grid, true);
     all.push(street);

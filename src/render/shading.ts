@@ -1,3 +1,4 @@
+import { WINDOW_ROOMS } from './windowRooms';
 import { paintShader } from './tints';
 import { gridShader } from './streetGrid';
 import { streamBed } from './stream';
@@ -36,6 +37,7 @@ export const G = {
   /** 0 until the grid is baked */
   gOn: { value: 0 },
   gLampOn: { value: 0 },
+  gWindowUse: { value: new THREE.Vector4() },
   gLampMix: { value: 1 },
   gSunLight: { value: new THREE.Color() },
   /** lightens the shade while buildings are flattened to show the street */
@@ -1075,6 +1077,26 @@ ${WATER_SURFACE}
 {
 #ifndef G_CLEAN
   gPixel = max( length( dFdx( vViewPosition ) ), length( dFdy( vViewPosition ) ) );
+#ifdef G_CASEMENT
+  if (vUv.x > -999999.) {
+    vec2 key = floor(vUv*.5+.25), pane = vUv-2.*key;
+    vec2 size = (mod(key,8.)+2.)*vec2(.25,.4);
+    vec3 eye = (isOrthographic ? vec3(0.,0.,1.) : normalize(vViewPosition))*mat3(viewMatrix);
+    vec2 slope = -vec2(dot(eye,vec3(gN.z,0.,-gN.x)),eye.y)/max(.12,dot(eye,gN));
+    // Keep individual dressings on narrow bays that share one flat.
+    vec2 id = floor(key/8.);
+    float opening = mod(id.x,127.);
+    id.x = floor(id.x/5.3+.5);
+#ifdef G_FLOOD
+    id.x += 15.*mod(floor(vFlood.z+.5),127.);
+    id.y += 37.*mod(floor(vFlood.z+.5),83.);
+#endif
+    vec3 indoor;
+    diffuseColor.rgb *= wRoom(pane,size,slope,id,opening,gPixel,indoor);
+    totalEmissiveRadiance = indoor;
+    gPaneShine = .054;
+  }
+#endif
   vec3 clean = diffuseColor.rgb;
 #ifdef G_SHEET
   // Folded and painted metal used to take both the stone scan and its
@@ -1243,6 +1265,9 @@ swap('shadowmap_pars_fragment', 'unpackRGBAToDepth( texture2D( depths, uv ) )', 
 chunk.dithering_pars_fragment += '\nlayout( location = 1 ) out highp vec4 gNormalOut;\nlayout( location = 2 ) out highp vec4 gSunOut;\n';
 chunk.dithering_fragment += NORMAL_OUT;
 chunk.lights_pars_begin += `${PARS}
+#if defined(G_CASEMENT) || defined(G_WINDOW_GRID)
+${WINDOW_ROOMS}
+#endif
 #ifndef G_CLEAN
 #ifndef G_PAVED
 ${SCAN_PARS}
@@ -1382,9 +1407,17 @@ ${WATER_LIGHT}
   if ( gPixel < 0.2 && abs( gN.y ) < 0.5 ) {
     vec3 aside = normalize( vec3( - gN.z, 0.0, gN.x ) );
     vec2 q = vec2( dot( gW, aside ), gW.y ), sash = floor( q / vec2( 0.62, 1.3 ) );
+#ifdef G_CASEMENT
+    // Hinge tilt belongs to a leaf. It cannot change halfway up a pane
+    // because the world coordinate crossed a multiple of the nominal size.
+    vec2 axis=floor(.5*vUv+.25), leaf=vUv-2.*axis;
+    vec2 tilt=axis*3.+step(vec2(.5,.707),leaf);
+    vec2 lean=.018*(vec2(gHash(tilt),gHash(tilt+7.3))-.5)+.002*(leaf-.5);
+#else
     q = q * vec2( 3.1, 1.7 ) + 57.0 * gHash( sash );
     float here = gNoise( q );
     vec2 lean = 0.04 * ( vec2( gHash( sash + 3.0 ), gHash( sash + 9.0 ) ) - 0.5 ) + 0.08 * ( vec2( gNoise( q + vec2( 0.15, 0.0 ) ), gNoise( q + vec2( 0.0, 0.15 ) ) ) - here );
+#endif
     gPane = 1.0 - smoothstep( 0.09, 0.2, gPixel );
     gPaneTo = normalize( geometryNormal + mat3( viewMatrix ) * ( aside * lean.x + vec3( 0.0, lean.y, 0.0 ) ) );
   }
