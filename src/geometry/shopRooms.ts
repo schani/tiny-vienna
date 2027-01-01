@@ -174,6 +174,7 @@ vec4 qThingHas, qClothesHas, qShelfHas;
 vec3 qBar;
 float qSize, qShelfOff, qBarOff;
 bool qClothes;
+float sTailor = 1.;
 void thing( int kind, vec3 p, vec4 h, float size ) {
   float d = length( p ) * size, old = length( qThingAt ) * qSize;
   if ( qThing > 0 ) sSafe = min( sSafe, max( 0.04, max( d, old ) - 0.45 ) );
@@ -491,29 +492,61 @@ void sClothes( vec3 p, float half_, float bar, vec4 h ) {
   float all_ = qBarOff;
   if ( all_ > 0.12 ) { hull( all_, 6.0, vec4( h.w ) ); return; }
   put( stick( p, vec3( - half_, bar, 0.0 ), vec3( half_, bar, 0.0 ), 0.012 ), 6.0, vec4( h.w ) );
-  float step_ = 0.055, i = clamp( floor( p.x / step_ ), floor( - half_ / step_ ) + 1.0, floor( half_ / step_ ) - 2.0 );
-  vec4 k = sHash( vec2( i, h.x * 313.0 ) );
-  // now and then there is a gap on the bar
-  if ( sHash( vec2( floor( i / 7.0 ), h.x * 119.0 ) ).x > 0.84 ) { sSafe = min( sSafe, leaves( p.x - ( i + 0.5 ) * step_, step_ * 0.5, qBarAlong ) ); return; }
-  // Shirts on the double rails, jackets and longer coats where there is room.
-  float cut = sHash( vec2( floor( i / 6.0 ), h.x * 31.0 ) ).y;
-  float drop = min( bar - qBar.z - .12, .87 + .79 * step( .72, cut ) ) * ( .79 + .13 * h.y + .08 * k.x );
-  vec3 q = p - vec3( ( i + 0.5 ) * step_, bar - .095, 0. );
-  float waist = smoothstep( .15, .52, -q.y );
-  float shoulder = .19 + .015 * k.x - .125 * smoothstep( -.14, 0., q.y )
-                 + waist * mix( -.032, .018, cut );
-  // Keep the folds inside the hanger's 55 mm cell, even at the cuffs.
-  float fold = .004 * sin( q.y * 9. + k.y * 9. + q.z * 22. );
-  vec3 body = vec3( q.x + fold, q.y + .5 * drop, q.z );
-  float cloth = box3( body, vec3( .013 + .008 * k.z, .5 * drop, shoulder ), .012 );
-  put( cloth * .7, 2., vec4( sHash( vec2( floor( i / 4. ), h.x * 77. ) ).x, q.y, 9., k.w ) );
+  // A run of sizes shares a cut and dye. Leave a little air between runs.
+  float step_ = .085;
+  float i = clamp( floor( p.x / step_ ), floor( -half_ / step_ ) + 1., floor( half_ / step_ ) - 2. );
+  vec3 q = p - vec3( ( i + .5 ) * step_, bar - .095, 0. );
+  sSafe = min( sSafe, leaves( q.x, step_ * .5, qBarAlong ) );
+  vec4 run = sHash( vec2( floor( i / 4. ), h.x * 31. ) );
+  if ( mod( i, 4. ) == 3. && run.z > .42 ) return;
+  vec4 k = sHash( vec2( i, h.x * 313. ) );
+  // Short sleeve shirt, blazer, overcoat, waisted dress, trousers over a stay.
+  float cut = floor( run.y * 5. );
+  bool pants = cut == 4., dress = cut == 3.;
+  float drop = cut == 0. ? .68 : cut == 1. ? .78 : cut == 2. ? 1.17 : dress ? 1.32 : .72;
+  drop = min( bar - qBar.z - .12, drop * ( .89 + .12 * run.x + .065 * k.x ) );
+  float y = -q.y, z = abs( q.z ), waist = smoothstep( .17, .38, y );
+  float width = .156 + .01 * k.x - waist * ( dress ? .046 : .021 )
+              + ( dress ? .094 : .021 ) * smoothstep( .38, drop, y );
+  float x = q.x, hem = drop;
+  if ( sTailor > 0. ) {
+    // Creases run down from the shoulders, opening out at the hem.
+    float wave = sin( q.z * ( 78. - 16. * waist ) + k.y * 9. + 2. * y );
+    x += sTailor * ( .006 * wave + .003 * sin( y * 13. + k.z * 9. ) );
+    hem += sTailor * ( .006 * wave - .045 * q.z * ( k.z - .5 ) );
+  }
+  float cloth;
+  if ( pants ) {
+    put( stick( q, vec3( 0., -.14, -.166 ), vec3( 0., -.14, .166 ), .007 ), 5., vec4( .08, q.yz, 1. ) );
+    cloth = box3( vec3( x, y - .5 * ( hem + .13 ), z - .068 ), vec3( .017, .5 * ( hem - .13 ), .069 - .014 * waist ), .012 );
+  } else {
+    float thick = cut == 1. || cut == 2. ? .021 : .014;
+    cloth = box3( vec3( x, y - .5 * hem, z ), vec3( thick, .5 * hem, width ), .012 );
+    float cuff = min( drop - .035, cut == 0. ? .32 : dress ? .235 : .655 ) + .025 * k.y;
+    float arm = box3( vec3( x * .91, y - .5 * cuff, z - .156 - .031 * waist ),
+                      vec3( thick + .003, .5 * cuff, .054 - .022 * waist ), .016 );
+    float shoulder = ( z - .05 - 1.6 * y ) * .53;
+    cloth = -melt( -min( cloth, arm ), -shoulder, .014 );
+    cloth = max( cloth, ( .058 - z - .72 * y ) * .81 );
+    if ( sTailor > 0. ) {
+      // Turned collar with two pointed ends, raised above the shirt front.
+      float tip = max( z - .076, abs( z - .049 + y * .12 ) + y * .24 - .025 );
+      float collar = max( max( tip, -.018 - y ), abs( x ) - thick - .008 );
+      float tag = max( abs( q.z - .25 * y ) - .021, abs( y - .158 ) - .034 );
+      if ( run.w < .24 ) collar = min( collar, max( tag, abs( x ) - thick - .004 ) );
+      cloth = mix( cloth, min( cloth, collar ), sTailor );
+    }
+  }
+  // Negative x distinguishes hanging stock from people. Keep the local
+  // coordinates for the weave and stitching, evaluated only at the hit.
+  float dye = floor( h.w * 4. ) * 4. + floor( run.x * 4. );
+  put( cloth * .72, 2., vec4( -1. - cut * 16. - dye - .99 * run.w, y, q.z, hem ) );
   // A steel hook around the rail, and the two sloping arms of the hanger.
   vec3 hook = q - vec3( 0., .095, 0. );
   float wire = max( hoop( hook.zyx, .016, .004 ), -max( hook.y, hook.z ) );
   wire = min( wire, stick( q, vec3( 0., .095, .016 ), vec3( 0., .035, 0. ), .004 ) );
   put( wire, 6., vec4( .65 ) );
   put( stick( vec3( q.xy, abs( q.z ) ), vec3( 0., .035, 0. ), vec3( 0., -.14, .166 ), .007 ), 5., vec4( .08, q.yz, 1. ) );
-  sSafe = min( sSafe, leaves( q.x, step_ * 0.5, qBarAlong ) );
 }
 /** shelves full of goods on a wall: x along it, z out of it; what: 0 books, 1 bottles, 2 boxes, 3 one thing in each niche */
 void sShelves( vec3 p, float half_, float top, float deep, int what, float seed ) {
@@ -700,9 +733,13 @@ void sStand( vec3 p, vec4 h ) {
     else if ( sGoods == 11 ) thing( 11, q, k, 1. ); else if ( sGoods == 8 ) thing( 8, q, vec4( k.x * 0.5, k.yzw ), 1.0 );
     else if ( sGoods == 3 ) thing( 3, q * 1.25, k, .8 );
     else {
-      // folded pullovers
-      float n = 2.0 + floor( k.x * 5.0 ), r = clamp( floor( q.y / 0.036 ), 0.0, n - 1.0 );
-      put( box3( q - vec3( 0.0, ( r + 0.5 ) * 0.036, 0.0 ), vec3( 0.125, 0.017, 0.14 ), 0.014 ), 2.0, vec4( fract( k.y + 0.17 * floor( r / 2.0 ) ), r, 9.0, k.z ) );
+      // Soft bundles folded with the neck on top. The turned edge faces
+      // outwards, with a little variation in how tightly each was folded.
+      float n = 2. + floor( k.x * 5. ), r = clamp( floor( q.y / .04 ), 0., n - 1. );
+      vec3 knit = q - vec3( .012 * ( fract( r * .37 + k.z ) - .5 ), ( r + .5 ) * .04, 0. );
+      float d = box3( knit, vec3( .125 + .008 * k.w, .02, .14 ), .016 );
+      float dye = floor( h.w * 4. ) * 4. + floor( k.y * 4. );
+      put( d, 2., vec4( -81. - dye, knit.y, knit.x, knit.z ) );
     }
     vec2 way = spin( sWay.xz, ( h.y - 0.5 ) * 0.1 );
     sSafe = min( sSafe, min( leaves( q.x, 0.17, way.x ), leaves( q.z, 0.18, way.y ) ) );
@@ -1041,6 +1078,48 @@ vec4 sLook( vec3 p, vec3 n, float id, vec4 at, out float shine ) {
   }
   if ( id < 1.5 ) return vec4( at.y == 1.0 ? mix( vec3( 0.62, 0.4, 0.29 ), vec3( 0.2, 0.11, 0.07 ), at.x * at.x ) : mix( vec3( 0.75, 0.72, 0.66 ), vec3( 0.06 ), step( 0.75, sB.w ) ), 0.0 );
   if ( id < 2.5 ) {
+    if ( at.x < 0. ) {
+      // Each rail runs through four related shades, from light to dark.
+      float style = -at.x - 1., cut = floor( style / 16. ), dye = mod( floor( style ), 16. );
+      vec3 dark = dye < 4. ? vec3( .039, .046, .061 ) : dye < 8. ? vec3( .105, .059, .035 )
+                : dye < 12. ? vec3( .022, .058, .12 ) : vec3( .135, .027, .046 );
+      vec3 pale = dye < 4. ? vec3( .63, .61, .55 ) : dye < 8. ? vec3( .67, .48, .29 )
+                : dye < 12. ? vec3( .45, .57, .68 ) : vec3( .59, .32, .28 );
+      vec3 fabric = mix( pale, dark, sqrt( mod( dye, 4. ) / 3. ) );
+      float detail = sTailor * ( 1. - smoothstep( -.6, 1.4, sGrainLod ) );
+      if ( cut == 5. ) {
+        float neck = abs( length( vec2( at.z, abs( at.w ) - .13 ) ) - .062 );
+        float rib = .82 + .13 * cos( at.z * 510. );
+        float band = 1. - smoothstep( .005, .013, neck );
+        float crease = 1. - smoothstep( .001, .005, abs( at.y ) );
+        return vec4( fabric * rough * ( 1. - detail * ( ( 1. - rib ) * band + .33 * crease ) ), 0. );
+      }
+      if ( detail > 0. ) {
+        float y = at.y, z = abs( at.z ), pattern = fract( style );
+        // A 17 mm repeat. Suppress it before individual threads alias.
+        vec2 twill = smoothstep( vec2( .46 ), vec2( .92 ), cos( at.yz * 370. ) );
+        float line = pattern > .78 ? twill.x + twill.y : pattern > .56 ? twill.y : 0.;
+        vec3 cloth = fabric * ( 1. - .23 * line );
+        float seam = abs( at.w - y - .014 );
+        if ( cut != 4. ) {
+          float lapel = abs( z - .049 + y * .12 ) + y * .24 - .025;
+          float edge = max( z - .076, lapel );
+          seam = min( seam, min( abs( z - .012 ), abs( edge ) ) );
+          cloth *= 1. + .22 * ( 1. - smoothstep( -.004, .003, edge ) );
+          float cuff = cut == 0. ? .295 : cut == 3. ? .21 : .63;
+          if ( z > .155 ) seam = min( seam, abs( y - cuff ) );
+          float button = length( vec2( z, mod( y, .096 ) - .048 ) );
+          if ( y > .082 && y < at.w - .055 ) cloth = mix( cloth, dark * .42, 1. - smoothstep( .004, .008, button ) );
+          if ( pattern < .24 ) {
+            vec2 tag = vec2( at.z - .25 * y, y - .158 );
+            if ( abs( tag.x ) < .0015 && y > .073 && tag.y < 0. ) cloth *= .4;
+            if ( abs( tag.x ) < .021 && abs( tag.y ) < .034 ) cloth = vec3( .71, .63, .46 );
+          }
+        }
+        fabric = mix( fabric, cloth * ( .56 + .44 * smoothstep( .001, .004, seam ) ), detail );
+      }
+      return vec4( fabric * rough, 0. );
+    }
     vec3 c = sTint( at.x );
     // stripes, checks, prints, buttons
     if ( at.w > 0.8 && at.z != 9.0 ) c = mix( c, vec3( 0.7, 0.66, 0.6 ), step( 0.6, fract( at.y * 14.0 ) ) );
@@ -1214,6 +1293,7 @@ float sSunny( vec2 off ) {
 float sWhere = 0.0;
 /** what one sees from \`eye\` along \`way\`, both in the room; px: metres across a pixel at one metre; off: metres from the eye to the pane */
 vec3 sSee( vec3 from, vec3 way, float px, float off, float power ) {
+  sTailor = 1. - smoothstep( .002, .006, px * max( 1., off ) );
   // One loop for everything, as the room must be written into the program only once: first along the line of sight, then three steps for
   // the slope, one for the corners, the rest towards the lamp.
   // Only a near sight line grazing a row of tightly spaced hangers needs
