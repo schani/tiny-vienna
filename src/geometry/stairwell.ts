@@ -12,3 +12,48 @@ export function stairwell(s: { x: number; z: number; r: number; len: number; w: 
   });
   return { at, roofed, len: roofed ? 6.8 : s.len, w: roofed ? 5.2 : s.w };
 }
+
+export type Entrance = {
+  t: string; x: number; z: number; r: number; len: number; w: number; esc: number; name: string;
+  level?: number; lanes: string; steps: number;
+  pit?: [number, number][];
+  turn?: [along: number, across: number, degrees: number, length: number, count: number];
+};
+
+type Point = [number, number];
+type Roof = [string, number, number[]];
+
+/** Local +z runs down the stairs. Share all the surveyed widths, risers,
+ * intermediate landings and below-street limits with the camera. */
+export function approach(s: Entrance, roofs?: Roof[]) {
+  const { at, roofed, len, w } = stairwell(s, roofs);
+  const count = s.steps || Math.round(len / .38);
+  const depth = count * (s.turn ? .174 : .16);
+  const pit: Point[] = s.pit ?? [[0, -w / 2], [len + .8, -w / 2], [len + .8, w / 2], [0, w / 2]];
+  const opening = pit.map(([a, o]) => at(a, o));
+  const escalator = s.esc ? Math.min(1.8, (w - .24 - (s.lanes.includes('s') ? 1.9 : 0)) / s.esc) : 0;
+  let offset = -w / 2 + .12;
+  const lanes = [...s.lanes].map(k => {
+    const width = k === 's' ? w - .24 - escalator * s.esc : s.lanes.includes('s') ? escalator : (w - .24) / s.esc;
+    const mid = offset + width / 2;
+    offset += width;
+    return { mid, width, moving: k === 'e' };
+  });
+  const flight = (x: number, z: number, r: number, length: number, steps: number, width: number, start: number, drop: number) => {
+    const u = Math.sin(r), v = Math.cos(r);
+    const point = (a: number, o = 0): Point => [x + u * a + v * o, z + v * a - u * o];
+    const local = (px: number, pz: number): Point => [(px - x) * u + (pz - z) * v, (px - x) * v - (pz - z) * u];
+    return { point, local, r, length, steps, width, start, drop };
+  };
+  const top = flight(s.x, s.z, s.r, len, count, w, 0, depth);
+  const flights = [top];
+  if (s.turn) {
+    const [a, o, angle, length, n] = s.turn;
+    flights.push(flight(...at(a, o), s.r + angle * Math.PI / 180, length, n, w, depth, .17 * n));
+  }
+  const last = flights[flights.length - 1];
+  const end = last.length + (s.t === 'ubahn' ? 9 : 1.4);
+  const bottom = last.start + last.drop;
+  const coveredFrom = s.pit ? Math.max(...opening.map(p => last.local(...p)[0])) : last === top ? len + .8 : .8;
+  return { at, opening, roofed, len, w, count, depth, lanes, flights, top, last, end, bottom, coveredFrom };
+}

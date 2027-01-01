@@ -70,7 +70,34 @@ function slogan(...words: string[]): [number, number, (x: Ctx, w: number, h: num
   }];
 }
 
+// Wiener Linien line panel colours, with the white-on-black station legend.
+function station(title: string, lines: number[]): [number, number, (x: Ctx, w: number, h: number) => void] {
+  const colours = ['', '#d82239', '#99518a', '#df762b', '#218157'];
+  return [222, 32, (x, w, h) => {
+    fill(x, '#202329', w, h);
+    lines.forEach((n,i) => {
+      x.fillStyle = colours[n];
+      x.fillRect(4 + i*30, 3, 27, 26);
+      line(x, 'U' + n, 17.5 + i*30, 23, `700 19px ${SANS}`, '#fff', 25, 'center');
+    });
+    const left = 8 + 30 * lines.length;
+    line(x, title, left, 23, `600 21px ${SANS}`, '#fbfaf7', w - left - 6);
+  }];
+}
+
 export const SHEET = {
+  karlsplatz: station('Karlsplatz', [1, 2, 4]),
+  stephansplatz: station('Stephansplatz', [1, 3]),
+  herrengasse: station('Herrengasse', [3]),
+  museumsquartier: station('Museumsquartier', [2]),
+  volkstheater: station('Volkstheater', [2, 3]),
+  stubentor: station('Stubentor', [3]),
+  schottentor: station('Schottentor', [2]),
+  rathaus: station('Rathaus', [2]),
+  opernpassage: [254, 32, (x, w, h) => {
+    fill(x, '#d6d3c5', w,h);
+    line(x, 'O P E R N P A S S A G E', w / 2, 24, `400 22px ${SANS}`, '#333835', w-10, 'center');
+  }],
   jubilee: [300, 420, (x, w, h) => {
     fill(x, '#f6f5f0', w, h);
     x.fillStyle = '#1f93a8';
@@ -315,7 +342,11 @@ export const SHEET = {
     line(x, 'HERREN', w / 2, 66, `700 34px ${JUGEND}`, '#b0322b', w - 14, 'center');
   }],
   ubahn: [150, 150, (x, w, h) => {
-    fill(x, '#1660a8', w, h);
+    fill(x, '#153057', w, h);
+    x.fillStyle = '#0757a3';
+    x.beginPath();
+    x.arc(75, 75, 73, 0, Math.PI * 2);
+    x.fill();
     x.strokeStyle = '#fff';
     x.lineWidth = 19;
     x.beginPath();

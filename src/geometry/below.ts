@@ -1,4 +1,5 @@
 import type { Block } from './landmarks/schottentor/faces';
+import { entranceWalks } from './entranceWalk';
 import { loadSteps } from './steps';
 import { groundHeight, landmarkLift } from './terrain';
 
@@ -86,6 +87,7 @@ async function read(): Promise<void> {
   const none = () => false;
   const steps = await loadSteps().catch(() => []);
   places = [
+    ...entranceWalks(),
     // the subways reach out under the streets around
     rigid('schottentor', pitFile.default.cuts, pit, 45),
     rigid('moelkerbastei', bastionFile.default.cuts, bastion, 4),

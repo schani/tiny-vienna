@@ -1,0 +1,55 @@
+# Entrance evidence
+
+The plan is from the local OpenStreetMap extract. Distances are metres. W is the width from the two outermost surveyed edges, not the sum of parallel ways. The three covered Oper stairways use the existing 5.20 × 6.80 m clear cut inside the pavilion. S denotes a stair, E a moving lane, ordered by increasing model-local offset. Looking down the flight this reads from right to left. The ground projection is independent of the station level. No height survey is implied by a step count.
+
+## What the photographs establish
+
+- The local Stephansplatz photographs in reference/streets/items/u-bahn-entrance show the stone parapet, rail returns, metal combs, three moving lanes on Graben and the mixed escalator and stairs on Kärntner Straße.
+- [Oper](https://commons.wikimedia.org/wiki/File:Jonasgrotte_Abgang.jpg) shows two adjacent moving lanes, an off-white fascia reading OPERNPASSAGE, lights in the opening and glazing on top. The historic glass-roof photographs at Albertina are a type comparison only.
+- [Minoritenplatz](https://commons.wikimedia.org/wiki/File:Wien_-_Okt._2018_-_U-Bahn-Station_Herrengasse.jpg) shows painted bars, a lift behind the rail and a four-sided U sign. OSM ways 491069126, 491069125 and 491069124 give 11 steps, a turn to the right in local map coordinates, and 12 more steps. Both stair ways explicitly exclude tactile paving.
+- [Parkring](https://commons.wikimedia.org/wiki/File:U3-Station-Stubentor,_Ausgang_Parkring,_15.03.2023.jpg) is a lower-level reference for the dark lining, white dado and strip lighting. The surface plan comes from 492076227, 492076226 and 492076222. The 14-step return runs back next to the nine street steps, one level down. [Dr.-Karl-Lueger-Platz](https://commons.wikimedia.org/wiki/File:GuentherZ_2008-03-19_0621_Dr.-Karl-Lueger-Platz_Zugang_U3_Stubentor.jpg) has a surviving wall and the same station access from a different side.
+- [Hohenstaufengasse](https://commons.wikimedia.org/wiki/File:U-Bhf_Schottentor_Ausgang_Hohenstaufengasse.jpeg) is a lower-level view. Schottentor’s main hall is a separate model.
+- [Albertinapassage](https://commons.wikimedia.org/wiki/File:Wien_01_Albertinapassage_b.jpg) shows a dark entrance enclosure. [Babenbergerpassage](https://commons.wikimedia.org/wiki/File:Wien_Babenbergerpassage_Abgang.jpg) is the [converted nightclub](https://www.babenbergerpassage.at/), separate from [the two Museumsquartier U2 exits on Babenbergerstraße](https://poptis.wl-barrierefrei.at/stationen/Museumsquartier/trip/Wegbeschreibung_Museumsquartier___von___U2_Richtung_Seestadt___nach___Mariahilferstrasse_Ecke_Getreidemarkt.html). A historic or nearby canopy does not establish the precise current geometry.
+- The [Rathaus station project](https://www.wienerlinien.at/de/u2xu5/stationen/rathaus) describes U5 as a future connection. The signs show the operating line U2.
+- Parkring wall panel (`public/data/ubahn/parkring.webp`), a perspective-corrected detail from [Balaia, U3-Station-Stubentor, Ausgang Parkring, 15.03.2023](https://commons.wikimedia.org/wiki/File:U3-Station-Stubentor,_Ausgang_Parkring,_15.03.2023.jpg). Photograph and adapted texture [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The work in the station is [Michael Hedwig’s Bewegungen der Seele](https://www.hedwig.at/u3-stubentor-1010-wien/).
+- The glass doors mark the end of the playable model. The lower bays and distant halls are reconstructions by station family. No evidence places a closing grille at each of these limits, so none is shown. There is no simulated service through the doors or onto platforms.
+- [Stephansplatz](https://commons.wikimedia.org/wiki/File:Stephansplatz_U_Passage_oben_U3.jpg), [Karlsplatz](https://commons.wikimedia.org/wiki/File:Station_Karlsplatz_Wien_2020-07-25_Karlsplatzpassage_a.jpg), [Herrengasse](https://commons.wikimedia.org/wiki/File:Herrengasse_U3_Aufgang_Minoritenplatz.jpg) and [Schottentor](https://commons.wikimedia.org/wiki/File:Wien_U-Bahn-Station_Schottentor_Bahnsteig.jpg) are the four reference families. The captures use the project’s existing posed shop people and shop poster assets. Their positions and shelf contents are illustrative.
+
+## Rebuilding
+
+From the project root, run `bash interiors/ubahn/bake.sh` with the shop renderer environment and `bash interiors/ubahn/parkring.sh original.jpg` with the linked original. The 15 pinholes are the three central walking-eye rows of the Demel renderer. WebP carries lamp colour with square-root depth in alpha. Station names, door leaves, frames, blue validators, stainless handrails and the first nine metres of the lower bay are ordinary geometry.
+
+## Survey
+
+| # | location | x | z | width | run | lanes | risers |
+|---|---|---|---|---|---|---|---|
+| 0 | Girardipark | -181.43 | 589.07 | 5.5 | 14.76 | S | 38  |
+| 1 | Operngasse | -188.61 | 536.84 | 5.36 | 15.07 | SE | 38  |
+| 2 | Bösendorferstraße | -56.93 | 537.4 | 5.01 | 12.63 | SE | 30  |
+| 3 | Kärntner Straße | 127.28 | -179.15 | 5.55 | 7.98 | SE | 22  |
+| 4 | Künstlerhaus, Musikverein | 82.84 | 622.49 | 4.5 | 13.9 | S | 29  |
+| 5 | Akademiestraße | 39.6 | 608.61 | 3.5 | 8.66 | S | 26  |
+| 6 | Graben | 88.28 | -231.85 | 5.45 | 9.22 | EEE | moving only  |
+| 7 | Kärntner Ring | -20.59 | 455.5 | 3.0 | 4.88 | S | 14  + 8 |
+| 8 | Stephansplatz | 162.05 | -287.1 | 5.65 | 10.36 | SE | 26  |
+| 9 | Kärntner Ring | -0.79 | 412.97 | 6.05 | 7.68 | ESE | 22  |
+| 10 | Herrengasse | -268.31 | -395.26 | 5.42 | 11.64 | SE | 34  |
+| 11 | Oper | -41.49 | 376.65 | 6.05 | 8.64 | SEE | 24  |
+| 12 | Opernring | -59.01 | 419.72 | 6.05 | 8.39 | ESE | 24  |
+| 13 | Kärntner Straße | 1.14 | 391.58 | 6.04 | 8.53 | ESE | 24  |
+| 14 | Kärntner Ring | -8.33 | 435.57 | 6.39 | 7.75 | ESE | 22  |
+| 15 | Elisabethstraße | -80.95 | 529.45 | 5.02 | 12.44 | SE | 29  |
+| 16 | Minoritenplatz | -398.05 | -341.59 | 2.5 | 3.45 | S | 11  + 12 |
+| 17 | Öffentliche Bedürfnisanstalt am Graben | -55.04 | -335.08 | 2.2 | 7.57 | S | 24  |
+| 18 | Öffentliche Bedürfnisanstalt am Graben | -64.12 | -344.54 | 2.2 | 7.58 | S | 24  |
+| 19 | Albertinapassage | -125.27 | 350.16 | 2.2 | 7.22 | S | 23  |
+| 20 | Secession | -277.09 | 619.76 | 3.9 | 9.42 | S | 24  |
+| 21 | Ring | -634.81 | 356.9 | 6.06 | 10.27 | SE | 29  |
+| 22 | Babenbergerstraße | -607.84 | 382.6 | 5.99 | 6.9 | SE | 20  |
+| 23 | Bellariastraße | -853.08 | 93.95 | 3.63 | 13.0 | SE | 38  |
+| 24 | Parkring | 749.98 | -108.72 | 1.7 | 2.88 | S | 9  + 14 |
+| 25 | Wollzeile | 640.27 | -182.21 | 4.29 | 10.85 | SE | 32  |
+| 26 | Dr.-Karl-Lueger-Platz | 691.18 | -183.06 | 3.2 | 6.58 | S | 22  |
+| 27 | Hohenstaufengasse | -420.59 | -1040.91 | 3.2 | 14.7 | S | 37  |
+| 28 | Josefstädter Straße | -1065.92 | -358.35 | 2.8 | 9.13 | S | 24  |
+| 29 | Lerchenfelder Straße | -917.25 | 15.39 | 1.8 | 15.05 | S | 39  |

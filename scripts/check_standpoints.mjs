@@ -91,7 +91,23 @@ console.log(
 const group = new T.Group(),
   beds = michaelerplatzBeds(group, () => true);
 assert.equal(group.children.filter((m) => m.name === 'Michaelerplatz granite').length, 4);
-const grid = buildWalkMap(city, { walkEdges: [], edges: [], crossings: [], stops: [], zones: [] }, [], null, null);
+const emptyTraffic = { walkEdges: [], edges: [], crossings: [], stops: [], zones: [] };
+const grid = buildWalkMap(city, emptyTraffic, [], null, null);
+// A building footprint covers even the door of the glazed Oper pavilions.
+// Check both sides of that threshold and retain every closed side as a wall.
+const oper = buildWalkMap(city, emptyTraffic, [], ss, null);
+for (const [kind,door,flat] of ss.pavilions) {
+  if (kind !== 'glass' || door < 0) continue;
+  for (let i=0; i<flat.length; i+=2) {
+    const j=(i+2)%flat.length;
+    const x=(flat[i]+flat[j])/2, z=(flat[i+1]+flat[j+1])/2;
+    if (i!==2*door) assert(!oper.canWalk(x,z), 'walk through glass at '+[x,z]);
+    else {
+      const a=flat[(j+2)%flat.length]-flat[j], b=flat[(j+3)%flat.length]-flat[j+1];
+      for (const t of [-.36,0,.25]) assert(oper.canWalk(x+t*a/Math.hypot(a,b),z+t*b/Math.hypot(a,b)), 'blocked pavilion threshold at '+[x,z,t]);
+    }
+  }
+}
 for (const ring of outlines.slice(3)) for (const [x, z] of ring) assert(grid.get(x, z) & 1, 'rim outside walk block');
 for (const row of trunks.slice(3)) for (const [x, z] of row) assert(grid.get(x, z) & 1, 'walkable trunk');
 const plants = buildFlowerBeds(beds, new T.Texture());

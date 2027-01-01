@@ -1,0 +1,135 @@
+// Street -> landing -> passage -> street, with the same shoulder probes as Walk.go.
+// node scripts/check_stairwells.mjs
+import { build, stop } from 'esbuild';
+import { readFile, unlink } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { mockCanvas } from './walk_models.mjs';
+import { landmarkWalks } from './walks.mjs';
+import { groundFiles } from './relief.mjs';
+import { Vector3, Raycaster } from 'three';
+
+const root = process.cwd(), outfile = join(tmpdir(), 'entrances-' + process.pid + '.mjs');
+await build({ stdin: { resolveDir: join(root, 'src'), contents: `
+  export { Group, MeshStandardMaterial } from 'three';
+  export { buildStairwells, buildPavilions, setStreetscapeData, setStreetscapeSurfaces } from './geometry/streetscape';
+  export { escalators } from './geometry/scenes/escalators';
+  export { buildWalkMap } from './geometry/life/walkmap';
+  export { approach } from './geometry/stairwell';
+  export { belowFloor, belowFree, loadBelow } from './geometry/below';
+` }, bundle: true, format: 'esm', platform: 'node', outfile, logLevel: 'error', plugins: [await groundFiles(root)] });
+await stop();
+mockCanvas();
+globalThis.fetch = async u => new Response(await readFile(join(root, 'public', u)));
+const M = await import(outfile);
+await unlink(outfile);
+const json = async n => JSON.parse(await readFile('public/data/' + n + '.json'));
+const ss = await json('streetscape'), city = await json('innere-stadt');
+const rd = await json('roads-detail');
+M.setStreetscapeData(ss,rd);
+M.setStreetscapeSurfaces(rd, city.parks);
+const grid = M.buildWalkMap(city, await json('traffic'), await json('statues'), ss, rd, Object.values(await landmarkWalks(root)));
+await M.loadBelow();
+
+let bad = 0, walks = 0, rays = 0, probes = 0;
+const glow = new M.MeshStandardMaterial(), ray = new Raycaster();
+const up = new Vector3(0, 1, 0), down = new Vector3(0, -1, 0);
+for (const [i, s] of ss.stairwells.entries()) {
+  const p = M.approach(s, ss.pavilions), group = new M.Group();
+  M.buildStairwells(group, { ...ss, stairwells: [s] }, glow);
+  if (p.roofed) M.buildPavilions(group, ss, glow);
+  if (s.esc) {
+    const machines=M.escalators();
+    machines.add(p,s.level);
+    machines.update(s.x,s.z,.29);
+    group.add(machines.group);
+  }
+  group.updateMatrixWorld(true);
+  const failures = new Set();
+  function fail(why, ...args) {
+    if (!failures.has(why)) console.error(i, s.name, why, ...args.map(x => typeof x === 'number' ? +x.toFixed(3) : x));
+    failures.add(why);
+  }
+  if (p.lanes.filter(l => l.moving).length !== s.esc || p.lanes.some(l => l.width < 1)) fail('lane layout');
+  if (s.name === 'Parkring' && (!s.turn || s.steps !== 9 || s.r < 2.54 || s.r > 2.57)) fail('Parkring lower flight used at street');
+  // Clip every tram centreline against the pit expanded by the half width
+  // of a car. Sampling just the track vertices misses long straights.
+  for (const line of city.tramLines) for (let j=1; j<line.length; j++) {
+    const a = p.top.local(...line[j-1]), b = p.top.local(...line[j]);
+    let lo = 0, hi = 1;
+    for (const [k,min,max] of [[0,-1.45,p.len+2.25],[1,-p.w/2-1.45,p.w/2+1.45]]) {
+      const d = b[k]-a[k];
+      if (!d) { if (a[k]<min || a[k]>max) hi = -1; continue; }
+      const start = (min-a[k])/d, stop = (max-a[k])/d;
+      lo = Math.max(lo,Math.min(start,stop));
+      hi = Math.min(hi,Math.max(start,stop));
+    }
+    if (lo<=hi) fail('tram clearance');
+  }
+  for (const tree of city.trees) {
+    const [a,o] = p.top.local(tree.x,tree.z);
+    if (a > -.25 && a < p.len + 1 && Math.abs(o) < p.w / 2 + .25) fail('trunk',a,o);
+  }
+  // Three lateral approaches at the Oper. A centreline test down the
+  // steps alone would miss a solid shopfront at the street entrance.
+  const outer = new Map([[7,[-2.38,3.4]],[13,[-1.96,-4.5]],[14,[-3.34,-4.3]]]).get(i);
+  if (outer) {
+    const [along,across]=outer;
+    for (let j=0;j<=30;j++) for (const side of [-.31,0,.31]) {
+      const [x,z]=p.at(along+side,across*(1-j/30));
+      if (!grid.canWalk(x,z) || !grid.clearOfPosts(x,z)) fail('lateral entrance',along+side,across*(1-j/30));
+    }
+  }
+  for (const lane of p.lanes) {
+    const route = [p.top.point(-.55,lane.mid)];
+    for (const a of [-.7,-.85,-1,-1.15]) {
+      const [x,z] = p.top.point(a,lane.mid);
+      if (!(M.belowFree(x,z,.2) ?? grid.canWalk(x,z)) || !grid.clearOfPosts(x,z)) fail('street approach',a,lane.mid);
+    }
+    for (const f of p.flights) {
+      const o = f === p.top ? lane.mid : 0;
+      if (f !== p.top && f.r !== p.top.r) {
+        route.push(p.top.point(p.len + 1));
+        if (s.turn[2] === 180) route.push(f.point(-1));
+      }
+      route.push(f.point(0,o));
+      for (let j = 0; j < f.steps; j++) route.push(f.point((j+.5)*f.length/f.steps,o));
+      route.push(f.point(f.length,o));
+    }
+    const o = p.top === p.last ? lane.mid : 0;
+    route.push(p.last.point(p.last.length + .65, o), p.last.point(p.end - .7, o));
+    for (const dir of [1,-1]) {
+      if (dir < 0) route.reverse();
+      let y = .2 - (dir < 0 ? p.bottom : 0);
+      for (let j = 1; j < route.length; j++) {
+        const [x,z] = route[j-1], [u,v] = route[j];
+        const n = Math.ceil(Math.hypot(u-x,v-z)/.09), angle = Math.atan2(v-z,u-x);
+        for (let k = 1; k <= n; k++) {
+          const a = x + (u-x)*k/n, b = z + (v-z)*k/n;
+          const h = M.belowFloor(a,b,y);
+          if (h == null || Math.abs(h-y) > .23) fail('lost footing',dir,a,b,y,h);
+          for (const off of [-.8,0,.8]) {
+            const free = M.belowFree(a+.4*Math.cos(angle+off),b+.4*Math.sin(angle+off),y);
+            if (free === false) fail('shoulder',dir,a,b,y,off);
+            probes++;
+          }
+          if (M.belowFree(a,b,y) !== true) fail('centre obstructed',dir,a,b,y);
+          if (h != null) y = h;
+          if (dir === 1 && k === n && j > 1) {
+            ray.set(new Vector3(a,y+.38,b),down);
+            const foot = ray.intersectObject(group,true)[0];
+            if (!foot || Math.abs(foot.point.y-y) > .21) fail('tread',a,b,y,foot?.point.y);
+            ray.set(new Vector3(a,y+.31,b),up);
+            const hit = ray.intersectObject(group,true)[0];
+            if (hit && hit.point.y - y < 2.1) fail('headroom',a,b,y,hit.point.y);
+            rays += 2;
+          }
+        }
+      }
+      walks++;
+    }
+  }
+  bad += failures.size;
+}
+console.log(ss.stairwells.length, 'entrances,', walks, 'walks,', probes, 'shoulder probes,', rays, 'rays,', bad, 'failures');
+process.exit(bad ? 1 : 0);

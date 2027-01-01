@@ -4,7 +4,9 @@ import { hands, handCorner, fitHands } from './clockHands';
 import { guideposts } from './guideposts';
 import { bins } from './litterBin';
 import { gardenTables, hash, kioskExtras, roundTable, underUmbrella } from './cafeLayout';
-import { stairwell } from './stairwell';
+import { buildFlights, stationAt } from './stairFlights';
+import { stairwell, type Entrance } from './stairwell';
+import { rememberEntrances } from './entranceWalk';
 import * as THREE from 'three';
 import { breath, due } from '../render/breath';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -13,7 +15,7 @@ import { setShapes } from '../render/detail';
 import { mark } from '../render/shading';
 import { CLOSE, instanced, instancedM, Kit, still, type P3, type Xf } from './kit';
 import { signalLens } from './signalLens';
-import { printMat, printed } from './press';
+import { printed } from './press';
 import { preparePrints, plateEnamel, printSheet, type Print } from './prints';
 import { buildRailings, RUNS } from './railings';
 import { createLetterAtlas, letterMaterial, measure, type Setting } from './shopLetters';
@@ -40,7 +42,7 @@ export interface StreetscapeData {
   cityLights: Array<[number, number, Yaw, number]>;
   phones: Array<[number, number, Yaw]>;
   fountains: Array<[number, number, Yaw, string, number]>;
-  stairwells: Array<{ t: string; x: number; z: number; r: Yaw; len: number; w: number; esc: number; name: string }>;
+  stairwells: Entrance[];
   elevators: Array<[number, number, Yaw]>;
   info: Array<[number, number, Yaw, string]>;
   signals: Array<[number, number, Yaw, number]>;
@@ -65,8 +67,33 @@ export interface StreetscapeData {
 
 let loaded: StreetscapeData | null = null;
 
-export function setStreetscapeData(d: StreetscapeData | null) {
+function stairLevels(data: StreetscapeData, roads: {surfaces: [string,string,number,number,...number[][]][]}) {
+  const stations=data.stairwells.map(s=>{
+    const [hx,hz]=stairwell(s,data.pavilions).at(-.12);
+    s.level=GROUND;
+    return {s,hx,hz};
+  });
+  // Match the furniture worker's highest polygon at the stair head.
+  // Keep just the scalar levels after the road polygons are released.
+  for (const surface of roads.surfaces) {
+    const y = surface[2], ring = surface[4];
+    if (y <= .2 || !ring) continue;
+    let x0=Infinity, x1=-Infinity, z0=Infinity, z1=-Infinity;
+    for (let j=0;j<ring.length;j+=2) {
+      x0=Math.min(x0,ring[j]); x1=Math.max(x1,ring[j]);
+      z0=Math.min(z0,ring[j+1]); z1=Math.max(z1,ring[j+1]);
+    }
+    for (const t of stations) {
+      if (y<=(t.s.level ?? .2) || t.hx<x0 || t.hx>x1 || t.hz<z0 || t.hz>z1) continue;
+      if (inRing(t.hx,t.hz,ring) && !surface.slice(5).some(h=>inRing(t.hx,t.hz,h as number[]))) t.s.level=y;
+    }
+  }
+}
+
+export function setStreetscapeData(d: StreetscapeData | null, roads?: Parameters<typeof stairLevels>[1] | null) {
+  if (d && roads) stairLevels(d,roads);
   loaded = d;
+  if (d) rememberEntrances(d);
 }
 
 export function getStreetscapeData(): StreetscapeData | null {
@@ -991,54 +1018,22 @@ export function buildStairwells(group: THREE.Group, data: StreetscapeData, glow:
   const letters = new Kit();
   const scrolls: THREE.Matrix4[] = [];
   for (const s of data.stairwells) {
-    const { at: W, roofed, len, w } = stairwell(s, data.pavilions);
+    const { at: W, roofed, w } = stairwell(s, data.pavilions);
     const G = gy(...W(-0.12));
     const loos = s.t === 'loos';
     const ladies = s === data.stairwells.find((o) => o.t === 'loos');
-    // Closed risers and retained sides. End at a landing under the far parapet.
-    const depth = Math.min(3.1, len * 0.52);
-    const n = Math.ceil(len / 0.32), rise = depth / n;
-    for (let i = 0; i < n; i++) {
-      const [cx, cz] = W((i + 0.5) * len / n);
-      const shade = Math.round(154 - (i / n) * 99);
-      const col = `rgb(${shade},${shade - 4},${shade - 10})`;
-      solid.box(w - 0.18, rise + 0.03, len / n + 0.01, col, cx, G - rise * (i + 0.5) - 0.015, cz, s.r);
-    }
-    for (const side of [-1, 1]) {
-      const [x, z] = W(len / 2 + 0.4, side * w / 2);
-      solid.box(0.21, depth + 0.15, len + 0.8, '#837e73', x, G - depth / 2 - 0.06, z, s.r);
-    }
-    const [ex, ez] = W(len + 0.4);
-    solid.box(w, 0.12, 0.85, '#35312c', ex, G - depth - 0.06, ez, s.r);
-    const [endX, endZ] = W(len + 0.8);
-    solid.box(w, depth + 0.15, 0.2, '#514d48', endX, G - depth / 2 - 0.06, endZ, s.r);
-    const [headX, headZ] = W(-0.035);
-    solid.box(w, 0.6, 0.1, '#948f87', headX, G - 0.3, headZ, s.r);
-    // side curbs
-    for (const side of [-1, 1]) {
-      const [cx, cz] = W(len / 2, side * (w / 2));
-      solid.box(0.25, 0.12, len + 0.8, loos ? '#8c8478' : '#9b968c', cx, G + 0.06, cz, s.r);
-    }
-    const [bx, bz] = W(len + 0.8, 0);
-    solid.box(w + 0.25, 0.12, 0.25, '#9b968c', bx, G + 0.06, bz, s.r);
-    // balustrade along both sides and the far end
-    const railH = 1.1;
-    const rail = loos ? '#d9d7cf' : s.name === 'Oper' ? '#c9ced1' : '#c9a24a';
-    for (let e = 0; e < s.esc; e++) {
-      const o = -w / 2 + 0.7 + e * 1.2;
-      if (o > w / 2 - 0.6) break;
-      const [ex0, ez0] = W(-0.2, o);
-      const [ex1, ez1] = W(len, o);
-      solid.bar([ex0, G + 0.9, ez0], [ex1, G + 0.9 - depth, ez1], 0.1, '#26282a').beam([ex0, G + 0.45, ez0], [ex1, G + 0.45 - depth, ez1], 0.8, '#8b9296');
-    }
-    const runs: Array<[[number, number], [number, number]]> = roofed ? [] : [
-      [W(0, -w / 2), W(len + 0.8, -w / 2)],
-      [W(0, w / 2), W(len + 0.8, w / 2)],
-      [W(len + 0.8, -w / 2), W(len + 0.8, w / 2)],
-    ];
+    const { opening } = buildFlights(s, data.pavilions, G, solid, lit, letters, glass);
+    const openBars = s.name === 'Minoritenplatz';
+    const granite = stationAt(s) === 'stephansplatz';
+    const railH = granite ? .97 : 1.1;
+    const rail = loos ? '#d9d7cf' : openBars ? '#515959' : s.name === 'Oper' ? '#c9ced1' : '#adb2b3';
+    const runs: Array<[[number, number], [number, number]]> = roofed ? [] :
+      opening.slice(1).map((p, i) => [opening[i], p]);
+    if (s.name === 'Parkring') runs.push([opening[3], W(0, -w/2)]);
     for (const [[ax, az], [cx, cz]] of runs) {
       solid.bar([ax, G + 0.12 + railH, az], [cx, G + 0.12 + railH, cz], 0.07, rail);
       const L = Math.hypot(cx - ax, cz - az);
+      solid.box(.25, .12, L + .04, loos ? '#8c8478' : '#9b968c', (ax + cx) / 2, G + .06, (az + cz) / 2, Math.atan2(cx - ax, cz - az));
       const posts = Math.max(1, Math.round(L / (loos ? 0.6 : 1.6)));
       for (let i = 0; i <= posts; i++) {
         const t = i / posts;
@@ -1055,14 +1050,29 @@ export function buildStairwells(group: THREE.Group, data: StreetscapeData, glow:
       if (loos) {
         solid.bar([ax, G + 0.35, az], [cx, G + 0.35, cz], 0.04, rail);
         solid.bar([ax, G + 0.95, az], [cx, G + 0.95, cz], 0.04, rail);
+      } else if (openBars) {
+        // Minoritenplatz: slender painted bars, not the stone enclosure used on Graben.
+        const n = Math.ceil(L / .135);
+        for (let j = 1; j < n; j++) {
+          const f = j / n;
+          solid.box(.023, .96, .023, rail, ax + (cx-ax)*f, G + .71, az + (cz-az)*f, s.r);
+        }
+        for (const h of [.23, 1.15]) solid.bar([ax,G+h,az],[cx,G+h,cz],.04,rail);
       } else if (s.name === 'Oper') {
         // glass balustrade under a steel handrail (Commons: Jonasgrotte Abgang)
         glass.box(0.025, 1.0, L, '#ffffff', (ax + cx) / 2, G + 0.6, (az + cz) / 2, Math.atan2(cx - ax, cz - az));
       } else {
         // granite parapet with a stainless handrail (items/u-bahn-entrance/furn-1..2.jpg)
         const yaw = Math.atan2(cx - ax, cz - az);
-        solid.box(0.3, 0.95, L + 0.3, '#bdb8ae', (ax + cx) / 2, G + 0.47, (az + cz) / 2, yaw);
-        solid.pad(0.36, 0.05, L + 0.34, 0.015, '#d3cec4', (ax + cx) / 2, G + 0.97, (az + cz) / 2, yaw);
+        const panels = Math.ceil(L / 1.42);
+        solid.box(.265, .94, L + .26, '#646561', (ax + cx) / 2, G + .47, (az + cz) / 2, yaw);
+        for (let j = 0; j < panels; j++) {
+          const f = (j + .5) / panels;
+          const x = ax + (cx-ax)*f, z = az + (cz-az)*f;
+          const tint = granite ? (j % 3 ? '#969087' : '#908b81') : s.t === 'passage' ? '#83888b' : j % 3 ? '#a7a49e' : '#aba8a2';
+          solid.box(.3, .815, L / panels - .009, tint, x, G + .54, z, yaw);
+        }
+        solid.pad(.34, .048, L + .32, .014, granite ? '#b2aca0' : '#bdc1bc', (ax + cx) / 2, G + .969, (az + cz) / 2, yaw);
       }
     }
     if (loos) {
@@ -1084,11 +1094,25 @@ export function buildStairwells(group: THREE.Group, data: StreetscapeData, glow:
       solid.turn([[0.16, 3.93], [0.13, 4.0], [0.09, 4.04], [0.09, 4.3], [0.11, 4.31], [0.11, 4.35], [0.07, 4.4], [0.001, 4.43]], LG, lx, G, lz);
       for (let i = 0; i < 10; i++) solid.box(0.02, 0.18, 0.02, '#4a4e50', lx + Math.sin(i * 0.628) * 0.085, G + 4.17, lz + Math.cos(i * 0.628) * 0.085, i * 0.628);
     } else if (s.t === 'ubahn') {
-      // "U" pylon: steel post carrying the blue square with the white U
-      const [lx, lz] = W(-0.4, w / 2 + 0.45);
-      const yaw = s.r;
-      solid.pad(0.14, 3.4, 0.1, 0.03, C.steelDark, lx, G + 1.7, lz, yaw).pad(0.8, 0.8, 0.12, 0.03, '#dfe3e6', lx, G + 3.75, lz, yaw);
-      for (const f of [0, Math.PI]) letters.print('ubahn', 0.76, 0.76, lx + Math.sin(yaw + f) * 0.066, G + 3.75, lz + Math.cos(yaw + f) * 0.066, yaw + f);
+      // The two side doors in the Oper block carry lintel signs. The
+      // freestanding column would run through the shop ceiling here.
+      if (Math.hypot(s.x-1.14,s.z-391.58)<.1 || Math.hypot(s.x+20.59,s.z-455.5)<.1) continue;
+      // Four illuminated faces, as on Minoritenplatz (Commons:
+      // Wien - Okt. 2018 - U-Bahn-Station Herrengasse).
+      const [lx, lz] = W(-.55, w / 2 + .48);
+      solid.cyl(.065, .075, 3.36, '#838889', lx, G + 1.68, lz);
+      solid.cyl(.115, .145, .32, '#5e6667', lx, G + .16, lz);
+      solid.pad(.73, .73, .73, .035, '#193965', lx, G + 3.68, lz, s.r);
+      for (let j = 0; j < 4; j++) {
+        const a = s.r + j * Math.PI / 2;
+        letters.oval('ubahn', .703, .703, lx + Math.sin(a) * .368, G + 3.68, lz + Math.cos(a) * .368, a);
+      }
+      const station = stationAt(s);
+      const [sx, sz] = W(-.55, w / 2 + .48);
+      for (const a of [s.r, s.r + Math.PI]) {
+        letters.print(station, 1.76, .254, sx + Math.sin(a)*.1, G + 3.06, sz + Math.cos(a)*.1, a);
+      }
+      solid.pad(1.8, .29, .19, .018, '#292d30', sx, G + 3.06, sz, s.r);
     }
   }
   const curl = (pts: Array<[number, number]>) => pts.map(([a, y]): P3 => [0, y, a - 0.5]);
@@ -1100,7 +1124,7 @@ export function buildStairwells(group: THREE.Group, data: StreetscapeData, glow:
   still(group, glass, paneMat, false);
   still(group, lit, glow, false);
   const signs = letters.printed();
-  if (signs) group.add(new THREE.Mesh(signs, printMat()));
+  if (signs) group.add(new THREE.Mesh(signs, printed(new THREE.MeshStandardMaterial({ map: printSheet(), emissive: '#fff7e7', emissiveIntensity: .48, roughness: .52 }))));
 }
 
 // -----------------------------------------------------------------------------

@@ -601,14 +601,19 @@ interface Bay {
   three?: boolean;
 }
 
-function bristolWall(p: Part, len: number, bays: Bay[]) {
+function bristolWall(p: Part, len: number, bays: Bay[], subway = false) {
   const s = RING;
   const xs = bays.map((b) => b.x);
   const wide = bays.map((b) => (b.three ? 2.9 : 1.4));
   const wins = (lo: number, hi: number, grow = 0): Win[] => bays.map((b, i) => ({ x: b.x, w: Math.min(len - 0.3, wide[i] + grow), lo, hi }));
   // black shop glazing under a fascia, bronze-framed mezzanine
   const shop = wins(0.75, 3.75, bays.length > 1 ? (bays[0].three ? 0.6 : 1.2) : 0.6);
-  p.wall('#2b2724', 0, len, 0.2, 4.7, shop, -0.02, 0.35);
+  // Exit 411263934 opens in the last bay before the corner turret.
+  if (subway) {
+    shop.pop();
+    p.box('#2b2724', len - 2.9, len, 3.4, 3.86, -.35, .02);
+  }
+  p.wall('#2b2724', 0, subway ? len - 2.9 : len, 0.2, 4.7, shop, -0.02, 0.35);
   shop.forEach((w) => p.pane(w, -0.32, '#17140f', w.w > 2.6 ? 3 : 2, 0, 0.1, '#6d6250'));
   p.box('#161412', 0, len, 3.85, 4.68, -0.02, 0.02);
   const mezz = wins(5, 7.35, 0.9);
@@ -680,7 +685,7 @@ function bristol(): Part {
     });
   };
   p.on(E0, nw.arc[0], (q, len) => bristolWall(q, len, bays(len, 8, 0, 0)));
-  p.on(nw.arc[7], sw.arc[0], (q, len) => bristolWall(q, len, bays(len, 3, 3, 3)));
+  p.on(nw.arc[7], sw.arc[0], (q, len) => bristolWall(q, len, bays(len, 3, 3, 3), true));
   p.on(sw.arc[7], R1, (q, len) => bristolWall(q, len, bays(len, 8, 0, 0)));
   for (const t of [nw, sw]) for (let i = 0; i < 7; i++) p.on(t.arc[i], t.arc[i + 1], (q, len) => bristolWall(q, len, i % 2 ? [{ x: len / 2 }] : []));
 

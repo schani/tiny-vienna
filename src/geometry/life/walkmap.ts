@@ -46,7 +46,7 @@ export interface StreetscapeLite {
   umbrellas?: StreetscapeData['umbrellas'];
   tables?: StreetscapeData['tables'];
   pavilions?: Array<[string, number, number[]]>;
-  stairwells?: Array<{ x: number; z: number; r: number; len: number; w: number }>;
+  stairwells?: Array<{ x: number; z: number; r: number; len: number; w: number; pit?: Pt2[] }>;
   planters?: Array<Array<[number, number]>>;
   bikeRacks?: Array<[number, number, number, number]>;
   citybikes?: Array<[number, number, number, number]>;
@@ -167,6 +167,39 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
     const floor = rectPts((x + u) / 2 - dx * 0.95, (z + v) / 2 - dz * 0.95, Math.atan2(dx, dz), width - 0.24, depth + 1.3);
     grid.fillRings([floor], (i) => (floors.add(i), (grid.cells[i] &= ~BLOCK)));
   }
+  // OSM footprints also cover the open end of each Oper pavilion. The
+  // stair itself is reserved for the camera below, the vestibules are public.
+  // Use the same open edge as glaze() and retain the three real glass walls.
+  if (ss) {
+    const open = (r: Pt2[]) => grid.fillRings([r], i => { grid.cells[i] &= ~BLOCK; });
+    for (const [kind, door, flat] of ss.pavilions ?? []) {
+      if (kind === 'barrel') { open(unflat(flat)); continue; }
+      if (kind !== 'glass' || door < 0) continue;
+      const corners = unflat(flat);
+      const a = corners[door], b = corners[(door+1)%corners.length];
+      const c = corners[(door+2)%corners.length];
+      const extend = (p: Pt2): Pt2 => [p[0]+(b[0]-c[0])*.17,p[1]+(b[1]-c[1])*.17];
+      open([extend(a),extend(b),c,corners[(door+3)%corners.length]]);
+      for (let i=0; i<corners.length; i++) if (i!==door)
+        grid.stampLine([corners[i],corners[(i+1)%corners.length]], .65, BLOCK);
+    }
+    for (const s of ss.stairwells ?? []) {
+      const {at,w} = stairwell(s, ss.pavilions);
+      const vestibule = (a: number, b: number, l: number, r: number) => open([at(a,l),at(a,r),at(b,r),at(b,l)]);
+      // The street ways 411263934 and 411272269 turn at right angles
+      // through the west wall of the Bristol and the east wall of no. 57.
+      if (Math.hypot(s.x-1.14,s.z-391.58)<.1) {
+        vestibule(-3.3,0,-2.45,w/2-.15);
+        vestibule(-3,-.75,-4.8,-2);
+      } else if (Math.hypot(s.x+20.59,s.z-455.5)<.1) {
+        vestibule(-3.31,0,-w/2,1.65);
+        vestibule(-3.22,-1.13,1,3.75);
+      } else if (Math.hypot(s.x+8.33,s.z-435.57)<.1) {
+        // 351206448 enters the open side of the barrel roof from the Ring.
+        vestibule(-5.9,-1.55,-4.6,3.7);
+      }
+    }
+  }
   // arcades and passages: first all floors, as those of neighbours run into one another, then what stands on them
   walks = [...walks, GATE_FLOOR];
   for (const { open, y } of walks) grid.fillRings(open, (i) => (floors.add(i), (grid.cells[i] &= ~BLOCK), (grid.heights[i] = Math.round(y * 100))));
@@ -248,7 +281,8 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
     }
     for (const s of ss.stairwells ?? []) {
       const { at, len, w } = stairwell(s, ss.pavilions);
-      rect(...at((len + 0.8) / 2), s.r, w + 0.3, len + 1);
+      if (s.pit) solid(s.pit.map(p => at(...p)));
+      else rect(...at((len + 0.8) / 2), s.r, w + 0.3, len + 1);
     }
     for (const p of ss.planters ?? []) solid(p);
     // Ordinary racks are survey locations only. The furniture worker emits
