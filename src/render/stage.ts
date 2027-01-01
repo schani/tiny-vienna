@@ -1262,6 +1262,9 @@ export class Stage {
     for (const [c, from, to] of [[close, start, NEAR], [beyond, NEAR, f], [this.outlook, start, f]] as const) {
       c.fov = camera.fov;
       c.aspect = camera.aspect;
+      // Keep the same framing for the stonework and objects drawn with the walk camera.
+      c.zoom = camera.zoom;
+      c.view = camera.view ? { ...camera.view } : null;
       [c.near, c.far] = [from, to];
       c.updateProjectionMatrix();
       c.matrixWorld.copy(camera.matrixWorld);
