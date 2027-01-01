@@ -1,7 +1,7 @@
 """python -I scripts/dom_detail.py <originals folder> <basisu>
 Use original Commons files named as in reference/photos/dom-inside/credits.json,
 including sun.jpg and joseph.jpg (Commons 1920 px), hoch3.jpg and bwag.jpg (full size) and dom.jpg (1920 px). The small sheet remains the fallback.
-Needs Pillow, numpy and OpenCV. Keep the texture rectangles in domDetail.ts in sync.
+Run dom_far.py afterwards, it gives the small sheet the same colours. Needs Pillow, numpy and OpenCV. Keep the texture rectangles in domDetail.ts in sync.
 """
 from pathlib import Path
 import sys, subprocess, tempfile
