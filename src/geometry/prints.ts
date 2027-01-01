@@ -85,7 +85,22 @@ function station(title: string, lines: number[]): [number, number, (x: Ctx, w: n
   }];
 }
 
+function price(title: string, amount: string): [number,number,(x:Ctx,w:number,h:number)=>void] {
+  return [152, 56, (x,w,h)=>{
+    fill(x,'#fff6df',w,h);
+    line(x,title,w/2,22,`600 20px ${SANS}`,'#37251c',w-8,'center');
+    line(x,'€ '+amount,w/2,49,`bold 24px ${SANS}`,'#872926',w-8,'center');
+  }];
+}
+
 export const SHEET = {
+  apricot: price('Marillenkrapfen','3,30'),
+  berry: price('Heidelbeermuffin','4,90'),
+  roll: price('Zimtschnecke','3,30'),
+  apple: price('Apfelkrapfen','4,00'),
+  cabin: price('Restackd 55 cm','270,00'),
+  mediumCase: price('2Wander 69 cm','280,00'),
+  largeCase: price('Prodiver 75 cm','300,00'),
   karlsplatz: station('Karlsplatz', [1, 2, 4]),
   stephansplatz: station('Stephansplatz', [1, 3]),
   herrengasse: station('Herrengasse', [3]),

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { operDisplay } from './operDisplay';
 import type { Kit, P3 } from './kit';
 import { approach, type Entrance } from './stairwell';
 
@@ -58,7 +59,7 @@ function tread(solid: Kit, polished: Kit, width: number, run: number, rise: numb
 }
 
 /** Open stairwell, lower return and the first bay inside the passage. */
-export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | undefined, G: number, solid: Kit, lit: Kit, letters: Kit, glass: Kit, polished: Kit, steel: Kit) {
+export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | undefined, G: number, solid: Kit, lit: Kit, letters: Kit, glass: Kit, polished: Kit, steel: Kit, display: {wares: Kit; panes: Kit}) {
   const plan = approach(s, roofs);
   const { top, last, opening, end, bottom, lanes } = plan;
   const station = stationAt(s);
@@ -264,27 +265,9 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
       for (const edge of [-2.235,2.235]) block(solid,edge,1.23,-.177,.091,2.48,.704,'#634832');
       block(solid,0,.245,-.135,4.45,.49,.62,'#554537');
       for (const d of [-2.18,0,2.18]) block(steel,d,1.28,.139,.046,2.53,.065,'#c6ac77');
-      for (const d of [-1.1,1.1]) block(glass,d,1.26,.127,2.15,1.58,.014,'#e2d4b6');
-      for (let row=0;row<3;row++) {
-        const y=.54+row*.49;
-        block(steel,0,y,-.165,4.32,.033,.544,'#ae9373');
-        block(lit,0,y+.42,-.009,4.25,.026,.053,'#ffd782');
-        const n=cafe?16:9;
-        for (let j=0;j<n;j++) {
-          const offset=((j+.5)/n-.5)*4.14;
-          if (cafe) {
-            const [bx,bz]=at(offset,-.12);
-            solid.cyl(.107,.102,.02,'#d9d4c8',bx,floor+y+.027,bz);
-            solid.sphere(.085+(j%3)*.004,row===1?'#7c4330':'#ce904c',bx,floor+y+.096,bz,.67);
-            solid.cyl(.071,.08,.013,row===1?'#492914':'#ede1be',bx,floor+y+.142,bz);
-          } else {
-            const h=.27+.023*((j+row)%4);
-            block(polished,offset,y+h/2+.02,-.147,.299,h,.197,['#57392d','#392b25','#785141','#323b46'][(j*3+row)%4]);
-            block(steel,offset,y+h+.04,-.15,.133,.032,.048,'#a18b71');
-            for (const e of [-.096,.096]) block(steel,offset+e,y+h/2+.02,-.046,.012,h,.012,'#b29878');
-          }
-        }
-      }
+      for (const d of [-1.1,1.1]) block(display.panes,d,1.26,.127,2.15,1.58,.014,'#e2d4b6');
+      const [gx,gz]=at(0,0);
+      operDisplay(cafe,display.wares,letters,gx,floor,gz,last.r-sign*Math.PI/2);
       block(solid,0,2.25,.105,4.39,.412,.134,cafe?'#71272d':'#eee5d0');
       const [sx,sz]=at(0,.179);
       letters.print(cafe?'operCafe':'operKangal',cafe?2.43:1.95,.325,sx,floor+2.25,sz,last.r-sign*Math.PI/2);

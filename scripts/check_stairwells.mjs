@@ -44,7 +44,7 @@ for (const [i, s] of ss.stairwells.entries()) {
   }
   if (s.name==='Oper') {
     const labels=group.children.flatMap(m=>m.geometry?.userData.designs?.map(d=>d.name) ?? []);
-    for (const label of ['operCafe','operKangal','opernpassage'])
+    for (const label of ['operCafe','operKangal','opernpassage','apricot','apple','roll','berry','cabin','mediumCase','largeCase'])
       if (!labels.includes(label)) throw Error('Opernpassage missing '+label);
   }
   if (p.roofed) M.buildPavilions(group, ss, glow);

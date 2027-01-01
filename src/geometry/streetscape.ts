@@ -1015,6 +1015,7 @@ export function buildStairwells(group: THREE.Group, data: StreetscapeData, glow:
   const solid = new Kit();
   const glass = new Kit();
   const polished = new Kit(), steel = new Kit();
+  const display = { wares: new Kit(), panes: new Kit() };
   const lit = new Kit();
   const letters = new Kit();
   const scrolls: THREE.Matrix4[] = [];
@@ -1023,7 +1024,7 @@ export function buildStairwells(group: THREE.Group, data: StreetscapeData, glow:
     const G = gy(...W(-0.12));
     const loos = s.t === 'loos';
     const ladies = s === data.stairwells.find((o) => o.t === 'loos');
-    const { opening } = buildFlights(s, data.pavilions, G, solid, lit, letters, glass, polished, steel);
+    const { opening } = buildFlights(s, data.pavilions, G, solid, lit, letters, glass, polished, steel, display);
     const openBars = s.name === 'Minoritenplatz';
     const granite = stationAt(s) === 'stephansplatz';
     const railH = granite ? .97 : 1.1;
@@ -1123,6 +1124,11 @@ export function buildStairwells(group: THREE.Group, data: StreetscapeData, glow:
     .tube(curl([[0.06, 0.93], [0.16, 0.7], [0.24, 0.56], [0.5, 0.42], [0.94, 0.37]]), 0.018, '#d9d7cf');
   instancedM(group, scroll, bodyMat, scrolls, false, 'loos-scrolls');
   still(group, solid, bodyMat);
+  const windowGlass = paneMat.clone();
+  windowGlass.opacity = .115;
+  windowGlass.depthWrite = false;
+  still(group, display.panes, windowGlass, false);
+  still(group, display.wares, new THREE.MeshBasicMaterial({vertexColors:true}), false);
   still(group, polished, new THREE.MeshStandardMaterial({vertexColors:true,roughness:.28,metalness:.08}));
   still(group, steel, new THREE.MeshStandardMaterial({vertexColors:true,roughness:.22,metalness:.64}));
   still(group, glass, paneMat, false);
