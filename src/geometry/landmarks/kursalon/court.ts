@@ -75,13 +75,17 @@ export function terrace(p: Part): void {
 
 /** drive through the porch: two ramps each way between walls with pierced terracotta panels and lamps on their end piers */
 export function ramps(p: Part): void {
+  // In the building frame the two ends of the drive stand about
+  // 1.6 m below the old flat ground. Measure the approaches on the
+  // terrain, relative to context-2492, including the paving thickness.
   const f = K.floor;
+  const foot = (side: number) => side < 0 ? -1.32 : -1.38;
   const side = (s: 1 | -1, z0: number, z1: number, x0: number, x1: number, bow: number): void => {
     // the wall's middle line: straight out of the porch, then bending to the street
     const len = Math.abs(x1 - x0);
     const n = 30;
     const at = (t: number): Pt2 => [x0 + (x1 - x0) * t, z0 + (z1 - z0) * (0.35 * t + 0.65 * t ** bow)];
-    const y = (t: number): number => (t < 0.12 ? f : f - (f - 0.22) * Math.min(1, ((t - 0.12) / 0.86) ** 1.15));
+    const y = (t: number): number => (t < 0.12 ? f : f - (f - foot(s)) * Math.min(1, ((t - 0.12) / 0.82) ** 1.15));
     const h = 0.98;
     const pt = (t: number, d: number, u: number): V3 => {
       const [p0, p1] = [at(Math.max(0, t - 0.01)), at(Math.min(1, t + 0.01))];
@@ -94,7 +98,7 @@ export function ramps(p: Part): void {
     const put = (m: string, q: V3[]): void => p.quad(m, q[0], q[1], q[2], q[3]);
     for (let i = 0; i < n; i++) {
       const [t, u] = [i / n, (i + 1) / n];
-      const v = (k: number, d: number, e: number): V3 => { const c = pt(k, d, e); return e < -5 ? [c[0], -0.3, c[2]] : c; };
+      const v = (k: number, d: number, e: number): V3 => { const c = pt(k, d, e); return e < -5 ? [c[0], foot(s) - 0.4, c[2]] : c; };
       for (let j = 0; j + 1 < sect.length; j++) {
         const [[d0, e0, m], [d1, e1]] = [sect[j], sect[j + 1]];
         put(m, [v(t, d0, e0), v(u, d0, e0), v(u, d1, e1), v(t, d1, e1)]);
@@ -120,11 +124,13 @@ export function ramps(p: Part): void {
     }
     // end pier with panels and a lamp of four lanterns
     const [X, Z] = at(1);
-    p.box(CREAM, X - 0.66, X + 0.66, -0.3, 0.62, Z - 0.66, Z + 0.66, true);
-    p.box(CREAM, X - 0.54, X + 0.54, 0.62, 1.62, Z - 0.54, Z + 0.54, true);
-    for (const r of [0, 1, 2, 3]) { const o = new Part(); for (const [c, d, g, b] of [[-0.4, 0.4, 0.76, 0.8], [-0.4, 0.4, 1.46, 1.5], [-0.4, -0.36, 0.8, 1.46], [0.36, 0.4, 0.8, 1.46]]) o.box(PALE, c, d, g, b, 0.54, 0.56); p.add(o, X, 0, Z, (r * Math.PI) / 2); }
-    for (const [d, g, b] of [[0.58, 1.6, 1.66], [0.66, 1.66, 1.74], [0.76, 1.74, 1.84], [0.5, 1.84, 1.92]]) p.box(PALE, X - d, X + d, g, b, Z - d, Z + d, true);
-    lamp(p, X, 1.92, Z);
+    const pier = new Part();
+    pier.box(CREAM, X - 0.66, X + 0.66, -0.3, 0.62, Z - 0.66, Z + 0.66, true);
+    pier.box(CREAM, X - 0.54, X + 0.54, 0.62, 1.62, Z - 0.54, Z + 0.54, true);
+    for (const r of [0, 1, 2, 3]) { const o = new Part(); for (const [c, d, g, b] of [[-0.4, 0.4, 0.76, 0.8], [-0.4, 0.4, 1.46, 1.5], [-0.4, -0.36, 0.8, 1.46], [0.36, 0.4, 0.8, 1.46]]) o.box(PALE, c, d, g, b, 0.54, 0.56); pier.add(o, X, 0, Z, (r * Math.PI) / 2); }
+    for (const [d, g, b] of [[0.58, 1.6, 1.66], [0.66, 1.66, 1.74], [0.76, 1.74, 1.84], [0.5, 1.84, 1.92]]) pier.box(PALE, X - d, X + d, g, b, Z - d, Z + d, true);
+    lamp(pier, X, 1.92, Z);
+    p.add(pier, 0, foot(s) - 0.2, 0);
   };
   side(-1, 24.75, 26.25, -6.25, -19.1, 2);
   side(-1, 29.5, 30.35, -6.25, -15.5, 2);
@@ -133,7 +139,7 @@ export function ramps(p: Part): void {
   // the drive between them
   for (const [x0, x1, xe] of [[-6.25, -19.4, -17.2], [5.78, 18.2, 16.2]]) {
     const n = 14;
-    const y = (t: number): number => (t < 0.12 ? f : Math.max(0.205, f - (f - 0.2) * ((t - 0.12) / 0.82) ** 1.15));
+    const y = (t: number): number => (t < 0.12 ? f : Math.max(foot(x0), f - (f - foot(x0)) * ((t - 0.12) / 0.82) ** 1.15));
     void xe;
     for (let i = 0; i < n; i++) {
       const [t, u] = [i / n, (i + 1) / n];

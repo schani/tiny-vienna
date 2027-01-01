@@ -18,6 +18,8 @@ import { openModels } from './walk_models.mjs';
 const PLACES = {
   staatsoper: { record: 'w1039289518', top: 8.12, crop: { x0: -220, z0: 136, x1: -86, z1: 215 } },
   neueBurg: { record: 'w1105055548', top: 3 },
+  // Drive under the Johannesgasse porch and the two ramps, including their walls.
+  kursalon: { top: 2.4, crop: { x0: 556, z0: 308, x1: 599, z1: 342 } },
   parlament: {}, universitaet: {}, khm: {}, nhm: {}, justizpalast: {}, burgtheater: {}, boerse: {},
   // the bastion behind it has a level of its own
   dominikanerkirche: { west: 670 },
@@ -141,7 +143,7 @@ for (const key of keys) {
   let lost = 0;
   for (let k = 0; k < at.length; k++) if (!(at[k] > street(k) + OVER) && level[k] > Math.max(0.2, street(k)) + OVER) {
     // On the surveyed terraces only keep routes actually reached from outside.
-    if (key !== 'neueBurg' && key !== 'burgtheater' && key !== 'staatsoper') at[k] = level[k];
+    if (key !== 'kursalon' && key !== 'neueBurg' && key !== 'burgtheater' && key !== 'staatsoper') at[k] = level[k];
     lost++;
   }
   // where there is room for a body, and parts of some size
