@@ -2,6 +2,7 @@
 // Walk the actual rendered corridors in addition to testing the collision
 // raster in check_gates. The first hit can be a false rear door, a shop
 // added after cutting a front, or an independent wall at the next parcel.
+import { blutFloor, blutPoint } from '../src/geometry/blutYard.ts';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
@@ -67,6 +68,19 @@ for (const { path, osm, grille, barrier } of [...ways, street]) {
         rays.push({ osm, i, kind: 'floor', a: at(t, 0.45), b: at(t, 0.1) });
       }
     }
+  }
+}
+// The upper gallery and its nine steps turn in the Blutgasse yard.
+// Probe at the shared walking height, in the unraised building mesh.
+for (const side of [-0.29, 0, 0.29]) {
+  for (const [i, [x, z]] of [
+    ...Array.from({ length: 9 }, (_, k) => blutPoint(side, -5.1 + ((k + 0.5) * 4.43) / 9)),
+    ...Array.from({ length: 18 }, (_, k) => blutPoint(0.1 + k * 0.5, side)),
+  ].entries()) {
+    const y = blutFloor(x, z);
+    if (y === undefined) throw Error('Missing Blutgasse walking surface');
+    rays.push({ osm: '345867064', i, kind: 'floor', a: [x, y + 0.045, z], b: [x, y - 0.045, z] });
+    rays.push({ osm: '345867064', i, kind: 'walk', a: [x, y + 0.09, z], b: [x, y + 1.95, z] });
   }
 }
 // In --visible the result retains unobstructed rays. Back=1 with

@@ -8,8 +8,8 @@ category also includes vehicle drives and a disused railway.
 
 The district survey now finds 31 stops (16 blocked cells, eight shoulder
 contacts, seven posts). Nine of those have a parallel line through the same
-way. The walking graph went from 1,275 to 940 stops in 12,326 segments.
-The separate steps survey fell from 93 to 68 of 261. Both improvements
+way. The walking graph went from 1,275 to 939 stops in 12,326 segments.
+The separate steps survey fell from 93 to 67 of 261. Both improvements
 include registering the station entrances in the test as the page does. Do not infer opening hours
 or public access from a clear ray.
 
@@ -105,8 +105,8 @@ with the current close meshes.
 Of 261 raw segments, 40 overlap a station entrance and three other
 segments are explicitly indoor. A station way can run along a central
 rail or below the street. The 28 straight stops there coexist with 104
-completed station walks. Of 218 remaining segments, 181 pass directly,
-14 have a clear parallel line and 23 need individual inspection.
+completed station walks. Of 218 remaining segments, 182 pass directly,
+14 have a clear parallel line and 22 need individual inspection.
 
 The additional route checks exercise turns, height changes and both
 directions, keeping the walker's position through each turn. They cover
@@ -119,7 +119,14 @@ the [Schottengasse approach](https://www.eichinger.ch/eichifamilyhom/Reisen/Wien
 the [Mölker Steig](https://commons.wikimedia.org/wiki/File:Wien_01_M%C3%B6lker_Steig_a.jpg)
 and the west portal photographs listed in the church model.
 
-The remaining 23 stops without a close parallel line fall into these groups.
+At [Blutgasse 3](https://commons.wikimedia.org/wiki/File:Blutgasse_3_Wien_Innere_Stadt_%281.Hof%29.jpg)
+the nine steps of OSM 345867064 meet 345867052 at a right angle. The
+return wall is 52 cm from the turn, close enough for the walking grid
+to block it. The treads and gallery share a precise walking surface
+aligned to the paving heights at each end. Riser spacing and ironwork
+are estimates. The route ends in front of the yard wall.
+
+The remaining 22 stops without a close parallel line fall into these groups.
 
 - 28928257, 28928261, 96144851 and 107740161 cross the Neue Burg
   terrace away from the axes of the actual flights.
@@ -130,7 +137,7 @@ The remaining 23 stops without a close parallel line fall into these groups.
   Tiefer Graben and follows the actual flight through the opening.
 - 133677637, 952560457, 1106013637, 1106013639 and 1539892168 run beside
   water, walls or bridge decks. The last part of 1106013639 has a chain.
-- 91858420 is an escalator, 345867064 a narrow yard, 566225271 a side
+- 91858420 is an escalator, 566225271 a side
   approach to the Burggarten terrace, 1172113411 an underground garage
   entrance, 1280011214 a doorstep and 1577511714 the Goethe plinth.
   These sites still need reconciliation with the survey.

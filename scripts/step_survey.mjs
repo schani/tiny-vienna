@@ -48,6 +48,15 @@ export function stepSurvey(ways, ss, M, trace, list, ground) {
   // surveyed approaches in check_flights.mjs and test the vertical change.
   const burg = (x, z) => [-379.86 + x * 0.74571 + z * 0.66628, 72.92 - x * 0.66628 + z * 0.74571];
   const paths = [
+    [
+      'Blutgasse 3 (345867064)',
+      1,
+      [
+        [346.84, -164.26],
+        [350.06, -168.75],
+        [343.28, -173.75],
+      ],
+    ],
     ...[
       ['garden', 0, 58.8],
       ['west', -40.3, 50],

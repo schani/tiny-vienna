@@ -32,6 +32,8 @@ import { buildWallClutter, type ClutterWall } from './wallClutter';
 import { once, stocked } from '../render/recipes';
 import { mark } from '../render/shading';
 import { PLINTH } from './terrain';
+import { BLUT_HOUSE, drawBlutYard } from './blutYard';
+import { Part } from './heroes/iconicKit';
 import { hallsByHouse } from './throughWays';
 import { openFront, throughHall } from './throughHalls';
 import { holesOf, inHole, pierce, stretches } from './openings';
@@ -2059,6 +2061,7 @@ export function buildBuildings(
     for (const list of [chimneys, dormers, skylights, hvacUnits]) list.length = 0;
   };
   const finials: RoofPropPlacement[] = [];
+  let blutYard = -1;
   const fronts: Array<{ part: ReturnType<typeof drawFront>; index: number }> = [];
   const pipes: Array<{ x: number; z: number; y0: number; y1: number; building: number }> = [];
   const clutter: ClutterWall[] = [];
@@ -2086,6 +2089,7 @@ export function buildBuildings(
     const b = buildings[idx];
     if (!b.outer || b.outer.length < 3 || brought.has(b.id)) continue;
     if ((shouldSkip && shouldSkip(b)) || roofs?.merged.has(keys[idx])) continue;
+    if (b.id === BLUT_HOUSE) blutYard = idx;
     gaps = holesOf(b.id);
     for (const way of hallsByHouse.get(b.id) ?? []) fronts.push({ part: throughHall(way), index: idx });
 
@@ -2706,6 +2710,14 @@ export function buildBuildings(
   const lights = fronts.flatMap(({ part, index }) => lanterns(part).map((lantern) => ({ index, lantern })));
   const { list: drawn, lit: kitMaterials } = frontMeshes(fronts);
   if (drawn.length) group.add(...drawn);
+  if (blutYard >= 0) {
+    const part = new Part();
+    drawBlutYard(part);
+    for (const mesh of frontMeshes([{ part, index: blutYard }]).list) {
+      mesh.userData.rigid = true;
+      group.add(mesh);
+    }
+  }
 
   if (shops) group.add(buildShopfronts(shopJobs, emissiveMaterials).group);
 

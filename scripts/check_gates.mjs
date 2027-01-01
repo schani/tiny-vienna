@@ -27,6 +27,7 @@ await build({
   export { gardenTables } from './geometry/cafeLayout';
   export { HUTS } from './geometry/christmas/sites';
   export { furnitureSpace } from './geometry/ground';
+  export { blutPoint } from './geometry/blutYard';
   export { porchAt } from './geometry/landmarks/maria-am-gestade/westPlan';
   export { world as bridge } from './geometry/landmarks/hohe-bruecke/plan';
   export { edgeDepth } from './outline';
@@ -159,6 +160,7 @@ for (const [name, way] of Object.entries(M.ways))
 // The local origin is on the south kerb, beside a row of granite posts.
 gate('Hohe Brücke north pavement', M.bridge(-14, -6.6), M.bridge(14, -6.6));
 gate('Hohe Brücke south pavement', M.bridge(-14, 4), M.bridge(14, 4));
+gate('Blutgasse yard handrail', M.blutPoint(0, -2.5), M.blutPoint(-1, -2.5), true);
 gate('Maria am Gestade closed west door', M.porchAt(0, -0.65), M.porchAt(0, -1.75), true);
 gate('Maria am Gestade iron fence', M.porchAt(1.55, 3.1), M.porchAt(1.55, 1.65), true);
 gate('Tiefer Graben', M.bridge(0, -14), M.bridge(0, 14));

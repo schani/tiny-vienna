@@ -1,7 +1,8 @@
 import type { Block } from './landmarks/schottentor/faces';
 import { entranceWalks } from './entranceWalk';
 import { loadSteps } from './steps';
-import { groundHeight, landmarkLift } from './terrain';
+import { BLUT_HOUSE, blutFloor, blutRail } from './blutYard';
+import { baseOf, groundHeight, landmarkLift } from './terrain';
 
 /**
  * Ground that is not the street: hall and loop of the Schottentor interchange, the Mölkerbastei, the stairs of Maria am Gestade, the terrace of the Ruprechtskirche, quays of the Donaukanal, bed of the Wien,
@@ -88,6 +89,14 @@ async function read(): Promise<void> {
   const steps = await loadSteps().catch(() => []);
   places = [
     ...entranceWalks(),
+    {
+      box: [341, -176, 352, -163],
+      level: (x, z) => {
+        const y = blutFloor(x, z);
+        return y === undefined ? undefined : { y: y + baseOf(BLUT_HOUSE), kind: 'stairs' };
+      },
+      wall: wallsOf([blutRail], baseOf(BLUT_HOUSE)),
+    },
     // the subways reach out under the streets around
     rigid('schottentor', pitFile.default.cuts, pit, 45),
     rigid('moelkerbastei', bastionFile.default.cuts, bastion, 4),
