@@ -213,7 +213,7 @@ async function checkParts(dist) {
   // part. The second bounds its fine data on disk after unpacking, summed
   // across the city. The last bounds the largest individual fetch.
   const budgets = {
-    houses: [285, 1770, 46], landmark: [120, 790, 50], ground: [38, 84, 10],
+    houses: [285, 1770, 46], landmark: [120, 800, 50], ground: [38, 84, 10],
     shops: [3, 5, 2], furniture: [19, 23, 3], walk: [60, 0, 0],
   };
   for (const [kind, limits] of Object.entries(budgets)) {

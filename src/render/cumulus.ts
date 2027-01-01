@@ -96,8 +96,8 @@ float density( vec3 p ) {
   if ( d < 0.0001 ) return 0.0;
   return sat( 1.4 * d - 0.84 * textureLod( fine, p * ( 20.0 / 12288.0 ), 0.0 ).r );
 }
-float sunDepth( vec3 p, float seed ) {
-  float tail = textureLod( sunVolume, ( ( p + sun * 420.0 ) / size ).xzy, 0.0 ).r, tau = 36.0 * tail * tail;
+float sunDepth( vec3 p, float seed, vec3 off ) {
+  float tail = textureLod( sunVolume, ( ( p + sun * 420.0 + off * 64.0 ) / size ).xzy, 0.0 ).r, tau = 36.0 * tail * tail;
   for ( int i = 0; i < 5; i ++ ) {
     float lo = float( i * i ) * 16.8, hi = float( ( i + 1 ) * ( i + 1 ) ) * 16.8;
     tau += density( p + sun * mix( lo, hi, seed ) ) * ( hi - lo ) * extinction;
@@ -113,6 +113,8 @@ void main() {
   float xi = fract( hash( gl_FragCoord.xy ) + jitter ), seed = fract( hash( gl_FragCoord.yx + 27.0 ) + fract( jitter * 3.0 ) );
   float T = 1.0, z = 0.0;
   vec2 sum = vec2( 0.0 );
+  // The light lies in cells of 30 to 60 m. Read anywhere within half a cell, its flat steps between them melt (a quadratic instead of a linear blend).
+  vec3 any = fract( hash( gl_FragCoord.xy + 91.7 ) + jitter + vec3( 0.0, 0.33, 0.71 ) );
   for ( int i = 0; i < 320; i ++ ) {
     if ( t >= end || T < 0.004 ) break;
     vec3 start = origin + t * rd;
@@ -122,10 +124,12 @@ void main() {
     t += stride;
     float rho = density( p );
     if ( rho <= 0.0004 ) continue;
-    float tau = sunDepth( p, seed );
-    vec4 shapeInfo = textureLod( shape, p / size, 0.0 );
+    any = fract( any + vec3( 0.8191725, 0.6710436, 0.5497005 ) );
+    vec3 off = any - 0.5, wide = ( p + off * 64.0 ) / size;
+    float tau = sunDepth( p, seed, off );
+    vec4 shapeInfo = textureLod( shape, wide, 0.0 );
     vec3 slope = shapeInfo.xyz - 0.5;
-    vec4 f0 = vec4( 1.0 / ( 1.0 + tau ), textureLod( sunBlur, ( p / size ).xzy, 0.0 ).rg, sat( ( textureLod( gaps, p / size, 0.0 ).r - 0.59 ) * 4.0 ) );
+    vec4 f0 = vec4( 1.0 / ( 1.0 + tau ), textureLod( sunBlur, ( ( p + off * 128.0 ) / size ).xzy, 0.0 ).rg, sat( ( textureLod( gaps, wide, 0.0 ).r - 0.59 ) * 4.0 ) );
     vec2 bounce = indirect( f0, vec4( rho, p.y / size.y, angle, sun.y ), vec4( dot( slope, sun ), dot( slope, rd ), slope.y, shapeInfo.w ) );
     float opacity = 1.0 - exp( - rho * stride * extinction ), w = T * opacity;
     sum += vec2( hg2 * exp( - tau ) * 0.48 + bounce.x * 0.53, bounce.y ) * w;
@@ -290,7 +294,7 @@ export class Cumulus {
       }
       if (this.slice >= slices) {
         u.sunVolume.value = this.deep.texture;
-        u.sunBlur.value = this.soft[0].texture;
+        u.sunBlur.value = this.soft[1].texture;
       }
     } else {
       if (!this.pictures.length)
