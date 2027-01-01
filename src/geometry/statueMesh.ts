@@ -16,7 +16,7 @@ statueMaterial.onBeforeCompile = (shader) => {
     .replace('#include <common>', '#include <common>\nattribute float aMetal, aCover;\nvarying float vMetal;\nvarying vec4 vStone;')
     .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMetal = aMetal; vStone = vec4( position.xz * length( modelMatrix[ 0 ].xyz ), ( mod( aCover, 8.0 ) - 1.0 ) / 6.0, floor( aCover / 8.0 ) * 0.001 );');
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\nuniform float uGlow;')
+    .replace('#include <common>', '#include <common>\n#define G_SCULPTURE\nuniform float uGlow;')
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 {
   // three lamps in the pavement around it, one of them stronger than the others
@@ -125,7 +125,7 @@ function rainShadow(pos: Int16Array, rgb: Uint8Array, l: StatueLod, fresh: boole
 }
 
 /** Wrap one shape (statueBytes) without copying it; `sink`: metres from the water, drawn by scenes/fountains.ts, down to the floor. */
-export function statueMesh(bin: ArrayBuffer, l: StatueLod, sink = 0.08, finish: '' | 'zinc' | 'clean' = '', near = true): THREE.Mesh {
+export function statueMesh(bin: ArrayBuffer, l: StatueLod, sink = 0.08, finish: '' | 'zinc' | 'clean' | 'bookmatched' = '', near = true): THREE.Mesh {
   const g = new THREE.BufferGeometry();
   const inter = (arr: Int16Array | Int8Array | Uint8Array, normalized: boolean) =>
     new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(arr, 4), 3, 0, normalized);
@@ -164,6 +164,12 @@ export function statueMesh(bin: ArrayBuffer, l: StatueLod, sink = 0.08, finish: 
       const buff = Math.min(1, (red - 140) / 50, (green / red - 0.8) * 24, (0.8 - blue / red) * 10);
       lin[i + 1] += (lin[i] - lin[i + 1]) * 0.46 * buff;
       lin[i + 2] += (lin[i] - lin[i + 2]) * 0.54 * buff;
+    }
+    // The grey cut panels share their colour with some cast metals.
+    // Reserve .11 between the granite and step codes only on sawn marble.
+    if (finish === 'bookmatched' && green > red && blue > green && blue - red < 32) {
+      lin[i + 3] = 7209;
+      continue;
     }
     const amount = bronze(rgb[i], rgb[i + 1], rgb[i + 2]);
     lin[i + 3] = amount * 52428;

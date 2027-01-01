@@ -542,6 +542,20 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   float crystal = smoothstep( 0.43, 0.66, light ) * chalk * ( 1.0 - gGranite() );
   stone *= 1.0 - crystal * vec3( 0.26, 0.19, 0.11 )
     * ( 0.8 * smoothstep( 0.37, 0.75, band ) + 0.48 * vein * ( 1.0 - smoothstep( 0.008, 0.04, gPixel ) ) );
+  // Blue-grey marble panels. The two halves of a sawn slab are
+  // opened like a book. Follow the bedding round the return and use
+  // the same coordinate for both scales of the dark folded seams.
+  if ( abs( vMetal - 0.11 ) < 0.003 && c.b > c.g ) {
+    float across = abs( vStone.x ) + 0.63 * vStone.y;
+    vec2 cutAt = vec2( across, w.y );
+    float lod = log2( max( 0.001, gPixel * 256.0 ) );
+    vec2 bed = textureLod( gGrain, cutAt * vec2( 0.39, 0.078 ), lod - 1.36 ).rg;
+    float fold = across + 0.17 * ( bed.r - 0.5 ) + 0.026 * ( bed.g - 0.5 );
+    float grain = textureLod( gGrain, vec2( fold * 1.36, w.y * 0.12 ), lod + 0.45 ).r;
+    float seams = smoothstep( 0.46, 0.78, grain + 0.28 * ( bed.r - 0.5 ) );
+    stone = mix( stone, vec3( dot( stone, vec3( 0.3, 0.55, 0.15 ) ) ), 0.78 )
+      * ( 1.06 + 0.46 * ( bed.r - 0.5 ) - 0.44 * seams );
+  }
   // Ferruginous splash and run-off concentrate at the foot and below fittings.
   float oxide = smoothstep( 0.53, 0.76, 0.56 * rain.r + 0.44 * blot.r + 0.27 * flow + 0.16 * speckle );
   stone *= 1.0 - vec3( 0.07, 0.14, 0.21 ) * oxide * porous * moisture
@@ -1232,7 +1246,19 @@ swap('lights_fragment_begin', 'getDirectionalLightInfo( directionalLight, direct
   const [before, after] = chunk.lights_fragment_begin.split('directLight.color *= gCloud( gW.xz );');
   const lit = 'material, reflectedLight );';
   if (!after?.includes(lit)) throw new Error("three's lights_fragment_begin has changed");
-  chunk.lights_fragment_begin = `${before}directLight.color *= gCloud( gW.xz );${after.replace(lit, `${lit}\n#if UNROLLED_LOOP_INDEX == 0\n\t\tgSunPart = reflectedLight.directDiffuse + reflectedLight.directSpecular;\n#endif`)}`;
+  // Reserve headroom on sun-facing stone for the contrast expansion in
+  // the final grade. Apply the shoulder before recording the sun term so
+  // sky occlusion still subtracts exactly the light we added.
+  const sun = /* glsl */ `
+#if UNROLLED_LOOP_INDEX == 0
+  #ifdef G_SCULPTURE
+    float paleSun = min( reflectedLight.directDiffuse.r, min( reflectedLight.directDiffuse.g, reflectedLight.directDiffuse.b ) );
+    reflectedLight.directDiffuse *= 1.0 - 0.56 * max( paleSun - 0.19, 0.0 ) / max( paleSun, 0.19 );
+  #endif
+  gSunPart = reflectedLight.directDiffuse + reflectedLight.directSpecular;
+#endif
+`;
+  chunk.lights_fragment_begin = `${before}directLight.color *= gCloud( gW.xz );${after.replace(lit, lit + sun)}`;
 }
 chunk.lights_fragment_maps += /* glsl */ `
 #if defined( G_LEAF ) && NUM_DIR_LIGHTS > 0
