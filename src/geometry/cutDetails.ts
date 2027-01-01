@@ -19,7 +19,10 @@ function indexCuts() {
       const z0 = Math.min(a[1], b[1], c[1]), z1 = Math.max(a[1], b[1], c[1]);
       const edges = [a,b,c].map(([x,z], j) => {
         const [u,v] = [b,c,a][j];
-        return [x,z,u-x,v-z];
+        // Adjacent triangles otherwise leave a zero-width face along their
+        // common diagonal when the two intersections round differently.
+        // Overlap by 0.1 mm, below one Float32 step at the city boundary.
+        return [x,z,u-x,v-z,0.0001 * Math.hypot(u-x,v-z)];
       });
       const cut = { x0, z0, x1, z1, edges };
       for (let x = cell(x0); x <= cell(x1); x++) for (let z = cell(z0); z <= cell(z1); z++) {
@@ -48,9 +51,9 @@ function overlaps(x0: number, z0: number, x1: number, z1: number) {
 // vertex, including the kerb's running joint distance and rounded normals.
 function subtract(face: Face, cut: Cut): Face[] {
   const kept: Face[] = [];
-  if (cut.edges.some(([x,z,u,v]) => face.every(p => u*(p[2]-z) - v*(p[0]-x) < 0))) return [face];
-  for (const [x,z,u,v] of cut.edges) {
-    const d = face.map(p => u * (p[2] - z) - v * (p[0] - x));
+  if (cut.edges.some(([x,z,u,v,e]) => face.every(p => u*(p[2]-z) - v*(p[0]-x) < -e))) return [face];
+  for (const [x,z,u,v,e] of cut.edges) {
+    const d = face.map(p => u * (p[2] - z) - v * (p[0] - x) + e);
     if (d.every(a => a < 0)) return [...kept, face];
     if (d.every(a => a >= 0)) continue;
     const inside: Face = [], outside: Face = [];
