@@ -1,4 +1,5 @@
-import type { Kit, Opening, Tint, V2 } from './churchKit';
+import type { Kit, Opening, Tint, V2, V3 } from './churchKit';
+import { stoneRun } from '../plinth';
 import { band, outline } from './churchKit';
 import { hollowOut } from './churchPeter';
 
@@ -115,14 +116,25 @@ const NICHE: Opening = { x: 0, y: 3.75, w: 2, h: 4.55, top: 'round' };
 /** aedicule with a shell niche on a high base */
 function monument(k: Kit) {
   const Z = -0.07;
-  const block = (w: number, z: number, y0: number, y1: number, t = STONE) => k.box(t, -w, w, y0, y1, Z, z);
+  const block = (w: number, z: number, y0: number, y1: number, x = 0, back = Z) => {
+    const corners: V3[] = [[x - w, y0, z], [x + w, y0, z], [x + w, y0, back], [x - w, y0, back]];
+    const up = (p: V3): V3 => [p[0], y1, p[2]];
+    corners.forEach((a, i) => {
+      const b = corners[(i + 1) % 4];
+      stoneRun(a, b, up(a), up(b), [x, y1, (back + z) / 2], ([p, q, r, s], light) => {
+        k.tri(STONE, p, q, r, light);
+        if (s) k.tri(STONE, p, r, s, light);
+      });
+    });
+    k.quad(STONE, corners[3], corners[2], corners[1], corners[0]);
+  };
   block(2.3, 0.95, 0.2, 0.65);
   block(2.05, 0.72, 0.65, 2.75);
-  for (const s of [-1, 1]) k.box(STONE, s * 1.7 - 0.36, s * 1.7 + 0.36, 0.65, 2.75, 0, 0.86);
+  for (const s of [-1, 1]) block(0.36, 0.86, 0.65, 2.75, s * 1.7, 0);
   const foot: V2[] = [[-2.05, Z], [-2.05, 0.86], [-1.34, 0.86], [-1.34, 0.72], [1.34, 0.72], [1.34, 0.86], [2.05, 0.86], [2.05, Z]];
   k.mould(STONE, foot, [[0, 2.7], [0.05, 2.74], [0.08, 2.86], [0.2, 2.94], [0.2, 3.06], [-0.4, 3.12]]);
   k.surround(STONE, { x: 0, y: 0.95, w: 1.5, h: 1.05 }, 0.12, 0.72, 0.82);
-  k.box(STONE, -0.87, 0.87, 0.83, 0.95, 0.72, 0.82);
+  block(0.87, 0.82, 0.83, 0.95, 0, 0.72);
   k.box('#6f7478', -0.75, 0.75, 0.95, 2, 0.72, 0.75);
   k.lathe(STONE, [[0.3, 3.06], [0.62, 3.14], [0.72, 3.26], [0.7, 3.34], [0.96, 3.52], [1.04, 3.66], [1.04, 3.74], [0, 3.76]], 0, 0.2, 24, [1, 0.72]);
 
@@ -132,10 +144,10 @@ function monument(k: Kit) {
   k.surround(STONE, NICHE, 0.16, 0.32, 0.4, true);
   k.surround(STONE, NICHE, 0.05, 0.4, 0.45, true);
   for (const s of [-1, 1]) {
-    k.box(STONE, s * 1.5 - 0.27, s * 1.5 + 0.27, 3.1, 3.5, 0.32, 0.62);
-    k.box(STONE, s * 1.5 - 0.22, s * 1.5 + 0.22, 3.5, 8.5, 0.32, 0.54);
+    block(0.27, 0.62, 3.1, 3.5, s * 1.5, 0.32);
+    block(0.22, 0.54, 3.5, 8.5, s * 1.5, 0.32);
     // drafted blocks at the head of the pilasters
-    for (const y of [6.9, 7.42, 7.94]) k.box(STONE, s * 1.5 - 0.27, s * 1.5 + 0.27, y, y + 0.38, 0.32, 0.62);
+    for (const y of [6.9, 7.42, 7.94]) block(0.27, 0.62, y, y + 0.38, s * 1.5, 0.32);
     k.scroll(STONE, s * 2.05, 3.62, 0.36, 0, 0.42);
     k.smooth(() => k.slab(STONE, [[1.75, 3.1], [2.3, 3.4], [2.2, 3.9], ...curve(2.2, 3.9, 1.75, 5)].map(([x, y]): V2 => [s * x, y]), 0, 0.3), 40);
   }

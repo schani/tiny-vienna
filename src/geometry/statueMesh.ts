@@ -1,3 +1,4 @@
+import { dressPlinths } from './plinth';
 import * as THREE from 'three';
 import { FLOODS } from '../render/floods';
 import { mark } from '../render/shading';
@@ -122,19 +123,14 @@ function rainShadow(pos: Int16Array, l: StatueLod, fresh: boolean) {
 }
 
 /** Wrap one shape (statueBytes) without copying it; `sink`: metres from the water, drawn by scenes/fountains.ts, down to the floor. */
-export function statueMesh(bin: ArrayBuffer, l: StatueLod, sink = 0.08, finish: '' | 'zinc' | 'clean' = ''): THREE.Mesh {
+export function statueMesh(bin: ArrayBuffer, l: StatueLod, sink = 0.08, finish: '' | 'zinc' | 'clean' = '', near = true): THREE.Mesh {
   const g = new THREE.BufferGeometry();
   const inter = (arr: Int16Array | Int8Array | Uint8Array, normalized: boolean) =>
     new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(arr, 4), 3, 0, normalized);
   let o = 0;
   const pos = new Int16Array(bin, o, l.n * 4);
-  rainShadow(pos, l, finish === 'clean');
-  const points = inter(pos, false);
-  g.setAttribute('position', points);
-  g.setAttribute('aCover', new THREE.InterleavedBufferAttribute(points.data, 1, 3, false));
   o += l.n * 8;
   const nor = new Int8Array(bin, o, l.n * 4);
-  g.setAttribute('normal', inter(nor, true));
   o += l.n * 4;
   const rgb = new Uint8Array(bin, o, l.n * 4);
   o += l.n * 4;
@@ -190,10 +186,17 @@ export function statueMesh(bin: ArrayBuffer, l: StatueLod, sink = 0.08, finish: 
     if (!rgb[i] && Math.min(rgb[i - 3], rgb[i - 2], rgb[i - 1]) < 135) lin[i] = 65535;
     else if (rgb[i] === 128 || rgb[i] === 64) lin[i] = rgb[i] === 128 ? 5243 : 2621;
   }
-  const paint = new THREE.InterleavedBuffer(lin, 4);
+  const ix = l.wide ? new Uint32Array(bin, o, l.i) : new Uint16Array(bin, o, l.i);
+  const mesh = near ? dressPlinths(pos, nor, rgb, lin, ix, l) : { pos, nor, lin, ix };
+  rainShadow(mesh.pos, l, finish === 'clean');
+  const points = inter(mesh.pos, false);
+  g.setAttribute('position', points);
+  g.setAttribute('aCover', new THREE.InterleavedBufferAttribute(points.data, 1, 3, false));
+  g.setAttribute('normal', inter(mesh.nor, true));
+  const paint = new THREE.InterleavedBuffer(mesh.lin, 4);
   g.setAttribute('color', new THREE.InterleavedBufferAttribute(paint, 3, 0, true));
   g.setAttribute('aMetal', new THREE.InterleavedBufferAttribute(paint, 1, 3, true));
-  g.setIndex(new THREE.BufferAttribute(l.wide ? new Uint32Array(bin, o, l.i) : new Uint16Array(bin, o, l.i), 1));
+  g.setIndex(new THREE.BufferAttribute(mesh.ix, 1));
   const m = new THREE.Mesh(g, statueMaterial);
   m.position.set(...l.c);
   m.scale.setScalar(l.s);
