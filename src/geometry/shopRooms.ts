@@ -1520,6 +1520,9 @@ if ( vInterior>0. && iCount>0 && !isOrthographic ) {
 }
 #endif
 vec3 frameCol = vColor * ( inner < 0.012 ? 0.7 : 1.0 );
+vec2 frameAt = vec2(vRoom.w, vShop.x) + pane;
+vec4 enamel = textureLod(gGrain, frameAt * .71, max(0., log2(max(px, .0001) * 182.)));
+frameCol *= .92 + .16 * enamel.r - .13 * (1. - smoothstep(.0, .35, frameAt.y)) * enamel.g;
 if ( door ) {
   vec2 grip = abs( pane - vec2( size.x - 0.15, 1.1 ) );
   float bar = clamp( ( 0.014 - grip.x ) / px + 0.5, 0.0, 1.0 ) * clamp( ( 0.26 - grip.y ) / px + 0.5, 0.0, 1.0 );
@@ -1534,7 +1537,9 @@ vec3 lit = room * open;
 export const roomMaterial = (): THREE.MeshStandardMaterial => furnished(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0 }));
 /** Puts the shop behind the pane. */
 export function furnished(mat: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
-  mat.defines = { ...mat.defines, G_PANES: '' };
+  // Glass and painted frames do not need the two masonry scan arrays.
+  // Keep the room grain and the building deformation shared with the wall.
+  mat.defines = { ...mat.defines, G_PANES: '', G_CLEAN: '' };
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, art, shopFolk, roomView, interiorUniforms);
     shader.vertexShader = shader.vertexShader
