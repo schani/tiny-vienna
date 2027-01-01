@@ -32,8 +32,8 @@ function flight(p: Part, x0: number, x1: number, z0: number, z: number, top: num
 }
 
 /** stone balustrade that guards an open area, on a path */
-function guard(p: Part, path: Pt2[], y0: number, y1: number) {
-  p.run(path, [[0.2, LOW], [0.2, y0 - 0.1], [0.16, y0], [-0.16, y0], [-0.2, y0 - 0.1], [-0.2, LOW]], STONE);
+function guard(p: Part, path: Pt2[], y0: number, y1: number, bed = LOW) {
+  p.run(path, [[0.2, bed], [0.2, y0 - 0.1], [0.16, y0], [-0.16, y0], [-0.2, y0 - 0.1], [-0.2, bed]], STONE);
   p.run(path, [[0.14, y1 - 0.17], [0.19, y1 - 0.1], [0.19, y1], [-0.19, y1], [-0.19, y1 - 0.1], [-0.14, y1 - 0.17], [0.14, y1 - 0.17]], STONE);
   for (let i = 0; i + 1 < path.length; i++) p.on(path[i], path[i + 1], (q, l) => {
     const n = Math.max(1, Math.round(l / 2.7));
@@ -154,8 +154,32 @@ export function base(): Part {
     const f: Pt2[] = [[s * 21.6, -0.35], [s * 33.2, -0.35], [s * 33.2, LINK]];
     guard(p, s > 0 ? f : [...f].reverse(), 0.62, 1.55);
     const b: Pt2[] = [[s * 21.6, -95.7], [s * 41.8, -95.7], [s * 41.8, Z3]];
-    guard(p, s > 0 ? [...b].reverse() : b, 0.62, 1.55);
-    for (const [z0, z1, x1] of [[LINK, -0.35, 33.2], [-95.7, Z3 + 0.1, 41.8]]) lid(p, '#8d8a80', [[Math.min(s * 21.2, s * x1), z1], [Math.max(s * 21.2, s * x1), z1], [Math.max(s * 21.2, s * x1), z0], [Math.min(s * 21.2, s * x1), z0]], 0.24);
+    // Börseplatz drops to the east. Both laser epochs show the light
+    // wells behind these walls. Only the Ring side has a raised cover.
+    const pavement = (u: number) => s < 0 ? -1.02 - (u - 21.6) * 0.038 : -0.14 + (u - 21.6) * 0.014;
+    const rail = new Part();
+    guard(rail, s > 0 ? [...b].reverse() : b, 0.32, 1.25, -4);
+    const v = rail.pos;
+    for (let i = 0; i < v.length; i += 3) v[i + 1] += pavement(Math.abs(v[i]));
+    p.add(rail, 0, 0, 0);
+    // Continue the pavement across the rounded shoulder of the ground
+    // grid. The apron falls back into the street beyond the kerb.
+    for (let i = 0; i < 10; i++) {
+      const a = 21.6 + 2.02 * i, b = a + 2.02;
+      const edge = (u: number, d: number, drop: number): V3 => [s * u, pavement(u) - drop, -95.7 - d];
+      const [l, r] = s > 0 ? [a, b] : [b, a];
+      for (const [d0, d1, y0, y1] of [[0, 2.85, 0, 0.055], [2.85, 3.05, 0.055, 0.065], [3.05, 3.08, 0.065, 0.18], [3.08, 7, 0.18, 0.7]]) {
+        p.quad(d0 >= 3.08 ? '#686965' : 'slab#a49f94', edge(l, d0, y0), edge(r, d0, y0), edge(r, d1, y1), edge(l, d1, y1));
+        for (const u of [l, r]) {
+          if (u !== 21.6 && u < 41.79) continue;
+          const [m, n] = [edge(u, d0, y0), edge(u, d1, y1)];
+          const [f, g] = u === l ? [m, n] : [n, m];
+          p.quad(STONE, f, g, [g[0], -4, g[2]], [f[0], -4, f[2]]);
+        }
+      }
+    }
+    const [l, r] = s > 0 ? [21.2, 33.2] : [-33.2, -21.2];
+    lid(p, '#8d8a80', [[l, -0.35], [r, -0.35], [r, LINK], [l, LINK]], 0.24);
   }
   // long area on the Wipplingerstraße: rounded ends, sloping lights over the cellar
   const o = 45.2;
