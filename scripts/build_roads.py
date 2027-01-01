@@ -946,7 +946,7 @@ def main():
     features["disc"] = [-250.0, -209.0, 13.3, 19.0]
     out = {
         "attribution": [
-            "Stadt Wien – data.wien.gv.at (SISBELAGOGD, FMZKVERKEHR1OGD, SISGEHSTEIGABSOGD, RADWEGEOGD, BEGEGNUNGSZONEOGD, FUSSGEHERZONEOGD; CC BY 4.0)",
+            "Stadt Wien – data.wien.gv.at (SISBELAGOGD, FMZKVERKEHR1OGD, FMZKVERKEHR2OGD, SISGEHSTEIGABSOGD, RADWEGEOGD, BEGEGNUNGSZONEOGD, FUSSGEHERZONEOGD; CC BY 4.0)",
             "OpenStreetMap contributors (ODbL)",
         ],
         "roadY": ROAD_Y,
@@ -976,6 +976,9 @@ def main():
     }
     drop_sliced(out)
     cut_ramps(out)
+    from ground_borders import borders, parks
+    out["surfaces"].extend(parks(city, load("FMZKVERKEHR2OGD"), P))
+    borders(out)
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(out, f, separators=(",", ":"), ensure_ascii=False)
     print(f"wrote {OUT}: {os.path.getsize(OUT) / 1e6:.2f} MB; surfaces={len(surfaces)} walls={len(walls)} "
