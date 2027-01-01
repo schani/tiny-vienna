@@ -26,38 +26,14 @@ mask = cv2.dilate(mask, np.ones((9,9), np.uint8))
 wall = cv2.inpaint(wall, mask, 12, cv2.INPAINT_NS)
 blur = cv2.GaussianBlur(wall,(61,61),14)
 wall[mask > 0] = blur[mask > 0]
-# Small painted wing studies, drawn here. They are not photographic
-# reproductions. Leave the other half of the strip for the vault plate.
-from PIL import ImageDraw
-sheet = Image.new('RGB', (768, 1232), '#493124')
+# Two original painted studies. Pack each panel above the vault cover.
+# The old 768-wide sheet left little room beside the mural for the wings.
+sheet = Image.new('RGB', (1024, 1232), '#493124')
 sheet.paste(Image.fromarray(wall))
-for n in range(2):
-    panel = Image.new('RGB', (120, 300), '#584839')
-    d = ImageDraw.Draw(panel)
-    gold, light, dark = '#c89946', '#efce80', '#392721'
-    red, blue = (('#772b1f','#465b5b') if n else ('#454238','#9b432e'))
-    d.polygon([(0,267),(120,267),(120,300),(0,300)],'#8e7254')
-    d.ellipse((25,21,91,87),gold,light,2)
-    d.ellipse((29,25,87,83),outline='#8a5b25',width=1)
-    d.polygon([(35,76),(75,76),(93,115),(101,269),(83,266),(70,280),(28,276),(13,264),(22,117)],blue,dark)
-    d.polygon([(34,79),(68,69),(81,78),(63,113),(58,248),(27,251),(15,263),(26,104)],red,gold,2)
-    d.polygon([(72,79),(91,105),(105,258),(82,244),(74,140),(61,114)],red,gold,2)
-    for x in (29,39,49,67,86):
-        d.polygon([(x,141),(x-5,245),(x+3,241)],dark)
-    d.polygon([(45,42),(72,44),(75,58),(81,63),(75,65),(72,75),(57,75),(47,67)],'#c88a55',dark)
-    d.polygon([(44,51),(52,69),(72,73),(66,84),(48,75)],'#764731')
-    d.line((64,55,71,56),dark,2)
-    d.polygon([(38,53),(32,32),(45,7),(77,25),(75,45)],'#946636',light,2)
-    d.line((45,8,58,25,61,47),gold,3)
-    d.polygon([(26,101),(42,98),(71,123),(64,138),(31,133)],red,gold,2)
-    d.ellipse((64,119,80,133),'#cb936b',dark)
-    if n:
-        d.line((78,45,78,259),gold,3)
-        d.ellipse((74,31,95,54),outline=light,width=3)
-        panel = panel.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-    else:
-        d.polygon([(65,116),(77,86),(90,93),(78,122)],'#b89769',gold,2)
-    sheet.paste(panel,(516,4+308*n))
+wings = Image.open('reference/photos/dom-inside/valentine.webp').convert('RGB')
+for i in range(2):
+    panel = wings.crop((256*i+2,0,256*i+254,512))
+    sheet.paste(panel,(514+256*i,4))
 # Gryffindor, Stephansdom Wien 5.JPG (CC BY-SA 3.0). The vault cover
 # and its inscription, rectified, with lifting rings modelled above it.
 plate = Image.open(sys.argv[2]).convert('RGB')

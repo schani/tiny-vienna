@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { FineKit } from '../src/geometry/dom/fineKit';
 import { STUFF } from '../src/geometry/dom/insideKit';
 import { layout } from '../src/geometry/dom/inside';
+import { paintRetable } from './domRetable';
 import { leaves, OPEN } from '../src/geometry/dom/doors';
 import { clusters as give, type Parts } from './clusters/give';
 
@@ -19,6 +20,7 @@ const clusters = (name: string, parts: Parts) => give(out, name, parts, STUFF);
 
 const k = new FineKit();
 layout(k);
+await paintRetable(k, process.env.ROOT!);
 const parts = k.layers().flatMap((l) => l.parts);
 const count = parts.reduce((s, p) => s + p.pos.length / 9, 0);
 console.log(`${count} triangles as drawn; ${k.lights.length} lamps, ${k.flames.length} flames, ${k.figures.length} statues`);

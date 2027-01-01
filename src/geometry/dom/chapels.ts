@@ -120,7 +120,7 @@ function golgotha(k: InKit) {
     const x = 2.18 * Math.cos((i * Math.PI) / 40);
     arch.push([x, 8.25 + rise(x)]);
   }
-  k.picture('paint:#ffffff', -2.18, 2.18, 1.59, 11.5, 0.047, [2.001, 0.001, 2.666, 0.999], [[-2.18, 1.59], [2.18, 1.59], ...arch]);
+  k.picture('paint:#ffffff', -2.18, 2.18, 1.59, 11.5, 0.047, [2.001, 0.001, 2.499, 0.999], [[-2.18, 1.59], [2.18, 1.59], ...arch]);
   k.bars(STONE, [{ p: [[2.18, 1.59], ...arch, [-2.18, 1.59]], w: 0.105, d: 0.1 }], 0, 0, 0.05);
   k.box(GREY, -2.34, 2.34, 1.49, 1.59, 0.02, 0.32);
   k.one('crucifix', () => {
@@ -239,10 +239,10 @@ function savoy(k: InKit) {
         [-0.86, 0.023, -1.7],
       ];
       const uv: V2[] = [
-        [2.674, 0.066],
-        [2.992, 0.066],
-        [2.992, 0.471],
-        [2.674, 0.471],
+        [2.506, 0.066],
+        [2.744, 0.066],
+        [2.744, 0.471],
+        [2.506, 0.471],
       ];
       for (const i of [1, 2]) k.tri('paint:#ffffff', corners[0], corners[i], corners[i + 1], 1, [uv[0], uv[i], uv[i + 1]]);
       for (const a of sides)
@@ -306,7 +306,7 @@ function valentine(k: InKit) {
     k.box(gilt, a * 1.064 - 0.056, a * 1.064 + 0.056, 1.56, 3.95, 0.3, 0.93);
     k.at(a * 1.115, 0, 0.91, -a * 0.28, () => {
       k.box(oak, Math.min(0, a), Math.max(0, a), 1.56, 3.95, -0.11, 0);
-      k.picture('paint:#ffffff', 0.5 * a - 0.446, 0.5 * a + 0.446, 1.62, 3.89, 0.012, a < 0 ? [2.673, 0.754, 2.827, 0.996] : [2.673, 0.504, 2.827, 0.746]);
+      k.picture('paint:#b1a89f', 0.5 * a - 0.446, 0.5 * a + 0.446, 1.62, 3.89, 0.012, a < 0 ? [2.503, 0.582, 2.747, 0.996] : [2.753, 0.582, 2.997, 0.996]);
       for (const x of [0.031 * a, 0.969 * a]) k.box(GOLD, x - 0.031, x + 0.031, 1.56, 3.95, 0, 0.048);
       for (const y of [1.56, 3.89]) k.box(GOLD, Math.min(0, a), Math.max(0, a), y, y + 0.06, 0, 0.048);
     });
@@ -315,8 +315,8 @@ function valentine(k: InKit) {
   }
   for (const y of [1.52, 3.93]) k.box(gilt, -1.155, 1.155, y, y + 0.09, 0.16, 0.96);
   for (const i of [-1, 0, 1]) {
-    const x = i * 0.658;
-    k.stand(i < 0 ? 'brigitta' : i ? 'catherine' : 'bishop', x, 1.62, 0.631, i ? 1.57 : 1.78, -i * 0.12, gilt, 0, { wide: 0.321 });
+    const x = i * 0.692;
+    k.one('retable', () => k.stand(i < 0 ? 'brigitta' : i ? 'catherine' : 'bishop', x, 1.62, 0.631, i ? 1.57 : 1.78, -i * 0.12, gilt, 0, { wide: i ? 0.298 : 0.406 }));
     for (const a of sides) {
       k.volute(GOLD, x + a * 0.168, 3.73, 0.15, 0.81, 0.924, a, 1.7);
       k.limb(GOLD, [x + a * 0.31, 3.45, 0.85], [x, 3.89, 0.85], 0.038, 0.02, 7);
