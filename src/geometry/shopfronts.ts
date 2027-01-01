@@ -305,9 +305,9 @@ export function ownGlow(mat: THREE.MeshStandardMaterial): THREE.MeshStandardMate
 export function flapping(mat: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
   mat.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float gTime, gWind;')
+      .replace('#include <common>', '#include <common>\nuniform float gTime; uniform vec3 gAir;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-  if ( abs( normal.y ) < 0.3 ) transformed += normal * gWind * 0.05 * ( sin( gTime * 4.3 + ( position.x + position.z ) * 1.6 ) - 1.0 );`);
+  if ( abs( normal.y ) < 0.3 ) transformed += normal * min( 0.0, dot( normal.xz, gAir.xy ) ) * 0.05 * ( 1.0 + 0.35 * sin( gTime * 4.3 ) );`);
   };
   note(mat, 'flap');
   return mat;

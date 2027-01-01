@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { air } from '../../render/breeze';
 import { mark } from '../../render/shading';
 import type { CityData } from '../../types';
 import { contextId } from '../context';
@@ -8,8 +9,6 @@ import { buildingBase, groundHeight } from '../terrain';
 
 type V3 = [number, number, number];
 
-/** the prevailing west-north-west wind blows this way */
-const DOWNWIND = new THREE.Vector3(0.92, 0, 0.39).normalize();
 const UP = new THREE.Vector3(0, 1, 0);
 const COLS = 20;
 const ROWS = 6;
@@ -504,9 +503,12 @@ vec3 wave() {
   mesh.frustumCulled = false;
 
   const [hoist, side, blow, dir, at] = [0, 1, 2, 3, 4].map(() => new THREE.Vector3());
+  const downwind = new THREE.Vector3(), previous = new THREE.Vector3();
   let shape = -1;
   const setWind = (wind: number) => {
-    if (wind === shape) return;
+    if (wind === shape && previous.equals(air.value)) return;
+    previous.copy(air.value);
+    downwind.set(air.value.x, 0, air.value.y).normalize();
     shape = wind;
     flags.forEach((f, k) => {
       const o = k * perFlag;
@@ -514,39 +516,44 @@ vec3 wave() {
       const standing = Math.hypot(hoist.x, hoist.z) < 0.01;
       if (standing) {
         // it streams downwind and droops in a light breeze
-        const turn = Math.sin(k * 2.4) * 0.18;
-        blow.copy(DOWNWIND).applyAxisAngle(UP, turn);
+        blow.copy(downwind);
       } else {
         // it hangs from the leaning pole and swings along the wall
         blow.set(hoist.z, 0, -hoist.x).normalize();
-        if (blow.dot(DOWNWIND) < 0) blow.negate();
-        blow.multiplyScalar(0.35 + 0.65 * blow.dot(DOWNWIND));
+        blow.multiplyScalar(blow.dot(downwind));
       }
       const push = standing ? THREE.MathUtils.clamp(0.25 + wind * 1.1, 0, 1) : THREE.MathUtils.clamp(0.06 + wind * 0.55, 0, 0.7);
       const amp = standing ? f.fly * (0.02 + 0.055 * Math.min(1.2, wind)) : 0.03 + 0.09 * wind;
       const fold = hoist.length() * (standing ? 0.022 : 0.03);
-      for (let j = 0; j <= ROWS; j++) {
-        at.copy(f.a).addScaledVector(hoist, j / ROWS);
-        for (let i = 0; i <= COLS; i++) {
-          const q = o + j * (COLS + 1) + i;
-          const u = i / COLS;
-          // the pull of the wind grows towards the free edge of a hanging flag; a flying one sags there
-          const lift = standing ? push - (1 - push) * 0.75 * u : push * (0.4 + 0.8 * u);
-          const a = standing ? (1 - lift) * 1.35 : Math.PI / 2 - lift * 1.3;
-          dir.copy(blow).normalize().multiplyScalar(Math.cos(a) * (standing ? 1 : blow.length()));
-          dir.y = -Math.sin(a);
-          dir.normalize();
-          if (i) at.addScaledVector(dir, f.fly / COLS);
-          at.toArray(pos, q * 3);
-          side.crossVectors(dir, hoist).normalize().toArray(nor, q * 3);
-          run.set([dir.x, dir.y, dir.z, u], q * 4);
-          sway.set([k * 1.7, amp, j / ROWS, fold], q * 4);
+      at.copy(f.a);
+      for (let i = 0; i <= COLS; i++) {
+        const u = i / COLS;
+        // the pull of the wind grows towards the free edge of a hanging flag; a flying one sags there
+        const lift = standing ? push - (1 - push) * 0.75 * u : push * (0.4 + 0.8 * u);
+        const a = standing ? (1 - lift) * 1.35 : Math.PI / 2 - lift * 1.3;
+        dir.copy(blow).normalize().multiplyScalar(Math.cos(a) * (standing ? 1 : blow.length()));
+        dir.y = -Math.sin(a);
+        dir.normalize();
+        if (i) at.addScaledVector(dir, f.fly / COLS);
+        side.crossVectors(dir, hoist).normalize();
+        for (let j = 0; j <= ROWS; j++) {
+          const q = o + j * (COLS + 1) + i, v = j / ROWS;
+          pos[q * 3] = at.x + hoist.x * v;
+          pos[q * 3 + 1] = at.y + hoist.y * v;
+          pos[q * 3 + 2] = at.z + hoist.z * v;
+          side.toArray(nor, q * 3);
+          dir.toArray(run, q * 4);
+          run[q * 4 + 3] = u;
+          sway[q * 4] = k * 1.7;
+          sway[q * 4 + 1] = amp;
+          sway[q * 4 + 2] = v;
+          sway[q * 4 + 3] = fold;
         }
       }
     });
     for (const a of [posAttr, norAttr, runAttr, swayAttr]) a.needsUpdate = true;
   };
-  setWind(0.4);
+  setWind(air.value.z);
   return {
     mesh,
     setWind,

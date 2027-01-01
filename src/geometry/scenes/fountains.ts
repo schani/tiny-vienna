@@ -192,6 +192,7 @@ function streamMaterial(u: Record<string, THREE.IUniform>): THREE.MeshStandardMa
 attribute vec4 aSpeed, aPull, aLook;
 attribute vec2 aCorner;
 attribute float aSlot;
+uniform vec3 gAir;
 uniform float uClock, uPixel, uGust, uHidden[ ${SLOTS} ];
 varying vec4 vRun, vLook;
 varying vec3 vAcross;
@@ -205,12 +206,14 @@ vec3 spot = position;
 float seed = aPull.w, life = aSpeed.w, size = aLook.y, fade = 1.0;
 sRight = toRight;
 vRun = vec4( aCorner, 0.0, 0.0 );
+vec3 pull = aPull.xyz;
+pull.xz += gAir.xy * ( aLook.x < 0.5 ? 0.075 : 0.32 );
 if ( aLook.x < 0.5 ) {
   // a stream: what left the spout at one moment stays together
   float t = aCorner.y * life, left = uClock - t;
-  vec3 v = aSpeed.xyz + aPull.xyz * t;
+  vec3 v = aSpeed.xyz + pull * t;
   float quick = length( v ), first = length( aSpeed.xyz );
-  spot += aSpeed.xyz * t + 0.5 * aPull.xyz * t * t;
+  spot += aSpeed.xyz * t + 0.5 * pull * t * t;
   float sway = t * ( 0.018 + 0.02 * uGust ) * ( 1.0 + 0.12 * first );
   spot += sway * vec3( sin( left * 11.0 + seed * 40.0 ) + 0.6 * sin( left * 23.0 + seed * 9.0 ), 0.0, cos( left * 9.3 + seed * 21.0 ) );
   size *= clamp( sqrt( ( first + 0.5 ) / ( quick + 0.5 ) ), 0.6, 1.5 ) * ( 1.0 + 1.5 * smoothstep( aLook.z * 0.7, 1.0, aCorner.y ) * ( 0.4 + aLook.w ) );
@@ -227,8 +230,8 @@ if ( aLook.x < 0.5 ) {
   vRun = vec4( aCorner, uClock, seed );
 } else {
   float turn = uClock / life + seed * 17.0, age = fract( turn ), t = age * life;
-  vec3 v = aSpeed.xyz + aPull.xyz * t;
-  spot += aSpeed.xyz * t + 0.5 * aPull.xyz * t * t;
+  vec3 v = aSpeed.xyz + pull * t;
+  spot += aSpeed.xyz * t + 0.5 * pull * t * t;
   fade = smoothstep( aLook.z - 0.12, aLook.z + 0.12, age ) * smoothstep( 1.0, 0.97, age );
   float thin = max( size, uPixel * 0.6 );
   fade *= clamp( size / thin * 1.4, 0.25, 1.0 );

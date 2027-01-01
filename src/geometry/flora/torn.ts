@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mark } from '../../render/shading';
-import { GUST } from './wind';
+import { history, HISTORY } from '../../render/breeze';
 
 /**
  * Leaves that a hard gust tears off the trees near the eye. Each has its turn every few seconds and flies only if the wind blows hard enough
@@ -20,7 +20,7 @@ export class Torn extends THREE.Mesh<THREE.InstancedBufferGeometry, THREE.MeshSt
     g.instanceCount = 0;
     mark(mat, 'G_CLEAN', 'G_NO_SNOW');
     mat.onBeforeCompile = (shader) => {
-      shader.uniforms.uTurn = uTurn;
+      Object.assign(shader.uniforms, history, { uTurn });
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>
 // middle of the crown and how far it reaches; colour, and half its height
@@ -28,20 +28,22 @@ attribute vec4 aCrown, aTint;
 uniform float gTime, gWind, uTurn;
 varying vec3 vTone;
 varying vec2 vLeaf;
-${GUST}`)
+${HISTORY}
+float hash( float n ) { return fract( sin( n * 12.9898 ) * 43758.5453 ); }`)
         .replace('#include <beginnormal_vertex>', `
   float mine = float( gl_InstanceID ), luck = hash( mine * 1.7 + 0.3 ), turn_ = gTime / ${TURN}.0 + luck, cell_ = floor( turn_ ), since = ( turn_ - cell_ ) * ${TURN}.0;
   vec3 dice = vec3( hash( mine + cell_ * 3.1 ), hash( mine * 2.3 + cell_ * 1.7 ), hash( mine * 0.7 + cell_ * 5.3 ) );
   float round_ = dice.x * 6.2832, high = dice.y * 1.7 - 0.8;
   vec3 from = aCrown.xyz + vec3( cos( round_ ) * aCrown.w * sqrt( max( 0.0, 1.0 - high * high ) ), high * aTint.w, sin( round_ ) * aCrown.w * sqrt( max( 0.0, 1.0 - high * high ) ) ) * 0.95;
-  float blows = gust( from.xz, from.y, gTime - since ).x * min( 1.3, gWind * gWind * 1.6 );
+  float blows = length( airAgo( since ).xy ) * min( 1.3, gWind * gWind * 1.6 );
   bool flies = blows > 0.42 + 0.5 * dice.z;
   float t1 = gTime * ( 3.0 + 3.0 * luck ) + mine, t2 = gTime * ( 4.5 + 4.0 * dice.x ) + mine * 2.0;
   vec3 lSpin = normalize( vec3( cos( t1 ), 0.8 * sin( t2 ), sin( t1 ) ) ), objectNormal = normalize( cross( lSpin, vec3( sin( t2 * 0.7 ), 1.0, cos( t1 * 0.6 ) ) ) ), lSide = cross( objectNormal, lSpin );`)
         .replace('#include <begin_vertex>', `
   // at first slow, then as fast as the wind, sinking and rocking
   float gone = since * since / ( since + 0.5 );
-  vec3 transformed = from + WAY * gone * blows * 5.5 + vec3( sin( t1 * 0.6 ), 0.5 * sin( t2 * 0.45 ), cos( t1 * 0.5 ) ) * 0.4 * min( 1.0, since );
+  vec3 transformed = from + vec3( sin( t1 * 0.6 ), 0.5 * sin( t2 * 0.45 ), cos( t1 * 0.5 ) ) * 0.4 * min( 1.0, since );
+  transformed.xz += carried( since ) * ( 5.5 * gWind * since / ( since + 0.5 ) );
   transformed.y += 0.5 * sin( min( since, 3.0 ) ) - gone * ( 0.75 + 0.5 * dice.z );
   float size = flies ? smoothstep( 0.0, 0.15, since ) * smoothstep( ${TURN}.0, ${TURN - 0.5}, since ) * ( 0.035 + 0.025 * luck ) : 0.0;
   transformed += ( lSide * position.x + lSpin * position.z ) * size;

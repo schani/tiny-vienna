@@ -334,7 +334,7 @@ async function init() {
     shine(l);
     statues.setNight(l.statues);
     living.setHour(a.clock);
-    scenes.set({ night: l.night, hour: a.clock, season: a.season, weather: a.weather, wind: a.wind });
+    scenes.set({ night: l.night, hour: a.clock, season: a.season, weather: a.weather, wind: G.gAir.value.z });
     christmas?.setNight(THREE.MathUtils.clamp(l.lamps, 0, 1));
     const dark = l.night > 0.4;
     if (dark === isDark) return;

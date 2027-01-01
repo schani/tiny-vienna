@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { drift } from './breeze';
 import { cumulus, FOLD } from './cumulus';
 
 /** The sky as it is seen from the street: haze above the roofs, sun and its glow, drifting clouds, moon and stars at night. */
@@ -16,6 +17,7 @@ export const heaven = () =>
       gZenith: { value: new THREE.Color() },
       gHorizon: { value: new THREE.Color() },
       uPower: { value: 1 },
+      gDrift: drift,
       uTime: { value: 0 },
       /** 0 clear .. 1 overcast */
       uCover: { value: 0.4 },
@@ -31,6 +33,7 @@ layout( location = 1 ) out highp vec4 outNormal;
 in vec2 vAt;
 uniform mat4 uWorld;
 uniform vec3 uEye, uTowards, uSunColor, gZenith, gHorizon;
+uniform vec2 gDrift;
 uniform float uPower, uTime, uCover, uNight, uHeapsHere;
 uniform sampler2D uHeaps;
 uniform vec2 uHeapsGone;
@@ -48,7 +51,7 @@ float heap( vec2 p ) {
 }
 /** Strands of thin ice high above the heaps, out of Neural Clouds (Kyle McDonald, MIT licence) */
 float cirrus( vec3 d ) {
-  vec2 p = mat2( 0.93, 0.37, - 0.37, 0.93 ) * d.xz / ( 0.12 + max( 0.0, d.y ) ) * vec2( 1.48, 4.8 ), wind = vec2( uTime * 0.0016, 0.0 );
+  vec2 p = mat2( 0.93, 0.37, - 0.37, 0.93 ) * d.xz / ( 0.12 + max( 0.0, d.y ) ) * vec2( 1.48, 4.8 ), wind = -mat2( 0.93, 0.37, -0.37, 0.93 ) * gDrift * vec2( 0.005, 0.016 );
   p += vec2( 1.12, 1.47 ) * noise( 0.68 * p + wind ) + 0.38 * noise( 1.43 * p );
   float f = noise( p );
   p.x *= 0.62;
@@ -114,7 +117,7 @@ void main() {
   // heaps of cloud with flat, greyer undersides, smaller and denser towards the horizon
   if ( fair < 1.0 && d.y > 0.015 ) {
     vec3 was = c;
-    vec2 p = d.xz / ( d.y + 0.09 ) * 0.62 + uTime * vec2( 0.0042, 0.0016 );
+    vec2 p = d.xz / ( d.y + 0.09 ) * 0.62 - gDrift * 0.0135;
     float edge = mix( 0.60, 0.30, uCover );
     float thick = heap( p );
     float body = smoothstep( edge, edge + 0.17, thick );

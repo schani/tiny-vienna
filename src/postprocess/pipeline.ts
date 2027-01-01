@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { air } from '../render/breeze';
 import { request } from '../render/programs';
 import { NOOK_AT, Nooks } from './nooks';
 import { SPEED, wind } from '../geometry/flora/wind';
@@ -256,6 +257,8 @@ export class Pipeline {
         uMetres: { value: 1 },
         uTilt: { value: 0.6 },
         uPan: { value: new THREE.Vector2() },
+        uCrosswind: { value: 0 },
+        uSnowDrift: { value: 0 },
         /** screen to world */
         uWorld: { value: new THREE.Matrix4() },
         /** on foot: 1, world to screen, eye, near and far end of the depths */
@@ -291,6 +294,7 @@ export class Pipeline {
         uniform float uRatio, uFog, uTime, uRain, uSnow, uWet, uContrast, uSaturation, uMetres, uTilt;
         uniform vec3 uHorizon, uLift, uGain;
         uniform vec2 uPan;
+        uniform float uCrosswind, uSnowDrift;
         uniform mat4 uWorld, uClip;
         uniform float uFoot;
         uniform float uInside;
@@ -628,7 +632,7 @@ ${NOOK_AT}
             for (int i = 0; i < 3; i++) {
               float n = float(i);
               vec2 p = css + uPan * (0.6 + n * 0.3) + vec2(-n * 11.0, 0.0);
-              p.x += p.y * 0.12;
+              p.x += p.y * (0.14 * uCrosswind);
               float wide = 1.6;
               float lane = floor(p.x / wide);
               float y = p.y + uTime * (420.0 + n * 160.0) + hash(vec2(lane, n)) * 300.0;
@@ -643,7 +647,7 @@ ${NOOK_AT}
               float n = float(i);
               vec2 p = css + uPan * (0.5 + n * 0.25);
               p.y += uTime * (22.0 + n * 11.0);
-              p.x += sin(uTime * (0.5 + n * 0.13) + p.y * 0.02) * 5.0 + uTime * 5.0;
+              p.x += sin(uTime * (0.5 + n * 0.13) + p.y * 0.02) * 5.0 - uSnowDrift;
               float size = 17.0 + n * 8.0;
               vec2 c = floor(p / size);
               float r = 0.75 + n * 0.32;
@@ -701,10 +705,19 @@ ${NOOK_AT}
     u.uSaturation.value = m.saturation;
   }
 
+  private windTime = 0;
+  private crosswind(camera: THREE.Camera, time: number): void {
+    const u = this.postMat.uniforms, m = camera.matrixWorld.elements;
+    u.uCrosswind.value = air.value.x * m[0] + air.value.y * m[2];
+    u.uSnowDrift.value += 16 * u.uCrosswind.value * (time - this.windTime);
+    this.windTime = time;
+  }
+
   /** `metres`: height of the view; `pan`: view centre along the screen's axes, in metres */
   setView(zoom: number, tilt: number, metres: number, pan: { x: number; y: number }, time: number, camera: THREE.Camera) {
     const u = this.postMat.uniforms;
     u.uWorld.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
+    this.crosswind(camera, time);
     const { h, ratio } = this.grid;
     const css = (metres / h) * ratio;
     u.uDepthGain.value = Math.max(1, zoom / 3);
@@ -734,6 +747,7 @@ ${NOOK_AT}
       return;
     }
     u.uWorld.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
+    this.crosswind(camera, time);
     u.uClip.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     // after a hitch the last frame says nothing about how things move
     blur.uOpen.value = this.before && gap < 0.2 ? Math.min(1.5, SHUTTER / Math.max(gap, 0.004)) : 0;
