@@ -766,7 +766,22 @@ function pavilion(w: number, loggia = false): Part {
   q.window(0, 1.35, 24.5, 26, 0.05);
   const m = (3.0 + h - 0.95) / 2;
   for (const s of [-1, 1]) {
-    q.box('trim', s * m - 0.4, s * m + 0.4, PED, PED + 0.7, 0, 0.75);
+    const x = s * m;
+    if (loggia) {
+      // Burghauptmannschaft, Neue Burg (Fassade), 2020. The relief panels
+      // are set in the rear wall above two round-headed doors.
+      q.pane('dark', x, 0.79, NOBILE, 18.16, 0.065);
+      q.arc('trim', x, 18.16, 0.79, 0.95, 0.05, 0.19);
+      q.box('wood', x - 0.79, x + 0.79, 18.09, 18.18, 0.07, 0.12);
+      q.box('wood', x - 0.045, x + 0.045, NOBILE, 18.14, 0.07, 0.12);
+      for (const e of [-1, 1]) {
+        const u = x + e * 0.87;
+        q.box('trim', u - 0.08, u + 0.08, NOBILE, 18.16, 0.05, 0.15);
+        const v = x + e * 0.97;
+        q.box('trim', v - 0.048, v + 0.048, 19.98, 25.31, 0.05, 0.14);
+      }
+      for (const y of [20.03, 25.26]) q.box('trim', x - 0.93, x + 0.93, y - 0.05, y + 0.05, 0.05, 0.14);
+    } else q.box('trim', x - 0.4, x + 0.4, PED, PED + 0.7, 0, 0.75);
   }
   if (loggia) {
     q.dim(0.72);

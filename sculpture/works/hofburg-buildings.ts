@@ -1092,13 +1092,205 @@ function traeger(s: Sculpt) {
     ], { folds: 9, amp: 0.035, top: 0.6, seed: 4, hem: 0.03 }), 0.022, 0.8)));
   });
 }
+// Hubertl, Commons 6248--2. The raised hand and the child at her skirt distinguish
+// this pendant from the book-bearing figure around the corner on the garden side.
+function mother(s: Sculpt) {
+  lady(s, 0.03, 1, {
+    head: { yaw: 21, tilt: 13, pitch: 9 }, hat: 'laurel', fineHands: true,
+    handR: [0.092, 1.19, 0.296], elbowR: [-1, -0.25, 1.5],
+    handL: [0.253, 1.49, 0.198], elbowL: [0.21, -1, 0.69],
+    palmL: { palm: [-1, 0, 0], dir: [0, 1, 0.16], curl: 0.46 },
+  }, { seed: 8 });
+  s.at({ pos: [-0.31, 0.01, 0.11], ry: 65, scale: 0.57 }, () => putto(s, {
+    wings: false, head: { pitch: -37, yaw: 17 }, lean: -12,
+    handL: [0.11, 0.82, 0.29], handR: [-0.18, 0.65, 0.28],
+    footL: [0.12, 0.05, 0.13], footR: [-0.12, 0.05, -0.04],
+  }));
+}
+
+function scroll(s: Sculpt, at: V3, axis: V3, half: number) {
+  const along = (a: number) => add(at, mul(axis, a));
+  s.drum(along(-half), along(half), 0.026, { k: 0.002 });
+  for (const e of SIDES) s.ring(along(e * half), 0.021, 0.006, axis, { k: 0.002 });
+}
+
+// Commons, Weltmuseum Wien.jpg, pavilion at the Ring end. Stretch the veil from the
+// raised shoulder over the arm and let its edge fall clear of the body.
+function veiled(s: Sculpt) {
+  lady(s, 0.031, -1, {
+    hat: 'hood', hair: 'long', head: { pitch: 15, yaw: 12 }, fineHands: true,
+    handR: [-0.08, 1.27, 0.24], elbowR: [-1, -0.5, 0],
+    handL: [0.54, 1.1, 0.16], elbowL: [0.7, -1, -0.3],
+  }, { seed: 13 }, ({ j }) => {
+    const p = j.gripL;
+    s.detail(() => drape(s, [
+      [[0.05, 1.55, -0.08], [0.2, 1.47, 0.05], lerp(j.shoulderL, p, 0.6), p],
+      [[0, 1.19, -0.12], [0.22, 1.17, -0.07], [0.35, 1, 0], [0.41, 0.92, 0.09]],
+      [[0, 0.52, -0.14], [0.22, 0.45, -0.07], [0.32, 0.63, 0], [0.37, 0.74, 0.04]],
+    ], { folds: 5, amp: 0.036, seed: 10, hem: 0.018 }), 0.021);
+  });
+}
+
+function openPalm(s: Sculpt) {
+  lady(s, 0.032, 1, {
+    hair: 'curly', head: { yaw: 24, pitch: -12 }, twist: 9, fineHands: true,
+    handR: [-0.255, 1.13, 0.19], elbowR: [-1, -0.4, -0.6],
+    handL: [0.385, 1.15, 0.25], elbowL: [1, -1, -0.3],
+    palmL: { palm: [0, 1, 0], dir: [1, 0.27, 0.15], curl: 0.22 },
+  }, { seed: 11 });
+}
+
+// Commons, Neue Burg vor Burggarten – Hofburg – Wien – 04.
+// The hooded reader holds the opened volume to her left, the roll to her right.
+function reader(s: Sculpt) {
+  const axis = norm([-0.68, 0.48, 0.58]);
+  lady(s, 0.031, 1, {
+    hat: 'hood', hair: 'wavy', head: { yaw: 19, pitch: 19 }, fineHands: true,
+    handR: [-0.325, 1.16, 0.185], elbowR: [-1, -1, -0.5], holdR: axis, gripRadius: 0.026,
+    handL: [0.32, 1.17, 0.28], elbowL: [1, -1, -0.4],
+    palmL: { palm: [0, 1, 0], dir: [0, 0, 1], curl: 0.22 },
+  }, { seed: 15 }, ({ j }) => s.detail(() => {
+    scroll(s, j.gripR, axis, 0.106);
+    for (const e of SIDES) {
+      const center = add(j.gripL, [e * 0.088, 0.041, 0]);
+      s.slab(center, [0.19, 0.026, 0.252], 0.008, { rx: -17, rz: e * 13, k: 0.003 });
+      s.slab(add(center, [0, 0.019, -0.005]), [0.17, 0.024, 0.238], 0.007, { rx: -17, rz: e * 13, k: 0.003 });
+    }
+  }, 0.009));
+}
+
+function longRoll(s: Sculpt) {
+  const axis = norm([0.08, -1, 0.16]);
+  lady(s, 0.032, -1, {
+    hair: 'long', head: { yaw: -14, pitch: -8 }, twist: -7, fineHands: true,
+    handR: [-0.28, 0.91, 0.19], holdR: axis, gripRadius: 0.026, elbowR: [-0.8, -0.1, -1],
+    handL: [0.105, 1.065, 0.236], elbowL: [0.75, -1, -0.5],
+  }, { seed: 16 }, ({ j }) => s.detail(() => scroll(s, add(j.gripR, mul(axis, 0.104)), axis, 0.176), 0.009));
+}
+
+// The Burghauptmannschaft's post-restoration photograph of the Burggarten
+// front shows a pair of figures in narrow panels. The left one's legs cross,
+// the other lifts an arm over her head. Carve the folds directly in the wall.
+function gardenPanel(west: boolean, side: Side): Fixture['build'] {
+  return (s) => {
+    const raised = west ? side < 0 : side > 0;
+    const hip = west ? 0.018 * side : raised ? -0.064 : 0.055;
+    const knee = west ? 0.042 * side : raised ? 0.095 : -0.075;
+    const head: V3 = [raised ? -0.055 : 0.04, 1.62, 0.016];
+    const folds = { squash: [[0, 0, 1] as V3, 0.49] as [V3, number], k: 0.022 };
+    s.piece(() => {
+      s.limb([hip, 0.9, 0], [0, 1.36, 0], 0.159, 0.183, folds);
+      s.limb([0, 1.4, 0], head, 0.084, 0.059, folds);
+      s.ell([hip, 0.92, 0], [0.222, 0.25, 0.077]);
+      for (const e of SIDES) {
+        const shoulder: V3 = [e * 0.148, 1.396, 0.01];
+        const elbow: V3 = raised ? (e < 0 ? [-0.31, 1.61, 0.02] : [0.27, 1.18, 0.02])
+          : (e < 0 ? [-0.29, 1.36, 0.02] : [0.239, 1.13, 0.02]);
+        const hand: V3 = raised ? (e < 0 ? [-0.04, 1.83, 0.04] : [0.344, 1.004, 0.04])
+          : (e < 0 ? [-0.174, 1.555, 0.05] : [-0.044, 1.043, 0.1]);
+        if (west) {
+          elbow[0] *= 0.88;
+          hand[0] += e * 0.068;
+          hand[1] -= 0.12;
+          if (raised && e < 0) { elbow[1] = 1.32; hand[0] = -0.35; hand[1] = 1.54; }
+          if (!raised && e > 0) { hand[0] = 0.287; hand[1] = 0.892; }
+        }
+        s.limb(shoulder, elbow, 0.073, 0.046, folds);
+        s.limb(elbow, hand, 0.049, 0.029, folds);
+        const dir = norm(sub(hand, elbow));
+        const across: V3 = [-dir[1], dir[0], 0];
+        const at = (u: number, v: number) => add(hand, add(mul(dir, u), mul(across, v)));
+        s.detail(() => {
+          s.limb(at(-0.024, 0), at(0.058, 0), 0.027, 0.034, { squash: [[0, 0, 1], 0.65] });
+          s.limb(at(0.018, e * 0.023), at(0.068, e * 0.052), 0.016, 0.011, { k: 0.007 });
+          for (let f = 0; f < 4; f++) {
+            const v = (f - 1.5) * 0.017;
+            const tip = at(0.134 - 0.013 * Math.abs(f - 1.2), 1.25 * v);
+            tip[2] -= 0.018;
+            s.limb(at(0.054, v), tip, 0.011, 0.008, { k: 0.002 });
+          }
+        }, 0.006);
+        const joint: V3 = [knee + e * 0.081, 0.513, 0.019];
+        const ankle: V3 = [0.024 + e * (raised ? 0.085 : -0.058), 0.13 + (e * side > 0 ? 0.046 : 0), 0.022];
+        s.limb([hip + e * 0.095, 0.905, 0], joint, 0.122, 0.075, folds);
+        s.limb(joint, ankle, 0.081, 0.041, folds);
+        s.limb(ankle, add(ankle, [e * 0.095, -0.073, 0]), 0.045, 0.031, folds);
+      }
+      const turn = west ? -side : side;
+      const row = (x: number, y: number, w: number, fall: number, depth: number): V3[] =>
+        Array.from({ length: 7 }, (_, i) => {
+          const u = (i - 3) / 3;
+          return [x + w * u, y + fall * u * turn - (1 - u * u) * 0.081, depth - u * u * 0.08];
+        });
+      s.detail(() => drape(s, [
+        row(0, 1.44, 0.159, -0.098, 0.081), row(0, 1.23, 0.153, 0.07, 0.087),
+        row(hip, 0.972, 0.225, -0.09, 0.109), row(hip, 0.805, 0.23, -0.085, 0.106),
+        row(knee, 0.578, 0.217, 0.12, 0.078),
+        row(-turn * 0.056, raised ? 0.216 : 0.427, 0.195, 0.124, 0.06),
+      ], { folds: west ? 6 : 7, amp: 0.033, seed: (west ? 32 : 21) + side, drift: turn * 1.35, hem: 0.015, thick: 0.034, clear: false }), 0.012);
+    }, 0.014);
+    s.at({ pos: head, ry: side * (west ? 39 : -32), rz: raised ? 13 : -11 }, () => s.piece(() => {
+      const H = (x: number, y: number, z: number): V3 => [x, y, z], B: [V3, V3, V3] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+      sculptHead(s, H, B, 1, s.tone, { fem: true, child: false, age: 0.2, shout: false, ears: true });
+      sculptHair(s, H, B, 1, s.tone, west ? 'wavy' : raised ? 'bun' : 'curly', undefined, false, {});
+    }, 0.009));
+  };
+}
+
+// No clear photograph of the small court pavilion. Retain two draped studies.
+function mantle(s: Sculpt) {
+  lady(s, 0.032, 1, {
+    hair: 'bob', head: { yaw: 28, tilt: 8 }, handL: [-0.094, 1.33, 0.293], handR: [-0.21, 1.08, 0.17],
+    elbowL: [1, -1, 1.2], elbowR: [-0.9, -0.4, -0.4], twist: 6, fineHands: true,
+  }, { seed: 27, fly: 0.52 });
+}
+
+function cup(s: Sculpt) {
+  lady(s, 0.032, -1, {
+    hair: 'bun', hat: 'laurel', head: { yaw: -14, pitch: 23 }, handR: [-0.08, 1.18, 0.32], holdR: [0, 1, 0], handL: [0.255, 1.02, 0.17],
+    elbowL: [0.9, -0.4, -0.4], elbowR: [-0.9, -0.4, -0.4], twist: 10, fineHands: true, gripRadius: 0.021,
+  }, { seed: 28 }, ({ j }) => s.detail(() => {
+    const p = j.gripR;
+    s.drum(add(p, [0, -0.082, 0]), add(p, [0, 0.078, 0]), 0.021);
+    s.ell(add(p, [0, -0.084, 0]), [0.062, 0.016, 0.062]);
+    s.ell(add(p, [0, 0.104, 0]), [0.092, 0.056, 0.092]);
+    s.ring(add(p, [0, 0.133, 0]), 0.081, 0.012, [0, 1, 0]);
+  }, 0.011));
+}
+
+function pavilionFigures(): Fixture[] {
+  const pair = (i: number, side: Side, about: string, build: Fixture['build']): Fixture => {
+    const [x, z, ry, h] = PAVILIONS[i];
+    const id = 'neueburg-nische-' + (side < 0 ? 'l' : 'r') + (i === 3 ? '' : '-' + (i + 1));
+    return {
+      id, name: i < 2 ? 'Garden relief' : 'Statue between the columns', about, near: 24000, far: 1500,
+      at: [i < 2 ? NBF(x, z, ry)(side * (h + 2.05) / 2, 0.05 - 3.6, 20.7, 1.92)
+        : NBF(x, z, ry)(side * (h + 2.05) / 2, 0.42, 19.7, 1.4)], build,
+    };
+  };
+  return [
+    pair(3, -1, 'Woman with a child, left pavilion of the Weltmuseum.', mother),
+    pair(3, 1, 'Woman with a short blade and shield, left pavilion of the Weltmuseum.', bladeBearer),
+    pair(4, -1, 'Veiled figure, right pavilion of the Weltmuseum.', veiled),
+    pair(4, 1, 'Figure with an outstretched hand, right pavilion of the Weltmuseum.', openPalm),
+    pair(5, -1, 'Hooded reader with an open book, garden corner of the Corps de Logis.', reader),
+    pair(5, 1, 'Figure holding a roll, garden corner of the Corps de Logis.', longRoll),
+    pair(0, -1, 'Figure with crossed legs, eastern garden loggia.', gardenPanel(false, -1)),
+    pair(0, 1, 'Figure with a raised arm, eastern garden loggia.', gardenPanel(false, 1)),
+    pair(1, -1, 'Study of a figure in relief, western garden loggia.', gardenPanel(true, -1)),
+    pair(1, 1, 'Draped figure in relief, western garden loggia.', gardenPanel(true, 1)),
+    pair(2, -1, 'Study with a gathered mantle, court pavilion.', mantle),
+    pair(2, 1, 'Study with a cup, court pavilion.', cup),
+  ];
+}
+
 // Right niche in the Commons photograph "2014-12-18 Facade details at Neue Burg, Vienna -hu- 6248--2".
 function bladeBearer(s: Sculpt) {
   const blade = norm([1, -0.31, 0.08]);
   lady(s, 0.031, -1, {
     head: { yaw: -32, pitch: -7 }, hair: 'bun', fineHands: true,
     handR: [-0.17, 0.95, 0.285], elbowR: [-0.8, -0.5, -1], holdR: blade, gripRadius: 0.017,
-    handL: [0.275, 0.87, 0.14], elbowL: [0.8, -0.2, -1], palmL: { palm: [0, -1, 0], dir: [0, -0.25, 1], curl: 0.76 },
+    handL: [0.275, 0.87, 0.14], elbowL: [0.8, -0.2, -1], holdL: [0.46, 0, 0.89],
     kneeL: [0.25, 0, 1], footL: [0.14, 0.25, 0.175],
   }, { seed: 5 }, ({ j }) => {
     const up = norm([-blade[1], blade[0], 0]);
@@ -1110,6 +1302,15 @@ function bladeBearer(s: Sculpt) {
       s.sheet([[at(0.07, 0.026), at(0.22, 0.03), at(0.325, 0.033), at(0.367, 0.033)],
         [at(0.07, -0.026), at(0.22, -0.025), at(0.325, -0.012), at(0.367, 0.026)]], 0.015, { k: 0.002 });
     }, 0.0065);
+    // Hubertl 6250 shows the shield edge-on, with the grip on its upper rim.
+    const axis = norm([-0.89, 0, 0.46]);
+    const center = add(j.gripL, [0, -0.326, 0]);
+    s.detail(() => {
+      s.drum(add(center, mul(axis, -0.018)), add(center, mul(axis, 0.018)), 0.326, { k: 0.004 });
+      s.ring(center, 0.326, 0.018, axis, { k: 0.004 });
+      s.ring(add(center, mul(axis, 0.024)), 0.296, 0.009, axis, { k: 0.003 });
+      s.ball(center, 0.056, { k: 0.006 });
+    }, 0.009);
     s.limb([0.27, 0.79, 0.15], [0.19, 0.58, 0.1], 0.08, 0.11, { k: 0.016 });
     s.limb([0.15, 0.015, 0.17], [0.14, 0.19, 0.19], 0.105, 0.077, { k: 0.02 });
   });
@@ -1698,9 +1899,8 @@ export default works(
     { id: 'neueburg-giebel-ruestung', name: 'Trophies', about: 'Armour on the corners of the gables.', near: 26000, far: 1500, at: PAVILIONS.flatMap(([x, z, ry, h]) => SIDES.map((e) => NBF(x, z, ry)(e * (h - 0.4), 0.35, 31.5, 0.64))), build: ruestung },
     { id: 'neueburg-giebel-figur', name: 'Figure with raised arm', about: 'Stands on the top of each gable.', near: 26000, far: 1800, at: PAVILIONS.map(([x, z, ry]) => NBF(x, z, ry)(0, 0.4, 33.25, 1.35)), build: (s) => lady(s, 0.036, 1, { head: { yaw: -16, pitch: -16 }, handR: [-0.24, 2.02, 0.12], elbowR: [-0.8, -0.3, 0.2], handL: [0.4, 0.96, 0.12], elbowL: [0.9, 0, -0.4] }, { fly: 0.5 }) },
     { id: 'neueburg-giebel', name: 'Gable relief', about: 'Seated ruler between resting warriors and arms.', near: 60000, far: 3500, at: PAVILIONS.map(([x, z, ry]) => NBF(x, z, ry)(0, 0.72, 29.75)), build: giebel },
-    { id: 'neueburg-nische-l', name: 'Statue between the columns', about: 'Draped woman with a book.', near: 24000, far: 1800, at: PAVILIONS.map(([x, z, ry, h], i) => NBF(x, z, ry)(-(h + 2.05) / 2, i < 2 ? 0.42 - 3.6 : 0.42, 19.7, 1.4)), build: (s) => lady(s, 0.036, 1, { hair: 'long', head: { yaw: 18, pitch: 6 }, handL: [0.22, 1.16, 0.3], elbowL: [0.9, -0.4, -0.2], handR: [-0.2, 1.06, 0.3], elbowR: [-0.9, -0.3, -0.2] }, {}, () => s.detail(() => s.slab([0.08, 1.14, 0.34], [0.26, 0.34, 0.06], 0.015, { k: 0.006, rx: -24, rz: 12 }), 0.026)) },
-    { id: 'neueburg-nische-r', name: 'Statue between the columns', about: 'Draped woman holding a short blade across her knee.', near: 24000, far: 1800, at: PAVILIONS.map(([x, z, ry, h], i) => NBF(x, z, ry)((h + 2.05) / 2, i < 2 ? 0.42 - 3.6 : 0.42, 19.7, 1.4)), build: bladeBearer },
-    { id: 'neueburg-gehaenge', name: 'Arms on ribbons', about: 'Relief between the columns.', near: 30000, far: 900, at: PAVILIONS.flatMap(([x, z, ry, h], i) => SIDES.map((e) => NBF(x, z, ry)((e * (h + 2.05)) / 2, i < 2 ? 0.1 - 3.6 : 0.1, 23.05))).concat([Math.PI, 0].flatMap((ry) => SIDES.map((e) => NBF(0, ry ? 0 : 40.4, ry)(e * 7.1, 0.06, 27.4, 1.3)))), build: waffengehaenge },
+    ...pavilionFigures(),
+    { id: 'neueburg-gehaenge', name: 'Arms on ribbons', about: 'Relief between the columns.', near: 30000, far: 900, at: PAVILIONS.slice(2).flatMap(([x, z, ry, h]) => SIDES.map((e) => NBF(x, z, ry)((e * (h + 2.05)) / 2, 0.1, 23.05))).concat([Math.PI, 0].flatMap((ry) => SIDES.map((e) => NBF(0, ry ? 0 : 40.4, ry)(e * 7.1, 0.06, 27.4, 1.3)))), build: waffengehaenge },
     { id: 'neueburg-fensterkrone', name: 'Shield between children', about: 'Over the great windows of the pavilions.', near: 20000, far: 900, at: [
       ...PAVILIONS.map(([x, z, ry], i) => NBF(x, z, ry)(0, i < 2 ? 0.25 - 3.6 : 0.25, 22.75)),
       ...[-1, 0, 1].map((k) => NBF(-103.75 + k * 5.643, -41.6, Math.PI)(0, 0.05, 21.45, 0.85)), ...[-1, 0, 1].map((k) => NBF(-137.5, -11.15 + k * 6.222, -Math.PI / 2)(0, 0.05, 21.45, 0.85)),
