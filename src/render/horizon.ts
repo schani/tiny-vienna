@@ -1,3 +1,4 @@
+import { openings } from '../geometry/throughWays';
 import type * as THREE from 'three';
 import type { BuildingRecord, Pt2 } from '../types';
 
@@ -62,7 +63,9 @@ export class Horizon {
   /** `solid`: whether a house stands as it is on the plan, without a way through; `walls`: how high each of its walls reaches, if that is known */
   constructor(buildings: BuildingRecord[], solid: (i: number) => boolean, walls: (i: number) => number[] | null) {
     this.houses = buildings.flatMap((b, i) => {
-      if (b.isPart || b.h < 7 || !solid(i)) return [];
+      // A footprint has no arch cuts. Its skyline would hide the court
+      // through a passage even when the opposite wall is in full view.
+      if (b.isPart || b.h < 7 || !solid(i) || openings.has(b.id)) return [];
       const eaves = b.h - (b.roofShape === 'flat' ? 0 : Math.max(0, b.roofH || 0)), known = walls(i);
       const tops = b.outer.map((_, e) => Math.min(b.h, known?.length === b.outer.length ? known[e] : eaves) - LESS), top = Math.max(...tops);
       const x = b.outer.reduce((s, p) => s + p[0], 0) / b.outer.length, z = b.outer.reduce((s, p) => s + p[1], 0) / b.outer.length;
