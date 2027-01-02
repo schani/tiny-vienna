@@ -1,6 +1,6 @@
 import {Kit} from './kit';
 const gold=0xdca659,oak=0x723820,steel=0xafa9a0;
-export function counter(k:Kit){
+export async function counter(k:Kit,checkpoint:()=>Promise<void>){
   k.box('oak',oak,0,.53,-6.24,16.77,.99,.612,.017);
   k.box('metal',gold,0,1.038,-6.22,16.9,.041,.853,.01);
   k.box('lacquer',0x753e24,0,1.084,-6.22,16.92,.064,.87,.018);
@@ -12,7 +12,9 @@ export function counter(k:Kit){
   }
   k.box('oak',oak,0,1.37,-9,17.5,2.74,1.29);
   for(let i=-8;i<=8;i++){
+    await checkpoint();
     k.box('oak',0x62371f,i,4.04,-8.48,.991,2.893,.46,.009);
+    for(const y of [3.56,4.53])k.box('oak',0x2f1e19,i,y,-8.249,.991,.012,.006);
     k.box('light',0xffda91,i,1.81,-8.337,.955,1.456,.041);
     k.box('metal',gold,i-.491,1.776,-8.17,.04,1.63,.36);
     for(const y of [1.115,1.569,2.024,2.487])k.box('metal',gold,i,y,-8.159,.98,.03,.363);
@@ -26,6 +28,17 @@ export function counter(k:Kit){
       }
     }
   }
+  // Clean tumblers and stemware stand in small groups by the taps.
+  for(const x of [-7.6,-4.55,.93,3.57,6.64]){
+    for(let j=0;j<5;j++)for(const z of [-6.28,-6.395]){
+      const u=x+.098*j;
+      if(x<0){
+        k.cyl('glass',0xf2eee0,u,1.122,z,.038,.012);
+        k.cyl('glass',0xf2eee0,u,1.17,z,.005,.086);
+        k.cyl('glass',0xe7e1d2,u,1.252,z,.039,.087,.84);
+      }else k.cyl('glass',0x57926e,u,1.17,z,.038,.108,.87);
+    }
+  }
   for(const x of [-5.8,2.3]){
     k.cyl('metal',gold,x,1.34,-6.35,.047,.448);
     k.rod('metal',gold,x-.43,1.536,-6.35,x+.43,1.536,-6.35,.041);
@@ -34,6 +47,8 @@ export function counter(k:Kit){
       k.cyl('oak',0x281914,x+j*.175,1.593,-6.35,.018,.107);
     }
   }
+  k.rod('metal',gold,-8.1,5.69,-6.1,8.1,5.69,-6.1,.03);
+  for(const x of [-8,-4,0,4,8])k.rod('metal',gold,x,5.69,-6.1,x,5.19,-8.4,.023);
   for(let i=-5;i<=5;i++){
     const x=i*1.5;
     k.cyl('metal',0x453224,x,4.071,-6.1,.006,3.27);

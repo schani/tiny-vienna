@@ -24,10 +24,10 @@ export class Kit {
       s.vertexShader='varying vec3 brAt;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n brAt=(instanceMatrix*vec4(transformed,1.)).xyz;');
       s.fragmentShader='varying vec3 brAt; uniform float brDusk;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
         vec3 q = brAt;
-        float end = max(abs(q.x)-8.45,0.);
-        vec2 strip = vec2(q.z+5.79,end);
+        float brEnd = max(abs(q.x)-8.45,0.);
+        vec2 strip = vec2(q.z+5.79,brEnd);
         float bar = 1./(1.+6.*dot(strip,strip)+5.*pow(abs(q.y-.61),2.));
-        vec2 back = vec2(q.z+8.27,end);
+        vec2 back = vec2(q.z+8.27,brEnd);
         float shelf = 1./(1.+4.*dot(back,back)+1.7*pow(abs(q.y-1.8),2.));
         vec2 lamp = vec2(mod(q.x+1.875,3.75)-1.875,abs(q.z-1.57)-1.88);
         float pool = 1./(1.+.75*dot(lamp,lamp)+.12*pow(abs(q.y-2.7),2.));
@@ -50,6 +50,26 @@ export class Kit {
     // Bevel in physical units to avoid stretching a chair's radius along its length.
     const k=r?[w,h,d,r].join('/'):'plain';
     this.add(k,()=>r?new RoundedBoxGeometry(w,h,d,1,r):new T.BoxGeometry(),f,c,x,y,z,r?1:w,r?1:h,r?1:d);
+  }
+  hoop(c:number,x:number,y:number,z:number,r:number){
+    this.add('hoop',()=>new T.TorusGeometry(1,.024,6,32).rotateX(Math.PI/2),'metal',c,x,y,z,r,r,r);
+  }
+  tile(x:number,z:number){
+    // Only the top and the four chamfers can be seen above the mortar bed.
+    this.add('slab',()=>{
+      const points:number[]=[];
+      for(const r of [0,.004])for(const [i,j] of [[-1,1],[1,1],[1,-1],[-1,-1]])
+        points.push(i*(31.7/78-.001-r),r-.004,j*(14.89/36-.001-r));
+      const indices=[4,5,6,4,6,7];
+      for(let i=0;i<4;i++){
+        const j=(i+1)%4;
+        indices.push(i,j,j+4,i,j+4,i+4);
+      }
+      const g=new T.BufferGeometry();
+      g.setAttribute('position',new T.Float32BufferAttribute(points,3));
+      g.setIndex(indices);
+      const slab=g.toNonIndexed();slab.computeVertexNormals();return slab;
+    },'stone',0xdecbb1,x,0,z,1,1,1);
   }
   cyl(f:Finish,c:number,x:number,y:number,z:number,r:number,h:number,taper=1,n=12){
     this.add('c'+taper+'/'+n,()=>new T.CylinderGeometry(taper,1,1,n),f,c,x,y,z,r,h,r);

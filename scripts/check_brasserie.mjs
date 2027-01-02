@@ -1,0 +1,45 @@
+// Run with node scripts/check_brasserie.mjs. Does not need a canvas or the city.
+import { build } from 'esbuild';
+import assert from 'node:assert/strict';
+const {outputFiles}=await build({
+  stdin:{contents:`export * from './src/geometry/palmenhaus/brasserie/index';
+    export {centre,floor,tables,trees} from './src/geometry/palmenhaus/brasserie/plan';`,
+    resolveDir:process.cwd()},
+  bundle:true,platform:'node',format:'esm',write:false,
+});
+const room=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'));
+const {centre,floor,seats,free,tables,trees,posts}=room;
+assert.equal(seats.length,150);
+for(const {x,y,z,kind,az} of seats){
+  assert.equal(free(x,z),false,kind+' obstructs the aisle');
+  assert.equal(y,floor+(kind==='stool'?.76:.46));
+  if(kind==='stool')assert.ok(Math.cos(az)<0);
+  else assert.ok(tables.some(t=>Math.abs(x-centre-t.x)<.01 && Math.abs(z+.7*Math.cos(az)-t.z)<.07));
+  for(const [u,v] of trees)assert.ok(Math.hypot(u-x+centre,v-z)>.82,'chair too close to trunk');
+}
+for(const [i,a] of seats.entries())for(const b of seats.slice(i+1))
+  assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>.49,'two places overlap');
+const reached=new Set(),queue=[[0,50]];
+for(const [i,j] of queue){
+  const id=i+','+j;
+  if(reached.has(id)||j>50||free(centre+i/10,j/10)===false)continue;
+  reached.add(id);
+  queue.push([i+1,j],[i-1,j],[i,j+1],[i,j-1]);
+}
+for(const [x,z] of [[0,0],[0,-4.5],[-9.65,2],[9.65,2],[-14,-2],[14,-2],...posts.filter(p=>p.kind==='waiter').map(p=>[p.x-centre,p.z])])
+  assert.ok(reached.has(Math.round(10*x)+','+Math.round(10*z)),'unreachable from garden '+[x,z]);
+const group=await room.build({checkpoint:async()=>{}});
+room.update(group,123,1);
+let instances=0,triangles=0,bytes=0;
+for(const mesh of group.children){
+  const {geometry:g,count}=mesh;
+  assert.ok(mesh.isInstancedMesh);
+  assert.ok(mesh.instanceMatrix.array.every(Number.isFinite));
+  instances+=count;
+  triangles+=count*(g.index?.count??g.attributes.position.count)/3;
+  bytes+=mesh.instanceMatrix.array.byteLength+mesh.instanceColor.array.byteLength+(g.index?.array.byteLength??0);
+  for(const a of Object.values(g.attributes))bytes+=a.array.byteLength;
+}
+console.log({seats:seats.length,tables:tables.length,area:reached.size/100,batches:group.children.length,instances,triangles,bytes});
+room.dispose(group);
+assert.equal(group.children.length,0);

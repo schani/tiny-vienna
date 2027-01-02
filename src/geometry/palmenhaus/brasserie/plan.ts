@@ -13,7 +13,7 @@ const bounds: number[][] = [];
 function block(x:number,z:number,w:number,d:number) { bounds.push([x-w/2,x+w/2,z-d/2,z+d/2]); }
 function seat(x:number,z:number,side:number,kind='chair') {
   seats.push({x:x+centre,y:floor+(kind==='stool'?.76:.46),z,az:side===1?0:Math.PI,kind});
-  if(kind!=='bench') block(x,z,.5,.5);
+  if(kind!=='bench') block(x,z,Math.abs(x)>10&&z>0?.57:.5,.56);
 }
 function row(x:number,z:number,w:number,side:number,count:number,lounge=false) {
   benches.push({x,z,w,side,lounge});

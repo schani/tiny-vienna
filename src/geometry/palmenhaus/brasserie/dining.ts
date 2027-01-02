@@ -4,9 +4,9 @@ import { benches, trees, centre, floor, type Spot, tables } from './plan';
 const brass=0xd0a05e, walnut=0x71432a, wine=0x982136;
 export function room(k:Kit){
   for(const [x,z] of trees){
-    k.cyl('oak',walnut,x,.414,z,.435,.828,1.3,32);
-    for(const y of [.06,.7,.815])k.cyl('metal',brass,x,y,z,.455+y*.16,.035,1,32);
-    k.cyl('stone',0x37261b,x,.832,z,.533,.009,1,32);
+    k.cyl('oak',walnut,x,.406,z,.435,.812,1.3,32);
+    for(const y of [.06,.7,.815])k.hoop(brass,x,y,z,.44+y*.16);
+    k.cyl('stone',0x37261b,x,.815,z,.533,.01,1,32);
   }
   for(const {x,z,w,side:s,lounge} of benches){
     k.box('oak',walnut,x,.215,z,w,.34,.57);
@@ -37,6 +37,16 @@ export function chair(k:Kit,p:Spot){
     }
     return;
   }
+  if(Math.abs(x)>10 && z>0){
+    // The low-backed club chairs in the lounge wrap around the sitter.
+    const c=[0x67392e,0xa33a24,0xba822d,0x5b402d,0x734025][Math.floor(k.random()*5)];
+    k.box('metal',0x322c28,x,.032,z,.49,.064,.48,.012);
+    k.box('leather',c,x,.228,z,.56,.345,.52,.026);
+    k.box('leather',c,x,.426,z+s*.026,.438,.068,.461,.027);
+    for(const a of [-1,1])k.box('leather',c,x+.25*a,.533,z,.068,.35,.508,.027);
+    k.box('leather',c,x,.574,z-s*.243,.565,.414,.087,.032);
+    return;
+  }
   k.box('leather',wine,x,p.y-floor-.028,z,.412,.056,.413,.021);
   k.box('oak',walnut,x,.391,z,.44,.042,.414,.006);
   for(const a of [-1,1]){
@@ -60,8 +70,8 @@ export function table(k:Kit,{x,z,w,d,round}:typeof tables[number]){
     k.cyl('metal',brass,x,.726,z,w/2,.047,1,36);
     k.cyl('lacquer',c,x,.75,z,w/2-.009,.006,1,36);
   }else{
-    k.box('metal',brass,x,.726,z,w,.047,d,.009);
-    k.box('lacquer',c,x,.75,z,w-.019,.006,d-.019,.002);
+    k.box('metal',Math.abs(x)>10?0x51413a:brass,x,.726,z,w,.047,d,.009);
+    k.box('lacquer',Math.abs(x)>10?0x403c39:c,x,.75,z,w-.019,.006,d-.019,.002);
   }
   if(k.random()<.55){
     const u=x-.17+.07*k.random(),v=z-.14+.27*k.random();
