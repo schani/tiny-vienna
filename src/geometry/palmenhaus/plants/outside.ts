@@ -137,7 +137,14 @@ function presence(root: T.Group) {
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <color_fragment>',
           `#include <color_fragment>
-          if (!gl_FrontFacing) diffuseColor.rgb *= vec3(1.52,1.19,.86);
+          if (!gl_FrontFacing) diffuseColor.rgb *= vec3(1.55,1.24,.89);
+          #if NUM_DIR_LIGHTS > 0
+            // Forward scattering is strongest when the eye looks along
+            // the incident ray. Keep the reflected sky visible on wax.
+            float glow = pow(max(0.,dot(-normalize(vViewPosition),directionalLights[0].direction)),3.);
+            totalEmissiveRadiance += diffuseColor.rgb * directionalLights[0].color *
+                 vec3(.54,.35,.09) * (.045 + glow*.44) * (gl_FrontFacing ? .42 : 1.);
+          #endif
         `,
         );
       }

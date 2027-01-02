@@ -1,3 +1,4 @@
+import { understory } from './understory';
 import { layers } from './outside';
 import { details } from './detail';
 import { atlas } from './atlas';
@@ -64,6 +65,7 @@ export async function build(ctx: { checkpoint: () => Promise<void> }) {
     jungle.add(m);
     await ctx.checkpoint();
   }
+  await understory(jungle, ctx.checkpoint);
   const dining = new Batch();
   await foliage(dining, trees);
   for (const m of dining.meshes()) {

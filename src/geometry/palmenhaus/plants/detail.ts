@@ -204,7 +204,7 @@ export function details() {
     smallerWing.traverse((obj) => {
       if (obj instanceof T.InstancedMesh) hidden += (obj.count * obj.geometry.index!.count) / 3;
     });
-    budget = 598000 - base + hidden;
+    budget = 745000 - base + hidden;
     cells = [...bins.values()];
     order = new Uint32Array(cells.length);
     distances = new Float32Array(cells.length);

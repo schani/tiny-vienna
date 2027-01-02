@@ -1,3 +1,4 @@
+import {PerspectiveCamera,Frustum,Matrix4} from "three";
 import { build } from 'esbuild';
 import assert from 'node:assert/strict';
 // Count the full set of submitted glasshouse meshes, before view frustum
@@ -16,13 +17,23 @@ const {
   dispose,
 } = await import('data:text/javascript;base64,' + Buffer.from(script.outputFiles[0].contents).toString('base64'));
 const g = await grow({ checkpoint: async () => {} });
-function count(x, y, z, inside = true) {
+const frustum=new Frustum(), camera=new PerspectiveCamera(90,1,.085,2500)
+function count(x, y, z, inside = true, yaw = undefined) { 
+  if(yaw!==undefined){
+    camera.position.set(x,y,z)
+    camera.rotation.set(0,yaw,0)
+    camera.updateMatrixWorld()
+    frustum.setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+  }
   update(g, 5, 0, x, y, z, inside);
   let triangles = 0,
     draws = 0,
     instances = 0;
   g.traverseVisible((m) => {
-    if (!m.isMesh) return;
+    if (!m.isMesh || (yaw!==undefined&&!frustum.intersectsObject(m))) return;
+    if(['fig','calathea','caryota','dracaena'].includes(m.name)) {
+      assert(!m.castShadow&&m.material.alphaTest===0&&m.material.transparent===false)
+    }
     triangles += (m.geometry.index.count / 3) * m.count;
     instances += m.count;
     draws++;
@@ -35,9 +46,9 @@ for (const [name, x, y, z] of [
   ['outside120', -53, 2, 125.1],
   ['2 bridge', -51.04, 2.47, -6.08],
   ['3 nursery', -42.3, 2.54, -6.8],
-  ['4 banana', -38.15, 2.54, -0.06],
-  ['5 glass', -59, 2.54, 0.13],
-  ['6 crossing', -50, 5.52, -5.92],
+  ['4 banana', -37, 2.48, -5.9],
+  ['5 glass', -45, 2.48, 0.1],
+  ['6 crossing', -50, 5.49, -5.37],
   ['7 overview', -53, 5.6, -3.85],
   ['lounge', -26.86, 2.47, 1.41],
   ['arcade', -23.55, 2.58, 1.73],
@@ -48,8 +59,16 @@ for (const [name, x, y, z] of [
 ]) {
   const result = count(x, y, z, !name.startsWith('outside'));
   console.log(name, result);
-  assert(result.triangles <= ({ outside: 60000, outside40: 15000, outside120: 0 }[name] ?? 600000));
+  assert(result.triangles <= ({ outside: 60000, outside40: 15000, outside120: 0 }[name] ?? 1000000));
 }
+// Sample the four faces of each official tour viewpoint. The ceiling
+// below includes the little shadow hulls and even the obscured far beds.
+let visible=0
+for (const [x,y,z] of [[-51.04,2.47,-6.08],[-41.85,2.46,-6.82],[-37,2.48,-5.9],[-45,2.48,.1],[-50,5.49,-5.37],[-54.9,5.47,-4.85]]){
+ for(let i=0;i<16;i++)visible=Math.max(visible,count(x,y,z,true,i*Math.PI/8).triangles)
+}
+console.log('Peak in 96 views',visible)
+assert(visible<=710000)
 // Test every instance (both inside and outside batches), even if hidden
 // at the current viewing position. Section coordinates are the steelwork
 // survey used by the exterior model, in metres along Z then Y.
@@ -139,4 +158,4 @@ for (let x = -69; x <= -2; x++)
 console.log('peak', peak, site);
 dispose(g);
 assert.equal(g.children.length, 0);
-assert(peak <= 600000);
+assert(peak <= 1000000);

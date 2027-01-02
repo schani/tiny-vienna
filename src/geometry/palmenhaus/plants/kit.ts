@@ -21,7 +21,7 @@ export function pigment(map?: T.Texture, leaf = false) {
   const m = new T.MeshStandardMaterial({
     map: map ?? null,
     vertexColors: leaf,
-    roughness: leaf ? 0.46 : 0.73,
+    roughness: leaf ? 0.35 : 0.73,
     side: T.DoubleSide,
   });
   m.defines = { ...m.defines, G_CLEAN: '', G_NO_SNOW: '', ...(leaf ? { G_LEAF: '' } : {}) };
