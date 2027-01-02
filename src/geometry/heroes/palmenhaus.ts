@@ -791,7 +791,7 @@ function wing(p: Part, g: Glass, lamp: Part, dir: 1 | -1) {
   p.box(IRON_DARK, b0, b1, 8.21, 8.39, BACK + 0.1, BACK + 0.5, true);
   p.box(IRON_DARK, b0, b1, yr - 0.13, yr, zr - 1.5, zr, true);
   for (const u of ribs.slice(1)) if (X(u) > b0 && X(u) < b1) strap(p, IRON, X(u) - 0.1, X(u) + 0.1, slope, 0.14);
-  for (const u of [-55, -46.6, -42.3, -38]) p.box(BLACK, X(u) - 0.35, X(u) + 0.35, 8.8, 9.75, -8.9, -8.3, true);
+  for (const u of [-55, -46.6, -42.3, -38]) p.box(BLACK, X(u) - 0.35, X(u) + 0.35, 9.28, 9.92, -8.9, -8.3, true);
 
   // Fit the upper return to the same curved edge as the last roof sheet.
   // Below this the pavilion wall encloses the vestibule and airlock.
@@ -1428,9 +1428,11 @@ function backside(p: Part) {
     q.flat(PLASTER, 0, l, 0, 6.3, 0);
     q.tri(PLASTER, [0, 6.3, 0], [l, 6.3, 0], [l, 10.5, 0]);
   });
-  p.quad(SHEET, [n1, 6.4, zb], [n1, 6.4, -6.2], [-65.6, 10.8, -6.2], [-65.6, 10.8, zb]);
-  p.quad(SHEET, [-61, 6.4, -6.2], [-61, 6.4, zb], [-65.6, 10.8, zb], [-65.6, 10.8, -6.2]);
-  p.on([-61, -6.1], [NORTH + PAV, -6.1], (q, l) => q.flat(SHEET, 0, l, 6, RIDGE[1], 0));
+  // Stop the slate roofs outside the greenhouse. The old gable crossed
+  // the entire plaster cove and showed its underside over the end window.
+  p.quad(SHEET, [n1, 6.4, zb], [n1, 6.4, BACK], [-65.6, 10.8, BACK], [-65.6, 10.8, zb]);
+  p.quad(SHEET, [-61, 6.4, BACK], [-61, 6.4, zb], [-65.6, 10.8, zb], [-65.6, 10.8, BACK]);
+  p.tri(SHEET, [n1, 6.4, BACK], [-61, 6.4, BACK], [-65.6, 10.8, BACK]);
   p.on([-61, zb], [n0, zb], (q, l) => {
     q.flat(PLASTER, 0, l, 0, 6.3, 0);
     q.tri(PLASTER, [0, 6.3, 0], [l - (n1 - n0), 6.3, 0], [4.6, 10.7, 0]);
