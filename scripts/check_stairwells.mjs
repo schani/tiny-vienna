@@ -15,7 +15,7 @@ const root = process.cwd(), outfile = join(tmpdir(), 'entrances-' + process.pid 
 await build({ stdin: { resolveDir: join(root, 'src'), contents: `
   export { Group, MeshStandardMaterial } from 'three';
   export { buildStairwells, buildPavilions, setStreetscapeData, setStreetscapeSurfaces } from './geometry/streetscape';
-  export { passengers, concourseLayout } from './geometry/scenes/concourseLayout';
+  export { concourseLayout, hallAt } from './geometry/scenes/concourseLayout';
   export { stationAt } from './geometry/stairFlights';
   export { stairCells } from './geometry/stairInk';
   export { escalators } from './geometry/scenes/escalators';
@@ -48,17 +48,32 @@ if (process.argv.includes('--glyphs')) {
     if (l<0 || b<0 || r>1 || t>1 || (r-l)*2048!==2*w || (t-b)*1024!==2*h)
       throw Error('Bad stair ink bounds: '+key);
   }
-  // The four concourse continuations are baked by interiors/ubahn/pack.py.
-  for (const hall of ['oper','dom','u2','u3']) {
+  const sites=new Map();
+  for(const s of ss.stairwells.filter(s=>s.t==='ubahn')) {
+    const name=M.stationAt(s), hall=M.hallAt(name,s.z);
+    if (sites.has(hall) && sites.get(hall)!==name) throw Error('Shared capture at '+name);
+    sites.set(hall,name);
+  }
+  if (sites.size!==Object.keys(M.concourseLayout).length) throw Error('Unused station capture');
+  const arrangements=new Set(), posters=new Set();
+  for (const [hall,{passengers}] of Object.entries(M.concourseLayout)) {
+    const print=await readFile('interiors/ubahn/'+(hall==='oper'?'schiele':hall)+'.webp');
+    if([...posters].some(other=>other.equals(print))) throw Error('Repeated poster at '+hall);
+    posters.add(print);
+    if(passengers.length>6) throw Error('Too many silhouettes in '+hall);
+    const positions=JSON.stringify(passengers.map(([x,z])=>[x,z]));
+    if (arrangements.has(positions)) throw Error('Repeated passenger layout at '+hall);
+    arrangements.add(positions);
     const name='public/data/ubahn/'+hall;
-    const ktx=await readFile(name+'.ktx2'), depth=gunzipSync(await readFile(name+'.depth'));
+    const ktx=await readFile(name+'.ktx2'), packed=await readFile(name+'.depth'), depth=gunzipSync(packed);
+    if(ktx.length+packed.length>3000000) throw Error('Hall download exceeds 3 MB at '+hall);
     const w=ktx.readUInt32LE(20), h=ktx.readUInt32LE(24), base=960*880*2, tiles=base+128*1536;
     if(ktx.subarray(0,12).toString('hex')!=='ab4b5458203230bb0d0a1a0a' ||
        w!==3840 || h!==3648 || ktx.readUInt32LE(40)!==1 ||
        depth.length<=tiles || (depth.length-base)%1536)
       throw Error('Invalid concourse atlas for '+hall);
     const bc7=w*h+depth.length, astc=w/6*h/6*16+depth.length;
-    console.log(hall, 'GPU bytes BC7',bc7,'ASTC',astc);
+    console.log(hall, 'GPU bytes BC7',bc7,'ASTC',astc,'download',ktx.length+packed.length);
     if(bc7>16*1024*1024) throw Error('Concourse exceeds GPU budget at '+hall);
     for(let i=0;i<base;i+=2)
       if(tiles+16*depth.readUInt16LE(i)>=depth.length) throw Error('Bad depth tile at '+hall);
@@ -69,18 +84,23 @@ if (process.argv.includes('--glyphs')) {
       const id=depth.readUInt16LE(2*((v>>2)*960+(u>>2)));
       alpha[y*1280+x]=depth[tiles+16*id+4*(v&3)+(u&3)];
     }
+    // Compare to the actual sight line. The blue stair and the
+    // travertine turn close much sooner than the opera gallery.
+    const expected={oper:85,museumsquartier:19,stubentor:17,karlsplatz:21}[hall] ?? 34;
+    const coefficient=hall==='oper'?1.08:1.25;
+    const threshold=255*coefficient*expected/(10+expected);
     let far=0;
-    for(const a of alpha) if(a>=248) far++;
+    for(const a of alpha) if(a>=threshold) far++;
     if(far<500) throw Error('Passage ends too soon at '+hall);
-    for(const [x,z] of M.passengers) {
-      const shift=M.concourseLayout[hall].shift;
-      const u=Math.round(640+200*(x+shift-6)/(1+z/10));
-      const v=Math.round(704*(1-(1.68-(1.68-1.14)/(1+z/10))/2.84));
+    for(const [i,[x,z]] of passengers.entries()) {
+      const u=Math.round(640+200*(x-6)/(1+z/10));
+      const chest=hall==='u3' && i===0?1.74:1.14;
+      const v=Math.round(704*(1-(1.68-(1.68-chest)/(1+z/10))/2.84));
       const a=alpha[v*1280+u]/255;
-      if(Math.abs(10*a/(1.25-a)-z)>.45) throw Error('Missing passenger in '+hall+' at '+x);
+      if(Math.abs(10*a/(coefficient-a)-z)>.45) throw Error('Missing passenger in '+hall+' at '+x);
     }
   }
-  for (const text of ['Fahrscheine','Tickets','U-Bahn    Innere Stadt','Linie U2 ↑','Linie U4 ↑','U1 U2 U4 ↑ Ausgang','U1 U3 ↑ Ausgang','U2 ↑ Ausgang','U3 ↑ Ausgang']) checkDrawn('canvas',text);
+  for (const text of ['Fahrscheine','Tickets','U-Bahn    Innere Stadt','Linie U2 ↑','Linie U4 ↑','U1 U2 U4 ↑ Ausgang','Linie U1 ↑','U2 U3 ↑ Ausgang','U2 ↑ Ausgang','U3 ↑ Ausgang']) checkDrawn('canvas',text);
   reportGlyphs();
 }
 let bad = 0, walks = 0, rays = 0, probes = 0;

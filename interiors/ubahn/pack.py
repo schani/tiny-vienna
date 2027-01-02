@@ -23,7 +23,7 @@ def eye(j):
 
 def depths(j):
     a=np.asarray(Image.open(d/f'z{j+9}.png'),dtype='f')/255
-    return 10*a/(1.25-a)
+    return 10*a/((1.08 if kind=="oper" else 1.25)-a)
 
 ground=np.zeros((1901,601),bool)
 for j in range(15):
@@ -60,7 +60,8 @@ for j in range(15):
 
 # The panel is read once at its ray/plane intersection in the shader.
 # Keep its ink in the lossless alpha channel like the pinholes' depth.
-lines={'oper':[1,2,4],'dom':[1,3],'u2':[2],'u3':[3]}[kind]
+lines={'oper':[1,2,4],'dom':[1,3],'u2':[2],'u3':[3],'karlsplatz':[1,2,4],
+       'volkstheater':[2,3],'museumsquartier':[2],'stubentor':[3],'rathaus':[2]}[kind]
 panel=Image.new('RGB',(600,110),'#18191c')
 badges=ImageDraw.Draw(panel)
 mask=Image.new('L',(2400,440))
@@ -79,6 +80,16 @@ def print_board(panel,mask,x):
     panel.putalpha(Image.fromarray(alpha))
     out.paste(panel,(x,5*704+9))
 
+if kind=='dom':
+    # The approach to the U1 platform, before the junction with U3.
+    panel.paste('#af1016',(0,0,600,110))
+    mask.paste(0,(0,0,2400,440))
+    # The white stair and escalator symbols are not in every host font.
+    ink.rectangle((380,86,646,352),fill=255)
+    ink.line([(410,301),(477,301),(477,237),(544,237),(544,173),(615,173)],fill=0,width=24)
+    ink.rectangle((685,86,951,352),fill=255)
+    ink.line([(714,295),(759,295),(878,151),(925,151)],fill=0,width=33)
+    ink.text((1536,215),'Linie U1 ↑',font=ImageFont.truetype(font.path,221),fill=255,anchor='mm')
 print_board(panel,mask,8)
 if kind == 'oper':
     for i,color in enumerate(['#853d87','#007844']):

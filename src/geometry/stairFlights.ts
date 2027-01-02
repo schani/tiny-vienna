@@ -67,7 +67,7 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
   const { top, last, opening, end, bottom, lanes } = plan;
   const station = stationAt(s);
   const oper = station === 'karlsplatz' && s.z < 460 && s.t === 'ubahn';
-  const shops=oper && s.name==='Oper';
+  const shops=oper && s.name==='Oper', chapel=s.name==='Stephansplatz';
   const dom=s.t==='ubahn' && station==='stephansplatz', graben=s.name==='Graben' && dom;
   const dark=oper || dom;
   // Wall colours from the entrance and station photographs in
@@ -91,6 +91,11 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
     const [along,o]=last.local(x,z), d=along-last.length, h=y-floor;
     const walk=h+Math.min(0,d)*last.drop/last.length;
     if (h<-.16 || d>length+.015 || Math.abs(o)>last.width/2+.02 || along<0) return outside();
+    if (s.t==='loos') {
+      // Warm transom above the iron door and the lantern by the stairs.
+      const door=1/(1+.74*((length-d)**2+o*o+(2.18-h)**2));
+      return [.18+.83*door+.21/(1+.23*along*along),walk];
+    }
     if (s.t!=='ubahn' || y>=G-.01 || (d>=cover && h>ceiling+.01)) return [0,walk];
     // Only the cross light at the mouth sees the lower treads. Behind
     // the lintel the long tubes, cove and display windows light the bay.
@@ -330,7 +335,7 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
   for (const f of plan.flights) for (const side of [-1, 1]) {
     const [x, z] = f.point(f.length / 2, side * (f.width / 2 - .05));
     const cap = f === top ? .01 : -.1;
-    solid.box(.115, bottom + .15 + cap, f.length, stone, x, G + (cap - bottom - .15) / 2, z, f.r);
+    solid.box(.115, bottom + .15 + cap, f.length, s.t==='loos'?'#534e49':stone, x, G + (cap - bottom - .15) / 2, z, f.r);
     if (s.t==='ubahn' && station==='karlsplatz' && !oper) {
       // Resselpark and Karlsplatz: recessed rectangular side lamps.
       for (let j=0;j<2;j++) {
@@ -363,6 +368,22 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
   (oper ? polished : solid).add(new THREE.BoxGeometry(last.width,.2,length+.02,8,1,16),
     oper ? '#aba497' : dom ? '#626164' : '#726f68', x, floor - .1, z, 0,last.r);
   const [ex, ez] = last.point(end + .09);
+  if (s.t==='passage') {
+    // O – der Klub, dark return and flush double leaves under the lintel.
+    // The model stops at the threshold before the bend to the cloakroom.
+    for(const side of [-1,1]) {
+      const [ux,uz]=last.point(a,side*(last.width/2-.121));
+      polished.box(.042,ceiling,length,'#28272a',ux,floor+ceiling/2,uz,last.r);
+      const [x,z]=last.point(end-.048,side*.441);
+      solid.pad(.873,2.38,.078,.012,'#28272a',x,floor+1.19,z,last.r);
+      for(const h of [.15,2.25]) steel.box(.855,.038,.115,'#786646',x,floor+h,z,last.r);
+      const [hx,hz]=last.point(end-.16,side*.102);
+      steel.cyl(.021,.021,.82,'#b99e71',hx,floor+1.19,hz);
+      for(const h of [.84,1.54]) steel.box(.027,.027,.087,'#98805c',hx,floor+h,hz,last.r);
+    }
+    const [ux,uz]=last.point(end-.123);
+    lit.box(1.72,.032,.09,'#f9cf8a',ux,floor+2.44,uz,last.r);
+  }
   if (s.t==='loos') {
     // Graben: white glazed running bond, oxblood frieze, iron doors.
     // The east flight is the ladies' entrance even if streamed on its own.
@@ -379,13 +400,17 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
         // The lower checker border follows the fall one course at a time.
         const stepBand=row-Math.floor((bottom-Math.min(d,top.length)*top.drop/top.length+1.04)/.105);
         const red=band===4 || (band===5 && j%2===0) || (band>6 && stepBand===0 && j%2===0);
-        const shade=Math.round(116+38*Math.exp(-((d-end+1)**2)/2)+((j*7+row*3)%8));
+        const shade=Math.round(206+19*Math.exp(-((d-end+1)**2)/2)+((j*7+row*3)%8));
         const tint=red?'#703236':row===0?'#564942':`rgb(${shade+5},${shade},${shade-9})`;
         for(const dir of [-1,1]) {
           const [u,v]=top.point((left+right)/2,dir*(top.width/2-.118));
-          enamel.box(.023,.102,right-left-.003,tint,u,floor+h,v,top.r);
+          polished.box(.023,.100,right-left-.005,tint,u,floor+h,v,top.r);
         }
       }
+    }
+    for(const dir of [-1,1]) {
+      const [u,v]=last.point(a,dir*(last.width/2-.099));
+      solid.box(.018,ceiling,length,'#504b44',u,floor+ceiling/2,v,last.r);
     }
     // Return the courses around the lintel at the edge of the street.
     for (let row=Math.ceil(ceiling/.105);row<Math.floor(bottom/.105);row++) {
@@ -396,21 +421,23 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
         if (hi-lo<.012) continue;
         const [u,v]=last.point(last.length+.698,(lo+hi)/2);
         const red=band===4 || (band===5 && j%2===0);
-        enamel.box(hi-lo-.004,.101,.025,red?'#703236':j%2?'#b8b3a9':'#bdb8ad',u,floor+(row+.5)*.105,v,last.r);
+        polished.box(hi-lo-.005,.100,.025,red?'#703236':j%2?'#dedcd5':'#e4e1da',u,floor+(row+.5)*.105,v,last.r);
       }
     }
     const panel=(o:number,h:number,w:number,height:number,c:string,inset:number)=>{
       const [u,v]=last.point(end-inset,o*side);
       enamel.box(w,height,.024,c,u,floor+h,v,last.r);
     };
-    panel(0,ceiling/2,last.width-.22,ceiling,'#9b9383',.018);
+    panel(0,ceiling/2,last.width-.22,ceiling,'#56514e',.018);
     for (let row=0;row<Math.floor(ceiling/.105);row++) for(let j=-5;j<=5;j++) {
       const o=(j+.5*(row%2))*.21;
-      if (Math.abs(o)>.98 || (Math.abs(o)<.62 && row<23)) continue;
-      panel(o,(row+.5)*.105,.207,.102,j%2?'#aca597':'#b3ad9f',.037);
+      const lo=Math.max(-last.width/2+.12,o-.105),hi=Math.min(last.width/2-.12,o+.105);
+      if (hi-lo<.012 || (Math.abs(o)<.62 && row<23)) continue;
+      const [u,v]=last.point(end-.037,(lo+hi)/2*side);
+      polished.box(hi-lo-.005,.1,.024,j%2?'#e8e4da':'#dddcd4',u,floor+(row+.5)*.105,v,last.r);
     }
     panel(0,1.19,1.44,2.38,'#352a23',.056);
-    panel(0,1.04,1.29,2.03,ladies?'#7a6754':'#554e4a',.075);
+    panel(0,1.04,1.29,2.03,ladies?'#978674':'#46403e',.075);
     for (const o of [-.59,-.36,.36,.59]) {
       panel(o,1.04,.026,2.05,'#4c4138',.096);
       for (let i=0;i<9;i++) panel(o,.11+i*.229,.014,.014,'#aa947c',.112);
@@ -422,7 +449,20 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
     };
     enamel.bar(brace(-.34,1.95),brace(.34,.39),.026,'#50443a');
     for (const o of [-1,1]) enamel.bar(brace(o*.57,.39),brace(o*.38,1.95),.021,'#51453b');
-    panel(.46,1.14,.045,.28,'#c29868',.107);
+    // Two external hinge plates on the jamb, a horizontal latch and
+    // the separate screw heads visible on the sheet-metal leaves.
+    for(const h of [.48,1.71]) {
+      panel(.607,h,.14,.181,ladies?'#746653':'#36302b',.119);
+      panel(.645,h,.034,.214,'#736e65',.14);
+      for(const dy of [-.061,.061]) panel(.571,h+dy,.016,.016,'#ada48f',.143);
+    }
+    if(ladies) {
+      panel(.547,1.22,.165,.033,'#c29868',.124);
+      panel(.613,1.22,.046,.096,'#967946',.147);
+    } else {
+      panel(-.424,1.08,.041,.196,'#6c6153',.121);
+      panel(-.489,1.12,.155,.037,'#ac9c7f',.15);
+    }
     panel(0,2.18,1.16,.335,'#ffecc3',.08);
     const [u,v]=last.point(end-.096);
     letters.print(ladies?'damenDoor':'herrenDoor',1.12,.31,u,floor+2.18,v,last.r+Math.PI);
@@ -476,6 +516,59 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
       letters.print(cafe?'operCafe':'operKangal',cafe?2.43:1.95,.325,sx,floor+2.25,sz,last.r-sign*Math.PI/2);
     }
   }
+  if (chapel) {
+    // Stephansplatz, cathedral exit. Behind the window the chapel drops
+    // below the passage. The spiral, pier and pointed ribs stand apart
+    // from the rough masonry so the view changes along the glass.
+    const masonry=display.wares;
+    const at=(d:number,h:number,recess:number):P3=>{
+      const [x,z]=last.point(a+d,last.width/2+recess);
+      return [x,floor+h,z];
+    };
+    const block=(kit:Kit,d:number,h:number,r:number,w:number,t:number,b:number,c:string)=>
+      kit.box(b,t,w,c,...at(d,h,r),last.r);
+    block(masonry,0,1.11,2.51,4.58,4.98,.14,'#64503e');
+    block(masonry,0,-1.36,1.19,4.58,.12,2.68,'#49392b');
+    block(masonry,0,3.49,1.19,4.58,.14,2.68,'#392c21');
+    for(const dir of [-1,1]) {
+      block(masonry,dir*2.24,1.09,1.18,.12,4.86,2.66,'#796045');
+      block(masonry,dir*2.15,1.29,-.12,.19,2.58,.22,'#262629');
+    }
+    for(let row=0;row<23;row++) for(let j=0;j<14;j++) {
+      const d=-2.25+(j+.5*(row%2))*.348, h=-1.23+row*.21;
+      if(Math.abs(d)>2.17)continue;
+      const light=1/(1+.74*(d+.88)**2+.39*(h-.41)**2);
+      const v=Math.round(96+131*light+14*Math.sin(j*17+row*7));
+      block(masonry,d,h,2.41+.011*Math.cos(row*5+j),.345,.206,.086,
+        `rgb(${v},${Math.round(v*.86)},${Math.round(v*.66)})`);
+    }
+    for(const d of [-1.93,.22]) {
+      for(let j=0;j<12;j++) {
+        const shade=124+Math.round(22*Math.sin(j*4+d));
+        block(masonry,d,-1.17+.215*j,1.56,.41,.212,.59,`rgb(${shade},${shade-20},${shade-43})`);
+      }
+      block(masonry,d,1.31,1.56,.48,.13,.67,'#ad8f65');
+    }
+    for(const dir of [-1,1]) for(const r of [1.42,2.16]) {
+      const rib=(i:number)=>{
+        const t=i/13;
+        return at(-.855+dir*1.075*(1-t*t),1.36+1.28*t,r);
+      };
+      for(let i=0;i<13;i++) masonry.bar(rib(i),rib(i+1),.136,i%3?'#ac926e':'#bfa57b');
+    }
+    const stair=(i:number,r:number,h:number)=>at(1.26+r*Math.cos(i*.295),-1.22+i*.168+h,1.14+r*Math.sin(i*.295));
+    masonry.cyl(.062,.068,4.8,'#242120',...at(1.26,1.07,1.14));
+    for(let i=0;i<27;i++) {
+      masonry.add(new THREE.BoxGeometry(.178,.044,.653),'#29241f',...stair(i,.345,0),0,last.r+i*.295);
+      masonry.bar(stair(i,.636,0),stair(i,.636,.86),.021,'#2f2923');
+      masonry.bar(stair(i,.636,.86),stair(i+1,.636,.86),.036,'#211e19');
+    }
+    block(masonry,0,.29,-.067,4.46,.58,.23,'#353337');
+    block(masonry,0,2.43,-.067,4.46,.55,.23,'#29282a');
+    block(display.panes,0,1.36,-.121,4.15,1.59,.018,'#bfcfd1');
+    for(const h of [.58,2.14]) block(steel,0,h,-.154,4.21,.048,.078,'#777873');
+    for(const d of [-2.06,.22,2.06]) block(steel,d,1.36,-.154,.038,1.58,.078,'#646866');
+  }
   // Passage lining. Stone panels continue around the reveal, with a
   // recessed kick below. Stubentor has a light tiled dado under dark walls.
   if (s.t === 'ubahn') {
@@ -483,7 +576,7 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
     for (const sign of [-1,1]) {
       for (let i = 0; i < count; i++) {
         const [px,pz] = last.point(last.length + (i+.5)*length/count, sign * (last.width/2-.129));
-        if (shops && i>=2 && i<6) continue;
+        if ((shops || (chapel && sign===1)) && i>=2 && i<6) continue;
         const cladding = oper ? '#b6b3ad' : dom ? i%2 ? '#56555b':'#5d5c61' : passage;
         (dark ? polished : solid).box(.045, 2.22, length/count-.014,cladding,px,floor+1.27,pz,last.r);
         if (station === 'stubentor') {
@@ -564,11 +657,12 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
   solid.box(last.width, ceiling + .15, .18, '#474947', ex, floor + ceiling / 2, ez, last.r);
   for (const side of [-1,1]) {
     const [wx, wz] = last.point(a, side * (last.width / 2 - .05));
-    if (shops) {
+    if (shops || (chapel && side===1)) {
       for(const d of [-.375,.375]) {
         const [bx,bz]=last.point(a+length*d,side*(last.width/2-.05));
         solid.box(.12,bottom+.1,length/4,'#978365',bx,G-bottom/2-.05,bz,last.r);
       }
+      if(chapel) continue;
       const [bx,bz]=last.point(a,side*(last.width/2+.27));
       solid.box(.94,bottom-2.35,length/2,'#bca884',bx,floor+2.4+(bottom-2.35)/2,bz,last.r);
     } else solid.box(.12, bottom + .1, length, dom ? '#434347' : '#9a958c', wx, G - bottom / 2 - .05, wz, last.r);

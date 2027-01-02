@@ -48,8 +48,41 @@ for j,label in enumerate(['1 Fahrt WIEN','24 Stunden WIEN','7 Tage WIEN']):
 screen.save(out/'screen.png')
 ticket.save(out/'tickets.png')
 
-if out.name in ['u2','u3']:
+exits={'u2':'Hohenstaufengasse','u3':'Minoritenplatz','museumsquartier':'Ring','rathaus':'Josefstädter Straße'}
+if out.name in exits:
     flight=Image.new('RGB',(1800,165),'#16181a')
-    name='Hohenstaufengasse' if out.name=='u2' else 'Minoritenplatz'
+    name=exits[out.name]
     ImageDraw.Draw(flight).text((900,80),'↑   '+name,font=font(124),anchor='mm',fill='#f5f4eb')
     flight.save(out/'flight.png')
+
+if out.name=='rathaus':
+    case=Image.new('RGB',(900,720),'#e4e2d9')
+    text=ImageDraw.Draw(case)
+    text.rectangle((0,0,900,92),fill='#943879')
+    text.text((26,18),'U2     Rathaus',font=font(48),fill='#f8f4ee')
+    for j,name in enumerate(['Schottentor','Schottenring','Taborstraße','Praterstern','Messe-Prater','Krieau','Stadion']):
+        y=135+j*77
+        text.line((30,y+51,873,y+51),fill='#a1968c',width=3)
+        text.text((37,y),name,font=font(33),fill='#24272c')
+    case.save(out/'schedule.png')
+    display=Image.new('RGB',(864,268),'#171416')
+    text=ImageDraw.Draw(display)
+    for j,line in enumerate(['U2   Seestadt','U2   Karlsplatz']):
+        text.text((24,21+122*j),line,font=font(73),fill='#f3ce43')
+    display.save(out/'departure.png')
+
+if out.name=='karlsplatz':
+    for image,line,stops,colour in [
+        ('fare','U1',['Leopoldau','Stephansplatz','Karlsplatz','Hauptbahnhof','Oberlaa'],'#c93142'),
+        ('links','U2',['Seestadt','Schottentor','Volkstheater','Museumsquartier','Karlsplatz'],'#873575'),
+        ('poster','U4',['Heiligenstadt','Schwedenplatz','Stadtpark','Karlsplatz','Hütteldorf'],'#12634c')]:
+        case=Image.new('RGB',(540,720),'#e7e4da')
+        text=ImageDraw.Draw(case)
+        text.rectangle((0,0,540,95),fill=colour)
+        text.text((26,18),line+'   Wien',font=font(52),fill='#f5f5ef')
+        text.line((43,145,43,588),fill=colour,width=14)
+        for j,stop in enumerate(stops):
+            y=145+j*110
+            text.ellipse((29,y-14,57,y+14),fill='#f6f4ef',outline=colour,width=6)
+            text.text((76,y),stop,font=font(40),anchor='lm',fill='#282929')
+        case.save(out/(image+'.png'))

@@ -7,7 +7,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 const files = readdirSync('src', { recursive: true }).filter(f => f.endsWith('.ts'));
 const bad = files.filter(f => /Object\.values\([^)]*uniforms\)\)\s*[^;\n]*\.dispose\(/.test(readFileSync('src/' + f, 'utf8')));
 const hall = readFileSync('src/geometry/scenes/concourse.ts', 'utf8');
-const own = [...hall.match(/uniforms: \{(.*)\},\n/)[1].matchAll(/(\w+):\{value/g)].map(m => m[1]).sort();
+const own = [...hall.match(/uniforms: \{([\s\S]*?)\n    \},/)[1].matchAll(/(\w+):\{value:(?:map|index|tiles)\}/g)].map(m => m[1]).sort();
 const freed = [...hall.match(/for\(const name of \[(.*?)\]\) mat\.uniforms\[name\]\.value\.dispose/)?.[1].matchAll(/'(\w+)'/g) ?? []].map(m => m[1]).sort();
 if (own.join() !== freed.join()) bad.push('hall material has ' + own + ', frees ' + freed);
 console.log(files.length, 'sources,', own.length, 'hall textures freed by name, faults', bad);

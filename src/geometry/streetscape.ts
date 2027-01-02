@@ -1137,7 +1137,22 @@ function buildEntrance(group: THREE.Group, data: StreetscapeData, s: Entrance, {
         (granite ? polished : solid).pad(.34, .048, L + .32, .014, granite ? '#7d7e80' : '#bdc1bc', (ax + cx) / 2, G + .969, (az + cz) / 2, yaw);
       }
     }
-    if (loos) {
+    if (s.t==='passage') {
+      // Opernring, O – der Klub. The monolith stands over the closed
+      // short end of the stair cut, clear of the path into the club.
+      const [x,z]=W(top.length+.8,0);
+      solid.pad(w+.22,2.74,.37,.031,'#2c292a',x,G+1.379,z,s.r);
+      const [u,v]=W(top.length+1.003,0);
+      steel.add(new THREE.TorusGeometry(.146,.033,8,32),'#bb995c',u,G+1.92,v,0,s.r);
+      for(let j=0;j<4;j++) {
+        const radius=.335+.075*j;
+        const corner=(i:number):P3=>{
+          const [x,z]=W(top.length+1.001,radius*Math.sin(i*Math.PI/2));
+          return [x,G+1.92+radius*Math.cos(i*Math.PI/2),z];
+        };
+        for(let i=0;i<4;i++) steel.bar(corner(i),corner(i+1),.021,'#ac8c52');
+      }
+    } else if (loos) {
       // light-grey Jugendstil sign lantern at the stair head (graben/furn-15,16.jpg): round post, square
       // opal box with brick-red "WC" lettering, flared tray below, pyramid cap and slotted vent chimney
       const LG = '#a4a8aa';

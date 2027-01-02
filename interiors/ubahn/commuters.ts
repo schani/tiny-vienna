@@ -1,14 +1,19 @@
 import * as T from 'three';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { passengers, concourseLayout } from '../../src/geometry/scenes/concourseLayout';
-import type { Interior } from '../types';
+import { concourseLayout } from '../../src/geometry/scenes/concourseLayout';
+import type { Interior, Surface } from '../types';
 
 const cast = {
-  oper: ['Business_Female_02','Male_Adult_04','Business_Male_02','Female_Adult_07','Business_Male_03','Female_Adult_05','Male_Adult_08'],
-  dom: ['Male_Adult_07','Business_Female_04','Female_Adult_09','Business_Male_04','Male_Adult_13','Business_Female_03','Male_Adult_14'],
-  u3: ['Female_Adult_14','Male_Adult_03','Business_Male_05','Female_Adult_04','Male_Adult_06','Female_Adult_13','Male_Adult_20'],
-  u2: ['Business_Male_01','Female_Adult_01','Male_Adult_12','Business_Female_01','Male_Adult_10','Female_Adult_08','Business_Male_07'],
+  oper: ['Business_Female_02', 'Male_Adult_04'],
+  dom: ['Male_Adult_07', 'Business_Female_04'],
+  u3: ['Female_Adult_14', 'Male_Adult_03'],
+  u2: ['Business_Male_01', 'Female_Adult_01', 'Male_Adult_12', 'Business_Female_01', 'Female_Adult_07', 'Male_Adult_08'],
+  karlsplatz: ['Female_Adult_03'],
+  museumsquartier: [],
+  volkstheater: ['Male_Adult_16'],
+  stubentor: ['Male_Adult_05'],
+  rathaus: ['Male_Adult_10', 'Male_Adult_01', 'Male_Adult_17'],
 };
 type Person = {
   name: string; first:number; kind:string; hair:boolean; lods:number[][];
@@ -20,16 +25,19 @@ export function commuters(room:Interior, kind:keyof typeof cast) {
   const root='public/data/people/', data=readFileSync(root+'people.bin');
   const start=4+data.readUInt32LE(0);
   const {people,corners}:{people:Person[];corners:number}=JSON.parse(data.toString('utf8',4,start));
+  const names=Object.values(cast).flat();
+  if(new Set(names).size!==names.length || cast[kind].length!==concourseLayout[kind].passengers.length)
+    throw Error('Repeated or missing station passenger in '+kind);
   cast[kind].forEach((name,k)=>{
     const p=people.find(person=>person.name===name)!;
     const [first,count]=p.lods[0];
     const rows=new Uint16Array(data.buffer,data.byteOffset+start+16*corners+first*2,count);
     const n=Math.max(...rows)+1;
     const pos:number[]=[], uv:number[]=[], layer:number[]=[];
-    const [side,depth]=passengers[k]??[[4.25,22.2],[6.89,29.2],[7.62,30.04]][k-4];
-    const x=side+concourseLayout[kind].shift;
+    const [x,depth,yaw,step]=concourseLayout[kind].passengers[k];
     const z=-depth;
-    const yaw=[.48,-1.16,3.06,-.58,-.24,2.28,2.03][k]+(kind==='u2'?.19:kind==='dom'?-.22:0);
+    const bag=k===0 && ['oper','u3','museumsquartier','volkstheater'].includes(kind);
+    const phone=k===1 && ['oper','dom','rathaus','u2'].includes(kind);
     const {elbow,shoulder}=p.joints;
     const hip=p.kind==='man'?.915:.865;
     const hand=new T.Vector3();
@@ -47,12 +55,11 @@ export function commuters(room:Interior, kind:keyof typeof cast) {
         v.applyAxisAngle(axis,angle*weight);
         v.y+=y; v.z+=pivot;
       };
-      if(k!==2) {
-        const step=[.18,-.24,0,.14,.25,-.19,.22][k];
+      if(step || phone || bag) {
         if(part===1||part===2) swing(hip,part===1?step:-step);
         if(part===3||part===4) {
-          if(k===0&&part===4) v.x+=.24*weight*Math.max(0,shoulder[1]-v.y);
-          if(k===1&&part===4) swing(elbow,-1.88*T.MathUtils.smoothstep(elbow-v.y,0,.05));
+          if(bag&&part===4) v.x+=.24*weight*Math.max(0,shoulder[1]-v.y);
+          if(phone&&part===4) swing(elbow,-1.88*T.MathUtils.smoothstep(elbow-v.y,0,.05));
           swing(shoulder[1],part===3?-step:step);
         }
       }
@@ -80,8 +87,11 @@ export function commuters(room:Interior, kind:keyof typeof cast) {
     const verts=new T.Float32BufferAttribute(pos,3);
     const base=new T.Box3().setFromBufferAttribute(verts).min.y;
     function place(geometry:T.BufferGeometry,map?:string,color='#fafafa'){
-      geometry.rotateY(yaw).translate(x,-base,z);
-      room.things.push({geometry,surface:{color:new T.Color(color).toArray(),roughness:.78,ior:1.19,map}});
+      // The third tread of the Minoritenplatz flight has a surveyed
+      // local rise of .492 m before the hall section transform.
+      const rise=kind==='u3' && k===0?.492*3.75/3.08:0;
+      geometry.rotateY(yaw).translate(x,rise-base,z);
+      room.things.push({geometry,surface:{color:new T.Color(color).toArray() as Surface['color'],roughness:.78,ior:1.19,map}});
     }
     sets.forEach((indices,j)=>{
       if(!indices.length)return;
@@ -90,12 +100,12 @@ export function commuters(room:Interior, kind:keyof typeof cast) {
       g.computeVertexNormals();
       place(g,j?strands:root+name+'.webp');
     });
-    if(k===0) {
+    if(bag) {
       const {x,y,z}=hand;
       place(new T.BoxGeometry(.11,.29,.39).translate(x,y-.19,z),undefined,'#593e30');
       place(new T.TorusGeometry(.071,.009,6,16).rotateY(Math.PI/2).translate(x,y-.02,z),undefined,'#362923');
     }
-    if(k===1) {
+    if(phone) {
       place(new T.BoxGeometry(.076,.146,.011).rotateX(-.5).translate(hand.x+.026,hand.y+.038,hand.z-.015),undefined,'#252827');
     }
   });

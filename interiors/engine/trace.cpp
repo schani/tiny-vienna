@@ -205,7 +205,7 @@ thread_local bool first;
 thread_local V guide, pigment;
 Light trace(V o, V d, int bounce = 0, int step = 0) {
   RTCRayHit h{};
-  if (!hit(o, d, 100, h))
+  if (!hit(o, d, concourse && D>100 ? D+12 : 100, h))
     return {V{.81, .9, 1} * (d.z > 0 ? .66 : .03), {}};
   V p = o + d * h.ray.tfar;
   auto [i, j, k] = faces[h.hit.primID];
@@ -244,7 +244,7 @@ Light trace(V o, V d, int bounce = 0, int step = 0) {
       // goods behind it, so their edges survive the wider filter passes.
       pigment = behind.lamp * 7;
       Light mirror = trace(p, d - n * (2*dot(n,d)), 1, step + 1);
-      return {{}, behind.lamp * .72f + mirror.lamp * .08f};
+      return {{}, behind.lamp * m.clear + mirror.lamp * (.045f + .035f*powf(1-fabs(dot(n,d)),5))};
     }
     float ao = visible(p, p + unit(n + randomDir()) * .31f, 0);
     V e = V{.104,.101,.097} * (.48f+.52f*ao);
@@ -268,10 +268,14 @@ Light trace(V o, V d, int bounce = 0, int step = 0) {
     }
     V lit = e * base + m.glow;
     if (!bounce && m.metal > 0) {
-      V reflected = unit(d - n * (2*dot(n,d)) + randomDir() * m.rough*m.rough);
+      V scatter=randomDir() * m.rough*m.rough;
+      if (n.y>.99f) { scatter.x*=.24f; scatter.z*=.24f; }
+      V reflected = unit(d - n * (2*dot(n,d)) + scatter);
       V c = trace(p, reflected, 1).lamp;
       // Limit the specular peaks from the luminous diffusers.
-      lit = lit * (1-m.metal) + V{min(.89f,c.x), min(.89f,c.y), min(.89f,c.z)} * m.metal;
+      float peak=n.y>.99f?1.52f:1.f;
+      lit = lit * (1-m.metal) + V{min(peak,c.x), min(peak,c.y), min(peak,c.z)} * m.metal;
+      if (abs(n.y)<.01f && m.rough<.08f) pigment=lit*4;
     }
     return {{}, lit};
   }
@@ -442,7 +446,7 @@ void render(int index, int width, int height, int spp, bool reference = false) {
       lamps[i * 3] = channel(b.x);
       lamps[i * 3 + 1] = channel(b.y);
       lamps[i * 3 + 2] = channel(b.z);
-      z[i] = clamp(int(255 * (concourse ? 1.25f*p.z/(10.f+p.z) : sqrtf(sat(p.z / D))) + .5), 1, 255);
+      z[i] = clamp(int(255 * (concourse ? (D>100?1.08f:1.25f)*p.z/(10.f+p.z) : sqrtf(sat(p.z / D))) + .5), 1, 255);
       rgb[i * 3] = channel(c.x);
       rgb[i * 3 + 1] = channel(c.y);
       rgb[i * 3 + 2] = channel(c.z);
