@@ -2,6 +2,7 @@ import type * as T from 'three';
 import type { Context } from '../types';
 import { menus } from './menu';
 import { panels } from './panels';
+import { sill } from './sill';
 import { Kit } from './kit';
 import { room, chair, table } from './dining';
 import { counter } from './bar';
@@ -22,6 +23,7 @@ export async function build(ctx: Context) {
   mezzanine(k);
   await ctx.checkpoint();
   room(k);
+  await sill(k, ctx);
   await ctx.checkpoint();
   for (const p of seats) {
     k.lift = level(p.x - centre, p.z);
