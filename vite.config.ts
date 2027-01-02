@@ -149,6 +149,15 @@ function packData(): Plugin {
           if (match && !used.has(match[1])) await unlink(join(scans, file));
         }
       }
+      // The map needs only the cast list. Never mix a range and a full
+      // response under one HTTP cache key, even on a compressed host.
+      const people = join(out, 'data/people/people.bin');
+      if (existsSync(people)) {
+        const raw = await readFile(people);
+        await writeFile(people + '.head', raw.subarray(0, 4 + raw.readUInt32LE(0)));
+        await writeFile(people + '.gz', await promisify(gzip)(raw, { level: 9 }));
+        await unlink(people);
+      }
       const roadsJson = join(out, 'data/roads-detail.json');
       if (existsSync(roadsJson)) {
         const payload = encodeRoadsPayload(JSON.parse(await readFile(roadsJson, 'utf8')));
@@ -169,7 +178,7 @@ function packData(): Plugin {
         await writeFile(join(out, 'data', hall, 'scene.bin'), await gz(await readFile(scene), { level: 9 }));
         await unlink(scene);
       }
-      await Promise.all(['data/roofs.bin', 'data/terrain.bin', 'data/dogs.bin', 'data/trees/trees.bin'].map(async (rel) => {
+      await Promise.all(['data/roofs.bin', 'data/terrain.bin', 'data/dogs.bin', 'data/people/shopfolk.bin', 'data/trees/trees.bin'].map(async (rel) => {
         const p = join(out, rel);
         if (!existsSync(p)) return;
         const raw = await readFile(p);

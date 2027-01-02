@@ -326,12 +326,14 @@ export const shapeCitizens = (urgent = false): Promise<void> => shapes ? (coming
 /** Who they are. To be called before the crowd is built; without the file everybody stays a plain figure. */
 export async function loadCitizens(base: string, walking = false): Promise<void> {
   try {
-    // Start a walking link with a single full request. The map only
-    // needs the cast list to assign outfits and proportions.
-    // Keep the range out of Chrome's HTTP cache on compressed hosts.
-    const url = `${base}people/people.bin`, first = await need(url, (r) => r.arrayBuffer(), walking
-      ? { priority: 'high' }
-      : { headers: { range: `bytes=0-${TABLE - 1}` }, cache: 'no-store' });
+    // Separate production files: the cast for map assignments, or the
+    // entire mesh (including the cast) in one request for a walking link.
+    const url = `${base}people/people.bin`, packed = typeof __BUILD__ !== 'undefined' && !!__BUILD__;
+    const full = (urgent: boolean) => need(url + (packed ? '.gz' : ''), (r) => packed
+      ? new Response(r.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+      : r.arrayBuffer(), { priority: urgent ? 'high' : 'low' });
+    const first = walking ? await full(true) : packed ? await need(url + '.head', (r) => r.arrayBuffer())
+      : await need(url, (r) => r.arrayBuffer(), { headers: { range: `bytes=0-${TABLE - 1}` }, cache: 'no-store' });
     const n = new Uint32Array(first, 0, 1)[0], table = JSON.parse(new TextDecoder().decode(new Uint8Array(first, 4, n))) as { corners: number; indices: number; people: Person[] };
     const head = table.people.length * HEAD, all = new Uint32Array(head * 4), real = new Float32Array(all.buffer), bytes = new Uint8Array(all.buffer);
     let hair = 0, skin = 0;
@@ -357,7 +359,7 @@ export async function loadCitizens(base: string, walking = false): Promise<void>
     });
     uniforms.uFolk.value = gridOf(all);
     shapes = async (urgent) => {
-      const data = first.byteLength > TABLE ? first : await need(url, (r) => r.arrayBuffer(), { priority: urgent ? 'high' : 'low' });
+      const data = walking || first.byteLength > TABLE ? first : await full(urgent);
       const whole = new Uint32Array((head + table.corners) * 4), old = uniforms.uFolk.value;
       whole.set(all);
       whole.set(new Uint32Array(data, 4 + n, table.corners * 4), head * 4);
