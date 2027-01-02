@@ -193,10 +193,11 @@ function lay(tex: THREE.Texture, t: PackedTexture): THREE.Texture {
 }
 
 /** the corners of shapes that many parts of the city have in common */
-const corners = new Map<string, THREE.BufferAttribute>();
-function common(a: PackedAttribute, name?: string, canFree = true): THREE.BufferAttribute {
+const corners = new Map<string, THREE.BufferAttribute | THREE.InterleavedBufferAttribute>();
+function common(a: PackedAttribute, name?: string, canFree = true): THREE.BufferAttribute | THREE.InterleavedBufferAttribute {
   let { array, size, normalized } = a;
   let own = canFree;
+  let stride = 0;
   if (name === 'normal' && array instanceof Float32Array && size === 3) {
     const small = shortNormals(array);
     if (own) free(array);
@@ -204,9 +205,29 @@ function common(a: PackedAttribute, name?: string, canFree = true): THREE.Buffer
     size = 4;
     normalized = true;
     own = true;
+  } else if (name === 'color' && array instanceof Float32Array && size === 3) {
+    const n = array.length / 3;
+    let ok = true;
+    for (let i = 0; i < array.length; i++) if (array[i] < 0 || array[i] > 1) { ok = false; break; }
+    if (ok) {
+      const to = new Uint16Array(n * 4);
+      for (let i = 0, j = 0, k = 0; i < n; i++, j += 3, k += 4) {
+        to[k] = array[j] * 65535 + 0.5;
+        to[k + 1] = array[j + 1] * 65535 + 0.5;
+        to[k + 2] = array[j + 2] * 65535 + 0.5;
+      }
+      if (own) free(array);
+      array = to;
+      normalized = true;
+      stride = 4;
+      own = true;
+    }
   }
+  const makeAttr = () => stride
+    ? new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(array, stride), size, 0, normalized)
+    : new THREE.BufferAttribute(array, size, normalized);
   if (array.byteLength > 1 << 16) {
-    const made = new THREE.BufferAttribute(array, size, normalized);
+    const made = makeAttr();
     release(made);
     return made;
   }
@@ -217,13 +238,13 @@ function common(a: PackedAttribute, name?: string, canFree = true): THREE.Buffer
     p = Math.imul(p ^ v, 0x01000193);
     q = Math.imul(q + v, 0x5bd1e995) ^ (q >>> 13);
   }
-  const key = `${array.constructor.name} ${size} ${normalized} ${array.length} ${p} ${q}`;
+  const key = `${array.constructor.name} ${size} ${stride} ${normalized} ${array.length} ${p} ${q}`;
   const known = corners.get(key);
   if (known) {
     if (own) free(array);
     return known;
   }
-  const made = new THREE.BufferAttribute(array, size, normalized);
+  const made = makeAttr();
   release(made);
   corners.set(key, made);
   return made;
@@ -280,7 +301,7 @@ function* openParcel(p: Parcel, sliced: boolean): Generator<void, Unpacked> {
     const g = p.geometries[i];
     const geo = new THREE.BufferGeometry();
     for (const [n, a] of Object.entries(g.attributes)) geo.setAttribute(n, repeated.has(i) && !a.per ? common(a, n, uses.get(a.array.buffer) === 1) : attribute(a));
-    if (g.index) geo.setIndex(repeated.has(i) ? common(g.index, undefined, uses.get(g.index.array.buffer) === 1) : attribute(g.index));
+    if (g.index) geo.setIndex(repeated.has(i) ? (common(g.index, undefined, uses.get(g.index.array.buffer) === 1) as THREE.BufferAttribute) : attribute(g.index));
     geo.groups = g.groups;
     geo.boundingSphere = new THREE.Sphere(new THREE.Vector3().fromArray(g.sphere), g.sphere[3]);
     geo.boundingBox = new THREE.Box3(new THREE.Vector3().fromArray(g.box), new THREE.Vector3().fromArray(g.box, 3));
@@ -292,12 +313,14 @@ function* openParcel(p: Parcel, sliced: boolean): Generator<void, Unpacked> {
     const laid = `${id}|${JSON.stringify([t.props, t.offset, t.repeat, t.center])}`;
     const known = name === 'leaves' ? leafTexture() : shared.get(laid);
     if (known) {
+      if (t.data) free(t.data);
       see(t, id);
       return known;
     }
     // the same picture laid out in another way
     const twin = shared.get(id);
     if (twin) {
+      if (t.data) free(t.data);
       const { version } = twin.source, tex = lay(twin.clone(), t);
       // no new upload: the pixels are gone from the page
       [tex.version, tex.source.version] = [1, version];

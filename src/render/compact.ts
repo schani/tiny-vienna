@@ -77,22 +77,23 @@ export function compact(g: THREE.BufferGeometry): void {
     if (ids) g.setAttribute('aBld', new THREE.InterleavedBufferAttribute(both, 1, 3));
     replace(from);
     if (ids) replace(ids);
-  } else if (isFloats(color, 3) && isFloats(building, 1)) {
-    const from = color.array, ids = building.array, n = color.count;
+  } else if (isFloats(color, 3)) {
+    const hasIds = isFloats(building, 1);
+    const from = color.array, ids = hasIds ? building.array : null, n = color.count;
     const to = new Uint16Array(n * 4);
     for (let i = 0, j = 0, k = 0; i < n; i++, j += 3, k += 4) {
       const [r, g, b] = [from[j], from[j + 1], from[j + 2]];
-      if (r > 1 || g > 1 || b > 1) return;
+      if (r < 0 || g < 0 || b < 0 || r > 1 || g > 1 || b > 1) return;
       to[k] = r * 65535 + 0.5;
       to[k + 1] = g * 65535 + 0.5;
       to[k + 2] = b * 65535 + 0.5;
-      to[k + 3] = ids[i];
+      if (ids) to[k + 3] = ids[i];
     }
     const both = noted(new THREE.InterleavedBuffer(to, 4));
     g.setAttribute('color', new THREE.InterleavedBufferAttribute(both, 3, 0, true));
-    g.setAttribute('aBld', new THREE.InterleavedBufferAttribute(both, 1, 3));
+    if (ids) g.setAttribute('aBld', new THREE.InterleavedBufferAttribute(both, 1, 3));
     replace(from);
-    replace(ids);
+    if (ids) replace(ids);
   }
   for (const a of Object.values(g.attributes)) if (isFloats(a, a.itemSize)) noted(a);
 }

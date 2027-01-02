@@ -294,6 +294,19 @@ async function check() {
     dropHandfuls();
     assert.equal(dropped, 1, 'dropHandfuls must dispose all cached handfuls');
   }
+  // Standalone Float32x3 vertex colors must compact to 4-byte-aligned normalized Uint16x4.
+  {
+    const { compact, bufferOf } = await load('src/render/compact.ts');
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array([0, 0.25, 1, 0.5, 0.75, 0.1]), 3));
+    compact(g);
+    const col = g.getAttribute('color');
+    const buf = bufferOf(col);
+    assert.ok(buf.array instanceof Uint16Array && buf.array.byteLength === 16, '2 vertices packed into 16 bytes (8 B/vert)');
+    assert.equal(col.normalized, true);
+    assert.ok(Math.abs(col.getY(0) - 0.25) < 1e-4);
+    assert.ok(Math.abs(col.getZ(1) - 0.1) < 1e-4);
+  }
 }
 
 // Optional production build argument. Read each shipped section once. The headers
