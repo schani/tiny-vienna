@@ -125,6 +125,8 @@ export class Sculpt {
   castHeads = false;
   /** upper limit for the near mesh */
   nearTris?: number;
+  /** On a tall monument, spend more of the budget on carving nearest the street. */
+  viewingHeight?: number;
   /** how far heads come before bodies in the far mesh (with farTris) */
   headFocus = 12;
   /** spheres (world space) that keep more of the far mesh's triangles, w times the detail of the rest */
@@ -741,8 +743,15 @@ export class Sculpt {
       const fine = Math.max(0, ...solid.map((p) => p.cell)) * 0.45;
       const room = (this.nearTris ?? Infinity) - this.hard.idx.length / 3;
       const count = () => near.reduce((a, m) => a + m.idx.length / 3, 0);
+      const distance = this.viewingHeight;
+      const weight = solid.map((piece) => {
+        const detail = piece.cell < fine ? 0.7 : 1;
+        if (distance === undefined) return detail;
+        const low = Math.min(...piece.prims.map(p => p.c[1] - p.r));
+        return detail * Math.min(2.4, 0.5 + 0.18 * Math.max(0, low - distance));
+      });
       for (let tol = 0.21; count() > room && tol < 3; tol *= 1.15)
-        near.forEach((m, i) => (near[i] = simplify(m, solid[i].cell, 0, solid[i].cell < fine ? tol * 0.7 : tol)));
+        near.forEach((m, i) => (near[i] = simplify(m, solid[i].cell, 0, tol * weight[i])));
       near.forEach(push);
       return out;
     }

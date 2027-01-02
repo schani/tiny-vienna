@@ -17,12 +17,13 @@ export function statueReliefs(id: string, mesh: THREE.Mesh, redraw: () => void):
     mat.onBeforeCompile = (shader, renderer) => {
       statueMaterial.onBeforeCompile(shader, renderer);
       if (!mat.map) return;
+      shader.uniforms.uReliefGilding = { value: id === 'pestsaeule' ? 1 : 0 };
       shader.uniforms.uReliefArea = { value: footprint };
       shader.uniforms.uReliefBase = { value: new THREE.Color(metal ? 0x505b54 : 0xb2aa99) };
       // A triangle's projected area divided by its real area gives the
       // cosine to the source camera, independent of the player's view.
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform vec3 uReliefArea;\nuniform vec3 uReliefBase;')
+        .replace('#include <common>', '#include <common>\nuniform float uReliefGilding;\nuniform vec3 uReliefArea;\nuniform vec3 uReliefBase;')
         .replace('#include <map_fragment>', `#include <map_fragment>
 {
   vec2 du = dFdx(vMapUv), dv = dFdy(vMapUv);
@@ -31,7 +32,19 @@ export function statueReliefs(id: string, mesh: THREE.Mesh, redraw: () => void):
   float projected = abs(du.x * dv.y - du.y * dv.x) * area;
   float surface = length(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
   float visible = smoothstep(${plainLimit}, ${printLimit}, projected / max(surface, 1e-14));
-  diffuseColor.rgb = mix(uReliefBase, diffuseColor.rgb, visible);
+  // Gold leaf covers the three corner shields. On returns almost normal
+  // to the print plane the recessed metal still reflects the sky.
+  float shield = uReliefGilding * (1. - step(1200. / 1872., vMapUv.x)) * (1. - step(612. / 1536., vMapUv.y));
+  vec3 ground = mix(uReliefBase, vec3(.31, .142, .019), shield);
+  diffuseColor.rgb = mix(ground, diffuseColor.rgb, visible);
+  diffuseColor.rgb *= mix(vec3(1.), vec3(.76, .645, .53), shield);
+}`)
+        .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+{
+  float leaf = uReliefGilding * smoothstep(.035, .15, diffuseColor.g - diffuseColor.b)
+    * smoothstep(.18, .46, diffuseColor.r);
+  metalnessFactor = mix(metalnessFactor, .83, leaf);
+  roughnessFactor = mix(roughnessFactor, .265, leaf);
 }`);
     };
     void need(`./data/statues/${file}.webp`, async r => createImageBitmap(await r.blob(), { colorSpaceConversion: 'none' }))

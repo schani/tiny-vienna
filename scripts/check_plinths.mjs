@@ -53,6 +53,12 @@ for (const {id,lods:[l]} of JSON.parse(read('public/data/statues.json'))) {
   const rgb = new Uint8Array(bin, l.n*12, l.n*4);
   const ix = new (l.wide ? Uint32Array : Uint16Array)(bin, l.n*16, l.i);
   const mesh = dressPlinths(p, n, rgb, new Uint16Array(p.length).fill(32768), ix, l);
+  // The dressed count includes the joints and wear generated at load time.
+  if (id === 'pestsaeule') {
+    const drawn = mesh.ix.length / 3;
+    console.log(id, l.i / 3, 'packed triangles,', drawn, 'after dressing');
+    if (drawn >= 360000) misses++;
+  }
   // Inspect freshly emitted faces, including curved courses. A missing
   // arris or missing joint must fail even when all raw indices disappeared.
   if (mesh.pos !== p) {

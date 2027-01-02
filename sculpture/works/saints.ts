@@ -4,6 +4,7 @@ import { drape, hoop, type DrapeOpt } from '../lib/drape.ts';
 import { spline } from '../lib/head.ts';
 import { Sculpt } from '../lib/sculpt.ts';
 import { works } from '../lib/work.ts';
+import { net } from '../ornament.ts';
 import { inscribe, letter, measure, spread } from '../letters.ts';
 
 type Body = Joints & { W: (x: number, y: number, z: number) => V3 };
@@ -1519,12 +1520,13 @@ export default works(
       const ST = '#cfc5b4';
       const ST2 = '#c1b6a4';
       const STEP = '#b7b1a5';
-      const DARK = '#2a2622';
-      const G = 'gold';
+      const DARK = '#72503b';
+      const G = 'leafGold';
       s.tone = ST;
       // The scanned necks overlap the shoulders. Keep Leopold’s own face, wig and crown.
       s.castHeads = true;
-      s.nearTris = 113000;
+      s.nearTris = 51500;
+      s.viewingHeight = 1.6;
       s.farTris = 38000;
       s.headFocus = 2;
       const FACES = [0, 120, 240];
@@ -1562,7 +1564,27 @@ export default works(
           });
         });
         for (const [h, w, d] of [[0.09, 0.47, 0.18], [1.03, 0.39, 0.12], [1.14, 0.5, 0.12]]) {
-          beam(s, [ax, Y0 + h, az], [bx, Y0 + h, bz], w, d, h < 1 ? ST2 : ST);
+          // A profiled rail runs through the piers. Cutting each short
+          // chord as a separate square plinth added hundreds of end joints.
+          const r = w / 2, top = d / 2, m = h < 1 ? ST2 : ST;
+          const profile = [[-r + 0.02, -top], [-r, -top + 0.014], [-r, top - 0.02],
+            [-r + 0.008, top - 0.006], [-r + 0.021, top], [r - 0.021, top],
+            [r - 0.008, top - 0.006], [r, top - 0.02], [r, -top + 0.014], [r - 0.02, -top], [-r + 0.02, -top]];
+          const section = (j: number) => {
+            const [x, z] = bal[j];
+            const normal = (k: number, sign: number) => {
+              const [u, v] = bal[(j + k + bal.length) % bal.length];
+              const scale = sign / Math.hypot(x - u, z - v);
+              return [(z - v) * scale, (u - x) * scale];
+            };
+            const [nx, nz] = normal(-1, -1), [mx, mz] = normal(1, 1);
+            const divisor = 1 + nx * mx + nz * mz;
+            return profile.map(([offset, y]): V3 => [
+              x + offset * (nx + mx) / divisor, Y0 + h + y, z + offset * (nz + mz) / divisor,
+            ]);
+          };
+          net(s, [section(i), section((i + 1) % bal.length)], { m, front: null, crease: 58 });
+          s.farOnly(() => beam(s, [ax, Y0 + h, az], [bx, Y0 + h, bz], w, d, m));
         }
         if (straight) {
           pier(ax, az);
@@ -1579,16 +1601,16 @@ export default works(
             for (const y of [0.713, 1.397]) s.block([0, y, 0], [0.228, 0.134, 0.228], ST);
             s.turned([
               [0.112, 0.777, -20], [0.115, 0.798, 20], [0.075, 0.818, 55],
-              [0.064, 0.84, 0], [0.075, 0.859, -44], [0.114, 0.898, -39],
-              [0.127, 0.939, 0], [0.121, 0.974, 25], [0.082, 1.041, 23],
+              [0.064, 0.84, 0], [0.114, 0.898, -39],
+              [0.127, 0.939, 0], [0.121, 0.974, 25],
               [0.061, 1.112, 8], [0.056, 1.179, -5], [0.067, 1.214, -36],
-              [0.102, 1.237, -60], [0.108, 1.25, 0], [0.102, 1.263, 60],
-              [0.083, 1.269, 50], [0.082, 1.282, -32], [0.113, 1.307, -38],
+              [0.108, 1.25, 0], [0.102, 1.263, 60],
+              [0.082, 1.282, -32], [0.113, 1.307, -38],
               [0.115, 1.335, 0],
             ], [
               [0.09, 0.777, 0], [0.066, 0.84, 0], [0.126, 0.938, 0],
               [0.065, 1.086, 18], [0.057, 1.19, -8], [0.107, 1.25, -22], [0.11, 1.334, 0],
-            ]);
+            ], ST, 10);
           });
         }
       }
@@ -1615,7 +1637,7 @@ export default works(
           ], [
             [0.171, 0.697, 0], [0.171, 0.737, 35], [0.097, 0.78, 0], [0.183, 0.9, -11],
             [0.159, 1.05, 24], [0.09, 1.135, 54], [0, 1.16, 90],
-          ], ST, 20);
+          ], ST, 14);
           // Five staggered rows of overlapping scales. Each pointed tip
           // curves back into the core beneath the following row.
           s.nearOnly(() => {
@@ -1623,9 +1645,9 @@ export default works(
               const count = [8, 9, 9, 8, 6][j], phi = -0.79 + 0.48 * j;
               for (let k = 0; k < count; k++) {
                 const theta = (k + 0.5 * (j % 2)) * Math.PI * 2 / count;
-                const rows = [[-0.34, 0.12, -0.026], [-0.19, 0.81, 0.014], [0, 1, 0.024], [0.22, 0.71, 0.025], [0.39, 0.12, 0.012], [0.405, 0.1, -0.026]].map(([v, width, depth]) => {
-                  return Array.from({ length: 7 }, (_, t): V3 => {
-                    const u = t / 6 * 2 - 1, a = theta + u * width * 1.32 * Math.PI / count;
+                const rows = [[-0.34, 0.12, -0.026], [-0.19, 0.81, 0.014], [0, 1, 0.024], [0.405, 0.1, -0.026]].map(([v, width, depth]) => {
+                  return Array.from({ length: 3 }, (_, t): V3 => {
+                    const u = t - 1, a = theta + u * width * 1.32 * Math.PI / count;
                     const lat = phi + v, bulge = Math.abs(u) === 1 ? -0.026 : depth - 0.013 * u ** 4;
                     const r = (0.177 + bulge) * Math.cos(lat);
                     return [Math.sin(a) * r, 0.962 + (0.19 + bulge) * Math.sin(lat), Math.cos(a) * r];
@@ -1678,11 +1700,11 @@ export default works(
             const N = cross(A, B), centre = lerp(p, q, 0.5);
             const wire = 0.009, r = 0.028, run = len(sub(q, p)) / 2 - r + wire;
             // Two semicircular ends with straight flanks between them.
-            const rows = Array.from({ length: 4 }, (_, v) => {
-              const radius = r + wire * Math.cos(v * Math.PI / 2);
-              const offset = add(centre, mul(N, wire * Math.sin(v * Math.PI / 2)));
-              return Array.from({ length: 10 }, (_, k) => {
-                const phi = (k % 5 - 2) * Math.PI / 4, sign = k < 5 ? 1 : -1;
+            const rows = Array.from({ length: 3 }, (_, v) => {
+              const radius = r + wire * Math.cos(v * 2 * Math.PI / 3);
+              const offset = add(centre, mul(N, wire * Math.sin(v * 2 * Math.PI / 3)));
+              return Array.from({ length: 8 }, (_, k) => {
+                const phi = (k % 4 - 1.5) * Math.PI / 3, sign = k < 4 ? 1 : -1;
                 return add(offset, add(mul(A, sign * (run + radius * Math.cos(phi))), mul(B, sign * radius * Math.sin(phi))));
               });
             });
@@ -1697,7 +1719,8 @@ export default works(
       const lower = [2.71, 0.79, 1.53] as const;
       const base = concavePlan(...lower);
       for (const [lo, hi, bottom, top] of [
-        [1.07, 1.07, Y0, 1.56], [1.07, 1.04, 1.56, 1.74], [1.04, 1, 1.74, 1.87],
+        [1.07, 1.07, Y0, 1.56], [1.07, 1.04, 1.56, 1.74],
+        [1.04, 1.013, 1.74, 1.8], [1.013, 1.003, 1.8, 1.834], [1.003, 1, 1.834, 1.87],
         [1, 1, 1.87, 4.23], [1, 1.025, 4.23, 4.33], [1.025, 1.04, 4.33, 4.39],
         [1.04, 1.04, 4.39, 4.52], [1.04, 1.1, 4.52, 4.61], [1.1, 1.1, 4.61, 4.7],
       ]) s.frustum(scalePlan(base, lo), scalePlan(base, hi), bottom, top, ST);
@@ -1735,7 +1758,7 @@ export default works(
               ])), 0.012, { m: G, k: 0.003 });
             }, 0.009);
           }
-          inscribe(s, spread(LINES[fi].map((l) => [l, l === 'DEO:' ? 1.45 : 1, 0.05 - w * 2]), top - (fi ? 0.15 : 0.19), fi ? 2.04 : 3.23, 1.14), face + 0.004, G, { small: 0.77, fat: 0.014 });
+          inscribe(s, spread(LINES[fi].map((l) => [l, l === 'DEO:' ? 1.45 : 1, 0.05 - w * 2]), top - (fi ? 0.15 : 0.19), fi ? 2.04 : 3.23, 1.14), face + 0.005, 'gold', { small: 0.77, fat: 0.017 });
           for (const sx of [-1, 1]) {
             const { p, ry } = wallAt(...lower, 0.5 + sx * 0.305);
             s.at({ pos: [p[0], 0, p[1]], ry }, () => frame(3.05, 1.072, 1.92));
@@ -1870,7 +1893,7 @@ export default works(
       // ------------------------------------------------ gilt clouds and the Holy Trinity
       s.at({ pos: [0, 1.22, 0] }, () => {
         s.tone = G;
-        const CL = '#c08f2c';
+        const CL = '#956223';
         s.piece(() => {
           s.limb([0, 14.5, 0], [0, 15.3, 0], 0.4, 0.8, { m: CL, k: 0.05 });
           // big burnished balls with a whorl on each, wider toward the top

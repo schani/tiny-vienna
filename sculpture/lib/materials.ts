@@ -23,6 +23,7 @@ export const TONES: Record<string, Tone> = {
   bronzeGreen: { base: '#7a9087', cav: '#343f39', top: '#a8bdb3' },
   bronzeBrown: { base: '#6f5638', cav: '#31261a', top: '#957a53' },
   lead: { base: '#737a7c', cav: '#3a3f41', top: '#989fa0' },
+  leafGold: { base: '#c89834', cav: '#633811', top: '#efbf53' },
   gold: { base: '#e3b23a', cav: '#8f6216', top: '#ffe07a' },
   iron: { base: '#2f3532', cav: '#191c1a', top: '#49524d' },
   steel: { base: '#b9c0c4', cav: '#6d7478', top: '#dfe5e8' },
