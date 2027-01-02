@@ -91,7 +91,9 @@ try {
   await page.addScriptTag({ content: code.outputFiles[0].text });
   await page.evaluate((args) => window.start(args), { room, stock, url, light });
   const offset = Math.min(0.75, room.w * 0.25);
-  const views = process.argv.includes('--motion')
+  const views = process.argv.includes('--aperture')
+    ? [-1.5, 0, 1.5].map(eye => ({eye, distance:1.5, oblique:eye!==0, name:eye||'0.0'}))
+    : process.argv.includes('--motion')
     ? [1.4, 3, 6].flatMap((distance) =>
         [-2, -1, 0, 1, 2].map((j) => ({ distance, eye: (j * 0.25 * distance) / 450, oblique: false, name: 'pan-' + distance + '-' + j })),
       )
