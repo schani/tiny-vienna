@@ -55,6 +55,45 @@ const child = (q: Part, m: Mat, s: 1 | -1): void => {
   limb([0.13, 0.54, 0.04], [0.28, 0.34, 0.16], 0.06, 0.05); limb([0.28, 0.34, 0.16], [0.12, 0.24, 0.26], 0.05, 0.035); limb([-0.17, 0.54, 0.04], [-0.3, 0.32, 0.14], 0.06, 0.05); limb([-0.3, 0.32, 0.14], [-0.12, 0.22, 0.26], 0.05, 0.035);
   limb([-0.2, 0.5, -0.06], [-0.34, 0.1, -0.02], 0.09, 0.12); for (let i = 0; i < 12; i++) { const u = i / 11; ball([-0.45 + u * 1.2, 0.02 - 0.32 * Math.max(0, u - 0.4) * 1.6 + 0.07 * Math.sin(i * 2.3), 0.24 + 0.06 * Math.sin(i * 1.7)], [0.1, 0.09, 0.09]); }
 };
+// A continuous archivolt and entablature replace the many mouldings and
+// carvings together. Keep the outline of both curved wings and their doors.
+const portalAtDistance = (q: Part): void => {
+  const m = SZE.stone, wood = 'sash#4d2f22';
+  q.flat(wood, -1.28, 1.28, -1, 2.9, .17);
+  q.flat('#594432', -1.28, 1.28, 2.9, 4.02, .17);
+  const edge = (i: number): V3 => [1.28 * Math.cos(i * Math.PI / 8), 2.85 + 1.15 * Math.sin(i * Math.PI / 8), .63];
+  for (let i = 0; i < 8; i++) {
+    const a = edge(i), b = edge(i + 1);
+    q.quad(m, b, a, [a[0], 4.4, .63], [b[0], 4.4, .63]);
+    q.quad(m, [a[0], a[1], .17], [b[0], b[1], .17], b, a, .75);
+  }
+  for (const s of both) {
+    const c = s * 1.86, x = s * 4.08;
+    q.box(m, c - .58, c + .58, -1, 4.4, .05, .63);
+    q.box('#aaa294', c - .5, c + .5, -1, 1.1, .63, 1.22);
+    q.lathe(m, [[.4, 1.1], [.3, 4.35], [.46, 4.55]], c, .72, 6, -Math.PI / 2, Math.PI / 2);
+    q.box(m, x - .32, x + .32, -1, 4.4, 0, .42);
+    const a: Pt2 = [s * 4.2, .2], b: Pt2 = [s * 2.25, .5];
+    q.on(s < 0 ? a : b, s < 0 ? b : a, (p, l) => {
+      const u = l / 2 - s * .04;
+      p.flat(m, 0, l, -1, 4.5, 0);
+      p.flat(s < 0 ? '#383531' : wood, u - .53, u + .53, -1, 2.38, .08);
+      p.prism('#5b4836', Array.from({ length: 8 }, (_, i) =>
+        [u + .38 * Math.cos(i * Math.PI / 4), 3.52 + .5 * Math.sin(i * Math.PI / 4)] as Pt2), 0, .07);
+    });
+    const wing: Pt2[] = [[4.85, 5.36], [3.85, 5.8], [2.85, 6.93], [2.85, 7.29], [3.85, 6.16], [4.85, 5.72]];
+    q.prism(m, wing.map(([u, y]) => [s * u, y]), 0, .8);
+    const seated: Pt2[] = [[2.66, 7.1], [3.24, 6.89], [3.66, 7.06], [3.42, 7.54], [3.21, 7.84],
+      [3.13, 8.29], [2.87, 8.29], [2.82, 7.94], [2.69, 7.68]];
+    q.prism(SZE.wall, seated.map(([u, y]) => [s * u, y]), .45, .8);
+  }
+  q.run(mirrored([[-4.6, 0], [-4.6, .42], [-2.4, .6], [-2.4, 1.12], [-1.35, 1.12], [-1.2, .72]]),
+    [[0, 4.36], [0, 5.04], [.17, 5.32], [0, 5.36]], m);
+  q.box(m, -2.4, 2.4, 5.3, 6.42, 0, 1.16);
+  q.prism(m, [[0, 4.5], [.64, 4.95], [.64, 5.68], [0, 6.14], [-.64, 5.68], [-.64, 4.95]], .88, 1.27);
+  q.flat('#26345c', -3.6, -2.7, 4.28, 4.56, .57);
+  q.flat('#23262f', 2.86, 3.14, 4.26, 4.58, .57);
+};
 const szePortal = (q: Part): void => {
   const m = SZE.stone, wood = 'sash#4d2f22', iron = 'iron#1d1c1c', out = 0.55;
   // centre with the arch: flat ellipse, moulded band, door of swung leaves, grille in the lunette
@@ -92,7 +131,10 @@ const szechenyi = from((q) => {
     q.box('#2b2f45', 1.18, 1.26, 3.85, 5.05, 0.75, 1.75); for (const e of both) q.on([1.22 + e * 0.045, 1.25 + e * 0.5], [1.22 + e * 0.045, 1.25 - e * 0.5], (t) => { t.box('#e2e1de', 0.03, 0.97, 3.88, 5.02, 0, 0.005); t.prism('#6e2430', [[0.5, 4.95], [0.3, 4.62], [0.5, 4.3], [0.7, 4.62]], 0.005, 0.01); letters(t, '#38343c', 'RAHIMI & RAHIMI', 0.5, 4.08, 0.1, 0.006, 0.8, 0.003, true); }); q.limb('iron#22252a', [1.22, 4.45, 0], [1.22, 4.45, 0.8], 0.03, 0.03, 5); }
   { q.box('#d6d5d1', 19.95, 25.3, -1, 5.0, 0, 0.08); for (const [a, b, d] of [[20.55, 22.1, false], [22.35, 23.3, true], [23.55, 25.0, false]] as const) q.shop('men', a, b, d ? 0.12 : 0.45, 4.1, 0.09, { frame: 'sash#33312f', unit: [20.55, 25.0], door: d }); q.box('#232324', 25.3, L, -1, 5.0, 0, 0.1); for (const [a, b, d] of [[25.6, 28.0, false], [28.15, 29.2, true], [29.35, 31.35, false]] as const) q.shop('fashion', a, b, d ? 0.12 : 0.45, 2.75, 0.11, { frame: dark, unit: [25.6, 31.35], door: d }); q.pane({ x: 28.45, w: 5.6, lo: 3.45, hi: 4.85 }, 0.11, dark, 4, 1, 0.08, GLASS); q.box('#8e2026', 25.5, 31.45, 2.95, 3.3, 0.1, 0.2); q.box('#a9a59b', 19.95, L, 5.0, 5.25, 0, 0.14); }
   q.run([[0, 0], [C - 4.3, 0]], [[0, 5.28], [0.08, 5.32], [0.14, 5.45], [0.12, 5.62], [0, 5.76]], m); q.run([[C + 4.3, 0], [L, 0]], [[0, 5.28], [0.08, 5.32], [0.14, 5.45], [0.12, 5.62], [0, 5.76]], m);
-  { const t = new Part(); szePortal(t); q.add(t, C, 0, 0); }
+  const portal = new Part();
+  portal.version(-1, () => szePortal(portal));
+  portal.version(2, () => portalAtDistance(portal));
+  q.add(portal, C, 0, 0);
   // giant pilasters on pedestals with leaden caps
   each(q, 'szechenyi pier', szePiers, (t) => {
     t.box(m, -0.46, 0.46, 5.6, 7.9, 0, 0.26); t.run([[-0.5, 0], [-0.5, 0.28], [0.5, 0.28], [0.5, 0]], [[0, 7.72], [0.06, 7.78], [0.14, 7.9], [-0.1, 8.06]], '#8b8d8c'); t.box(m, -0.42, 0.42, 8.02, 8.4, 0, 0.17); t.box(m, -0.36, 0.36, 8.4, 13.9, 0, 0.11); panel(t, m, -0.27, 0.27, 8.6, 13.6, 0.11, 0.03, 0.02);
@@ -102,7 +144,12 @@ const szechenyi = from((q) => {
   q.detail(0.05, () => { const cuts = [...X.map((x): [number, number] => [x - 1.0, x + 1.0]), ...szePiers.map((x): [number, number] => [x - 0.36, x + 0.36]), [C - 2.9, C + 2.9] as [number, number]].sort((a, b) => a[0] - b[0]); for (let y = 8.6; y < 14; y += 0.72) { let at = 0; for (const [a, b] of [...cuts, [L, L] as [number, number]]) { if (a - at > 0.08) q.flat('#aba69b', at, a, y, y + 0.022, 0.004); at = Math.max(at, b); } } });
   // bow in the middle through three storeys, main cornice swings round it
   const B = shifted(bow, C), all: Pt2[] = [[0, 0], ...B, [L, 0]], f = 0.68;
-  skin(q, wall, B.slice(0, 6), 6.4, 14.7); skin(q, wall, B.slice(6), 6.4, 14.7); skin(q, high, B.slice(0, 6), 14.7, 18.0); skin(q, high, B.slice(6), 14.7, 18.0);
+  q.version(1, () => {
+    skin(q, wall, B.slice(0, 6), 6.4, 14.7);
+    skin(q, wall, B.slice(6), 6.4, 14.7);
+    skin(q, high, B.slice(0, 6), 14.7, 18.0);
+    skin(q, high, B.slice(6), 14.7, 18.0);
+  });
   q.on([C - 1, f], [C + 1, f], (t, l) => {
     const c = l / 2, one = { x: c, w: 1.62, lo: 6.6, hi: 9.75, arch: true }, two = { x: c, w: 1.3, lo: 11.55, hi: 13.75 }, three = { x: c, w: 1.2, lo: 15.7, hi: 17.35 };
     t.wall(wall, 0, l, 6.4, 11.0, [one], 0, 0.16); t.wall(wall, 0, l, 11.0, 14.7, [two], 0, 0.16); t.wall(high, 0, l, 14.7, 18.0, [three], 0, 0.14); t.pane(one, -0.14, SZE.sash, 2, 3, 0.07, GLASS); t.casement(two, -0.14, SZE.sash, 2, 3, GLASS); t.casement(three, -0.12, SZE.sash, 2, 3, GLASS);
@@ -111,9 +158,17 @@ const szechenyi = from((q) => {
   });
   q.run(shifted(bow, C, 0.02), [[0, 10.62], [0.1, 10.66], [0.16, 10.82], [0.42, 10.94], [0.46, 11.12], [-0.2, 11.3]], m); q.run(shifted(bow, C), [[0, 11.3], [0.06, 11.32], [0.06, 11.5], [0, 11.52]], m);
   q.run(all, [[0, 14.6], [0.1, 14.63], [0.14, 14.78], [0.3, 14.88], [0.44, 14.98], [0.48, 15.2], [0.52, 15.28], [0, 15.42]], m); q.run(all, [[0.0, 15.4], [0.5, 15.27], [0.53, 15.28], [0.53, 15.3], [0, 15.44]], '#7f8281');
-  { const top = shifted(bow, C, 0.1); q.run(shifted(bow, C), [[0, 17.75], [0.08, 17.8], [0.12, 17.95], [0.28, 18.05], [0.3, 18.2], [-0.3, 18.24]], high); q.volume(shifted(bow, C, 0.08), 18.05, 18.24, high, high); const iron = 'iron#1f2022', r = 0.16; for (let i = 1; i + 2 < top.length; i++) { const a = top[i], b = top[i + 1]; q.on([a[0], a[1] + r], [b[0], b[1] + r], (t, l) => { t.box(iron, 0, l, 19.1, 19.15, -0.03, 0.03); t.box(iron, 0, l, 18.3, 18.33, -0.015, 0.015); if (l > 0.3) scrollwork(t, iron, 0.02, l - 0.02, 18.34, 19.1, 0, 0.4); }); } for (const s of both) q.on(s < 0 ? [C - 2.5 * 1.1, 0] : [C + 2.5 * 1.1, 0.31], s < 0 ? [C - 2.5 * 1.1, 0.31] : [C + 2.5 * 1.1, 0], (t, l) => { t.box(iron, 0, l, 19.1, 19.15, -0.03, 0.03); t.box(iron, 0, l, 18.3, 18.33, -0.015, 0.015); }); for (const s of both) scroll(q, high, C + s * 2.3, 17.1, 17.8, 0.08, 0.2, 0.36); }
+  { const top = shifted(bow, C, 0.1); q.run(shifted(bow, C), [[0, 17.75], [0.08, 17.8], [0.12, 17.95], [0.28, 18.05], [0.3, 18.2], [-0.3, 18.24]], high); q.volume(shifted(bow, C, 0.08), 18.05, 18.24, high, high); const iron = 'iron#1f2022', r = 0.16; for (let i = 1; i + 2 < top.length; i++) { const a = top[i], b = top[i + 1]; q.on([a[0], a[1] + r], [b[0], b[1] + r], (t, l) => { t.box(iron, 0, l, 19.1, 19.15, -0.03, 0.03); t.box(iron, 0, l, 18.3, 18.33, -0.015, 0.015); if (l > 0.3) scrollwork(t, iron, 0.02, l - 0.02, 18.34, 19.1, 0, 0.4); t.version(2, () => t.screen(iron, 0, l, 18.3, .85, .03)); }); } for (const s of both) q.on(s < 0 ? [C - 2.5 * 1.1, 0] : [C + 2.5 * 1.1, 0.31], s < 0 ? [C - 2.5 * 1.1, 0.31] : [C + 2.5 * 1.1, 0], (t, l) => { t.box(iron, 0, l, 19.1, 19.15, -0.03, 0.03); t.box(iron, 0, l, 18.3, 18.33, -0.015, 0.015); }); for (const s of both) scroll(q, high, C + s * 2.3, 17.1, 17.8, 0.08, 0.2, 0.36); }
   { const t = new Part(); panel(t, high, -0.72, 0.72, 18.3, 20.44, 0, 0.14, 0.05); shelf(t, high, 0.9, 20.7, 0.16, 0.18); panel(t, high, -0.76, 0.76, 21.5, 23.09, 0, 0.14, 0.05); q.add(t, C, 0, 0); }
-  for (const s of both) { const t = new Part(); bearer(t, wall, s); q.add(t, C + s * 1.98, 9.2, 0.42); }
+  for (const s of both) {
+    const t = new Part();
+    t.version(-1, () => bearer(t, wall, s));
+    t.version(2, () => {
+      const figure: Pt2[] = [[0, -.56], [.36, -.12], [.68, 1.42], [.15, 1.58], [-.18, 1.48], [-.5, 1], [-.43, .45]];
+      t.prism(wall, figure.map(([x, y]) => [s * x, y]), -.25, .45);
+    });
+    q.add(t, C + s * 1.98, 9.2, .42);
+  }
   // hanging trophies between the windows, consoles under the cornice
   const gaps = [...szePiers.slice(1, 4), 11.95, 19.05, ...szePiers.slice(6, 9), 0.55, 30.95];
   each(q, 'szechenyi trophy', gaps, (t) => t.detail(0.1, () => { shell(t, high, 0, 20.75, 0.03, 0.26); for (const s of both) volute(t, high, s * 0.24, 20.55, 0.02, 0.12, s === 1 ? 1 : -1, 0.07); t.ball(high, [0, 20.35, 0.05], [0.18, 0.22, 0.07], 8); for (let k = 0; k < 4; k++) leaf(t, high, [0, 20.2 - k * 0.3], [0, 19.85 - k * 0.3], 0.26 - k * 0.045, 0.02, 0.07, 0, true); }));
