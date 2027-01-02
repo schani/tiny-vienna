@@ -20,8 +20,8 @@ export { PALMENHAUS_ID };
 
 const IRON = 'metal#54694c';
 const IRON_DARK = 'metal#344936';
-const STONE = '#ece7dc';
-const ROUGH = '#d9d3c6';
+const STONE = 'limestone#f4f3ef';
+const ROUGH = 'limestone#dddcd6';
 const PLASTER = 'plaster#f3f0e8';
 const COPPER = 'slab#8cc0a9';
 const COPPER_DARK = '#5d8f7c';
@@ -108,6 +108,17 @@ const wreath = (p: Part, m: Mat, x: number, y: number, z: number, r: number, t: 
 
 function ionic(p: Part, x: number, z: number, y0: number, y1: number, r: number) {
   p.column(STONE, x, z, y0, y1, r, 24, r * 1.6);
+  // Bed joints follow the taper of the drums in Part.column.
+  const h = y1 - y0;
+  p.detail(0.012, () => {
+    for (let i = 1; i < 6; i++) {
+      const t = 0.065 + i * 0.137;
+      const k = t < 0.35 ? 1 : t < 0.7 ? 1 - 0.05 * (t - 0.35) / 0.35
+        : 0.95 - 0.09 * (t - 0.7) / (0.3 - 1.6 * r / h);
+      const d = r * k + 0.003, y = y0 + h * t;
+      p.lathe('#97958e', [[d, y - 0.006], [d, y + 0.006]], x, z, 24);
+    }
+  });
   for (let j = -4; j <= 4; j++) {
     const u = x + j * r * 0.26;
     p.box(ROUGH, u - 0.012, u + 0.012, y1 - r * 0.33, y1 - 0.02, z + r * 1.35, z + r * 1.38);
@@ -190,8 +201,11 @@ function archivolt(p: Part, door: Win) {
     const [w, d] = profile[j], angle = i * Math.PI / 56;
     return [door.x + (r + w) * Math.cos(angle), y + (r + w) * Math.sin(angle), d];
   };
-  for (let i = 0; i < 56; i++) for (let j = 1; j < profile.length; j++)
-    p.quad(i % 8 === 0 ? ROUGH : STONE, at(i, j - 1), at(i, j), at(i + 1, j), at(i + 1, j - 1));
+  for (let i = 0; i < 56; i++) for (let j = 1; j < profile.length; j++) {
+    const joint = i % 4 === 0 && i > 0 ? 0.081 : 0;
+    if (joint) p.quad('#8f8a7e', at(i, j - 1), at(i, j), at(i + joint, j), at(i + joint, j - 1));
+    p.quad(STONE, at(i + joint, j - 1), at(i + joint, j), at(i + 1, j), at(i + 1, j - 1));
+  }
   for (const s of [-1, 1]) {
     const x = door.x + s * (r + 0.24);
     p.box(STONE, x - 0.24, x + 0.24, 0, y, 0, 0.105);
@@ -824,13 +838,13 @@ function dressed(p: Part, x: number, z: number, w: number, d: number, lo: number
     const a = layers[j - 1], b = layers[j];
     for (let k = 0; k < a.length; k++) {
       const u = (k + 1) % a.length;
-      p.quad('hewn#dedad1', a[k], a[u], b[u], b[k]);
+      p.quad('limestone#e8e8e4', a[k], a[u], b[u], b[k]);
     }
   }
   const top = layers[4];
   for (let i = 0; i < top.length; i++) {
     const j = (i + 1) % top.length;
-    p.tri('hewn#c5c3af', top[i], top[j], [x, hi, z]);
+    p.tri('limestone#d1d0c5', top[i], top[j], [x, hi, z]);
     p.tri(ROUGH, layers[0][j], layers[0][i], [x, lo, z]);
   }
 }
@@ -840,6 +854,10 @@ function dressed(p: Part, x: number, z: number, w: number, d: number, lo: number
 function eastUrn(p: Part, x: number) {
   const z = 3.5;
   dressed(p, x, 3.46, 0.91, 0.96, 0, 0.2);
+  for (let j = 0; j < 6; j++) {
+    const u = x - 0.75 + j * 0.29;
+    p.stain(u, u + 0.089, 0.025 + 0.033 * Math.cos(j), 0.186, 4.422, false);
+  }
   const ring = block(x - 0.59, x + 0.59, 2.9, 4.1);
   p.run(ring, [[0.15, 0.19], [0.15, 0.32], [0.132, 0.33], [0.132, 0.36], [0.07, 0.41], [0.05, 0.45], [0.01, 0.47]], STONE, true);
   dressed(p, x, z, 0.59, 0.6, 0.46, 1.67);
@@ -867,8 +885,14 @@ function eastUrn(p: Part, x: number) {
   };
   p.curve(() => {
     for (let i = 0; i < 144; i++) for (let j = 1; j < bowl.length; j++)
-      p.quad(j < 8 && (i % 6 === 2 || i % 6 === 3) ? '#d4cdb9' : STONE,
-        point(i, j - 1), point(i + 1, j - 1), point(i + 1, j), point(i, j), j < 4 ? 0.89 : 1);
+      {
+        const groove = i % 6 === 2 || i % 6 === 3;
+        const streak = 0.5 + 0.5 * Math.sin(13 * Math.floor(i / 6) + 1.7);
+        const run = groove && j < 8 && j > 1 + 3 * streak;
+        const stain = run ? 0.38 + 0.48 * streak : j === 8 ? 0.53 : j < 4 ? 0.79 : 1;
+        p.quad(run ? 'limestone#c8c6b9' : STONE, point(i, j - 1), point(i + 1, j - 1),
+          point(i + 1, j), point(i, j), stain);
+      }
   });
   p.lathe(STONE, [[0.34, 3.54], [0.29, 3.57], [0.3, 3.61], [0.32, 3.68], [0.32, 3.71], [0.29, 3.72], [0.22, 3.77], [0.12, 3.79], [0, 3.79]], x, z, 36);
 }
