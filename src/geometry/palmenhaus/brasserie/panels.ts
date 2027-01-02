@@ -63,7 +63,18 @@ export function panels(group: T.Group) {
       c.fill();
       c.restore();
     }
-    for (let i = 0; i < 3; i++) {
+    // Visible lower group in the lounge photograph. The canopy hides
+    // most of the upper field, so leave the wash between the borders.
+    if(side<0){
+      c.fillStyle='#4b271d';
+      for(const shape of [
+        'M123 736 Q140 694 167 716 L159 748 L145 756 Z M146 756 Q169 735 182 779 L209 814 L191 855 L167 822 L154 799 L132 820 L114 798 Z',
+        'M166 802 Q216 788 213 850 L205 910 L223 918 L190 918 L184 863 L158 853 L167 899 L146 895 L128 838 Z',
+        'M60 786 Q84 757 102 786 L99 818 L83 827 Z M78 827 L118 797 L134 771 L140 779 L125 823 L97 845 L91 897 L46 894 Z',
+        'M48 883 L111 871 L143 926 L134 948 L95 911 L69 920 L99 954 L74 971 L39 931 Z'
+      ]) c.fill(new Path2D(shape));
+    }
+    for (let i = 0; side>0 && i < 3; i++) {
       c.save();
       c.translate(128, 172 + i * 326);
       c.scale(i === 1 ? -side : side, 1);
@@ -82,13 +93,13 @@ export function panels(group: T.Group) {
       c.fill();
       const gesture = i === 0 ? -103 : i === 1 ? -4 : 42;
       for (const sign of [-1, 1]) {
-        c.lineWidth = 8;
+        c.lineWidth = 13;
         c.beginPath();
         c.moveTo(-7, -36);
         c.lineTo(sign * 48, -12 + gesture * 0.43);
         c.lineTo(sign * 73, gesture + side * sign * 18);
         c.stroke();
-        c.lineWidth = 11;
+        c.lineWidth = 17;
         c.beginPath();
         c.moveTo(17, 28);
         c.lineTo(sign * 34 + 9, 63 + sign * i * 8);
@@ -107,8 +118,9 @@ export function panels(group: T.Group) {
     const map = new T.CanvasTexture(canvas);
     map.colorSpace = T.SRGBColorSpace;
     const panel = new T.Mesh(new T.BoxGeometry(1.02, 4.08, 0.046), new T.MeshStandardMaterial({ map, roughness: 0.94 }));
-    panel.rotation.y = (-side * Math.PI) / 2;
-    panel.position.set(side * 15.654, side > 0 ? 5.24 : 3.15, 0.92);
+    panel.rotation.y = side<0 ? Math.PI : -Math.PI/2;
+    if(side<0) panel.position.set(-13.69,3.38,4.792);
+    else panel.position.set(15.654,5.24,.92);
     panel.receiveShadow = true;
     group.add(panel);
   }

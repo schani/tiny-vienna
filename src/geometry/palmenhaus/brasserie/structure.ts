@@ -15,9 +15,21 @@ export function mezzanine(k: Kit) {
   k.box('oak', 0x765340, (a + right) / 2, loft - 0.117, (end + front) / 2, right - a, 0.19, front - end, 0.014);
   for (let i = 0; i < 32; i++) {
     const w = (right - a) / 32;
-    const joint=end+1.08+(i*1.369)%2.76;
-    for (const [u,v] of [[end,joint],[joint,front]])
-      k.box('oak',[0xbe936b,0xd0a77b,0xc89f73,0xb58a61,0xc59c75][Math.floor(k.random()*5)],a+(i+.5)*w,loft-.011,(u+v)/2,w-.003,.022,v-u-.003);
+    const joint = end + 1.08 + ((i * 1.369) % 2.76);
+    for (const [u, v] of [
+      [end, joint],
+      [joint, front],
+    ])
+      k.box(
+        'oak',
+        [0xbe936b, 0xd0a77b, 0xc89f73, 0xb58a61, 0xc59c75][Math.floor(k.random() * 5)],
+        a + (i + 0.5) * w,
+        loft - 0.011,
+        (u + v) / 2,
+        w - 0.003,
+        0.022,
+        v - u - 0.003,
+      );
   }
   for (const x of [a + 0.06, right - 0.06])
     for (const z of [end + 0.06, front - 0.06])
@@ -91,12 +103,15 @@ export async function architecture(k: Kit, ctx: Context) {
   k.box('linen', 0xfff2d7, 13.67, 6.32, 4.82, 3.89, 2.61, 0.014);
   k.rod('metal', 0xad9160, 11.72, 5.016, 4.82, 15.62, 5.016, 4.82, 0.022);
   // Diffusing linen and its weighted lower rail across the ends of the arcade.
-  for (const [x,w,y] of [[-12.79,5.59,2.24],[10.8,1.79,3.38]]) {
-    k.box('linen',0xfff3d7,x,(6.26+y)/2,4.84,w,6.26-y,.012);
-    k.rod('metal',0xb79e77,x-w/2,y,4.84,x+w/2,y,4.84,.018)
+  for (const [x, w, y] of [
+    [-12.79, 5.59, 2.24],
+    [10.8, 1.79, 3.38],
+  ]) {
+    k.box('linen', 0xfff3d7, x, (6.26 + y) / 2, 4.84, w, 6.26 - y, 0.012);
+    k.rod('metal', 0xb79e77, x - w / 2, y, 4.84, x + w / 2, y, 4.84, 0.018);
   }
-  k.box('linen',0xfff1d4,-15.715,3.806,2.08,.011,3.5,3.69);
-  k.rod('metal',0xb79e77,-15.715,2.056,.235,-15.715,2.056,3.925,.016);
+  k.box('linen', 0xfff1d4, -15.715, 3.806, 2.08, 0.011, 3.5, 3.69);
+  k.rod('metal', 0xb79e77, -15.715, 2.056, 0.235, -15.715, 2.056, 3.925, 0.016);
   // West lounge window sill, with the smaller pots at the agreed root heights.
   k.box('stone', stone, -15.44, 0.59, 2.018, 0.637, 1.18, 3.36, 0.016);
   k.box('stone', plaster, -15.422, 1.208, 2.018, 0.694, 0.056, 3.39, 0.011);
@@ -130,9 +145,19 @@ export async function architecture(k: Kit, ctx: Context) {
     // Interior return and engaged column on the existing pier back at z=4.95.
     k.box('stone', plaster, x, 2.98, 4.886, 0.82, 5.96, 0.128, 0.014);
     k.cyl('stone', stone, x, 2.1, 4.74, 0.216, 3.61, 0.84, 36);
-    for (let i=0;i<=16;i++) {
-      const a=i*Math.PI/16;
-      k.rod('stone',plaster,x+.208*Math.cos(a),.51,4.74-.208*Math.sin(a),x+.177*Math.cos(a),3.77,4.74-.177*Math.sin(a),.016);
+    for (let i = 0; i <= 16; i++) {
+      const a = (i * Math.PI) / 16;
+      k.rod(
+        'stone',
+        plaster,
+        x + 0.208 * Math.cos(a),
+        0.51,
+        4.74 - 0.208 * Math.sin(a),
+        x + 0.177 * Math.cos(a),
+        3.77,
+        4.74 - 0.177 * Math.sin(a),
+        0.016,
+      );
     }
     for (const [y, r, h] of [
       [0.165, 0.269, 0.33],

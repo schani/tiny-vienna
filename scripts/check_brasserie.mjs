@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 const { outputFiles } = await build({
   stdin: {
     contents: `export * from './src/geometry/palmenhaus/brasserie/index';
+    export {place} from './src/geometry/palmenhaus/brasserie/dining';
     export {centre,floor,tables,trees,level,loft} from './src/geometry/palmenhaus/brasserie/plan';`,
     resolveDir: process.cwd(),
   },
@@ -15,6 +16,9 @@ const { outputFiles } = await build({
 const room = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
 const { centre, floor, seats, free, tables, trees, posts } = room;
 assert.equal(seats.length, 150);
+const arrangements = tables.map(({ x, z }) => room.place(x, z));
+assert.equal(new Set(arrangements).size, 7);
+assert.ok(arrangements.filter((s) => s === 0).length >= 4, 'keep some tables clear');
 for (const { x, y, z, kind, az } of seats) {
   assert.equal(free(x, z), false, kind + ' obstructs the aisle');
   assert.equal(y, floor + room.level(x - centre, z) + (kind === 'stool' ? 0.76 : 0.46));

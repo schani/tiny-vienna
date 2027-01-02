@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { reflected, oakGrain, patina } from './finish';
+import { reflected, oakGrain, patina, upholstery } from './finish';
 import { centre, floor } from './plan';
 
 type Finish = 'oak' | 'leather' | 'metal' | 'lacquer' | 'stone' | 'light' | 'glass' | 'opal' | 'linen' | 'top';
@@ -61,13 +61,13 @@ export class Kit {
     mat.onBeforeCompile = (s) => {
       s.uniforms.brDusk = this.night;
       s.vertexShader =
-        'varying vec3 brAt, brEye;\n' +
+        'varying vec3 brAt, brEye; varying vec2 brUV;\n' +
         s.vertexShader.replace(
           '#include <project_vertex>',
-          '#include <project_vertex>\n brAt=(instanceMatrix*vec4(transformed,1.)).xyz; brEye=transpose(mat3(modelMatrix))*(cameraPosition-modelMatrix[3].xyz);',
+          '#include <project_vertex>\n brUV=uv; brAt=(instanceMatrix*vec4(transformed,1.)).xyz; brEye=transpose(mat3(modelMatrix))*(cameraPosition-modelMatrix[3].xyz);',
         );
       s.fragmentShader =
-        'varying vec3 brAt, brEye; uniform float brDusk;\n' +
+        'varying vec3 brAt, brEye; varying vec2 brUV; uniform float brDusk;\n' +
         s.fragmentShader.replace(
           '#include <opaque_fragment>',
           `
@@ -86,12 +86,11 @@ export class Kit {
           vec3(1.,.72,.52)*brWarm*(1.-.62*metalnessFactor));
         ${f === 'linen' ? 'outgoingLight+=diffuseColor.rgb*vec3(.37,.33,.26)*(1.-brDusk);' : ''}
         ${f === 'light' ? 'outgoingLight=diffuseColor.rgb*mix(.47,1.1,brDusk)*mix(1.,.159,step(8.3,-q.z));' : ''}
-        ${f === 'oak' ? oakGrain : f === 'stone' ? patina : f === 'top' ? reflected : ''}
+        ${f === 'oak' ? oakGrain : f === 'stone' ? patina : f === 'top' ? reflected : f === 'leather' ? upholstery : ''}
         #include <opaque_fragment>`,
         );
     };
-    mat.customProgramCacheKey = () =>
-      'br' + f;
+    mat.customProgramCacheKey = () => 'br' + f;
     this.mats.set(f, mat);
     return mat;
   }
@@ -209,7 +208,7 @@ export class Kit {
         return slab;
       },
       'stone',
-      0xdecbb1,
+      [0xdcc9ae, 0xe3d1b9, 0xd1bea5, 0xdfceb6, 0xdcc8b2, 0xe2d0b8][Math.floor(this.random() * 6)],
       x,
       0,
       z,

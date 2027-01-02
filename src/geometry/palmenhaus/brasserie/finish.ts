@@ -32,7 +32,7 @@ export const reflected = `
 `;
 
 export const oakGrain = `
-  vec2 brWood=vec2(q.x+q.z,q.y);
+  vec2 brWood=abs(q.y-2.89)<.004 ? q.xz : vec2(q.x+q.z,q.y);
   float brVein=brWood.x*193.+3.*sin(2.5*brWood.y+sin(4.*brWood.x));
   outgoingLight*=1.+.064*sin(brVein)*(1.-smoothstep(.35,2.,fwidth(brVein)));
 `;
@@ -45,6 +45,22 @@ export const patina = `
     float brFlaw=sin(9.*p.x+3.*sin(p.y*6.))*sin(7.*p.y+sin(12.*p.x));
     float brScratch=dot(p,vec2(115.,87.))+sin(10.*p.y);
     float brWear=smoothstep(.94,1.,sin(brScratch))*(1.-smoothstep(.3,2.,fwidth(brScratch)));
-    outgoingLight*=1.+.022*brFlaw-.044*brPath*(1.+brWear);
+    float brDirt=1.-smoothstep(.001,.0045,abs(q.y+.005));
+    outgoingLight*=1.+.048*brFlaw-.122*brPath*(1.+brWear)-.22*brDirt;
+    outgoingLight+=brDusk*bar*vec3(.14,.024,.008);
   }
+`;
+
+// The seam sits just in from the rolled edge. Folds fan out from the piping,
+// disappearing at distance as the pixel footprint overtakes the seam width.
+export const upholstery = `
+  vec2 brHem=min(brUV,1.-brUV);
+  float brEdge=min(brHem.x,brHem.y);
+  float brFoot=fwidth(brEdge);
+  float brPiping=1.-smoothstep(.003,.009+brFoot,abs(brEdge-.044));
+  float brRoll=1.-smoothstep(.02,.19,brEdge);
+  float brFold=sin(187.*(q.x+q.y+q.z)+sin(q.z*83.)+brEdge*14.);
+  float brFade=1.-smoothstep(.009,.06,brFoot);
+  outgoingLight*=1.+brRoll*(.14+brFade*(.08*brFold-.39*brPiping));
+  outgoingLight+=vec3(.017,.011,.007)*brRoll*(1.-.85*brDusk);
 `;

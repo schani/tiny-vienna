@@ -14,7 +14,7 @@ export async function counter(k: Kit, checkpoint: () => Promise<void>) {
     k.box('oak', 0x522414, i, 0.538, -5.929, 0.016, 0.763, 0.023);
   }
   k.box('oak', oak, 0, 1.37, -8.802, 17.5, 2.74, 0.9);
-  const labels: T.Matrix4[][]=[[],[],[],[]];
+  const labels: T.Matrix4[][] = [[], [], [], []];
   for (let i = -8; i <= 8; i++) {
     await checkpoint();
     k.box('oak', 0x623e28, i, 4.04, -8.48, 0.991, 2.893, 0.46, 0.009);
@@ -32,14 +32,16 @@ export async function counter(k: Kit, checkpoint: () => Promise<void>) {
           y = 0.168 + 0.087 * k.random();
         const c = [0x22170e, 0x351717, 0x24331a, 0x393925, 0x153127][Math.floor(k.random() * 5)];
         k.cyl('lacquer', c, x, h + y / 2, z, 0.036, y);
-        k.cyl('lacquer',c,x,h+y+.016,z,.036,.032,.42);
-        labels[Math.floor(k.random()*4)].push(new T.Matrix4().makeRotationY((k.random()-.5)*1.65).setPosition(x,h+y*.47,z));
+        k.cyl('lacquer', c, x, h + y + 0.016, z, 0.036, 0.032, 0.42);
+        labels[Math.floor(k.random() * 4)].push(
+          new T.Matrix4().makeRotationY((k.random() - 0.5) * 1.65).setPosition(x, h + y * 0.47, z),
+        );
         k.cyl('lacquer', c, x, h + y + 0.064, z, 0.015, 0.064);
         k.cyl('metal', gold, x, h + y + 0.099, z, 0.017, 0.019);
       }
     }
   }
-  if (typeof document !== 'undefined') wineLabels(k.group,labels);
+  if (typeof document !== 'undefined') wineLabels(k.group, labels);
   // Raised espresso station at the kitchen end of the counter.
   k.box('metal', steel, 7.31, 1.161, -6.274, 0.874, 0.087, 0.454, 0.016);
   k.box('metal', 0x41382f, 7.31, 1.366, -6.143, 0.862, 0.388, 0.192, 0.024);
@@ -74,13 +76,13 @@ export async function counter(k: Kit, checkpoint: () => Promise<void>) {
     }
   }
   // Dark suspension wire across the back arcade, without projecting outriggers.
-  k.rod('metal',0x463f37,-15.85,5.69,-6.1,15.85,5.69,-6.1,.012);
+  k.rod('metal', 0x463f37, -15.85, 5.69, -6.1, 15.85, 5.69, -6.1, 0.012);
   for (let i = -5; i <= 5; i++) {
     const x = i * 1.5;
     k.cyl('metal', 0x453224, x, 4.071, -6.1, 0.006, 3.27);
     k.cyl('light', 0xffe4b8, x, 2.331, -6.1, 0.021, 0.081);
-    k.hoop(0xc3a678,x,1.895,-6.1,.079);
-    k.cyl('metal',0x746453,x,2.411,-6.1,.032,.086);
+    k.hoop(0xc3a678, x, 1.895, -6.1, 0.079);
+    k.cyl('metal', 0x746453, x, 2.411, -6.1, 0.032, 0.086);
     k.cyl('glass', 0xffdbad, x, 2.18, -6.1, 0.079, 0.574, 1, 20);
     k.cyl('metal', gold, x, 2.48, -6.1, 0.068, 0.056);
   }
@@ -98,21 +100,36 @@ export async function counter(k: Kit, checkpoint: () => Promise<void>) {
 }
 
 // Names from https://www.palmenhaus.at/101/wp-content/uploads/2026/11/Wein-offen-November-2026.pdf
-function wineLabels(group:T.Group, poses:T.Matrix4[][]){
-  for(const [i,[name,estate,year]] of [
-    ['Zweigelt','Salzl','2023'],['Blaufränkisch','Paul Kerschbaum','2023'],
-    ['Grüner Veltliner','Hofbauer-Schmidt','2025'],['Gelber Muskateller','Hannes Sabathi','2025']
-  ].entries()){
-    const card=document.createElement('canvas');
-    card.width=256;card.height=256;
-    const c=card.getContext('2d')!;
-    c.fillStyle=['#d6c19c','#4e382a','#ece3ce','#a99868'][i];c.fillRect(0,0,256,256);
-    c.fillStyle=i===1?'#f4e2ae':'#261a10';c.textAlign='center';
-    c.font='bold 28px Georgia, serif';c.fillText(estate,128,68,221);
-    c.fillRect(38,90,180,3); c.font='26px Georgia, serif'; c.fillText(name,128,142,234);
-    c.fillText(year,128,204);
-    const map=new T.CanvasTexture(card);map.colorSpace=T.SRGBColorSpace;
-    const labels=new T.InstancedMesh(new T.CylinderGeometry(.037,.037,.083,6,1,true,-1.19,2.38),new T.MeshStandardMaterial({map,roughness:.71}),poses[i].length);
-    poses[i].forEach((m,j)=>labels.setMatrixAt(j,m));labels.receiveShadow=true;group.add(labels);
+function wineLabels(group: T.Group, poses: T.Matrix4[][]) {
+  for (const [i, [name, estate, year]] of [
+    ['Zweigelt', 'Salzl', '2023'],
+    ['Blaufränkisch', 'Paul Kerschbaum', '2023'],
+    ['Grüner Veltliner', 'Hofbauer-Schmidt', '2025'],
+    ['Gelber Muskateller', 'Hannes Sabathi', '2025'],
+  ].entries()) {
+    const card = document.createElement('canvas');
+    card.width = 256;
+    card.height = 256;
+    const c = card.getContext('2d')!;
+    c.fillStyle = ['#d6c19c', '#4e382a', '#ece3ce', '#a99868'][i];
+    c.fillRect(0, 0, 256, 256);
+    c.fillStyle = i === 1 ? '#f4e2ae' : '#261a10';
+    c.textAlign = 'center';
+    c.font = 'bold 28px Georgia, serif';
+    c.fillText(estate, 128, 68, 221);
+    c.fillRect(38, 90, 180, 3);
+    c.font = '26px Georgia, serif';
+    c.fillText(name, 128, 142, 234);
+    c.fillText(year, 128, 204);
+    const map = new T.CanvasTexture(card);
+    map.colorSpace = T.SRGBColorSpace;
+    const labels = new T.InstancedMesh(
+      new T.CylinderGeometry(0.037, 0.037, 0.083, 6, 1, true, -1.19, 2.38),
+      new T.MeshStandardMaterial({ map, roughness: 0.71 }),
+      poses[i].length,
+    );
+    poses[i].forEach((m, j) => labels.setMatrixAt(j, m));
+    labels.receiveShadow = true;
+    group.add(labels);
   }
 }

@@ -28,8 +28,8 @@ function block(x: number, z: number, w: number, d: number) {
   bounds.push([x - w / 2, x + w / 2, z - d / 2, z + d / 2]);
 }
 function seat(x: number, z: number, side: number, kind = 'chair') {
-  const yaw = kind === 'chair' ? 0.076 * Math.sin(z * 7 + (x + centre) * 44) : 0;
-  if (kind === 'chair' && Math.abs(x) < 10) z -= side * 0.043 * Math.sin(x * 25 + z * 38);
+  const yaw = kind === 'chair' ? 0.119 * Math.sin(z * 7 + (x + centre) * 44) : 0;
+  if (kind === 'chair') z -= side * (z < -4 || Math.abs(x) > 10 ? 0.028 : 0.042) * Math.sin(x * 25 + z * 38);
   seats.push({
     x: x + centre,
     y: floor + level(x, z) + (kind === 'stool' ? 0.76 : 0.46),

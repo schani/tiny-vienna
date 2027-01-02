@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { place } from './dining';
 import { tables, level } from './plan';
 
 // Typeset selected dishes and prices from the restaurant's November 2026 card.
@@ -20,7 +21,7 @@ export function menus(group: T.Group) {
   ctx.fillRect(46, 111, 292, 1);
   for (const [i, line] of [
     'VORSPEISEN',
-    'Blattsalate    7,5 / 14,0',
+    'Gemischte Blattsalate    7,5 / 14,0',
     'Bio-Beef Tatar    22,0',
     'SUPPEN',
     'Enten-Velouté    11,0',
@@ -31,22 +32,22 @@ export function menus(group: T.Group) {
     'Pinsa    20,0',
     'Adlerfisch    35,0',
   ].entries()) {
-    ctx.font = i === 0 || i === 3 || i === 6 ? 'bold 18px sans-serif' : '21px Georgia,serif';
-    ctx.fillText(line, 192, 155 + i * 33 + Math.min(2, Math.floor(i / 3)) * 23);
+    ctx.font = i === 0 || i === 3 || i === 6 ? 'bold 18px sans-serif' : 'bold 22px Georgia,serif';
+    ctx.fillText(line, 192, 155 + i * 33 + Math.min(2, Math.floor(i / 3)) * 23, 357);
   }
   const map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 4;
-  const cards = tables.filter((_, i) => (17 * i + 5) % 13 < 5);
+  const cards = tables.filter(({ x, z }) => place(x, z) >= 5);
   const mesh = new T.InstancedMesh(
-    new T.PlaneGeometry(0.168, 0.252),
+    new T.PlaneGeometry(0.208, 0.312),
     new T.MeshStandardMaterial({ map, roughness: 0.84 }),
     cards.length,
   );
   const m = new T.Matrix4();
   cards.forEach(({ x, z }, i) => {
-    m.makeRotationY((i % 2) * Math.PI + 0.124 * Math.sin(i * 42)).multiply(new T.Matrix4().makeRotationX(-Math.PI / 2));
-    mesh.setMatrixAt(i, m.setPosition(x + 0.112, level(x, z) + 0.754, z + 0.031 * Math.cos(i * 23)));
+    m.makeRotationY((i % 2) * Math.PI + 0.28 * Math.sin(i * 42)).multiply(new T.Matrix4().makeRotationX(-Math.PI / 2));
+    mesh.setMatrixAt(i, m.setPosition(x + 0.126 * Math.sin(i * 17), level(x, z) + 0.754, z + 0.078 * Math.cos(i * 23)));
   });
   mesh.receiveShadow = true;
   group.add(mesh);
