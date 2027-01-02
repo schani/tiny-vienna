@@ -1555,6 +1555,12 @@ if ( follow && !isOrthographic && vInterior > 0. && length(vEye) < 22. ) {
     float lod=clamp(log2(max(.01,px*min(1350./frame.x,840./frame.y))),0.,4.);
     float night=smoothstep(0.,1.45,emissive.r);
     captured=iWindow(slot,pos,slope,night,lod,vFacing*length(vEye),capturedDistance);
+    if(vInterior==iSlats){
+      vec2 origin=(pos-vec2(.5,0.))*iSize[slot].xy+vec2(0.,item.z);
+      float pixel=px*(making?1.4142:1.)*(1.+.723/(vFacing*length(vEye)));
+      float light=iMode[slot]==2.?night:iMode[slot];
+      captured=iSlatsAt(captured,origin,slope,light,pixel,capturedDistance);
+    }
     // Let warm lamps stand out at dusk, with a soft shoulder for highlights.
     captured*=mix(.34,1.08,night);
     vec3 bright=max(vec3(0.),captured-.76);

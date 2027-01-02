@@ -268,7 +268,10 @@ export function room() {
       box(enamel, 0, 0.48, 0, w, 0.048, 0.705);
       for (let i = 0; i < Math.floor(w / 0.051); i++) {
         const v = i * 0.051 - w / 2 + 0.03;
-        box(i % 4 ? 0xf5e1b5 : 0xe8c47f, v, 1.572, -0.333, right && i < 23 ? 0.012 : 0.029, 2.136, 0.023);
+        // Only the opaque cores contribute to indirect lighting. iSlatsAt
+        // draws the blades themselves, including the wider right-hand faces.
+        const core = { ...finish(i % 4 ? 0xf5e1b5 : 0xe8c47f), indirectOnly: true };
+        box(core, v, 1.572, -0.333, right && i < 23 ? 0.012 : 0.029, 2.136, 0.023);
       }
       box(stone, 0, 2.804, 0.011, w, 0.064, 0.685);
       box(0xe4d4b1, 0, 2.706, -0.333, w, 0.132, 0.023);

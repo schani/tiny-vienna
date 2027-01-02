@@ -2,7 +2,11 @@
 Render the shipping interior GLSL with the close capture absent and fully
 loaded. View from the centre at 1.68 m, half way through its 1.55–2.35 m
 crossfade. Compare the window only, before the common glass reflections.
-Use 64 rays per 32-device-pixel block. Requires Mesa, EGL/GLES3 and cc.
+Use 64 rays per 32-device-pixel block.
+Add --motion for five quarter-pixel pan samples per window at walking height.
+Report the mean absolute second difference in 8-bit luminance. A straight
+edge moving at constant velocity has a linear ramp through a pixel. Sparkling
+slivers alternate between foreground and background instead. Requires Mesa, EGL/GLES3 and cc.
 """
 import gzip
 import json
@@ -31,6 +35,46 @@ def lab(linear):
     return np.stack([116*f[...,1]-16,500*(f[...,0]-f[...,1]),200*(f[...,1]-f[...,2])],axis=-1)
 
 
+def motion(folder, inputs, room, light, slats):
+    # Target the gaps beside the green garland at Stephansplatz. Elsewhere
+    # sample across the shop, including the edges of both display cases.
+    pharmacy = room['slug'] == 'feldapotheke'
+    width, height = (160, 160) if pharmacy else (384, 128)
+    for dist in (1.4, 3., 6.):
+        eye = .96 if pharmacy else 0.
+        step = dist/focal
+        stride = 1 if pharmacy else max(1, int(min(room['w'], 2*dist)/(step*width)))
+        frag = '#version 300 es\nprecision highp float; precision highp int;\n'+shader+f"""
+        out vec4 result;
+        void main(){{
+          vec2 frame=vec2({room['projection'][0]},{room['projection'][1]});
+          float phase=floor(gl_FragCoord.x/{width}.)*.25;
+          vec2 ray=vec2((mod(gl_FragCoord.x,{width}.)-{width/2})*{stride}.+phase,gl_FragCoord.y-{height/2})/{focal};
+          vec2 origin=vec2({eye},1.68)+{dist}*ray;
+          vec2 pos=(origin-vec2(0.,iRoom[0].z))/frame+vec2(.5,0.);
+          vec2 slope=ray*iSize[0].xy/frame;
+          float z;
+          vec3 c=iWindow(0,pos,slope,0.,0.,{dist},z);
+          {slats(dist)}
+          result=vec4(sqrt(max(c,vec3(0.))),1.);
+        }}"""
+        raw=subprocess.check_output([folder/'probe',str(width*5),str(height),inputs],input=frag.encode())
+        frames=np.frombuffer(raw,dtype='u1').reshape(height,5,width,4)[...,:3]
+        luma=frames @ np.array([.2126,.7152,.0722])
+        error=np.abs(np.diff(luma,2,axis=1))
+        print(room['slug'],light,dist,round(error.mean(),3),round(np.percentile(error,99),3),sep='\t',flush=True)
+        if error.mean()>5:
+            raise ValueError(f"{room['slug']} flickers at {dist} m in {light}")
+        if pharmacy:
+            # Also reject a smooth blank panel. Compare the projected blade
+            # centres and joints at the measured depth, across all five frames.
+            x=eye+(np.arange(width)+.5-width/2+np.arange(5)[:,None]*.25)*(dist+.723)/focal
+            phase=np.abs((x-.155)/.051-np.round((x-.155)/.051))
+            clear=(x>.84) & (x<1.08)  # Between the garland and the Nuxe card.
+            if luma[:,(phase<.15) & clear].mean()-luma[:,(phase>.45) & clear].mean()<8:
+                raise ValueError(f'Missing slat edges at {dist} m in {light}')
+
+
 def render(folder, room, light):
     w,h = room['w'],room['h']
     sill=room['sill']
@@ -50,6 +94,13 @@ def render(folder, room, light):
             f.write(unpack(detail/f'{light}{k}.ktx2').tobytes())
         f.write(np.array([w,h,room['d'],(1.68-sill)/h,*room['bounds'],1,int(room.get('cards',False)),sill,room['top']-sill],dtype='f4').tobytes())
         f.write(cards[:1152])
+    def screen(d):
+        if room['slug'] != 'feldapotheke':
+            return ''
+        return f'c=iSlatsAt(c,origin,slope,{int(light=="lamp")}.,{1.4142*(d+.723)/focal},z);'
+    if '--motion' in sys.argv:
+        motion(folder,inputs,room,light,screen)
+        return
     step=4*distance/focal
     width=min(960, int(w/step)//8*8)
     bottom=max(sill,1.68-1080*distance/focal)
@@ -64,6 +115,8 @@ def render(folder, room, light):
       vec2 slope=(offset+vec2(0.,.02))/{distance}*iSize[0].xy/frame;
       float z;
       vec3 c=gl_FragCoord.x<{width}. ? iTrace(0,pos,slope,0.,0.,z) : iWindow(0,pos,slope,0.,0.,{distance},z);
+      vec2 origin=offset+vec2(0.,1.70);
+      {screen(distance)}
       c*={1.08 if light=='lamp' else .34};
       vec3 bright=max(vec3(0.),c-.76);
       c+=bright/(1.+bright*4.)-bright;
@@ -85,8 +138,9 @@ with tempfile.TemporaryDirectory() as temp:
     folder=Path(temp)
     subprocess.run(['cc',root/'scripts/room_probe.c','-o',folder/'probe','-lEGL','-lGLESv2'],check=True)
     os.environ.update(EGL_PLATFORM='surfaceless',LIBGL_ALWAYS_SOFTWARE='1',LP_NUM_THREADS='2')
-    print('shop\tlight\tmedian shift\tp95 blocks\tmean blocks\tblocks')
+    slugs=[s for s in sys.argv[2:] if s!='--motion']
+    print('shop\tlight\tdistance\tmean acceleration\tp99' if '--motion' in sys.argv else 'shop\tlight\tmedian shift\tp95 blocks\tmean blocks\tblocks')
     for room in json.loads((root/'src/geometry/interiors.json').read_text()):
-        if len(sys.argv)<=2 or room['slug'] in sys.argv[2:]:
+        if not slugs or room['slug'] in slugs:
             for light in ('day','lamp'):
                 render(folder,room,light)

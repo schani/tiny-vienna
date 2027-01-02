@@ -11,6 +11,7 @@ const next = () => new Promise<void>((resolve) => requestAnimationFrame(() => re
 /** One shared pair of arrays. Replacing a layer releases the previous occupant
  * without allocating another texture or changing the shader's sampler count. */
 export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z: number) => number) {
+  u.iSlats.value = 1 + list.findIndex((shop) => shop.slug === 'feldapotheke');
   const gl = renderer.getContext() as WebGL2RenderingContext;
   const astc = gl.getExtension('WEBGL_compressed_texture_astc');
   const bc = gl.getExtension('EXT_texture_compression_bptc');

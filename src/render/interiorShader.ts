@@ -16,6 +16,7 @@ export const interiorUniforms = {
   iFloor: { value: new Float32Array(8) },
   iMode: { value: new Float32Array(12) }, // day only, lamp only, or both
   iPrint: { value: 0 },
+  iSlats: { value: 0 },
   iCards: { value: new Float32Array(288) },
   iDetail: { value: 0 },
   iNear: { value: new THREE.Vector4() },
@@ -345,7 +346,7 @@ vec4 iClose(int slot,vec2 uv,vec2 slope,vec4 room,float night,float distance,out
 // Tiny price cards occupy a fraction of a pixel in the reprojected depth
 // image. Intersect their original printed planes at the walking eye instead.
 uniform vec4 iCards[72];
-uniform float iPrint;
+uniform float iPrint, iSlats;
 vec3 iPrintAt(vec3 c,vec2 origin,vec2 slope,float hit){
   vec2 xy=origin+slope*hit;
   ivec2 cell=ivec2(floor((xy+vec2(1.,0.))*vec2(64.,32.)));
@@ -366,6 +367,68 @@ vec3 iPrintAt(vec3 c,vec2 origin,vec2 slope,float hit){
                 mix(texelFetch(iDepth,a+ivec3(0,1,0),0).r,texelFetch(iDepth,a+ivec3(1,1,0),0).r,f.x),f.y);
   vec3 paper=mix(c,vec3(1.,.78,.84)*max(.6,c.r),.72);
   return mix(paper,vec3(.09,.024,.038),ink);
+}
+// Aim a warm pool from each upper corner of the display at the blades.
+// The hanging card and the garland stand between the lamps and the blind.
+// Project their outlines along each light ray, widening the penumbra with
+// the separation from the blind. Coordinates follow feldapotheke/room.ts.
+float iDisplaySpot(vec2 p,bool right,float side){
+  float centre=right?1.255:-1.77;
+  float w=right?2.26:1.23;
+  vec2 lamp=vec2(centre+side*.33*w,2.659);
+  vec2 target=vec2(centre+side*.135*w,1.53);
+  vec2 q=(p-target)/vec2(.335*w,.746);
+  float beam=exp(-1.36*dot(q,q));
+  vec2 card=mix(lamp,p,(.538-.266)/(.7115-.266));
+  vec2 edge=abs(card-vec2(centre+(right?.384:.091),1.717))-vec2(.384,.532);
+  beam*=mix(.50,1.,smoothstep(-.055,.055,max(edge.x,edge.y)));
+  if(right){
+    vec2 branch=mix(lamp,p,(.406-.266)/(.7115-.266));
+    float t=clamp((2.502-branch.y)/1.47,0.,1.);
+    float x=.564+.189*sin(4.61*t)+.051*sin(11.*t);
+    float shadow=length(branch-vec2(x,2.502-1.47*t));
+    beam*=mix(.42,1.,smoothstep(.041,.136,shadow));
+  }
+  return beam;
+}
+// The gaps in the pharmacy blinds are only 3 mm wide. In a depth capture a ray
+// in the gap can borrow a different slat from every neighbouring camera.
+// Project the rounded section of each upright onto the ray's x intercept.
+// The bake still includes their shadows and reflected light (indirectOnly).
+vec3 iSlatsAt(vec3 colour,vec2 origin,vec2 slope,float night,float pixel,inout float hit){
+  if(hit<.7115)return colour;
+  vec2 p=origin+.723*slope;
+  bool right=p.x>0.;
+  float first=right?.155:-2.355;
+  float index=clamp(floor((p.x-first)/.051+.5),0.,right?43.:23.);
+  // In the seasonal photograph the right blind is almost shut.
+  float halfWidth=right?.024:.0145;
+  float x=p.x-(first+.051*index);
+  // Support of a box inset by the 4 mm corner radius, plus the round.
+  float span=halfWidth-.004+.0075*abs(slope.x)+.004*length(vec2(1.,slope.x));
+  if(abs(x)>span+pixel*.5||p.y<.504-pixel||p.y>2.64+pixel)return colour;
+  float side=sign(slope.x);
+  float front=x-.0115*slope.x;
+  float z=.7115+clamp((-side*front-halfWidth)/max(abs(slope.x),.0001),0.,.023);
+  float y=origin.y+slope.y*z;
+  // Integrate the periodic silhouette across a pixel. A subpixel gap
+  // contributes its actual width even when the sample misses its centre.
+  vec2 ends=x+.0255+vec2(-.5,.5)*pixel;
+  float radius=min(span,.0255);
+  vec2 integral=floor(ends/.051)*(2.*radius)+clamp(mod(ends,.051)-.0255+radius,0.,2.*radius);
+  float coverage=clamp((integral.y-integral.x)/pixel,0.,1.)*clamp(.5+min(y-.504,2.64-y)/pixel,0.,1.);
+  coverage*=smoothstep(-.006,.006,hit-z);
+  vec2 surface=vec2(p.x,y);
+  float pool=iDisplaySpot(surface,right,-1.)+iDisplaySpot(surface,right,1.);
+  float height=smoothstep(.504,2.64,y);
+  vec3 ambient=mix(vec3(.30,.28,.242),vec3(.066,.046,.031),night)*(.85+.25*height);
+  vec3 warm=vec3(1.,.735,.435)*mix(1.06,.42,night);
+  vec3 wood=ambient+warm*pool;
+  if(mod(index,4.)==0.)wood*=right?vec3(.993,.985,.97):vec3(.96,.89,.76);
+  float edge=smoothstep(halfWidth-.004-pixel*.5,halfWidth+pixel*.5,abs(front));
+  wood*=1.-.26*edge-.1*(1.-smoothstep(.504,.84,y));
+  hit=mix(hit,z,coverage);
+  return mix(colour,wood,coverage);
 }
 vec3 iWindow(int slot,vec2 pos,vec2 slope,float night,float lod,float distance,out float hit){
   float fade=iNear.x==vInterior?iNear.z*(1.-smoothstep(1.55,2.35,distance)):0.;
