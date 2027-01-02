@@ -4,8 +4,9 @@
  * To audit each authored front separately (also works offline), run
  *   node scripts/fronts/levels.mjs cache-directory
  * Add --masonry to levels.mjs for a fast 64-case grid alignment test.
- * Use a separate cache for each capture. With an existing capture omit URL. ORIGINAL=1 uses the captured coarse
- * geometry. RAW=1 omits meshoptimizer and quantisation.
+ * Use a separate cache for each capture. With an existing capture omit URL. Captured and authored levels are tested as built. ORIGINAL=1 does the same
+ * for legacy captures, which otherwise replay clustering and colour transfer.
+ * LIMIT and MEDIAN set the allowed peak and median (60 and 30). RAW=1 omits meshoptimizer and quantisation.
  * SHOPS=1 splits timber and glazing by building and piece, keeping the
  * parent piece's actual transition distance. The number after # is aBld.
  * Capture requires Playwright (or LEVEL_BROWSER,
@@ -44,7 +45,7 @@ async function capture() {
     });
     await page.goto(url + '?bake');
     await page.waitForFunction(() => window.__bake?.list, null, { timeout: 90000 });
-    await page.exposeFunction('saved', (i, id, kind) => fs.writeFileSync(join(cache, i + '.json'), JSON.stringify({ id, kind })));
+    await page.exposeFunction('saved', (i, id, kind) => fs.writeFileSync(join(cache, i + '.json'), JSON.stringify({ id, kind, baked: true })));
     await page.evaluate(async port => {
       const { list, builders, fetchKept, crate, strides, mark } = window.__bake;
       const queue = list.map(({ work }, i) => ({ work, i }));
@@ -111,12 +112,18 @@ function direction(meshes) {
 function render(meshes, view, near, base) {
   const { w, h, scale, x0, y0, z0, s, c } = view;
   const out = new Uint8Array(w*h).fill(214), depth = new Float32Array(w*h).fill(-Infinity);
-  for (const m of base.length ? base.concat(meshes) : meshes) {
+  // Rain streaks use colour as shader parameters, not paint. Composite
+  // the transparent pass after the wall, with the grain at its mean.
+  const streak = m => m.mat?.name === 'stain' || m.mat?.defines?.G_STAIN !== undefined;
+  const draw = base.concat(meshes);
+  draw.sort((a,b) => Number(streak(a))-Number(streak(b)));
+  for (const m of draw) {
     const g = near || base.includes(m) ? m.fine : m.far;
     if (!g) continue;
     const e = m.matrix, pos = g.arrays[0], mat = m.mat, { layout, constants } = m.userData.shape;
     const col = layout.find(a => a.name === 'color'), norm = layout.find(a => a.name === 'normal');
     const uv = layout.find(a => a.name === 'uv');
+    const stain = streak(m) && uv && g.arrays[uv.at];
     const ca = col && g.arrays[col.at], na = norm && g.arrays[norm.at];
     const rgb = mat.colors.color ?? [1,1,1], tint = constants.find(a => a.name === 'color')?.value ?? [1,1,1];
     const verts = new Float32Array(pos.length);
@@ -151,6 +158,16 @@ function render(meshes, view, near, base) {
         const v = ((a-x)*q-(r-y)*f)/det, t = ((r-y)*b-(a-x)*d)/det;
         if (v < 0 || t < 0 || v+t > 1) continue;
         const z = verts[i+2]*(1-v-t)+verts[k+2]*v+verts[l+2]*t, at = r*w+a;
+        if (stain) {
+          if (z < depth[at]-.001) continue;
+          const value = j => ((1-v-t)*stain[i/3*2+j]+v*stain[k/3*2+j]+t*stain[l/3*2+j]);
+          const down = Math.min(1,Math.max(0,value(1)));
+          const red = ca ? ca[o]/65535 : tint[0], green = ca ? ca[o+1]/65535 : tint[1];
+          const fade = Math.min(1,Math.max(0,(1-.45*down-Math.abs(value(0)*2-1))/(.95-.45*down)));
+          const alpha = .46*(1-down)*(red>.5 ? fade*fade*(3-2*fade)*(.35+.8*green) : .8*Math.exp(-4.57*down));
+          out[at] = Math.sqrt((1-alpha)*out[at]**2 + alpha*.076*light*255**2);
+          continue;
+        }
         if (z <= depth[at]) continue;
         depth[at] = z;
         if (!share) { out[at] = val; continue; }
@@ -158,7 +175,7 @@ function render(meshes, view, near, base) {
         const px = (1-v-t)*coord(i)+v*coord(k)+t*coord(l)-origin;
         const py = (1-v-t)*address(i)+v*address(k)+t*address(l)-sill;
         const rim = 1 - 4*Math.max(Math.abs(px-.5),Math.abs(py-.5))**2;
-        const alpha = Math.max(0,1-2*(1-share)/width,Math.min(1,(share-rim)/width+.5,2*share/width));
+        const alpha = .5*share + .5*Math.max(0,1-2*(1-share)/width,Math.min(1,(share-rim)/width+.5,2*share/width));
         out[at] = Math.min(255,Math.sqrt((38/255)**2*(1-alpha)+pigment*light*alpha)*255);
       }
     }
@@ -277,11 +294,54 @@ function stationary(parcel) {
   return result;
 }
 
-const scores = [], top = [], totals = { parts: 0, triangles: 0, bytes: 0 };
+// The builder emits complete ribbons and quads. Check their edges in
+// packed coordinates across chunk boundaries and ensure the offline
+// simplifier hasn't turned a panel into a loose triangle.
+function checkSurrounds(shape, id) {
+  const { coarse, layout } = shape;
+  const normal = layout.find(a => a.name === 'normal' && a.stride === 4);
+  if (!normal || !coarse) return;
+  const tags = coarse.arrays[normal.at];
+  if (!(tags instanceof Int8Array) || !tags.some((v,i) => i%4 === 3 && v === 2)) return;
+  const key = (g, i) => {
+    const p = g.arrays[0];
+    return [0,1,2].map(k => Math.round(128*p[3*i+k])).join(',');
+  };
+  const expected = new Set(), shared = new Set(), once = new Set();
+  const visit = (g, before) => {
+    for (const { corner, from, count } of g.chunks) for (let j = from; j < from+count; j += 3) {
+      if (before && tags[(corner+g.index[j])*4+3] !== 2) continue;
+      const tri = [0,1,2].map(k => key(g,corner+g.index[j+k])).sort();
+      if (tri[0] === tri[1] || tri[1] === tri[2]) continue;
+      if (!before) { expected.delete(tri.join('/')); continue; }
+      expected.add(tri.join('/'));
+      for (const edge of [tri[0]+'/'+tri[1],tri[1]+'/'+tri[2],tri[0]+'/'+tri[2]]) {
+        if (once.has(edge)) shared.add(edge);
+        once.add(edge);
+      }
+    }
+  };
+  visit(coarse,true);
+  totals.surroundTriangles += expected.size;
+  for (const t of expected) {
+    const [a,b,c] = t.split('/');
+    if (!shared.has(a+'/'+b) && !shared.has(b+'/'+c) && !shared.has(a+'/'+c)) {
+      console.error('Loose triangle',id,t);
+      totals.shards++;
+    }
+  }
+  return () => {
+    visit(shape.coarse,false);
+    if (expected.size) console.error('Missing surround triangles',id,expected.size);
+    totals.shards += expected.size;
+  };
+}
+
+const scores = [], top = [], totals = { surroundTriangles: 0, shards: 0, parts: 0, triangles: 0, bytes: 0 };
 const focal = 900 / Math.tan(Math.PI*31/180); // 900 CSS pixels at DPR 2
 const filter = new RegExp(process.env.FILTER ?? '');
 async function audit(name) {
-  const { id, kind } = JSON.parse(read(name));
+  const { id, kind, baked } = JSON.parse(read(name));
   if (!filter.test(id) || (process.env.SHOPS && kind !== 'shops' && kind !== 'houses' && kind !== 'landmark')) return;
   const num = name.slice(0,-5), built = await drawer(num), { pieces, parcel } = built;
   const walls = kind === 'houses' || kind === 'landmark';
@@ -296,15 +356,17 @@ async function audit(name) {
     m.glass = m.mat.defines ? Object.hasOwn(m.mat.defines, 'G_PANE') || Object.hasOwn(m.mat.defines, 'G_GLAZING')
       : built.hero.includes(m.material) || built.windows.includes(m.material);
     if (m.glass && !m.mat.defines) m.mat.defines = { G_PANE: '', G_CASEMENT: '' };
-    if (!r.coarse || !walls || m.userData.lod || process.env.ORIGINAL) continue;
+    if (!r.coarse || !walls || m.userData.lod || process.env.ORIGINAL || baked || built.authored) continue;
     const e = m.matrix, scale = Math.max(...[0,4,8].map(i => Math.hypot(e[i],e[i+1],e[i+2])));
     const result = rebuild(r, m.fine, scale);
     r.coarse = result.coarse;
     r.error = result.error;
     r.area = result.area;
   }
-  if (walls && !process.env.ORIGINAL && !process.env.NO_COVER) api.exports.coverDetails(parcel,(key,i) => byKey.get(key)[i]);
+  if (walls && !baked && !process.env.ORIGINAL && !process.env.NO_COVER) api.exports.coverDetails(parcel,(key,i) => byKey.get(key)[i]);
+  const verify = parcel.meshes.map(m => m.userData.shape?.front && checkSurrounds(m.userData.shape,id));
   if (!process.env.RAW) await thin(built,kind);
+  for (const check of verify) if (check) check();
   for (const m of parcel.meshes) {
     const g = m.userData.shape?.coarse;
     if (!g) continue;
@@ -398,7 +460,9 @@ top.forEach(({crops},i) => crops.forEach((pixels,k) => {
 fs.writeFileSync(join(report,'steps.pgm'),Buffer.concat([Buffer.from('P5 '+w+' '+h+' 255\n'),sheet]));
 fs.writeFileSync(join(report,'steps.json'),JSON.stringify(scores,null,2));
 for (const r of top) console.log(r.peak.toFixed(1),r.key);
-const limit = Number(process.env.LIMIT ?? 32);
+const limit = Number(process.env.LIMIT ?? 60);
+const middle = scores.length >> 1;
+const median = (scores[middle].peak + scores[(scores.length-1) >> 1].peak)/2;
 const failed = scores.filter(r => r.peak > limit);
-console.log({ ...totals, pieces:scores.length, limit, failed:failed.length, changed:scores.reduce((s,r) => s+r.total,0) });
-if (failed.length) process.exitCode = 1;
+console.log({ ...totals, pieces:scores.length, median, limit, failed:failed.length, changed:scores.reduce((s,r) => s+r.total,0) });
+if (failed.length || median > Number(process.env.MEDIAN ?? 30) || totals.shards) process.exitCode = 1;

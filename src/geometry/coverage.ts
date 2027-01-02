@@ -58,7 +58,16 @@ export function coverDetails(parcel: Parcel, fine: (key: string, i: number) => W
       group.receivers.push({ shape, mesh: shape.coarse, pane });
     }
   }
-  for (const { details, receivers } of frames.values()) if (details.length && receivers.length) transfer(details, receivers);
+  for (const { details, receivers } of frames.values()) {
+    if (!details.length || !receivers.length) continue;
+    transfer(details, receivers);
+    // These triangles are never drawn in the coarse street view. Keep
+    // the fine drawer and the error contribution, but omit the unused twin.
+    for (const { shape } of details) {
+      const g = shape.coarse!;
+      shape.coarse = { arrays: g.arrays.map(a => a.slice(0, 0)), index: new Uint16Array(), chunks: [] };
+    }
+  }
 }
 
 // Spatial bins of backing triangles. A front can include a street full of
@@ -127,7 +136,7 @@ function transfer(details: Layer[], receivers: Layer[]) {
         }
         panel.area += area;
         // Don't spread local changes over a building or a whole roof.
-        if (panel.area > 28 || area > 25 || Math.max(Math.abs(ax), Math.abs(ay), Math.abs(az), Math.abs(bx), Math.abs(by), Math.abs(bz)) > 10) continue;
+        if (panel.area > 80 || area > 42 || Math.max(Math.abs(ax), Math.abs(ay), Math.abs(az), Math.abs(bx), Math.abs(by), Math.abs(bz)) > 10) continue;
         const face = { x, y, z, ax, ay, az, bx, by, bz, nx: nx / area, ny: ny / area, nz: nz / area, area, panel };
         const min = (v: number, a: number, b: number) => Math.floor((v + Math.min(0, a, b) - 0.35) / 2);
         const max = (v: number, a: number, b: number) => Math.floor((v + Math.max(0, a, b) + 0.35) / 2);
@@ -143,7 +152,7 @@ function transfer(details: Layer[], receivers: Layer[]) {
     finish.push(() => {
       for (let i = 0; i < parent.length; i++) {
         const panel = panels.get(root(i));
-        if (!panel || panel.area > 28 || panel.covered < panel.area / 32) continue;
+        if (!panel || panel.area > 80 || panel.covered < panel.area / 32) continue;
         const ratio = Math.min(1, panel.covered / panel.area);
         const at = i * paint.stride + paint.offset;
         const mix = (k: number, sum: number) => {

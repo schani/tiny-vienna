@@ -87,6 +87,13 @@ class Row {
 }
 const NOTHING = new Float32Array(0);
 
+let drawingFront: string | undefined;
+export function frontPart<T>(wall: string, draw: () => T) {
+  const previous = drawingFront;
+  drawingFront = wall;
+  try { return draw(); } finally { drawingFront = previous; }
+}
+
 export class Part {
   private places = new Row(NOTHING, 9);
   private lights = new Row(NOTHING, 1);
@@ -110,6 +117,7 @@ export class Part {
     this.softs.release();
     this.slims.release();
     this.tint.length = 0;
+    this.levels.length = 0;
     this.rooms.length = 0;
     this.wares.length = 0;
   }
@@ -119,6 +127,17 @@ export class Part {
   wares: Array<ReturnType<typeof roomOf> | undefined> = [];
   private bent = 0;
   private width = 0;
+  // -1 original detail, 0 ordinary clustering, 1 fixed surface, 2 coarse
+  // replacement. The fourth byte of the normal
+  // carries them through placement and the terrain lift to the worker.
+  private level = 0;
+  private readonly front = drawingFront;
+  readonly levels: number[] = [];
+  version(level: -1 | 1 | 2, draw: () => void) {
+    const old = this.level;
+    this.level = old || level;
+    try { draw(); } finally { this.level = old; }
+  }
 
   tri(m: Mat, a: V3, b: V3, c: V3, light = 1) {
     const { places } = this, at = places.room(9), { all } = places;
@@ -131,6 +150,7 @@ export class Part {
     all[at + 6] = c[0];
     all[at + 7] = c[1];
     all[at + 8] = c[2];
+    if (this.level) this.levels[this.tint.length] = this.level;
     this.tint.push(m);
     this.lights.one(light);
     this.softs.one(this.bent);
@@ -139,6 +159,7 @@ export class Part {
   /** the last triangle is made from triangle i of p: same curve, detail and, unless `cut`, room */
   like(p: Part, i: number, cut = false) {
     const n = this.tint.length - 1;
+    if (p.levels[i]) this.levels[n] = p.levels[i];
     this.softs.all[n] = p.softs.all[i];
     this.slims.all[n] = p.slims.all[i];
     if (p.rooms[i] && !cut) this.rooms[n] = p.rooms[i];
@@ -174,22 +195,37 @@ export class Part {
   /** upright rectangle facing +z */
   flat(m: Mat, x0: number, x1: number, y0: number, y1: number, z: number, light = 1) {
     if (x1 - x0 < 1e-4 || y1 - y0 < 1e-4) return;
+    const old = this.level;
+    if (this.front && !old && !this.width && Math.max(x1 - x0, y1 - y0) > .8 && Math.min(x1 - x0, y1 - y0) > .1) this.level = 1;
     this.quad(m, [x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], light);
+    this.level = old;
   }
   box(m: Mat, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, back = false, light = 1, up?: number) {
     const [w, h, d] = [Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0)];
     const girth = w + h + d - Math.max(w, h, d) - Math.min(w, h, d);
+    // Seen down the street, the return can be wider than the post.
+    const post = this.front && !this.level && h > 1.9 && Math.min(w, d) >= .04 - 1e-5 &&
+      (Math.max(w, d) >= .1 - 1e-5 ? !this.width || back : back && Math.min(w, d) >= .055);
     this.detail(girth < 0.17 ? girth : 0, () => {
+      const old = this.level;
+      const face = this.front && !old && ((Math.max(w, h) >= .8 && Math.min(w, h) >= .11 && (d <= .38 || w > 1.5 || h > 2)) ||
+        (h >= 1.5 && w >= .055 && w <= .45 && d <= 1 && !this.width));
+      if (face || post) this.level = 1;
       this.quad(m, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], light);
+      this.level = face && d < .17 && !back ? -1 : old;
       // a shallow ledge has the wall at its back and sees half the sky, and dust lies on it: `up`, how light its top is, less still in a joint
       this.quad(m, [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], light * (up ?? (d < 0.12 ? 0.72 : 1)));
       if (back || d > 0.03) {
+        if (post) this.level = 1;
         this.quad(m, [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], light);
         this.quad(m, [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], light);
       }
+      if (post) this.level = old;
       // Shallow applied trim normally sits against a solid backing.
       if (back || d > 0.12) this.quad(m, [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], light);
+      if (post || (face && w >= 1)) this.level = 1;
       if (back) this.quad(m, [x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], light);
+      this.level = old;
     });
   }
   /** Simple outline in x,y. Orient the sides and cap together, even on a mirrored ornament. */
@@ -219,11 +255,34 @@ export class Part {
       this.quad(m, [...p, z1], [...p, z0], [...q, z0], [...q, z1]);
     });
   }
+  /** A connected ribbon with eight spans per semicircle. */
+  ring(m: Mat, cx: number, cy: number, r0: number, r1: number, z: number, a0 = 0, a1 = Math.PI, back = z) {
+    const steps = Math.max(3, Math.round(8 * Math.abs(a1 - a0) / Math.PI));
+    const at = (r: number, i: number): V3 => {
+      const a = a0 + (a1 - a0) * i / steps;
+      return [cx + r * Math.cos(a), cy + r * Math.sin(a), z];
+    };
+    for (let i = 0; i < steps; i++) {
+      const a = at(r0, i), b = at(r1, i), c = at(r1, i + 1), d = at(r0, i + 1);
+      this.quad(m, a, b, c, d);
+      // A deep barrel also forms the silhouette of a roof or a passage.
+      if (z - back > .38) {
+        this.quad(m, b, [b[0], b[1], back], [c[0], c[1], back], c);
+        this.quad(m, d, [d[0], d[1], back], [a[0], a[1], back], a);
+      }
+    }
+  }
   /** part of a flat ring around (cx, cy), angles from the right, counter-clockwise */
   arc(m: Mat, cx: number, cy: number, r0: number, r1: number, z0: number, z1: number, a0 = 0, a1 = Math.PI, n = 8, back = false) {
     const at = (r: number, a: number): Pt2 => [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
     n = Math.max(n, Math.ceil((Math.abs(a1 - a0) / (2 * Math.PI)) * sides(r1)));
     const w = r0 > 0.01 ? r1 - r0 : r1 * 2;
+    const old = this.level;
+    const ring = this.front && !old && !this.width && r0 >= .18 && r1 - r0 >= .07 && Math.abs(a1 - a0) >= Math.PI / 3;
+    if (ring) {
+      this.version(2, () => this.ring(m, cx, cy, r0, r1, z1, a0, a1, z0));
+      this.level = -1;
+    }
     this.detail(w < 0.17 ? w : 0, () => this.curve(() => {
       for (let i = 0; i < n; i++) {
         const s = a0 + ((a1 - a0) * i) / n;
@@ -240,6 +299,7 @@ export class Part {
         if (r0 > 0.01) this.quad(m, [...v, z1], [...v, z0], [...p, z0], [...p, z1]);
       }
     }));
+    this.level = old;
   }
   /** surface of revolution, [radius, height] from the bottom up */
   lathe(m: Mat, profile: Pt2[], x: number, z: number, seg = 10, a0 = 0, a1 = Math.PI * 2) {
@@ -326,6 +386,23 @@ export class Part {
       this.wall(m, x0, x1, cut, y1, wins.filter((w) => w.lo >= cut), z, depth);
       return;
     }
+    // Across a row of matching openings two continuous courses replace
+    // the little panels above and below each separate window.
+    if (this.front && !depth && this.level === 2 && list.length > 1 &&
+        list.every(w => !w.arch && w.lo === list[0].lo && w.hi === list[0].hi)) {
+      const { lo, hi } = list[0];
+      this.flat(m, x0, x1, y0, lo, z);
+      this.flat(m, x0, x1, hi, y1, z);
+      let edge = x0;
+      for (const w of list) {
+        this.flat(m, edge, w.x - w.w / 2, lo, hi, z);
+        edge = w.x + w.w / 2;
+      }
+      this.flat(m, edge, x1, lo, hi, z);
+      return;
+    }
+    const old = this.level;
+    if (this.front && list.length && !old) this.level = 1;
     let x = x0;
     const back = z - depth;
     for (const o of list) {
@@ -334,6 +411,11 @@ export class Part {
       const lo = Math.max(y0, o.lo);
       this.flat(m, l, r, y0, lo, z);
       const top = o.arch ? o.hi - o.w / 2 : o.hi;
+      if (!depth && !o.arch) {
+        this.flat(m, l, r, o.hi, y1, z);
+        x = r;
+        continue;
+      }
       this.quad(m, [l, lo, z], [l, lo, back], [l, top, back], [l, top, z], 0.8);
       this.quad(m, [r, lo, back], [r, lo, z], [r, top, z], [r, top, back], 0.8);
       if (o.lo > y0) this.quad(m, [l, lo, z], [r, lo, z], [r, lo, back], [l, lo, back]);
@@ -362,6 +444,7 @@ export class Part {
       x = r;
     }
     this.flat(m, x, x1, y0, y1, z);
+    this.level = old;
   }
   /** one light of glass with a room behind it; `sill` and `head` bound the whole window */
   /**
@@ -395,7 +478,7 @@ export class Part {
       this.box(frame, l + out, r - out, lo, lo + side, z, g + 0.02);
       for (let i = 1; i < rows; i++) { const y = lo + ((top - lo) * i) / rows; this.flat(frame, l + side, r - side, y - 0.025, y + 0.025, g); }
     });
-    this.detail(0.16, () => {
+    this.detail(this.front ? 0.1 : 0.16, () => {
       const fan = o.arch ? top : rows ? 0 : lo + (hi - lo) * (0.62 + 0.08 * hash(w, hi - lo)), end = hi - side;
       if (fan) this.box(frame, l + out, r - out, fan - meet / 2, fan + meet / 2, z, f);
       for (let i = 1; i < cols; i++) {
@@ -515,7 +598,7 @@ export class Part {
       this.quad(frame, [x - w / 2, y0, z], [x - w / 2, y0, f], [x - w / 2, y1, f], [x - w / 2, y1, z], 0.9);
     };
     const [a, b] = [o.lo + bar, top - (o.arch ? 0 : bar)];
-    this.detail(bar, () => {
+    this.detail(this.front ? Math.min(bar, 0.1) : bar, () => {
       if (o.arch) {
         this.arc(frame, o.x, top, o.w / 2 - bar, o.w / 2, z, f);
         level(top, bar);
@@ -630,15 +713,51 @@ export class Part {
       this.quad(m, [x + r * 0.7, y0, z], [x - r * 0.7, y0, z], [x - r * 0.7, y1, z], [x + r * 0.7, y1, z], 0.8);
     });
   }
+  /** Front projection of the actual iron or balusters. Rasterise their
+   * union so intersections and the two faces of a bar only count once. */
+  screen(m: Mat, x0: number, x1: number, y: number, h: number, z: number, fill?: number) {
+    if (!this.front || x1 <= x0 || h <= 0) return;
+    if (fill === undefined) {
+      const w = Math.min(512, Math.ceil(48 * (x1 - x0))), n = 48;
+      const covered = new Uint8Array(w * n), p = this.pos;
+      let count = 0;
+      for (let i = 0; i < this.tint.length; i++) {
+        if (this.tint[i] !== m || this.levels[i] === 2) continue;
+        const j = i * 9, dx = w / (x1 - x0), dy = n / h;
+        const a = (p[j] - x0) * dx, b = (p[j + 1] - y) * dy;
+        const u = (p[j + 3] - p[j]) * dx, v = (p[j + 4] - p[j + 1]) * dy;
+        const r = (p[j + 6] - p[j]) * dx, t = (p[j + 7] - p[j + 1]) * dy, det = u*t - v*r;
+        if (det <= 0) continue;
+        const left = Math.max(0, Math.floor(a + Math.min(0,u,r))), right = Math.min(w, a + Math.max(0,u,r));
+        const low = Math.max(0, Math.floor(b + Math.min(0,v,t))), high = Math.min(n, b + Math.max(0,v,t));
+        for (let row = low; row < high; row++) for (let col = left; col < right; col++) {
+          const at = row * w + col;
+          if (covered[at]) continue;
+          const x = col + .5 - a, y = row + .5 - b;
+          const s = x*t - y*r, q = y*u - x*v;
+          if (s >= 0 && q >= 0 && s + q <= det) { covered[at] = 1; count++; }
+        }
+      }
+      fill = count / covered.length;
+    }
+    const ink = new THREE.Color(m.slice(m.indexOf('#')));
+    const wall = new THREE.Color(this.front.slice(this.front.indexOf('#')));
+    this.flat('#' + wall.lerp(ink, fill).getHexString(), x0, x1, y, y + h, z);
+  }
   /** iron railing in the plane z, seen from both sides */
   railing(m: Mat, x0: number, x1: number, y0: number, h: number, z: number, step = 0.2, bar = 0.04) {
     const strip = (a: number, b: number, c: number, d: number) => this.detail(Math.min(b - a, d - c), () => {
       this.quad(m, [a, c, z], [b, c, z], [b, d, z], [a, d, z]);
       this.quad(m, [b, c, z], [a, c, z], [a, d, z], [b, d, z]);
     });
+    const n = Math.max(1, Math.round((x1 - x0) / step));
+    if (this.front && !this.level && x1 > x0 && h > .15) {
+      const share = n * bar / (x1 - x0);
+      const fill = Math.min(1, share + .11 / h * (1 - share));
+      this.version(2, () => this.screen(m, x0, x1, y0, h, z, fill));
+    }
     this.box(m, x0, x1, y0 + h - 0.06, y0 + h, z - 0.04, z + 0.04, true);
     strip(x0, x1, y0, y0 + 0.05);
-    const n = Math.max(1, Math.round((x1 - x0) / step));
     for (let i = 0; i <= n; i++) strip(x0 + ((x1 - x0) * i) / n - bar / 2, x0 + ((x1 - x0) * i) / n + bar / 2, y0, y0 + h);
   }
   /** flat pilaster with base and capital */
@@ -738,6 +857,10 @@ export class Part {
    * at sharp corners too, where it is otherwise cut back
    */
   run(pts: Pt2[], profile: Pt2[], m: Mat | Mat[], closed = false, ends?: [boolean, boolean]) {
+    if (this.front && !this.level && profile.length === 2 && Math.abs(profile[1][1] - profile[0][1]) > 1.5) {
+      this.version(1, () => this.run(pts, profile, m, closed, ends));
+      return;
+    }
     const rows = profile.map(([d, y]) => offset(pts, d, closed, ends ? 0.02 : 0.3).map(([x, z]): V3 => [x, y, z]));
     const n = closed ? pts.length : pts.length - 1;
     for (let j = 0; j + 1 < rows.length; j++)
@@ -794,6 +917,20 @@ export class Part {
 
   /** put a part down: moved, turned by ry, scaled */
   add(p: Part, x: number, y: number, z: number, ry = 0, s = 1) {
+    // A stamp can have a coarse replacement of its own. When the whole
+    // assembly is replaced, omit the nested replacement from both views.
+    if (this.level === -1 && p.levels.includes(2)) {
+      const q = new Part(), { pos, light } = p;
+      for (let i = 0; i < p.tint.length; i++) {
+        if (p.levels[i] === 2) continue;
+        const point = (k: number): V3 => [pos[k], pos[k + 1], pos[k + 2]];
+        q.tri(p.tint[i], point(9 * i), point(9 * i + 3), point(9 * i + 6), light[i]);
+        q.like(p, i);
+      }
+      this.add(q, x, y, z, ry, s);
+      q.free();
+      return;
+    }
     const c = Math.cos(ry) * s;
     const n = Math.sin(ry) * s;
     const { pos, light, soft, slim } = p, corner = this.places.room(pos.length), { all } = this.places;
@@ -809,6 +946,7 @@ export class Part {
     // a small copy shrinks its detail too
     const a = this.softs.room(count), b = this.slims.room(count);
     for (let i = 0; i < count; i++) {
+      if (this.level || p.levels[i]) this.levels[at + i] = this.level || p.levels[i];
       this.softs.all[a + i] = soft[i] ?? 0;
       this.slims.all[b + i] = (slim[i] ?? 0) * s;
     }
@@ -1306,7 +1444,7 @@ const FINE = [0.065, 0.11, 0.17];
  * `dress`: another material for a kind of surface. `beds`: where the shrubs go, and the number of their building, if the caller plants them.
  * Consumes the finished part. Each lot owns its copy of the corners.
  */
-export function meshes(p: Part, data: Pick<CityData, 'buildings'>, id = '', dress = (_kind: string, usual: () => THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => usual(), beds?: { greens: Greens; index: number; paint?: (hex: string) => string }): THREE.Mesh[] {
+export function meshes(p: Part, data: Pick<CityData, 'buildings'>, id = '', dress = (_kind: string, usual: () => THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => usual(), beds?: { greens: Greens; index: number; front?: boolean; paint?: (hex: string) => string }): THREE.Mesh[] {
   const index = data.buildings.findIndex((b) => b.id === id);
   const rgb = new Map<string, number[]>();
   interface Lot { kind: string; fine: number; pos: Growing; nor: Growing; col: Growing; uv: Growing; room: Growing; shop: Growing }
@@ -1323,7 +1461,8 @@ export function meshes(p: Part, data: Pick<CityData, 'buildings'>, id = '', dres
     if (kind === 'bush') return greens.add(pos, i * 9, hex, house);
     const curtain = kind === 'dom' || kind === 'domwarm';
     const paned = kind === 'vestibule' || kind === 'ink' || curtain || kind === 'glass' || kind === 'warm' || kind === 'stain' || kind === 'shop';
-    const w = slim[i];
+    const role = beds?.front ? p.levels[i] || (kind === 'glass' || kind === 'warm' ? 1 : 0) : 0;
+    const w = role > 0 ? 0 : slim[i];
     const fine = (w && !paned && kind !== 'fabric' && FINE.find((f) => w < f)) || 0;
     const key = `${kind}|${fine}`;
     let lot = lots.get(key);
@@ -1340,7 +1479,7 @@ export function meshes(p: Part, data: Pick<CityData, 'buildings'>, id = '', dres
     }
     for (let k = i * 9; k < i * 9 + 9; k += 3) {
       lot.pos.three(pos[k], pos[k + 1], pos[k + 2]);
-      lot.nor.four(Math.round(nor[k] * 127), Math.round(nor[k + 1] * 127), Math.round(nor[k + 2] * 127), 0);
+      lot.nor.four(Math.round(nor[k] * 127), Math.round(nor[k + 1] * 127), Math.round(nor[k + 2] * 127), role);
       lot.col.three(tone[0] * light[i], tone[1] * light[i], tone[2] * light[i]);
     }
     if (kind === 'hewn') {

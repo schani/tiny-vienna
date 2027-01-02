@@ -258,6 +258,7 @@ function hidden(plan: FrontPlan, pos: ArrayLike<number>): string[] {
 export async function* elevations() {
   await layGround();
   for (const [street, { fronts }] of Object.entries(STREETS)) for (const plan of fronts) {
+    if (process.env.FILTER && !new RegExp(process.env.FILTER).test(street + '/' + plan.house)) continue;
     const { ring, toRing } = laid(data.buildings.find((b) => b.id === plan.house)!.outer as P[]);
     const lines = layLines(plan, ring, toRing);
     yield {

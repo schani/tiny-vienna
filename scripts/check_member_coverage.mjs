@@ -62,7 +62,8 @@ for (const width of [0.06, 0.27, 0.6, 1])
     const f = n / 16;
     for (let i = 0; i < 1024; i++) {
       const r = (i + 0.5) / 1024;
-      const alpha = Math.max(0, 1 - (2 * (1 - f)) / width, Math.min(1, (f + r * r - 1) / width + 0.5, (2 * f) / width));
+      const border = Math.max(0, 1 - (2 * (1 - f)) / width, Math.min(1, (f + r * r - 1) / width + 0.5, (2 * f) / width));
+      const alpha = .5 * (f + border);
       integral += (2 * r * alpha) / 1024;
     }
     assert.ok(Math.abs(integral - f) < 0.0001);

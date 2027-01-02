@@ -36,7 +36,20 @@ function thinner({ arrays, index, chunks }: Welded, result: Result, away: number
       for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) about[i * wide + w * 3 + k] = a[(corner + i) * stride + offset + k] / full;
     });
     const place = Float32Array.from(arrays[0].subarray(corner * 3, (corner + n) * 3));
-    const [left, error] = count && wide ? MeshoptSimplifier.simplifyWithAttributes(own, place, 3, about, wide, weights, null, 0, away, ['ErrorAbsolute']) : [own, 0];
+    // The marked corners bound an opening, a railing or a sill.
+    // Even attribute-aware simplification can remove a whole isolated
+    // quad below AWAY without disturbing a single other vertex.
+    const normal = result.front && watched.find(a => a.name === 'normal' && a.stride === 4);
+    const normals = normal && arrays[normal.at];
+    let locks: Uint8Array | null = null;
+    if (normals instanceof Int8Array) for (let i = 0; i < n; i++) {
+      const at = (corner + i) * 4 + 3;
+      if (normals[at] !== 2) continue;
+      locks ??= new Uint8Array(n);
+      locks[i] = 1;
+      normals[at] = 0;
+    }
+    const [left, error] = count && wide ? MeshoptSimplifier.simplifyWithAttributes(own, place, 3, about, wide, weights, locks, 0, away, ['ErrorAbsolute']) : [own, 0];
     if (result.area) result.error = Math.max(result.error ?? 0, error);
     const now = new Int32Array(n).fill(-1), first = corners, start = numbers.length;
     for (const i of left) {

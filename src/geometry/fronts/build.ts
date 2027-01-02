@@ -9,7 +9,7 @@ import { mark } from '../../render/shading';
 import { free } from '../../render/free';
 import { Greens } from '../greens';
 import { pilaster, statue } from '../heroes/eastKit';
-import { litSkins, meshes, Part, type Mat, type Win } from '../heroes/iconicKit';
+import { frontPart, litSkins, meshes, Part, type Mat, type Win } from '../heroes/iconicKit';
 import { bands, caryatid, frame as panel, swag, waves } from '../heroes/palaceKit';
 import { mask, rosette, wreath } from '../heroes/ringOrnament';
 import { balcony, broken, post, shield } from '../landmarks/arkaden/house';
@@ -146,7 +146,43 @@ function swung(q: Part, m: Mat, y: number, half: number, rise: number, out: numb
 }
 
 /** all that frames a window, its middle at x = 0 */
-function dressing(q: Part, m: Mat, w: Win, r: FrontRow): void {
+function dressing(q: Part, m: Mat, w: Win, r: FrontRow, bevel: number): void {
+  const b = r.frame ?? .2, half = w.w / 2;
+  if (!b && !r.posts && !r.rail && !r.head) return elaborate(q, m, w, r);
+  q.version(-1, () => elaborate(q, m, w, r));
+  q.version(2, () => {
+    const a = half + (r.posts ? Math.max(.2, b) : b), top = w.hi - (w.arch ? half : 0);
+    if (bevel) {
+      // A splayed reveal carries the surround right down to the glass.
+      // Both edges are shared: outer with the wall, inner with the pane.
+      const y = w.lo - (r.sill === false ? 0 : .17), h = w.hi + b;
+      const l = -half, u = half, z = -bevel;
+      q.quad(m, [-a, y, 0], [l, w.lo, z], [l, w.hi, z], [-a, h, 0]);
+      q.quad(m, [u, w.lo, z], [a, y, 0], [a, h, 0], [u, w.hi, z]);
+      q.quad(m, [l, w.hi, z], [u, w.hi, z], [a, h, 0], [-a, h, 0]);
+      q.quad(m, [-a, y, 0], [a, y, 0], [u, w.lo, z], [l, w.lo, z]);
+    } else if (a > half) {
+      q.flat(m, -a, -half, w.lo, top, .09);
+      q.flat(m, half, a, w.lo, top, .09);
+      if (w.arch) q.ring(m, 0, top, half, a, .09);
+      else q.flat(m, -a, a, top, top + a - half, .09);
+      if (r.sill !== false) q.flat(m, -a - .05, a + .05, w.lo - .17, w.lo + .01, .22);
+    }
+    if (r.head && r.head !== 'none' && r.head !== 'key') {
+      const y = w.hi + b + (r.frieze ?? 0), d = r.out ?? .32, width = a + .14;
+      q.flat(m, -width, width, y, y + .27, d);
+      if (r.head !== 'slab') {
+        const rise = r.rise ?? .5;
+        for (const side of [-1, 1]) {
+          const x = side < 0 ? -width : 0, h = side < 0 ? y + .27 : y + .27 + rise;
+          q.quad(m, [x, h, d], [x + width, h - side * rise, d], [x + width, h + .18 - side * rise, d], [x, h + .18, d]);
+        }
+      }
+    }
+    if (r.rail) q.screen('iron#22252a', -half - .05, half + .05, w.lo + .03, Math.min(.95, (w.hi - w.lo) * .36), .1);
+  });
+}
+function elaborate(q: Part, m: Mat, w: Win, r: FrontRow): void {
   const { frame: b = 0.2, head = 'none', frieze = 0, rise = 0.5, out = 0.32, carved = false, sill = true, parts = 1, post: gap = 0.3 } = r;
   const half = w.w / 2;
   let top = w.hi + b, wide = half + b + 0.14;
@@ -207,7 +243,20 @@ function storey(p: Part, plan: FrontPlan, l: Line, r0: FrontRow, more: Partial<F
     const q = new Part();
     const wins = cells.map(({ x, r: c }): Win => ({ x, w: c.w ?? 1.2, lo: c.lo ?? y0 + 0.9, hi: c.hi ?? y1 - 0.8, arch: c.arch }));
     // each storey was painted from its own scaffold, on another day
-    q.wall(shade(wall, 0.975 + 0.05 * hash(y0 * 3.1, l.length)), s.s0, s.s1, y0, y1, wins, 0, reveal + 0.04);
+    const plaster = shade(wall, 0.975 + 0.05 * hash(y0 * 3.1, l.length));
+    const outer = wins.map((w, k) => {
+      const c = cells[k].r, b = c.frame ?? .2;
+      return { x: w.x, w: w.w + 2 * b, lo: w.lo - (c.sill === false ? 0 : .17), hi: w.hi + b };
+    });
+    const bevel = wins.length && outer.every((w, k) => {
+      const c = cells[k].r;
+      return !c.arch && !c.posts && (c.frame ?? .2) >= .14 && !c.face && w.lo >= y0 && w.hi <= y1 &&
+        w.x - w.w / 2 >= (k ? outer[k - 1].x + outer[k - 1].w / 2 : s.s0) && w.x + w.w / 2 <= s.s1;
+    }) ? reveal : 0;
+    if (bevel) {
+      q.version(-1, () => q.wall(plaster, s.s0, s.s1, y0, y1, wins, 0, reveal + .04));
+      q.version(2, () => q.wall(plaster, s.s0, s.s1, y0, y1, outer, 0, 0));
+    } else q.wall(plaster, s.s0, s.s1, y0, y1, wins, 0, reveal + .04);
     const clear = wins.map((w, k): Win => { const c = cells[k].r; const b = c.posts ? 0.5 : (c.frame ?? 0.2); return { x: w.x, w: w.w + 2 * b, lo: w.lo - 0.2, hi: w.hi + (w.arch ? 0 : b) }; });
     const h = r.course ?? 0.42, deep = r.deep ?? 0.05;
     if (r.face === 'rough') blocks(q, rough, s.s0 + 0.01, s.s1 - 0.01, y0, y1, h, 0, deep, { wins: clear, len: r.len ?? 0.95 });
@@ -237,7 +286,7 @@ function storey(p: Part, plan: FrontPlan, l: Line, r0: FrontRow, more: Partial<F
         }
       }
       const { bays: _, ...spec } = c;
-      stamp(q, `front ${trim}${JSON.stringify(spec)}`, x, 0, 0, (t) => dressing(t, trim, { ...w, x: 0 }, { ...c, y: [y0, y1] }));
+      stamp(q, `front ${trim}/${bevel}/${plan.wall}${JSON.stringify(spec)}`, x, 0, 0, (t) => dressing(t, trim, { ...w, x: 0 }, { ...c, y: [y0, y1] }, bevel));
     });
     p.add(q, 0, 0, s.d);
     // cheeks of what stands out
@@ -266,12 +315,15 @@ const SHEET = 'metal#8b9290';
 function cornice(p: Part, m: Mat, path: Pt2[], o: Extract<FrontMember, { is: 'cornice' }>): void {
   const { y: [y0, y1], d, under = 'corbels', step = 0.72, roof = SHEET } = o;
   const h = y1 - y0, slab = Math.min(0.5, h * 0.46), t = y1 - slab;
-  p.run(path, [[0, y0 - 0.16], [0.09, y0 - 0.1], [0.09, y0], [0.045, y0 + 0.03], [0.045, t]], m);
-  if (under === 'corbels') along(p, path, step, `cc${m}${h}${d}`, 0, 0, (q) => { const w = Math.min(0.26, step * 0.38); bracket(q, m, 0, y0 + 0.02, t, 0.03, d * 0.7, w); q.box(m, -w / 2 - 0.03, w / 2 + 0.03, t - 0.05, t, 0.03, d * 0.7 + 0.06); });
-  if (under === 'blocks') along(p, path, step, `cl${m}${h}${d}`, 0, 0, (q) => q.box(m, -step * 0.26, step * 0.26, t - Math.min(0.26, (t - y0) * 0.6), t, 0.03, d * 0.72));
-  if (under === 'teeth') teeth(p, m, path, t - Math.min(0.2, (t - y0) * 0.55), t, 0.03, Math.min(0.2, d * 0.5), 0.2);
-  const base = under === 'teeth' ? 0.24 : 0.045;
-  p.run(path, [[0.045, t], [base, t + 0.01], [d * 0.8, t + 0.01], [d * 0.8, t + slab * 0.36], [d * 0.86, t + slab * 0.42], [d * 0.9, t + slab * 0.66], [d, t + slab * 0.84], [d, y1]], m);
+  p.version(2, () => p.run(path, [[0, y0], [.045, y0], [.045, t], [d, t], [d, y1], [0, y1]], m));
+  p.version(-1, () => {
+    p.run(path, [[0, y0 - 0.16], [0.09, y0 - 0.1], [0.09, y0], [0.045, y0 + 0.03], [0.045, t]], m);
+    if (under === 'corbels') along(p, path, step, `cc${m}${h}${d}`, 0, 0, (q) => { const w = Math.min(0.26, step * 0.38); bracket(q, m, 0, y0 + 0.02, t, 0.03, d * 0.7, w); q.box(m, -w / 2 - 0.03, w / 2 + 0.03, t - 0.05, t, 0.03, d * 0.7 + 0.06); });
+    if (under === 'blocks') along(p, path, step, `cl${m}${h}${d}`, 0, 0, (q) => q.box(m, -step * 0.26, step * 0.26, t - Math.min(0.26, (t - y0) * 0.6), t, 0.03, d * 0.72));
+    if (under === 'teeth') teeth(p, m, path, t - Math.min(0.2, (t - y0) * 0.55), t, 0.03, Math.min(0.2, d * 0.5), 0.2);
+    const base = under === 'teeth' ? 0.24 : 0.045;
+    p.run(path, [[0.045, t], [base, t + 0.01], [d * 0.8, t + 0.01], [d * 0.8, t + slab * 0.36], [d * 0.86, t + slab * 0.42], [d * 0.9, t + slab * 0.66], [d, t + slab * 0.84], [d, y1]], m);
+  });
   p.run(path, [[d, y1 - 0.01], [d + 0.04, y1], [d + 0.04, y1 + 0.035], [BACK, y1 + 0.09]], roof);
   if (o.hood) p.run(path, [[d + 0.04, y1 + 0.03], [d * 0.9, y1 + o.hood * 0.34], [d * 0.3, y1 + o.hood * 0.66], [-0.6, y1 + o.hood * 0.9], [-1.9, y1 + o.hood]], roof);
 }
@@ -378,7 +430,15 @@ function onLine(q: Part, plan: FrontPlan, l: Line, o: FrontMember, m: Mat, piece
       }
       return;
     case 'balcony': {
-      const one = (x0: number, x1: number) => { const t = new Part(); balcony(t, { x0, x1, y: o.y, d: o.d, m, iron: 'iron#22252a', rail: o.rail, drop: o.drop, step: o.step }); q.add(t, 0, 0, D((x0 + x1) / 2)); };
+      const one = (x0: number, x1: number) => {
+        const t = new Part();
+        t.version(-1, () => balcony(t, { x0, x1, y: o.y, d: o.d, m, iron: 'iron#22252a', rail: o.rail, drop: o.drop, step: o.step }));
+        t.version(2, () => {
+          t.box(m, x0, x1, o.y - .24, o.y, 0, o.d, true);
+          t.screen(o.rail === 'stone' ? m : 'iron#22252a', x0 + .08, x1 - .08, o.y, .95, o.d - .1);
+        });
+        q.add(t, 0, 0, D((x0 + x1) / 2));
+      };
       if (o.over) one(X(o.over[0]), X(o.over[1]));
       for (const k of o.at ?? []) one(X(k) - (o.w ?? 2) / 2, X(k) + (o.w ?? 2) / 2);
       return;
@@ -446,6 +506,9 @@ function onLine(q: Part, plan: FrontPlan, l: Line, o: FrontMember, m: Mat, piece
 
 /** front of a house on its outline `ring`, clockwise on the map; `kind`: what facades.json calls the house */
 export function drawFront(plan: FrontPlan, ring: Pt2[], toRing: (e: number) => number, kind?: BuildingArchetype, pieces: Pieces = defaultPieces): Part {
+  return frontPart(plan.wall, () => drawLevels(plan, ring, toRing, kind, pieces));
+}
+function drawLevels(plan: FrontPlan, ring: Pt2[], toRing: (e: number) => number, kind: BuildingArchetype | undefined, pieces: Pieces): Part {
   const reveal = plan.reveal ?? (kind === 'palais' || kind === 'biedermeier' ? FLUSH : REVEAL);
   const p = new Part();
   const lines = layLines(plan, ring, toRing);
@@ -508,7 +571,7 @@ export function frontMeshes(parts: Array<{ part: Part; index: number }>): { list
   const lots = new Map<string, { mat: THREE.Material; fine: number; shadow: boolean; geos: THREE.BufferGeometry[] }>();
   const greens = new Greens();
   for (const { part, index } of parts) {
-    for (const mesh of meshes(part, none, '', dress, { greens, index, paint: frontPaint })) {
+    for (const mesh of meshes(part, none, '', dress, { greens, index, front: true, paint: frontPaint })) {
       const g = mesh.geometry, fine = (mesh.userData.fine as number | undefined) ?? 0, mat = mesh.material as THREE.Material;
       if (mat.defines?.PASSAGE_LIGHT !== undefined || mat.defines?.TEA_GLASS !== undefined || mat.defines?.TEA_STOCK !== undefined) {
         const pos = g.getAttribute('position'), uv = new Float32Array(pos.count * 2);

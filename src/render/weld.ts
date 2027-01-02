@@ -22,7 +22,7 @@ export interface Task {
   /** the shape itself, in tiles of so many metres; null if only the twin is wanted */
   near: { tile: number } | null;
   /** its coarse twin: metres it may leave out, and side of its tiles */
-  coarse: { cell: number; tile: number; walls?: boolean; enclosure?: boolean } | null;
+  coarse: { cell: number; tile: number; walls?: boolean; pane?: boolean; front?: boolean; enclosure?: boolean } | null;
 }
 /** Triangles around one place, with corners of their own: numbers in the index count from `corner`. */
 export interface Chunk {
@@ -49,6 +49,8 @@ export interface Result {
   constants: Array<{ name: string; value: number[] }>;
   near: Welded | null;
   coarse: Welded | null;
+  /** Fourth normal byte holds authored vertex locks until thin(). */
+  front?: boolean;
   /** typical displacement in local units, including detail lost to collapsed triangles */
   error?: number;
   /** Double area for combining the errors of all materials of a building. */
@@ -62,7 +64,7 @@ const MOST = 65535;
 const MOST_INDEX = 1 << 19;
 
 /** Normals take four bytes a corner instead of twelve, colour and building eight instead of sixteen. */
-function shrink(parts: Part[], constants: Result['constants']): Part[] {
+function shrink(parts: Part[], constants: Result['constants'], pane = false): Part[] {
   const own = (name: string, size: number) => parts.find((p) => p.name === name && p.stride === size && p.size === size);
   let out = parts;
   const instead = (old: Array<Part | undefined>, made: Part[]) => {
@@ -79,7 +81,7 @@ function shrink(parts: Part[], constants: Result['constants']): Part[] {
   const from = color.array, ids = building?.array, n = from.length / 3;
   const one = from instanceof Float32Array ? 65535 : 1, half = one > 1 ? 0.5 : 0;
   const [r, g, b] = [from[0], from[1], from[2]];
-  let same = true, bright = false;
+  let same = !pane, bright = false;
   for (let i = 0; i < from.length; i += 3) {
     if (from[i] !== r || from[i + 1] !== g || from[i + 2] !== b) same = false;
     if (from[i] * one > 65535 || from[i + 1] * one > 65535 || from[i + 2] * one > 65535) bright = true;
@@ -152,7 +154,7 @@ const row = new Uint32Array(64);
  * Joins corners that are alike in everything. `pos`: x, y, z of each corner of each triangle; `others`: the rest, one array per buffer;
  * `source`: the corner of `others` that belongs to one of `pos`.
  */
-function weld(pos: Float32Array, others: Array<{ array: THREE.TypedArray; stride: number }>, source: Uint16Array | Uint32Array | null, tile: number): Welded {
+function weld(pos: Float32Array, others: Array<{ array: THREE.TypedArray; stride: number }>, source: Uint16Array | Uint32Array | null, tile: number, flags?: Int8Array): Welded {
   const chunks: Chunk[] = [];
   /** what is finished, by buffer; the index last */
   const pieces: THREE.TypedArray[][] = Array.from({ length: others.length + 2 }, () => []);
@@ -191,6 +193,7 @@ function weld(pos: Float32Array, others: Array<{ array: THREE.TypedArray; stride
   flush();
   const three = [0, 0, 0];
   const add = (t: number) => {
+    if (flags?.[t] === 2) return;
     if (corners > MOST - 3 || count > MOST_INDEX - 3) flush();
     for (let c = 0; c < 3; c++) {
       const i = t * 3 + c, p = i * 3, s = source ? source[i] : i;
@@ -489,18 +492,74 @@ function soup({ array, stride, offset }: Part, index: Task['index']): Float32Arr
   return out;
 }
 
+// The builder already knows the edges of the opening, its glass and
+// the simple surround. Keep those corners out of both cluster averages
+// and the duplicate-face test. Only the unmarked soup needs the grid.
+function withOpenings(p: Float32Array, cell: number, flags: Int8Array, paint?: Uint16Array) {
+  let loose = 0, exact = 0, area = 0;
+  for (let i = 0; i < flags.length; i++) {
+    if (!flags[i]) loose += 3;
+    if (flags[i] > 0) {
+      exact += 3;
+      area += Math.sqrt(areaSquared(p, i * 9));
+    }
+  }
+  const flat = new Float32Array(loose * 3), back = new Uint32Array(loose);
+  const tint = paint && new Uint16Array(loose * 4);
+  for (let i = 0, at = 0; i < flags.length; i++) {
+    if (flags[i]) continue;
+    for (let j = 0; j < 9; j++) flat[3 * at + j] = p[9 * i + j];
+    for (let j = 0; j < 3; j++) back[at + j] = 3 * i + j;
+    if (tint && paint) for (let j = 0; j < 12; j++) tint[4 * at + j] = paint[12 * i + j];
+    at += 3;
+  }
+  // Spend the triangles on the protected profiles. In the full elevation
+  // sweep a 0.85 m residual grid pays for those corners without increasing
+  // the number of triangles drawn on the coarse side of the switch.
+  const rest = coarsen(flat, Math.max(cell, .85), true, tint);
+  const n = rest.source.length;
+  const pos = new Float32Array(3 * (n + exact)), source = new Uint32Array(n + exact);
+  pos.set(rest.pos);
+  for (let i = 0; i < n; i++) source[i] = back[rest.source[i]];
+  if (tint && paint) for (let i = 0; i < loose; i++) for (let k = 0; k < 3; k++) paint[4 * back[i] + k] = tint[4 * i + k];
+  for (let i = 0, at = n; i < flags.length; i++) {
+    if (flags[i] <= 0) continue;
+    for (let j = 0; j < 9; j++) pos[3 * at + j] = p[9 * i + j];
+    for (let j = 0; j < 3; j++) source[at + j] = 3 * i + j;
+    at += 3;
+  }
+  for (const a of [flat, back, tint, rest.pos, rest.source]) free(a);
+  area += rest.area;
+  return { pos, source, area, error: rest.error * Math.sqrt(rest.area / Math.max(1e-9, area)) };
+}
+
 /** Takes the arrays of `task` away. */
 export function shape({ id, index, parts: [first, ...rest], near, coarse }: Task): Result {
   const position = soup(first, index);
   const constants: Result['constants'] = [];
-  const parts = near ? shrink(rest, constants) : rest;
+  const parts = near ? shrink(rest, constants, coarse?.pane) : rest;
   const buffers = [...new Set(parts.map((p) => p.array))].map((array) => ({ array, stride: parts.find((p) => p.array === array)!.stride }));
   const layout: Result['layout'] = [
     { name: 'position', size: 3, stride: 3, offset: 0, normalized: false, at: 0 },
     ...parts.map(({ array, ...p }) => ({ ...p, at: buffers.findIndex((b) => b.array === array) + 1 })),
   ];
   const result: Result = { id, layout, constants, near: null, coarse: null };
-  if (near) result.near = weld(position, buffers, index, near.tile);
+  const normals = coarse?.front && !index && parts.find(p => p.name === 'normal' && p.stride === 4)?.array;
+  let flags: Int8Array | undefined;
+  if (normals instanceof Int8Array) for (let t = 0; t < normals.length; t += 12) {
+    const role = normals[t + 3];
+    if (!role || role < -1 || role > 2) continue;
+    flags ??= new Int8Array(normals.length / 12);
+    flags[t / 12] = role;
+    normals[t + 3] = normals[t + 7] = normals[t + 11] = 0;
+  }
+  if (near) result.near = weld(position, buffers, index, near.tile, flags);
+  // Only the coarse copy needs the lock, and only until the offline
+  // simplifier has seen it. Do not split a near seam at a lock.
+  if (flags) result.front = true;
+  if (flags && normals instanceof Int8Array) for (let i = 0; i < flags.length; i++) {
+    if (flags[i] >= 2) normals[i * 12 + 3] = normals[i * 12 + 7] = normals[i * 12 + 11] = flags[i];
+  }
   if (coarse?.enclosure) {
     // The walls, ceiling, doors and floor belong to different materials.
     // Keep their vertices exactly registered. Grid snapping each material
@@ -532,7 +591,7 @@ export function shape({ id, index, parts: [first, ...rest], near, coarse }: Task
   } else if (coarse) {
     const paint = coarse.walls && !index && parts.find(p => p.name === 'color' && p.stride === 4 && !p.offset);
     const colour = paint && paint.array instanceof Uint16Array ? paint.array : undefined;
-    const { pos, source, error, area } = coarsen(position, coarse.cell, !!coarse.walls, colour);
+    const { pos, source, error, area } = flags ? withOpenings(position, coarse.cell, flags, colour) : coarsen(position, coarse.cell, !!coarse.walls, colour);
     result.error = error;
     if (area) result.area = area;
     if (index) for (let i = 0; i < source.length; i++) source[i] = index[source[i]];
@@ -540,7 +599,7 @@ export function shape({ id, index, parts: [first, ...rest], near, coarse }: Task
     free(pos);
     free(source);
   }
-  for (const a of [position, first.array, index, ...buffers.map((b) => b.array)]) free(a);
+  for (const a of [flags, position, first.array, index, ...buffers.map((b) => b.array)]) free(a);
   return result;
 }
 

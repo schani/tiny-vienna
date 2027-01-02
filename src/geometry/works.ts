@@ -425,13 +425,17 @@ export class Workshop {
 
 /** Makes a finished mesh small, and puts its fine shape to those of its piece. */
 function put(m: THREE.Mesh, piece: string, fine: Pieces, cell: number, rights: Rights, walls = false): void {
-  if (!isDense(m, DENSE) || m.name === 'shop-glow' || m.name === 'inscription') return;
+  if (!isDense(m, m.name === 'front' && walls ? 0 : DENSE) || m.name === 'shop-glow' || m.name === 'inscription') return;
   gauge(m);
   const mat = m.material as THREE.Material;
   if (mat.defines?.USE_UV === undefined && !recipesOf(mat).length && !Object.values(mat).some((v) => (v as THREE.Texture | null)?.isTexture)) m.geometry.deleteAttribute('uv');
   m.updateMatrixWorld(true);
   const task = taskFor(m, 0, cell, rights);
-  if (task.coarse && walls && !m.userData.lod) task.coarse.walls = true;
+  if (task.coarse && walls && !m.userData.lod) {
+    task.coarse.walls = true;
+    task.coarse.front = m.name === 'front';
+    task.coarse.pane = mat.defines?.G_CASEMENT !== undefined;
+  }
   const result: Result = shape(task);
   m.userData.shape = result;
   const lod = m.userData.lod as Lod | undefined;
