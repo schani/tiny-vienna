@@ -137,15 +137,15 @@ class Swarm {
   private readonly total: number;
   /** instances lie sorted by map cell: x, z, radius, first, last + 1 */
   private readonly cells: number[][];
-  /** place of each original instance */
-  private readonly where: Uint32Array;
+  /** place of each original instance (only allocated for mutable grove swarms) */
+  private readonly where: Uint32Array | null;
   /** size in metres of the largest instance, and its second-longest side */
   readonly size: number;
   readonly girth: number;
   private shown = '';
 
   /** `source`: another swarm of the same instances, whose changes this one follows */
-  constructor(readonly mesh: THREE.InstancedMesh, source?: Swarm) {
+  constructor(readonly mesh: THREE.InstancedMesh, source?: Swarm, mutable = false) {
     mesh.frustumCulled = false;
     const attributes = [mesh.instanceMatrix, mesh.instanceColor, ...Object.values(mesh.geometry.attributes)].filter((a): a is THREE.InstancedBufferAttribute => !!(a as THREE.InstancedBufferAttribute)?.isInstancedBufferAttribute && !isConstant(a!));
     if (source) {
@@ -191,8 +191,10 @@ class Swarm {
     this.girth = girth;
     const cellOf = Int32Array.from({ length: this.total }, (_, i) => Math.floor(at[i * 4] / CELL) * 4096 + Math.floor(at[i * 4 + 1] / CELL));
     const order = Uint32Array.from({ length: this.total }, (_, i) => i).sort((a, b) => cellOf[a] - cellOf[b]);
-    this.where = new Uint32Array(this.total);
-    order.forEach((i, k) => (this.where[i] = k));
+    if (mutable) {
+      this.where = new Uint32Array(this.total);
+      order.forEach((i, k) => (this.where![i] = k));
+    } else this.where = null;
     const sorted = <T extends THREE.TypedArray>(from: T, size: number): T => {
       const to = from.slice() as T;
       order.forEach((i, k) => {
@@ -218,39 +220,53 @@ class Swarm {
    * thousands of meshes with a few chimneys or lamps each.
    */
   static bundle(list: Swarm[]): void {
-    const PLACES = [16, 3, 1], each = 20;
-    const fit = list.filter(({ mesh, parts }) => {
+    const groups = new Map<number, Swarm[]>();
+    for (const s of list) {
+      const { mesh, parts } = s;
       const own = [mesh.instanceMatrix, mesh.instanceColor, mesh.geometry.getAttribute('aBld')];
-      return parts.every(({ attr }) => own.includes(attr) && attr.array instanceof Float32Array && attr.meshPerAttribute === 1);
-    });
-    if (fit.length < 2) return;
-    const data = new THREE.InstancedInterleavedBuffer(new Float32Array(fit.reduce((n, s) => n + s.total, 0) * each), each);
-    data.setUsage(THREE.DynamicDrawUsage);
-    let base = 0;
-    for (const s of fit) {
-      const { mesh } = s;
-      for (const p of s.parts) {
-        const k = p.attr === mesh.instanceMatrix ? 0 : p.attr === mesh.instanceColor ? 1 : 2, at = base + (k ? PLACES[0] : 0) + (k > 1 ? PLACES[1] : 0);
-        const attr = new THREE.InterleavedBufferAttribute(data, PLACES[k], at) as unknown as THREE.InstancedBufferAttribute;
-        if (!k) mesh.instanceMatrix = attr;
-        else if (k === 1) mesh.instanceColor = attr;
-        else {
-          mesh.geometry.setAttribute('aBld', attr);
-          renumber(mesh);
+      if (!parts.every(({ attr }) => own.includes(attr) && attr.array instanceof Float32Array && attr.meshPerAttribute === 1)) continue;
+      const hasColor = parts.some((p) => p.attr === mesh.instanceColor);
+      const hasBld = parts.some((p) => p.attr === mesh.geometry.getAttribute('aBld'));
+      const mask = (hasColor ? 1 : 0) | (hasBld ? 2 : 0);
+      const g = groups.get(mask);
+      if (g) g.push(s);
+      else groups.set(mask, [s]);
+    }
+    for (const [mask, fit] of groups) {
+      if (fit.length < 2) continue;
+      const hasColor = !!(mask & 1), hasBld = !!(mask & 2);
+      const each = 16 + (hasColor ? 3 : 0) + (hasBld ? 1 : 0);
+      const data = new THREE.InstancedInterleavedBuffer(new Float32Array(fit.reduce((n, s) => n + s.total, 0) * each), each);
+      data.setUsage(THREE.DynamicDrawUsage);
+      let base = 0;
+      for (const s of fit) {
+        const { mesh } = s;
+        for (const p of s.parts) {
+          const isMat = p.attr === mesh.instanceMatrix, isCol = p.attr === mesh.instanceColor;
+          const size = isMat ? 16 : isCol ? 3 : 1;
+          const off = isMat ? 0 : isCol ? 16 : hasColor ? 19 : 16;
+          const at = base + off;
+          const attr = new THREE.InterleavedBufferAttribute(data, size, at) as unknown as THREE.InstancedBufferAttribute;
+          if (isMat) mesh.instanceMatrix = attr;
+          else if (isCol) mesh.instanceColor = attr;
+          else {
+            mesh.geometry.setAttribute('aBld', attr);
+            renumber(mesh);
+          }
+          const oldTo = p.to;
+          Object.assign(p, { attr, to: data.array, base: at, stride: each });
+          if (oldTo !== p.all) free(oldTo);
         }
-        const oldTo = p.to;
-        Object.assign(p, { attr, to: data.array, base: at, stride: each });
-        if (oldTo !== p.all) free(oldTo);
+        s.heap = { data, base };
+        base += s.total * each;
       }
-      s.heap = { data, base };
-      base += s.total * each;
     }
   }
 
   /** a change to one instance, by its original number */
   put(attr: THREE.InstancedBufferAttribute, i: number, v: { toArray: (a: number[], at: number) => unknown }): void {
     const part = this.parts.find((p) => p.attr === attr)!;
-    v.toArray(part.all as unknown as number[], this.where[i] * part.size);
+    v.toArray(part.all as unknown as number[], this.where![i] * part.size);
   }
 
   /** has to be packed anew */
@@ -361,7 +377,7 @@ export function createGrove(root: THREE.Object3D): Grove {
       group.add(...field.shades.children);
     }
     if (!mesh.isInstancedMesh || !mesh.count) return;
-    const live = new Swarm(mesh);
+    const live = new Swarm(mesh, undefined, true);
     swarms.set(mesh, live);
     if (!mesh.castShadow) return void pairs.push({ live });
     const twin = new THREE.InstancedMesh(mesh.geometry, mesh.material, mesh.count);
