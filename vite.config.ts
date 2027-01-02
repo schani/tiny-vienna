@@ -209,7 +209,7 @@ function packData(shared: Record<string, string>): Plugin {
         await writeFile(join(out, 'data', hall, 'scene.bin'), await gz(await readFile(scene), { level: 9 }));
         await unlink(scene);
       }
-      await Promise.all(['data/roofs.bin', 'data/terrain.bin', 'data/dogs.bin', 'data/people/shopfolk.bin', 'data/trees/trees.bin', 'data/surfaces/basis/basis_transcoder.wasm'].map(async (rel) => {
+      await Promise.all(['data/roofs.bin', 'data/terrain.bin', 'data/dogs.bin', 'data/people/shopfolk.bin', 'data/trees/trees.bin'].map(async (rel) => {
         const p = join(out, rel);
         if (!existsSync(p)) return;
         const raw = await readFile(p);

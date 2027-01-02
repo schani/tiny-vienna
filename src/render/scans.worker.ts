@@ -1,5 +1,5 @@
 /** Unpacks the pictures of scanned surfaces into the format of the graphics card, see scans.ts. */
-import { maybeGunzip, need } from '../need';
+import { need } from '../need';
 import { unpackHallDepth } from '../geometry/scenes/concourseDepth';
 
 interface File { startTranscoding(): boolean; getLevels(): number; getImageTranscodedSizeInBytes(level: number, layer: number, face: number, format: number): number; transcodeImage(to: Uint8Array, level: number, layer: number, face: number, format: number, alpha: number, c0: number, c1: number): number; close(): void; delete(): void }
@@ -9,10 +9,12 @@ let basis: Promise<Basis> | undefined;
 const load = async (base: string, code?: string, wasmBinary?: ArrayBuffer): Promise<Basis> => {
   [code, wasmBinary] = await Promise.all([
     code ?? need(`${base}basis/basis_transcoder.js`, (r) => r.text()),
-    wasmBinary ?? need(`${base}basis/basis_transcoder.wasm`, (r) => r.arrayBuffer().then(maybeGunzip)),
+    wasmBinary ?? need(`${base}basis/basis_transcoder.wasm`, (r) => r.arrayBuffer()),
   ]);
   const make = new Function(`${code};return BASIS;`)() as (o: object) => Promise<Basis>;
-  const b = await make({ wasmBinary, locateFile: (f: string) => `${base}basis/${f}` });
+  // this build of the library ignores `wasmBinary` and would fetch the file once more, so it gets the program through its own hook
+  const program = await WebAssembly.compile(wasmBinary);
+  const b = await make({ instantiateWasm: (imports: WebAssembly.Imports, done: (i: WebAssembly.Instance) => void) => { void WebAssembly.instantiate(program, imports).then(done); return {}; } });
   b.initializeBasis();
   return b;
 };
