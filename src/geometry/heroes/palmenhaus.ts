@@ -1275,7 +1275,7 @@ function hall(p: Part, g: Glass) {
     p.tri(SHEET, [b + 0.3, y1 + 0.12, z1 + 0.35], [b + 0.3, y1 + 0.12, z0], ridge[1]);
   }
 
-  p.flat(PLASTER, X(-HALL_END), X(HALL_END), 0, 9.15, BACK + 0.35);
+  p.flat('house#f3f0e8', X(-HALL_END), X(HALL_END), 0, 9.15, BACK + 0.35);
 }
 
 // ---------------------------------------------------------------- the low south wing and the gate
