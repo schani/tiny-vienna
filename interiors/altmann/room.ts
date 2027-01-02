@@ -3,9 +3,10 @@ import { grain } from '../kit/westFit.ts';
 import { studio, finish, brass, till } from '../kit/east.ts';
 import { cream, details, mirror } from '../kit/west.ts';
 import { glass, pane } from '../kit/westFit.ts';
-import type { Interior } from '../types.ts';
+import type { Matrix4 } from 'three';
+import type { Interior, Thing } from '../types.ts';
 
-export function room(): Interior {
+export function room(layer: 'all' | 'display' | 'rear' = 'all'): Interior {
   const s = studio('altmann', 'Altmann & Kühne', 'w185832579', 4.2, 3.73, Math.fround(5.55), 3.024906, 3.3, 0.02);
   const { at, box, oval, print, round, shell, strip, rand, jitter } = s;
   const { ring, rod, curve } = details(s);
@@ -55,6 +56,18 @@ export function room(): Interior {
       ring(brass, x + r * Math.sin(yaw), y + 0.032 + j * 0.076, z + r * Math.cos(yaw), 0.016, 0.002, 0, 20);
     }
   }
+  // Retain the placement matrices themselves. The kit batches identical
+  // shapes, so a box in the window can share a mesh with stock at the back.
+  const display = new Set<Matrix4>();
+  let start = new Map<Thing, number>();
+  function begin() {
+    start = new Map(s.room.things.map(t => [t, t.places?.length ?? 0]));
+  }
+  function end() {
+    for (const t of s.room.things)
+      for (const m of t.places?.slice(start.get(t) ?? 0) ?? []) display.add(m);
+  }
+  begin();
   // Front display in the left-hand opening. Clear walking line along the right.
   box(wood, -0.48, 0.26, -0.555, 2.04, 0.52, 0.994, 0.015);
   for (const y of [0.051, 0.458, 0.51]) box(brass, -0.48, y, -0.055, 2.035, 0.012, 0.012);
@@ -98,7 +111,10 @@ export function room(): Interior {
   for (const x of [-1.446, 0.477]) for (const z of [-0.18, -0.786]) rod(brass, [x, 1.4, z], [x, 3.73, z], 0.009);
   for (const y of [1.44, 1.971]) {
     pane(s, -0.484, y + 0.0085, -0.49, 1.957, 0.632, 0, -Math.PI / 2);
-    box(brass, -0.484, y, -0.17, 1.96, 0.014, 0.009);
+    const edge = finish(0x35664b, .115, .12);
+    box(edge, -.484, y+.0045, -.171, 1.957, .008, .006, .001);
+    box(brass, -.484, y+.0005, -.175, 1.956, .001, .002, .0004);
+    for(const x of [-1.46,.492])box(edge,x,y+.0045,-.49,.004,.008,.632,.001);
     strip(-0.484, y - 0.034, -0.292, 1.84, 422);
     for (let j = -3; j <= 3; j++) {
       const i = (j + 4 + (y > 1.5 ? 2 : 0)) % 8;
@@ -117,6 +133,7 @@ export function room(): Interior {
   function detailsBag(x: number, z: number) {
     curve(brass, 0.004, [x - 0.057, 2.324, z], [x - 0.047, 2.41, z], [x, 2.438, z], [x + 0.047, 2.41, z], [x + 0.057, 2.324, z]);
   }
+  end();
   // Stock cases have continuous brass nosings and glass sliding doors.
   function cabinet(w: number) {
     box(wood, 0, 1.52, -0.185, w, 3.04, 0.078);
@@ -221,6 +238,7 @@ export function room(): Interior {
     }
     s.room.lamps.push({ kind: 'ball', at: [0, 2.986, z], r: 0.21, lm: 790, color: [1, 0.74, 0.43] });
   }
+  begin();
   // Miniature vanity chests. Mirror, side compartments and loop handles.
   for (let j = 0; j < 3; j++) {
     const x = -1.114 + j * 0.641,
@@ -250,8 +268,16 @@ export function room(): Interior {
     }
     for (const t of [-1, 1]) at(x + 0.026 * t, y + 0.071, z + 0.01, t * 0.58, () => oval(0x446738, 0, 0, 0, 0.014, 0.003, 0.006, 8));
   }
-  for (let k = -5; k <= 5; k++) rose(-0.48 + k * 0.149, 1.4485, -0.253, 0.062);
-  for (let j = -2; j <= 2; j++) if (j !== 0) rose(-0.48 + j * 0.168, 1.9795, -0.248, 0.062);
+  // Independent shifts keep the stock behind the window unchanged.
+  for (const upper of [false,true]) {
+    const n=upper?2:5;
+    for(let k=-n;k<=n;k++){
+      if(upper&&k===0)continue;
+      const t=k*2.31+(upper?2.82:.47);
+      at(-.48 + k*(upper?.168:.149)+.008*Math.sin(t),upper?1.9795:1.4485,
+        -.255+.011*Math.cos(t),.69*Math.sin(t*1.43),()=>rose(0,0,0,.062));
+    }
+  }
   // Bright satin bows sit on the upper shelf.
   for (let k = -2; k <= 2; k++) {
     const x = -0.48 + k * 0.258,
@@ -275,6 +301,7 @@ export function room(): Interior {
       curve(satin, 0.006, [x, y + 0.156, z], [x + 0.059 * t, y + 0.147, z + 0.071], [x + 0.086 * t, y + 0.091, z + 0.076]);
     }
   }
+  end();
   for (let j = -3; j <= 3; j++)
     for (let k = 0; k < 10; k++)
       box([0x926d48, 0xa67750, 0xad885a][(j + k + 3) % 3], j * 0.599, 0.002, -0.277 - k * 0.554, 0.597, 0.004, 0.552, 0.001);
@@ -288,6 +315,7 @@ export function room(): Interior {
         box(cream, 0, 0, 0, 1.64, 0.423, 0.049);
         panels(s, 'frieze', 5, 1, 0, 0, 0.025, 1.621, 0.394);
       });
+  begin();
   // Tilted sample lids with a praline in each cup.
   for (const x of [-1.382, -0.799, -0.151, 0.439]) {
     at(
@@ -304,6 +332,7 @@ export function room(): Interior {
       0.15,
     );
   }
+  end();
   // Fluted ceiling roses and wiring to the pendant canopies.
   for (const z of [-1.61, -3.62]) {
     for (let k = 0; k < 4; k++) round(k % 2 ? cream : brass, 0, 3.721 - k * 0.014, z, 0.19 - 0.039 * k, 0.014);
@@ -312,5 +341,16 @@ export function room(): Interior {
   for (let j = 0; j < 8; j++) box(0xb59b7a, 0, 3.728, -0.39 - j * 0.676, 3.369, 0.004, 0.006, 0);
   for (const x of [-1.287, 1.287]) for (let i = 0; i < 10; i++) box(dark, x, 3.726, -1.453 - i * 0.021, 0.368, 0.008, 0.01, 0);
   grain(s, 'walnut', 0.128);
+  if (layer !== 'all') {
+    s.room.things = s.room.things.flatMap(t => {
+      if (t.surface.clear && layer === "rear") return [t];
+      const show = t.places?.filter(m => display.has(m)) ?? [];
+      if (!show.length) return layer === 'rear' ? [t] : [];
+      if (layer === 'display') return [{ ...t, places: show }];
+      const keep = t.places!.filter(m => !display.has(m));
+      const shadow = { ...t, places: show, surface: { ...t.surface, indirectOnly: true } };
+      return keep.length ? [{ ...t, places: keep }, shadow] : [shadow];
+    });
+  }
   return s.room;
 }

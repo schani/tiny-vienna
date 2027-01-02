@@ -1,4 +1,5 @@
 import { showArt } from '../geometry/shopArt';
+import { display } from './shopDisplay';
 import { drawShopFolk, shopFolk } from '../geometry/shopFolk';
 import { interiorRevision } from './interiorShader';
 import { G } from './shading';
@@ -213,7 +214,7 @@ export class RoomView {
       e[k] *= part;
       e[8 + k / 5] = e[8 + k / 5] * part + (part - 1 + (0.5 - odd) / half) * e[11];
     }
-    if (shopFolk.uShopFolkHere.value) {
+    if (shopFolk.uShopFolkHere.value || display) {
       this.figures ??= new THREE.WebGLRenderTarget(w, rows, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
       drawShopFolk(renderer, camera, panes, this.figures);
     }

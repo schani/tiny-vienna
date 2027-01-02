@@ -44,7 +44,7 @@ const table = [];
 for (const dir of readdirSync(base).sort()) {
   const file = 'interiors/registry/' + dir + '.json';
   if (!existsSync(file)) continue;
-  const { shop, slug, size, aperture: a, top, bay, closeEye } = read(file);
+  const { shop, slug, size, aperture: a, top, bay, closeEye, lateral } = read(file);
   if (slug === "diglas" && !bay) continue;
   const p = shops.find((p) => p.b === shop.building && p.name === shop.name);
   if (!p || dir !== slug) throw Error('Cannot match ' + file);
@@ -79,7 +79,9 @@ for (const dir of readdirSync(base).sort()) {
   const fineWebp = existsSync(base + dir + '/detail/range0.webp');
   const fine = fineWebp || existsSync(base + dir + '/detail/range.gz');
   const cards = fine && existsSync(base + dir + '/detail/cards.gz');
-  const close = fine || existsSync(base + dir + '/close/range.webp') || existsSync(base + dir + '/close/range.gz');
+  const display = existsSync(base + dir + '/display/goods.gz');
+  if (display && fine) throw Error('Two near representations for ' + slug);
+  const close = display || fine || existsSync(base + dir + '/close/range.webp') || existsSync(base + dir + '/close/range.gz');
   const depthWebp = baseWebp && (!fine || fineWebp);
   if (close) {
     const eye = a.y0 + ((1.7 - a.y0) * h) / ((top ?? a.y1) - a.y0);
@@ -96,6 +98,8 @@ for (const dir of readdirSync(base).sort()) {
     slug,
     close,
     fine,
+    ...(lateral ? { lateral } : {}),
+    ...(display ? {display: true} : {}),
     cards,
     ...(depthWebp ? { depthWebp: true } : {}),
     ...(existsSync(base + dir + '/detail/signs.gz') ? { signs: true } : {}),

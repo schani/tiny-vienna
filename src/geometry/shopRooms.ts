@@ -1554,7 +1554,21 @@ if ( follow && !isOrthographic && vInterior > 0. && length(vEye) < 22. ) {
     slope*=iSize[slot].xy/frame;
     float lod=clamp(log2(max(.01,px*min(1350./frame.x,840./frame.y))),0.,4.);
     float night=smoothstep(0.,1.45,emissive.r);
-    captured=iWindow(slot,pos,slope,night,lod,vFacing*length(vEye),capturedDistance);
+    // The spare near layer shows the room behind the real window goods.
+    // Negative alpha marks those samples in the shop-figure pass. The
+    // ordinary room remains complete while approaching or streaming.
+    float displayFade=making&&iNear.x==vInterior&&iNear.w<0.?
+      iNear.z*(1.-smoothstep(8.,12.,vFacing*length(vEye))):0.;
+    if(displayFade<1.)captured=iWindow(slot,pos,slope,night,lod,vFacing*length(vEye),capturedDistance);
+    if(displayFade>0.){
+      vec4 goods=texelFetch(uShopFolk,ivec2(gl_FragCoord.xy),0);
+      float z=-goods.a;
+      vec3 front=goods.rgb;
+      if(z<=0.)front=iTraceLayer(int(iNear.y),slot,pos,slope,night,lod,z);
+      front=iShelf(front,slot,slot,pos,slope,z,night);
+      captured=mix(captured,front,displayFade);
+      capturedDistance=mix(capturedDistance,z,displayFade);
+    }
     if(vInterior==iSlats){
       vec2 origin=(pos-vec2(.5,0.))*iSize[slot].xy+vec2(0.,item.z);
       float pixel=px*(making?1.4142:1.)*(1.+.723/(vFacing*length(vEye)));

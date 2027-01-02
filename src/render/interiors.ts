@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { display, makeDisplay, showDisplay } from './shopDisplay';
 import { maybeGunzip, need } from '../need';
 import list from '../geometry/interiors.json';
 import { interiorUniforms as u, refreshInterior } from './interiorShader';
@@ -105,13 +106,16 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
   const bitmapOpts: ImageBitmapOptions = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' };
   const rangeBytes = (data: Response) => roomData(data, width * (height + 96));
   const isDepthWebp = (shop: (typeof list)[number]) => Boolean((shop as { depthWebp?: boolean }).depthWebp);
+  const hasDisplay = (id: number) => Boolean(list[id]?.display);
   async function load(id: number, slot: number, k: number, priority: RequestPriority) {
     active.set(slot, id);
     const close = slot === slots;
     const shop = list[id];
     const webp = isDepthWebp(shop);
     const replace = residents[slot] !== id;
-    const dir = new URL('../interiors/' + shop.slug + (close ? '/close/' : '/'), base).href;
+    const rear = close && hasDisplay(id);
+    const dir = new URL('../interiors/' + shop.slug + (rear ? '/display/' : close ? '/close/' : '/'), base).href;
+    let pending: ReturnType<typeof makeDisplay> | undefined;
     let rangeBitmap: ImageBitmap | undefined, aborted = false;
     const rangeImage = (data: Response) => completeWebp(data).then((b) => createImageBitmap(b, bitmapOpts)).then((bmp) => {
       if (aborted) { bmp.close(); return bmp; }
@@ -120,20 +124,29 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
     });
     try {
       decoder();
-      const [depthData, images] = await Promise.all([
+      const [depthData, images, stock, lighting, labels] = await Promise.all([
         replace
           ? webp
             ? need(dir + 'range.webp', rangeImage, { priority })
             : need(dir + 'range.gz', rangeBytes, { priority })
           : undefined,
         need(dir + (k ? 'lamp.ktx2' : 'day.ktx2'), (r) => r.arrayBuffer(), { priority }).then((b) => decode(b, levels)),
+        rear && replace ? need(dir + 'goods.gz', async r => JSON.parse(new TextDecoder().decode(await maybeGunzip(await r.arrayBuffer()))), { priority }) : undefined,
+        rear && replace ? need(dir + 'light.gz', async r => new Uint8Array(await maybeGunzip(await r.arrayBuffer())), { priority }) : undefined,
+        rear && replace ? need(dir + 'paper.ktx2', r=>r.arrayBuffer(), { priority }).then(b=>decode(b,levels)) : undefined,
       ]);
+      if (stock && lighting && labels && wanted === id) {
+        pending=makeDisplay(stock,u.iLight.value,2*(slot+1),lighting,shop.w,shop.sill,shop.top);
+        pending.group.position.set(shop.x,pavement(shop.x + .7*shop.nx,shop.z + .7*shop.nz),shop.z);
+        pending.group.rotation.y=Math.atan2(shop.nx,shop.nz);
+      }
+      if (rear && (wanted !== id || (replace && !pending))) return;
       if (depthData && !(depthData instanceof Uint8Array)) {
         if (depthData.width !== width || depthData.height !== height + 96) throw Error('Incomplete room data');
       }
       const block = astc ? 6 : 4;
       for (let l = 0; l < levels; l++)
-        if (images[l]?.byteLength !== Math.ceil((width >> l) / block) * Math.ceil((height >> l) / block) * 16)
+        if ([images, labels].some(data => data && data[l]?.byteLength !== Math.ceil((width >> l) / block) * Math.ceil((height >> l) / block) * 16))
           throw Error('Incomplete colour');
 
       // Overlap requests and transcoding, but upload at most one array layer per frame.
@@ -166,16 +179,30 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
         gl.bindTexture(target, light);
         for (let l = 0; l < levels; l++)
           gl.compressedTexSubImage3D(target, l, 0, 0, slot * 2 + k, width >> l, height >> l, 1, format!, images[l]);
+        // The rear is a single layer. Borrow the next unused near tile
+        // for the paper atlas without allocating another colour texture.
+        if (labels) for (let l=0;l<levels;l++)
+          gl.compressedTexSubImage3D(target,l,0,0,2*(slot+1),width>>l,height>>l,1,format!,labels[l]);
         renderer.state.unbindTexture();
         u.iMode.value[slot] = replace ? k : 2;
         refreshInterior();
         if (!replace) return;
+        if (rear && wanted !== id) return;
         residents[slot] = id;
         if (close) {
-          u.iNear.value.set(id + 1, slot, 0, shop.slug === 'heindl' ? 1 : 0);
+          if (pending) {
+            u.iCards.value.fill(0);
+            u.iCards.value.set(pending.shelves);
+          }
+          showDisplay(pending);
+          pending=undefined;
+          u.iPrint.value = 0;
+          u.iNear.value.set(id + 1, slot, 0, rear ? -1 : shop.slug === 'heindl' ? 1 : 0);
           return;
         }
         u.iProjection.value[slot].fromArray(shop.projection);
+        const lateral=(shop as { lateral?: number[] }).lateral;
+        u.iLateral.value[slot].set(lateral?.[0]??0, lateral ? (lateral[1]-shop.sill)/shop.h : 0);
         u.iFloor.value[slot] = pavement(shop.x + 0.7 * shop.nx, shop.z + 0.7 * shop.nz);
         u.iBounds.value[slot].fromArray(shop.bounds);
         u.iSize.value[slot].set(shop.w, shop.h, shop.d, (1.68 - shop.sill) / shop.h);
@@ -188,6 +215,7 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
       retry.set(close ? -id - 1 : id, performance.now() + 30000);
       console.warn('Interior unavailable', shop.slug, e);
     } finally {
+      pending?.dispose();
       aborted = true;
       rangeBitmap?.close();
       active.delete(slot);
@@ -314,6 +342,15 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
       u.iNear.value.z = THREE.MathUtils.clamp(u.iNear.value.z + dt * (fade ? 3.4 : -5), 0, 1);
       refreshInterior();
     }
+    if (display) {
+      display.lamp.value = THREE.MathUtils.smoothstep(windows, 0, 1.45);
+      if (!fade && !u.iNear.value.z) {
+        showDisplay();
+        residents[slots] = -1;
+        u.iNear.value.set(0, 0, 0, 0);
+        refreshInterior();
+      }
+    }
     const now = performance.now();
     if (!dirty && dt && now - last < 150) return;
     dirty = false;
@@ -338,7 +375,7 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
     const approach = front ? -(dx * front.nx + dz * front.nz) / elapsed : 0;
     // The overhead menus are legible farther out than the close cameras.
     // Keep the single resident bank, prefetch only the nearest signed room.
-    const reach = front?.signs ? 4.8 : 3;
+    const reach = hasDisplay(first) ? 12 : front?.signs ? 4.8 : 3;
     const close = near && front?.close && distance[first] < reach + (approach > .15 ? .4 : 0);
     wanted = close ? first : -1;
     const lamp = Number(windows >= 0.725);

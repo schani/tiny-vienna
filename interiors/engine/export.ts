@@ -4,9 +4,10 @@ import { Matrix4 } from 'three';
 import type { Interior } from '../types';
 import { room } from 'shop-model';
 
-const r: Interior = room();
+const r: Interior = process.env.REAR_ONLY ? room('rear') : room();
 const dir = process.argv[2];
 const { things, lamps, size, shop, side } = r;
+if (process.env.REAR_ONLY && !things.some(t => t.surface.indirectOnly)) throw Error('Missing display partition');
 const slug = process.argv[3] ?? r.slug;
 const a = { ...r.aperture };
 // A capture can cover just part of a wide frontage. Preserve the complete

@@ -68,15 +68,19 @@ for (const room of rooms) {
   const { slug, nx, nz, w, h, projection, fine } = room;
   assert(Math.abs(Math.hypot(nx, nz) - 1) < 1e-6, slug);
   assert(Math.abs(projection[0] / w - projection[1] / h) < 1e-6, slug);
-  assert(fine && room.close, slug + ' missing near capture');
+  assert(Boolean(fine) !== Boolean(room.display) && room.close, slug + ' missing near capture');
   assert(!(room.signs && room.cards), slug);
   const root = base + slug + '/';
-  for (const dir of ['', 'detail/']) {
+  if (room.display) {
+    assert(!room.signs && !room.cards && !existsSync(root+'detail'), slug);
+    execFileSync(process.execPath,['scripts/pack_shop_display.mjs',slug,'--check'], {stdio:'inherit'});
+  }
+  for (const dir of ['', room.display ? 'display/' : 'detail/']) {
     if (room.depthWebp) {
-      if (dir) {
+      if (dir === 'detail/') {
         for (const tile of [0, 1, 2, 3]) checkLosslessWebp(root + dir + 'range' + tile + '.webp', 1920, 1200);
       } else {
-        checkLosslessWebp(root + 'range.webp', 1920, 1296);
+        checkLosslessWebp(root + dir + 'range.webp', 1920, 1296);
       }
     } else {
       assert(existsSync(root + dir + 'range.gz'), root + dir + 'range.gz missing');
@@ -84,8 +88,8 @@ for (const room of rooms) {
     }
     if (dir && room.signs) await checkData(root + dir + 'signs.gz', 1920 * 94 * 4 + 1152);
     if (dir && room.cards) await checkData(root + dir + 'cards.gz', 1920 * 96 + 1152);
-    for (const light of ['day', 'lamp']) {
-      for (const tile of dir ? [0, 1, 2, 3] : ['']) {
+    for (const light of dir==='display/' ? ['day','lamp','paper'] : ['day', 'lamp']) {
+      for (const tile of dir==='detail/' ? [0, 1, 2, 3] : ['']) {
         const file = root + dir + light + tile + '.ktx2';
         const bytes = readFileSync(file);
         assert.equal(bytes.toString('hex', 0, 12), 'ab4b5458203230bb0d0a1a0a', file);

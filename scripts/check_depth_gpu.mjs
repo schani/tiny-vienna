@@ -55,7 +55,10 @@ function gitFile(ref, path) {
   return execFileSync('git', ['show', `${ref}:${path}`], { maxBuffer: 64 * 1024 * 1024 });
 }
 
-const rooms = JSON.parse(readFileSync('src/geometry/interiors.json', 'utf8')).map((r) => r.slug);
+const registry = JSON.parse(readFileSync('src/geometry/interiors.json', 'utf8'));
+const rooms = registry.map(r => r.slug);
+const revised = new Set(registry.filter(r => r.lateral || r.display).map(r => r.slug));
+const displays = rooms.filter(slug => existsSync(join(webpDir, slug, 'display/range.webp')));
 const stations = readdirSync('public/data/ubahn').filter((f) => f.endsWith('.depth.webp')).map((f) => f.replace('.depth.webp', '')).sort();
 
 // Verify every WebP file has no ICCP/EXIF/XMP or lossy VP8 chunk before launching browser.
@@ -63,6 +66,11 @@ for (const slug of rooms) {
   const baseW = join(webpDir, slug, 'range.webp');
   if (existsSync(baseW)) {
     checkVp8lUntagged(readFileSync(baseW), baseW);
+    if (displays.includes(slug)) {
+      const rear = join(webpDir, slug, 'display/range.webp');
+      checkVp8lUntagged(readFileSync(rear), rear);
+      continue;
+    }
     for (let i = 0; i < 4; i++) checkVp8lUntagged(readFileSync(join(webpDir, slug, 'detail', `range${i}.webp`)), `${slug}/detail/range${i}.webp`);
   }
 }
@@ -95,15 +103,28 @@ const server = createServer((req, res) => {
       res.end(buf);
       return;
     }
-    const mShopRaw = /^\/shop-raw\/([^/]+)\/(base|detail)$/.exec(url);
+    const mShopRaw = /^\/shop-raw\/([^/]+)\/(base|detail|display)$/.exec(url);
+    if (mShopRaw && revised.has(mShopRaw[1]) && rawIndex < 0) {
+      // New captures have no corresponding gzip in next95. Decode their
+      // lossless samples independently of the browser. Honour --raw-dir
+      // when comparing a finished build against its own unconverted data.
+      const [, slug, bank] = mShopRaw;
+      const files = bank === 'detail' ? [0,1,2,3].map(i => 'detail/range' + i + '.webp') :
+        [bank === 'display' ? 'display/range.webp' : 'range.webp'];
+      const tiles = files.map(file => execFileSync('magick',
+        [join(webpDir, slug, file), '-channel', 'R', '-separate', '-depth', '8', 'gray:-'], { maxBuffer: 3000000 }));
+      res.writeHead(200, { 'content-type': 'application/octet-stream' });
+      res.end(Buffer.concat(tiles));
+      return;
+    }
     if (mShopRaw) {
-      const p = `${rawDir}/${mShopRaw[1]}/${mShopRaw[2] === 'detail' ? 'detail/range.gz' : 'range.gz'}`;
+      const p = `${rawDir}/${mShopRaw[1]}/${mShopRaw[2] === 'base' ? 'range.gz' : mShopRaw[2] + '/range.gz'}`;
       const gz = existsSync(p) ? readFileSync(p) : gitFile('next95', p);
       res.writeHead(200, { 'content-type': 'application/octet-stream' });
       res.end(gunzipSync(gz));
       return;
     }
-    const mShopW = /^\/shop-webp\/([^/]+)\/(range\.webp|detail\/range[0-3]\.webp)$/.exec(url);
+    const mShopW = /^\/shop-webp\/([^/]+)\/(range\.webp|display\/range\.webp|detail\/range[0-3]\.webp)$/.exec(url);
     if (mShopW) {
       const buf = readFileSync(join(webpDir, mShopW[1], mShopW[2]));
       res.writeHead(200, { 'content-type': 'image/webp' });
@@ -156,7 +177,7 @@ checks: try {
 
   // 1. GPU readback bit-exactness for all shop rooms (base + 4 detail slices)
   if (!ubahnOnly) {
-  const shopResult = await page.evaluate(async (slugs) => {
+  const shopResult = await page.evaluate(async ({slugs, displays}) => {
     const gl = document.getElementById('c').getContext('webgl2', { antialias: false, alpha: true });
     if (!gl) throw Error('No WebGL2');
     const target = gl.TEXTURE_2D_ARRAY;
@@ -198,6 +219,11 @@ checks: try {
     for (const slug of slugs) {
       const baseExp = new Uint8Array(await (await fetch(`/shop-raw/${slug}/base`)).arrayBuffer());
       await verifySlice(`/shop-webp/${slug}/range.webp`, baseExp, 1920, 1296);
+      if (displays.includes(slug)) {
+        const rear = new Uint8Array(await (await fetch(`/shop-raw/${slug}/display`)).arrayBuffer());
+        await verifySlice(`/shop-webp/${slug}/display/range.webp`,rear,1920,1296);
+        continue;
+      }
       const detExp = new Uint8Array(await (await fetch(`/shop-raw/${slug}/detail`)).arrayBuffer());
       for (let i = 0; i < 4; i++) {
         await verifySlice(`/shop-webp/${slug}/detail/range${i}.webp`, detExp.subarray(i * 1920 * 1200, (i + 1) * 1920 * 1200), 1920, 1200);
@@ -206,7 +232,7 @@ checks: try {
     gl.deleteFramebuffer(fbo);
     gl.deleteTexture(tex);
     return { rooms: slugs.length, totalPixels };
-  }, rooms);
+  }, {slugs:rooms, displays});
   console.log(`PASS interiors GPU readback: ${shopResult.rooms} rooms, ${shopResult.totalPixels} pixels, 0 mismatches`);
   if (args.includes('--shops-only')) break checks;
 
@@ -317,20 +343,20 @@ checks: try {
     }
 
     // Warmup
-    await loadBaseGz('altmann'); await loadBaseWebp('altmann');
+    await loadBaseGz('aida'); await loadBaseWebp('aida');
     const baseGz = [], baseW = [], detGz = [], detW = [];
     for (let k = 0; k < 4; k++) {
-      baseGz.push(await measureRun(() => loadBaseGz('altmann')));
-      baseW.push(await measureRun(() => loadBaseWebp('altmann')));
-      detGz.push(await measureRun(() => loadDetailGz('altmann')));
-      detW.push(await measureRun(() => loadDetailWebp('altmann')));
+      baseGz.push(await measureRun(() => loadBaseGz('aida')));
+      baseW.push(await measureRun(() => loadBaseWebp('aida')));
+      detGz.push(await measureRun(() => loadDetailGz('aida')));
+      detW.push(await measureRun(() => loadDetailWebp('aida')));
     }
     gl.deleteTexture(tex);
     return { baseGz, baseW, detGz, detW };
   });
   const med = (arr, k) => arr.map((x) => x[k]).sort((a, b) => a - b)[arr.length >> 1];
   const hi = (arr, k) => Math.max(...arr.map((x) => x[k]));
-  console.log('TIMING (altmann, 4 alternating A/B pairs):');
+  console.log('TIMING (aida, 4 alternating A/B pairs):');
   for (const [label, arr] of [['base gz  ', timing.baseGz], ['base webp', timing.baseW], ['det  gz  ', timing.detGz], ['det  webp', timing.detW]]) {
     console.log(`  ${label}: wall med=${med(arr,'wallMs')}ms | syncUpload med=${med(arr,'syncMs')}ms | maxFrameGap med=${med(arr,'maxGap')}ms max=${hi(arr,'maxGap')}ms | maxLongTask=${hi(arr,'maxLongTask')}ms`);
   }

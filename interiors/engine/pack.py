@@ -1,4 +1,4 @@
-"""Package 25 fixed-plane pinholes. Column zero is the left edge, row zero the top."""
+"""Package 25 fixed-plane pinholes and optional lateral views. Column zero is the left edge, row zero the top."""
 import json
 import sys
 from pathlib import Path
@@ -31,7 +31,9 @@ if sys.argv[2] == 'close':
     sys.exit(0)
 # A 5-by-5 block at the centre of a 7-by-7 atlas. The 24 remaining
 # views sit on its rim. The same addresses serve colour and depth.
-for i in range(25):
+lateral = meta.get('lateral')
+for i in range(27 if lateral else 25):
+    capture = i+4 if i<25 else i+16
     col, row = i % 5, i // 5
     k = i - int(i > 12)
     if i == 12:
@@ -42,16 +44,32 @@ for i in range(25):
         tx, ty, cells = (k-14)//5*6, 1+(k-14)%5, 1
     x, y = tx*270, ty*168
     width, height = cells*270, cells*168
+    if lateral and i != 12:
+        # The fourteen central views retain their resolution. Half the
+        # height of the ten steepest views makes room for two 270x420
+        # views of the walls without growing the atlas.
+        if i >= 25:
+            x,y,width,height=1620*(i-25),588,270,420
+        elif row in (0,4):
+            x,y,width,height=(1620 if row==4 else 0),168+84*col,270,84
+        else:
+            k=i-5-int(i>12)
+            x,y,width,height=(k%7)*270,(k//7)*1008,270,168
     u = (np.arange(width, dtype='f') + .5) / width
     v = 1 - (np.arange(height, dtype='f')[:, None] + .5) / height
     for canvas, prefix in [(day, ''), (lamp, 'lamp')]:
-        tile = Image.open(f'{prefix}{i+4}.png').resize((width,height), Image.Resampling.LANCZOS)
+        tile = Image.open(f'{prefix}{capture}.png').resize((width,height), Image.Resampling.LANCZOS)
         canvas.paste(tile, (x,y))
-    raw = Image.open(f'z{i+4}.png').resize((width,height), Image.Resampling.NEAREST)
+    raw = Image.open(f'z{capture}.png').resize((width,height), Image.Resampling.NEAREST)
     depth[y:y+height, x:x+width] = np.asarray(raw)[::-1]
     t = (np.asarray(raw, dtype='f') / 255)**2
-    px = u+t*(u-.5+[-1.5,-.5,0,.5,1.5][col])
-    py = v+t*(v-(1.68-ap['y0'])/h+[-1.65,-.39,0,.39,1.65][row])
+    if i>=25:
+        offset,eye=lateral
+        px=u+t*d/1.5*(u-.5+(-offset if i==25 else offset)/w)
+        py=v+t*d/1.5*(v-(eye-ap['y0'])/h)
+    else:
+        px = u+t*(u-.5+[-1.5,-.5,0,.5,1.5][col])
+        py = v+t*(v-(1.68-ap['y0'])/h+[-1.65,-.39,0,.39,1.65][row])
     occupied[tuple(np.clip(p*n,0,n-1).astype(int) for p in (t, py, px))] = True
 # Exact squared Euclidean distance transform, separable by axis. Account for
 # the full diagonal of a cell so that a step cannot cross a marked voxel.

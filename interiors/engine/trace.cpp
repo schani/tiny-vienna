@@ -204,6 +204,34 @@ thread_local float stripSample;
 thread_local float depth;
 thread_local bool first;
 thread_local V guide, pigment;
+Light direct(V p, V n, int bounce) {
+  V q{lightX0 + rnd() * (lightX1 - lightX0), ay0 + rnd() * (ay1 - ay0), .001}, l = q - p;
+  float r2 = dot(l, l);
+  l = unit(l);
+  float sky = 1.65 * sat(dot(n, l)) * sat(l.z) * (lightX1 - lightX0) * (ay1 - ay0) / (pi * r2 + .12);
+  // Limit the constant fill near edges. Direct sources already cast their own shadows.
+  float fill = bounce ? 1.f : .12f + .88f * visible(p, p + unit(n + randomDir()) * .32f, 0);
+  Light result{V{.81, .91, 1} * (.042 * fill + min(4.f, sky) * visible(p, q, 0)), V{.034, .029, .023} * fill};
+  if (lights.size()) {
+    int ns = min(4, int(lights.size()));
+    for (int j = 0; j < ns; j++) {
+      auto &lamp = lights[min(lights.size() - 1, size_t((j + rnd()) * lights.size() / ns))];
+      V t = lamp.pos + randomDir() * lamp.r;
+      if (lamp.kind == 2)
+        t = t + lamp.to * (2 * rnd() - 1);
+      V dir = t - p;
+      float rr = dot(dir, dir);
+      dir = unit(dir);
+      float power = lamp.lm / (4 * pi);
+      if (lamp.kind == 1)
+        power *= 2 * sat((-dot(dir, unit(lamp.to)) - lamp.cone) * 12) / max(.02f, 1 - lamp.cone);
+      float e = sat(dot(n, dir)) * power * lights.size() / ns / (730 * (rr + .04));
+      if (e > 0)
+        result.lamp = result.lamp + lamp.color * (min(8.f, e) * visible(p, t, lamp.r * 1.5 + .01));
+    }
+  }
+  return result;
+}
 Light trace(V o, V d, int bounce = 0, int step = 0) {
   RTCRayHit h{};
   if (!hit(o, d, concourse && D>100 ? D+12 : 100, h))
@@ -288,31 +316,7 @@ Light trace(V o, V d, int bounce = 0, int step = 0) {
     return trace(p + d * .00025, d, bounce, step + 1) * (one * .9 + base * .1);
   }
   p = p + n * .00024;
-  V q{lightX0 + rnd() * (lightX1 - lightX0), ay0 + rnd() * (ay1 - ay0), .001}, l = q - p;
-  float r2 = dot(l, l);
-  l = unit(l);
-  float sky = 1.65 * sat(dot(n, l)) * sat(l.z) * (lightX1 - lightX0) * (ay1 - ay0) / (pi * r2 + .12);
-  // Limit the constant fill near edges. Direct sources already cast their own shadows.
-  float fill = bounce ? 1.f : .12f + .88f * visible(p, p + unit(n + randomDir()) * .32f, 0);
-  Light result{V{.81, .91, 1} * (.042 * fill + min(4.f, sky) * visible(p, q, 0)), V{.034, .029, .023} * fill};
-  if (lights.size()) {
-    int ns = min(4, int(lights.size()));
-    for (int j = 0; j < ns; j++) {
-      auto &lamp = lights[min(lights.size() - 1, size_t((j + rnd()) * lights.size() / ns))];
-      V t = lamp.pos + randomDir() * lamp.r;
-      if (lamp.kind == 2)
-        t = t + lamp.to * (2 * rnd() - 1);
-      V dir = t - p;
-      float rr = dot(dir, dir);
-      dir = unit(dir);
-      float power = lamp.lm / (4 * pi);
-      if (lamp.kind == 1)
-        power *= 2 * sat((-dot(dir, unit(lamp.to)) - lamp.cone) * 12) / max(.02f, 1 - lamp.cone);
-      float e = sat(dot(n, dir)) * power * lights.size() / ns / (730 * (rr + .04));
-      if (e > 0)
-        result.lamp = result.lamp + lamp.color * (min(8.f, e) * visible(p, t, lamp.r * 1.5 + .01));
-    }
-  }
+  Light result = direct(p,n,bounce);
   result = result * (base * (1 - m.metal)) + Light{{}, m.glow};
   if (bounce < 2 && step < 8) {
     float r = m.metal + (1 - m.metal) * f, prob = clamp(r, .13f, .91f);
@@ -367,7 +371,7 @@ void denoise(vector<Pixel> &image, int width, int height, int stride, V eye, flo
     }
 }
 
-void render(int index, int width, int height, int spp, bool reference = false) {
+void render(int index, int width, int height, int spp, bool reference = false, float lateral = 0, float sillEye = 0) {
   double start = omp_get_wtime();
   vector<Pixel> pixels(width * height);
   float cx = (x0 + x1) * .5, cy = (ay0 + ay1) * .5;
@@ -378,9 +382,12 @@ void render(int index, int width, int height, int spp, bool reference = false) {
     if (index == 0) eye.x += (x1-x0)*(x1-x0>4 ? .23f : -.21f);
   }
   bool capture = index >= 4;
-  bool close = index >= 29;
+  bool close = index >= 29 && !lateral;
   float spanX=x1-x0, spanY=ay1-ay0;
-  if (close) {
+  if (lateral) {
+    // Looking through the centre from the pavement at ±45 degrees.
+    eye = {cx + (index==41 ? lateral : -lateral), sillEye, 1.5f};
+  } else if (close) {
     cx += ((index-29)/11.f-.5f)*spanX;
     cy = closeEye;
     eye = {cx,cy,.62f};
@@ -484,9 +491,41 @@ void render(int index, int width, int height, int spp, bool reference = false) {
   }
   fprintf(stderr, "%s %.2fs\n", name.c_str(), omp_get_wtime() - start);
 }
+// The display and its rear capture see the same lamps, glass, shadows
+// and colour bleeding. Two irradiances per vertex, shared indices within
+// each instance. The view-dependent highlight is evaluated on the GPU.
+void displayLighting() {
+  struct Point { V p,n; };
+  vector<Point> points;
+  Point q;
+  while (fread(&q,sizeof(q),1,stdin)==1) points.push_back(q);
+  vector<array<unsigned char,8>> light(points.size());
+  #pragma omp parallel for schedule(dynamic,64)
+  for (size_t i=0;i<points.size();++i) {
+    seed = 1731u + i * 8191u;
+    V n = unit(points[i].n), p = points[i].p + n*.00045f;
+    Light sum{};
+    constexpr int samples = 128;
+    for(int k=0;k<samples;k++) {
+      Light l = direct(p,n,0) + trace(p,unit(n+randomDir()),1,1) * (one * .72f);
+      sum = sum + l;
+    }
+    auto encode=[](float x) { return (unsigned char)roundf(255*sqrtf(sat(x/(4*samples)))); };
+    V a=sum.sky*.80f + sum.lamp*.48f, b=(sum.sky*.024f + sum.lamp)*1.43f;
+    light[i]={encode(a.x),encode(a.y),encode(a.z),255,encode(b.x),encode(b.y),encode(b.z),255};
+  }
+  fwrite(light.data(),8,light.size(),stdout);
+}
 int main(int argc, char **argv) {
   if (retouch::base) { setup("previous.scene"); retouch::prepare(); }
   else setup();
+  if (argc == 4 && string(argv[1]) == "sides") {
+    const float extent = atof(argv[2]), height = atof(argv[3]);
+    if (!(extent > 0 && height > 0)) return 2;
+    for (int i : {41,42}) render(i,480,448,getenv("SPP") ? atoi(getenv("SPP")) : 40,false,extent,height);
+    return 0;
+  }
+  if (argc > 1 && string(argv[1]) == "display") { displayLighting(); return 0; }
   if (argc > 1 && string(argv[1]) == "concourse") {
     // Five horizontal pinholes on each of the three walking-eye rows.
     concourse = true;

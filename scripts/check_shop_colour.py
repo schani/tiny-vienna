@@ -8,6 +8,7 @@ runtime mixes in off-axis views and independently drawn labels.
 """
 import gzip
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -17,6 +18,7 @@ import numpy as np
 from PIL import Image
 
 root = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(root / "scripts"))
 
 
 def unpack(path):
@@ -75,6 +77,19 @@ def labs(rgb, field):
 
 
 def check(room):
+    if room.get('display'):
+        from check_shop_fragments import display_pair
+        os.environ.update(EGL_PLATFORM='surfaceless', LIBGL_ALWAYS_SOFTWARE='1', LP_NUM_THREADS='2')
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp)
+            subprocess.run(['cc',root/'scripts/room_probe.c','-o',folder/'probe','-lEGL','-lGLESv2'],check=True)
+            for light in ('day','lamp'):
+                a,b=display_pair(folder,room,light)
+                y,x=np.indices(a.shape[:2])
+                field=((y//8)*(a.shape[1]//8)+x//8).ravel()
+                delta=np.linalg.norm(labs(a.reshape(-1,3),field)-labs(b.reshape(-1,3),field),axis=1)
+                print(room['slug'],light,len(field),len(delta),round(delta.mean(),3),round(np.percentile(delta,95),3),sep='\t',flush=True)
+        return
     folder = root/'public/data/interiors'/room['slug']
     far, near, field = correspondences(room, folder)
     if not len(field):

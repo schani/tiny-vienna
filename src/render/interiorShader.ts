@@ -13,6 +13,7 @@ export const interiorUniforms = {
   iBounds: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
   iSize: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
   iProjection: { value: Array.from({ length: 8 }, () => new THREE.Vector2()) },
+  iLateral: { value: Array.from({ length: 8 }, () => new THREE.Vector2()) },
   iFloor: { value: new Float32Array(8) },
   iMode: { value: new Float32Array(12) }, // day only, lamp only, or both
   iPrint: { value: 0 },
@@ -27,14 +28,29 @@ export const INTERIOR = /* glsl */ `
 uniform highp sampler2DArray iLight, iDepth;
 uniform vec4 iRoom[8], iSize[8], iBounds[8];
 uniform int iCount;
-uniform vec2 iProjection[8];
+uniform vec2 iProjection[8], iLateral[8];
 uniform float iFloor[8], iMode[12], iDetail;
 uniform vec4 iNear;
 flat varying float vInterior;
 const vec2 iAtlas=vec2(1920.,1200.);
+// Optional two extra pinholes at walking height. The central 15
+// pictures retain all their texels. The highest and lowest camera
+// strips give half their height to the side views.
+bool iSides;
+// Panes can crop or magnify the room in XY. Axial distance stays in metres.
+const float iSideD=1.5;
+vec2 iSideRay;
+float iSideWeight;
+ivec2 iSide;
 vec4 iRect(ivec2 ij){
   int k=ij.y*5+ij.x;
   if(k==12)return vec4(270,168,1350,840);
+  if(iSides){
+    if(ij.y==5)return vec4(1620*ij.x,588,270,420);
+    if(ij.y==0||ij.y==4)return vec4(ij.y==4?1620:0,168+84*ij.x,270,84);
+    k-=k>12?6:5;
+    return vec4((k%7)*270,(k/7)*1008,270,168);
+  }
   if(k>12)k--;
   ivec2 o=k<14?ivec2(k%7,6*(k/7)):ivec2(6*((k-14)/5),1+(k-14)%5);
   return vec4(vec2(o)*vec2(270.,168.),270,168);
@@ -92,6 +108,11 @@ float iGap(float z,float D,int slot,vec2 uv,vec2 a,ivec2 base,vec2 f){
       if(farthest>z)break;
     }
   }
+  if(iSideWeight>0.){
+    vec2 q=uv+iSideRay*(z/(iSideD+z));
+    if(all(greaterThanEqual(q,vec2(0.)))&&all(lessThan(q,vec2(1.))))
+      farthest=max(farthest,iRead(iPixel(q,iSide),slot,D)*min(1.,iSideWeight*10.));
+  }
   return farthest-z;
 }
 vec3 iColour(vec2 st,int slot,float lod,float night){
@@ -102,14 +123,22 @@ vec3 iColour(vec2 st,int slot,float lod,float night){
   if(mode==2.&&night>.001)c=mix(c,textureLod(iLight,vec3(st,layer+1.),lod).rgb,night);
   return c;
 }
-vec3 iTrace(int slot,vec2 uv,vec2 slope,float night,float lod,out float hit){
-  vec4 size=iSize[slot];
+vec3 iTraceLayer(int slot,int view,vec2 uv,vec2 slope,float night,float lod,out float hit){
+  float extent=iLateral[view].x;
+  iSides=extent>0.;
+  vec4 size=iSize[view];
   float D=size.z;
   vec2 centre=vec2(.5,size.w);
   vec2 r=slope/size.xy,a=D*r-(uv-centre);
+  // Choose the camera by the ray through this pixel. Even directly
+  // in front of a pane, its left and right edges need different views.
+  vec2 side=iSideD*r-(uv-vec2(.5,iLateral[view].y));
+  iSide=ivec2(slope.x>0.?1:0,5);
+  iSideRay=side-vec2(slope.x>0.?extent:-extent,0.)/size.xy;
+  iSideWeight=iSides?smoothstep(.018,.25,abs(slope.x)):0.;
   vec2 cell=iCell(a),f=fract(cell);
   ivec2 base=ivec2(cell);
-  vec4 bounds=iBounds[slot];
+  vec4 bounds=iBounds[view];
   vec2 end=mix(uv-bounds.xy,bounds.zw-uv,step(vec2(0),r))/max(abs(r),vec2(1e-6));
   float limit=min(D,min(end.x,end.y));
   float axial=inversesqrt(1.+dot(slope,slope));
@@ -166,6 +195,23 @@ vec3 iTrace(int slot,vec2 uv,vec2 slope,float night,float lod,out float hit){
     vec3 light=iColour(st,slot,l,night);
     sum+=vec4(light,1.)*weight;
   }
+  if(iSideWeight>0.){
+    vec2 q=uv+iSideRay*(hit/(iSideD+hit));
+    if(all(greaterThanEqual(q,vec2(0.)))&&all(lessThan(q,vec2(1.)))){
+      float z=iRead(iPixel(q,iSide),slot,D);
+      vec4 rect=iRect(iSide);
+      vec2 st=(rect.xy+clamp(vec2(q.x,1.-q.y)*rect.zw,vec2(.5),rect.zw-.5))/iAtlas;
+      float match=1.-smoothstep(.01,.46,length(iSideRay*size.xy));
+      float error=(z-hit)/(.025+.007*hit);
+      float reliability=1./(1.+error*error);
+      vec3 c=iColour(st,slot,0.,night);
+      float takeover=match*match;
+      float cover=1.-smoothstep(.02,.11,abs(z-hit));
+      float w=iSideWeight*(.85*reliability*reliability+.6*cover);
+      sum=mix(sum+vec4(c,1.)*w,vec4(c,1.),takeover);
+      hit=mix(hit,z,takeover);
+    }
+  }
   // A grazing ray can leave every pinhole's field. Clamp to the rim
   // of the nearest camera rather than introduce a black texel.
   if(sum.a<1e-22){
@@ -178,6 +224,9 @@ vec3 iTrace(int slot,vec2 uv,vec2 slope,float night,float lod,out float hit){
   }
   vec3 c=sum.rgb/sum.a;
   return c*c;
+}
+vec3 iTrace(int slot,vec2 uv,vec2 slope,float night,float lod,out float hit){
+  return iTraceLayer(slot,slot,uv,slope,night,lod,hit);
 }
 // Twelve 960 x 800 crops stacked two across and six high in four
 // consecutive layers. Depth and colour run from the bottom row up.
@@ -530,8 +579,41 @@ vec3 iSlatsAt(vec3 colour,vec2 origin,vec2 slope,float night,float pixel,inout f
   hit=mix(hit,z,coverage);
   return mix(colour,wood,coverage);
 }
+// Glass stays transparent in the display pass. Intersect both sides of
+// the horizontal sheets here, after the first opaque surface is known.
+// The two card vectors per sheet carry centre, paper tile and extent.
+vec3 iShelf(vec3 c,int full,int view,vec2 pos,vec2 slope,float hit,float night){
+  if(abs(slope.y)<.0002)return c;
+  vec3 size=iSize[view].xyz;
+  vec2 origin=(pos-vec2(.5,0.))*size.xy+vec2(0.,iRoom[view].z);
+  for(int k=0;k<4;k++){
+    vec4 sheet=iCards[2*k];
+    vec2 span=iCards[2*k+1].xy;
+    if(span.x<=0.)break;
+    float depth=(sheet.y-origin.y)/slope.y;
+    if(depth<=0.||depth>hit+.004)continue;
+    vec2 at=vec2(origin.x+slope.x*depth,depth);
+    vec2 uv=(at-sheet.xz)/span+.5;
+    if(any(greaterThan(abs(uv-.5),vec2(.5))))continue;
+    vec2 tile=vec2(mod(sheet.w,4.),floor(sheet.w/4.));
+    vec2 st=(tile*vec2(480.,400.)+4.+uv*vec2(472.,392.))/iAtlas;
+    float contact=textureLod(iLight,vec3(st,2.*(iNear.y+1.)),0.).r;
+    // Approximate a short reflected ray with the complete room's
+    // central pinhole. Above and below the sheet see opposite shelves.
+    vec2 reflected=vec2(at.x,sheet.y)+vec2(slope.x,-slope.y)*.33;
+    vec2 q=(reflected-vec2(0.,1.68))*(size.z/(size.z+depth+.33));
+    q=(q+vec2(0.,1.68-iRoom[view].z))/size.xy+vec2(.5,0.);
+    vec2 image=(vec2(270.,168.)+clamp(vec2(q.x,1.-q.y),.001,.999)*vec2(1350.,840.))/iAtlas;
+    vec3 glint=iColour(image,full,0.,night);
+    float incidence=abs(slope.y)*inversesqrt(1.+dot(slope,slope));
+    float fresnel=.052+.25*pow(1.-incidence,5.);
+    c=mix(c*vec3(.89,.991,.941),glint*glint,fresnel)*(1.-.33*contact);
+  }
+  return c;
+}
 vec3 iWindow(int slot,vec2 pos,vec2 slope,float night,float lod,float distance,out float hit){
-  float fade=iNear.x==vInterior?iNear.z*(1.-smoothstep(1.55,2.35,distance)):0.;
+  iSides=iLateral[slot].x>0.;
+  float fade=iNear.x==vInterior&&iNear.w>=0.?iNear.z*(1.-smoothstep(1.55,2.35,distance)):0.;
   if(fade>0.&&iDetail==vInterior){
     // Feather across the combined field. Rounding to a single camera
     // here cuts dark vertical stripes through wide windows.

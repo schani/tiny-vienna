@@ -40,7 +40,8 @@ def levels(data, count):
 
 def verify(slug, prior):
     folder = base / slug
-    for sub, rows, tiles in [('', 1296, 1), ('detail', 1200, 4)]:
+    near = ('display',1296,1) if (folder/'display').exists() else ('detail',1200,4)
+    for sub, rows, tiles in [('', 1296, 1), near]:
         old = prior / slug / sub
         new = folder / sub
         source = old / 'range.gz'
@@ -48,7 +49,7 @@ def verify(slug, prior):
         if reference is not None and len(reference) != tiles * rows * 1920:
             raise ValueError(source)
         for index in range(tiles):
-            name = 'range.webp' if not sub else f'range{index}.webp'
+            name = 'range.webp' if tiles==1 else f'range{index}.webp'
             path = new / name
             size = 1920 * rows
             with Image.open(path) as image:
@@ -63,13 +64,13 @@ def verify(slug, prior):
             if samples != expected:
                 raise ValueError(f'Changed depth at {path}')
             print(path.relative_to(base), size, 'depth bytes identical')
-            for light in ('day', 'lamp'):
-                colour = light + (str(index) if sub else '') + '.ktx2'
+            for light in (('day','lamp','paper') if sub=='display' else ('day','lamp')):
+                colour = light + (str(index) if tiles==4 else '') + '.ktx2'
                 before = (old / colour).read_bytes()
                 after = (new / colour).read_bytes()
                 # Detail calls decode(b, 1). Base uploads 5 levels for ASTC
                 # and 2 for BC7, and sets TEXTURE_MAX_LEVEL accordingly.
-                keep = 1 if sub else 5
+                keep = 1 if tiles==4 else 5
                 if struct.unpack_from('<I', after, 40)[0] != keep:
                     raise ValueError(f'Unexpected level count in {new / colour}')
                 if before[:40] != after[:40] or list(levels(before, keep)) != list(levels(after, keep)):

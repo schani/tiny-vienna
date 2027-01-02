@@ -35,6 +35,15 @@ def lab(linear):
     return np.stack([116*f[...,1]-16,500*(f[...,0]-f[...,1]),200*(f[...,1]-f[...,2])],axis=-1)
 
 
+def source(room):
+    src=shader
+    if room.get('lateral'):
+        extent,y=room['lateral']
+        for index in ('slot','view'):
+            src=src.replace(f'iLateral[{index}]',f"vec2({float(extent)},{(y-room['sill'])/room['h']})")
+    return src
+
+
 def motion(folder, inputs, room, light, slats):
     # Target the gaps beside the green garland at Stephansplatz. Elsewhere
     # sample across the shop, including the edges of both display cases.
@@ -44,7 +53,7 @@ def motion(folder, inputs, room, light, slats):
         eye = .96 if pharmacy else 0.
         step = dist/focal
         stride = 1 if pharmacy else max(1, int(min(room['w'], 2*dist)/(step*width)))
-        frag = '#version 300 es\nprecision highp float; precision highp int;\n'+shader+f"""
+        frag = '#version 300 es\nprecision highp float; precision highp int;\n'+source(room)+f"""
         out vec4 result;
         void main(){{
           vec2 frame=vec2({room['projection'][0]},{room['projection'][1]});
@@ -75,16 +84,21 @@ def motion(folder, inputs, room, light, slats):
                 raise ValueError(f'Missing slat edges at {dist} m in {light}')
 
 
-def captures(folder, room, light):
+def captures(folder, room, light, rear=False):
     w,h = room['w'],room['h']
     sill=room['sill']
     path=root/'public/data/interiors'/room['slug']
     detail=path/'detail'
+    if rear:
+        path=path/'display'
     cards=gzip.decompress((detail/'cards.gz').read_bytes()) if room.get('cards',False) else bytes(1152+1920*96)
     prints = int(room.get('cards',False))
     if room.get('signs'):
         cards=gzip.decompress((detail/'signs.gz').read_bytes())
         prints = -int((np.frombuffer(cards[:1152],'<f4').reshape(-1,24)[:,7]>0).sum())
+    if rear:
+        shelves=json.loads(gzip.decompress((path/'goods.gz').read_bytes()))['shelves']
+        cards=np.pad(np.array(shelves,dtype='f4'),(0,288-len(shelves))).tobytes()
     inputs=folder/'captures'
     with inputs.open('wb') as f:
         if (path/'range.webp').exists():
@@ -92,10 +106,16 @@ def captures(folder, room, light):
         else:
             f.write(gzip.decompress((path/'range.gz').read_bytes()))
         webp=(detail/'range0.webp').exists()
-        if not webp:
+        if not webp and not rear:
             data=gzip.decompress((detail/'range.gz').read_bytes())
         tile=1920*1200
         for k in range(4):
+            if rear:
+                if k==0:
+                    f.write(Image.open(path.parent/'range.webp').convert('L').tobytes())
+                else:
+                    f.seek(tile+1920*96,1)
+                continue
             if webp:
                 f.write(Image.open(detail/f'range{k}.webp').convert('L').tobytes())
             else:
@@ -107,6 +127,14 @@ def captures(folder, room, light):
                 f.write(cards[1152:] if k==0 else bytes(1920*96))
         f.write(unpack(path/(light+'.ktx2')).tobytes())
         for k in range(4):
+            if rear:
+                if k==0:
+                    f.write(unpack(path.parent/(light+'.ktx2')).tobytes())
+                elif k==1:
+                    f.write(unpack(path/'paper.ktx2').tobytes())
+                else:
+                    f.seek(1920*1200*3,1)
+                continue
             f.write(unpack(detail/f'{light}{k}.ktx2').tobytes())
         f.write(np.array([w,h,room['d'],(1.68-sill)/h,*room['bounds'],1,prints,sill,room['top']-sill],dtype='f4').tobytes())
         f.write(cards[:1152])
@@ -114,6 +142,12 @@ def captures(folder, room, light):
 
 
 def render(folder, room, light):
+    if room.get('display'):
+        from check_shop_fragments import display_motion, display_pair
+        if '--motion' in sys.argv:
+            return display_motion(folder,room,light)
+        pair=display_pair(folder,room,light)
+        return compare(room,light,np.concatenate(pair,axis=1))
     inputs = captures(folder, room, light)
     w, sill = room['w'], room['sill']
 
@@ -128,7 +162,7 @@ def render(folder, room, light):
     width=min(960, int(w/step)//8*8)
     bottom=max(sill,1.68-1080*distance/focal)
     height=int((min(room['top'],1.68+1080*distance/focal)-bottom)/step)//8*8
-    frag = '#version 300 es\nprecision highp float; precision highp int;\n'+shader+f"""
+    frag = '#version 300 es\nprecision highp float; precision highp int;\n'+source(room)+f"""
     out vec4 result;
     void main(){{
       vec2 frame=vec2({room['projection'][0]},{room['projection'][1]});
@@ -147,6 +181,11 @@ def render(folder, room, light):
     }}"""
     raw=subprocess.check_output([folder/'probe',str(width*2),str(height),inputs],input=frag.encode())
     rgb=np.frombuffer(raw,dtype='u1').reshape(height,width*2,4)[::-1,:,:3]
+    compare(room,light,rgb)
+
+
+def compare(room,light,rgb):
+    height,width=rgb.shape[0],rgb.shape[1]//2
     if os.environ.get('SHOP_VIEWS'):
         Image.fromarray(rgb).save(Path(os.environ['SHOP_VIEWS'])/(room['slug']+'-'+light+'.png'))
     pair=np.stack(np.split((rgb/255.)**2,2,axis=1))

@@ -1,3 +1,4 @@
+import { display } from '../render/shopDisplay';
 import { rememberArt } from './shopArt';
 import * as THREE from 'three';
 import { release } from '../render/compact';
@@ -6,7 +7,7 @@ import { maybeGunzip, need } from '../need';
 import type { Answer, Ask } from './life/squeeze.worker';
 
 /**
- * The panes are the only real geometry of a shop. Keep their local frames before the renderer releases
+ * Keep the local frames of the shop panes before the renderer releases
  * the vertex buffers. A room can have several windows and a recessed door, each its own aperture.
  */
 interface Pane {
@@ -198,8 +199,14 @@ export function drawShopFolk(renderer: THREE.WebGLRenderer, camera: THREE.Perspe
   for (const g of cast) g.instanceCount = 0;
   const eye = new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld);
   clip.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-  for (const pane of panes) place(pane, eye);
-  drawCast.render(renderer, camera, target);
+  if (shopFolk.uShopFolkHere.value) for (const pane of panes) place(pane, eye);
+  // Passengers share this stage later in the frame.
+  if (display) stage.add(display.group);
+  try {
+    drawCast.render(renderer, camera, target);
+  } finally {
+    if (display) stage.remove(display.group);
+  }
   shopFolk.uShopFolk.value = target.texture;
 }
 
