@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {tables} from './plan';
+import {tables,level} from './plan';
 
 // Typeset selected dishes and prices from the restaurant's November 2026 card.
 // https://www.palmenhaus.at/101/wp-content/uploads/2026/10/Speisekarte_NOVEMBER_26_DEUTSCH.pdf
@@ -28,7 +28,7 @@ export function menus(group:T.Group){
   const m=new T.Matrix4();
   cards.forEach(({x,z},i)=>{
     m.makeRotationY((i%2)*Math.PI+.124*Math.sin(i*42)).multiply(new T.Matrix4().makeRotationX(-Math.PI/2));
-    mesh.setMatrixAt(i,m.setPosition(x+.112,.754,z+.031*Math.cos(i*23)));
+    mesh.setMatrixAt(i,m.setPosition(x+.112,level(x,z)+.754,z+.031*Math.cos(i*23)));
   });
   mesh.receiveShadow=true;
   group.add(mesh);

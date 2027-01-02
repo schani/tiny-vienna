@@ -3,7 +3,7 @@ import { build } from 'esbuild';
 import assert from 'node:assert/strict';
 const {outputFiles}=await build({
   stdin:{contents:`export * from './src/geometry/palmenhaus/brasserie/index';
-    export {centre,floor,tables,trees} from './src/geometry/palmenhaus/brasserie/plan';`,
+    export {centre,floor,tables,trees,level,loft} from './src/geometry/palmenhaus/brasserie/plan';`,
     resolveDir:process.cwd()},
   bundle:true,platform:'node',format:'esm',write:false,
 });
@@ -12,7 +12,7 @@ const {centre,floor,seats,free,tables,trees,posts}=room;
 assert.equal(seats.length,150);
 for(const {x,y,z,kind,az} of seats){
   assert.equal(free(x,z),false,kind+' obstructs the aisle');
-  assert.equal(y,floor+(kind==='stool'?.76:.46));
+  assert.equal(y,floor+room.level(x-centre,z)+(kind==='stool'?.76:.46));
   if(kind==='stool')assert.ok(Math.cos(az)<0);
   else assert.ok(tables.some(t=>Math.abs(x-centre-t.x)<.01 && Math.abs(z+.7*Math.cos(az)-t.z)<.07));
   for(const [u,v] of trees)assert.ok(Math.hypot(u-x+centre,v-z)>.82,'chair too close to trunk');
@@ -26,8 +26,15 @@ for(const [i,j] of queue){
   reached.add(id);
   queue.push([i+1,j],[i-1,j],[i,j+1],[i,j-1]);
 }
-for(const [x,z] of [[0,0],[0,-4.5],[-9.65,2],[9.65,2],[-14,-2],[14,-2],...posts.filter(p=>p.kind==='waiter').map(p=>[p.x-centre,p.z])])
+for(const [x,z] of [[0,0],[0,-4.5],[-9.65,2],[9.65,2],[-14,-2],[14,-2],[11.1,2.5],[14,2.5],...posts.filter(p=>p.kind==='waiter').map(p=>[p.x-centre,p.z])])
   assert.ok(reached.has(Math.round(10*x)+','+Math.round(10*z)),'unreachable from garden '+[x,z]);
+let last=floor;
+for(let i=-460;i<90;i++){
+  const y=free(centre+11.13,i/100);
+  assert.ok(y!==false&&y>=last&&y-last<.01,'stair continuity at '+i);
+  last=y;
+}
+assert.equal(last,floor+room.loft);
 const group=await room.build({checkpoint:async()=>{}});
 room.update(group,123,1);
 let instances=0,triangles=0,bytes=0;

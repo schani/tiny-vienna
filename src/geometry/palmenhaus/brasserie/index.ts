@@ -4,7 +4,8 @@ import {menus} from './menu';
 import {Kit} from './kit';
 import {room,chair,table} from './dining';
 import {counter} from './bar';
-import {tables,seats} from './plan';
+import {architecture,mezzanine} from './structure';
+import {tables,seats,level,centre} from './plan';
 export {free, posts, seats} from './plan';
 
 export async function build(ctx:Context){
@@ -15,10 +16,12 @@ export async function build(ctx:Context){
     for(let j=0;j<18;j++)k.tile(i*31.7/39,-9.8+(j+.5)*14.89/18);
     await ctx.checkpoint();
   }
-  k.box('leather',0x453c31,0,.005,4.395,2.73,.01,1.19,.004);
+  k.box('leather',0x686665,0,.005,4.395,2.73,.01,1.19,.004);
+  await architecture(k,ctx);mezzanine(k);await ctx.checkpoint();
   room(k);await ctx.checkpoint();
-  for(const p of seats){chair(k,p);await ctx.checkpoint();}
-  for(const t of tables){table(k,t);await ctx.checkpoint();}
+  for(const p of seats){k.lift=level(p.x-centre,p.z);chair(k,p);await ctx.checkpoint();}
+  for(const t of tables){k.lift=level(t.x,t.z);table(k,t);await ctx.checkpoint();}
+  k.lift=0;
   await counter(k,ctx.checkpoint);await ctx.checkpoint();
   for(const z of [-.31,3.45]){
     // Suspension wires are tied across the room at the springing level.
@@ -26,11 +29,17 @@ export async function build(ctx:Context){
     for(let i=-4;i<=4;i++){
     if(!i)continue;
     const x=i*3.75;
-    const top=7.22;
+    k.lift=level(x,z);
+    const top=7.22-k.lift;
     k.cyl('metal',0x574e42,x,(top+3.27)/2,z,.009,top-3.27);
     k.cyl('metal',0xb4ada3,x,3.21,z,.11,.175,.84,24);
-    k.cyl('metal',0xb4ada3,x,3.01,z,.264,.238,.42,24);
-    k.cyl('light',0xffe0ac,x,2.89,z,.242,.015,1,24);
+    k.cyl('glass',0xe2d6c0,x,3.01,z,.264,.238,.42,24);
+    k.hoop(0xc6bda9,x,2.89,z,.264);
+    for(let j=0;j<20;j++){
+      const u=Math.sin(j*Math.PI/10),v=Math.cos(j*Math.PI/10);
+      k.rod('glass',0xffebd6,x+.264*u,2.89,z+.264*v,x+.109*u,3.13,z+.109*v,.007);
+    }
+    k.cyl('light',0xffe0ac,x,3.001,z,.053,.128,1,24);
   }
   }
   menus(k.group);

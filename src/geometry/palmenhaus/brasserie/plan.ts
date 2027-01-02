@@ -4,6 +4,9 @@
  * a02, a19, Lounge, Mezzanin and S17 Interior Abend). See also the 1998 review
  * https://www.nextroom.at/building.php?_inc=press&id=2000&sid=4905 . */
 export const centre = -16.95, floor = 0.95;
+export const loft=2.89;
+export const stair={left:10.54,right:11.77,start:-4.49,end:.10,count:17};
+export const level=(x:number,z:number)=>x>=stair.left&&z>=stair.end?loft:0;
 export const trees = [[-5.65,3.96],[5.65,3.96],[-9.35,-.65],[9.35,-.65],[-13.72,-3.6],[13.72,-3.6],[-2.7,-.65],[2.7,-.65]];
 export type Spot = { x:number; y:number; z:number; az:number; kind:string };
 export const seats: Spot[] = [], posts: Spot[] = [];
@@ -12,7 +15,7 @@ export const benches: {x:number; z:number; w:number; side:number; lounge:boolean
 const bounds: number[][] = [];
 function block(x:number,z:number,w:number,d:number) { bounds.push([x-w/2,x+w/2,z-d/2,z+d/2]); }
 function seat(x:number,z:number,side:number,kind='chair') {
-  seats.push({x:x+centre,y:floor+(kind==='stool'?.76:.46),z,az:side===1?0:Math.PI,kind});
+  seats.push({x:x+centre,y:floor+level(x,z)+(kind==='stool'?.76:.46),z,az:side===1?0:Math.PI,kind});
   if(kind!=='bench') block(x,z,Math.abs(x)>10&&z>0?.57:.5,.56);
 }
 function row(x:number,z:number,w:number,side:number,count:number,lounge=false) {
@@ -32,14 +35,25 @@ for(const s of [-1,1]){
   row(s*3.35,4.13,3.18,-1,4);
   row(s*7.66,4.13,2.61,-1,3);
   for(const face of [-1,1]) row(s*6,-.65+.37*face,5.25,face,6);
+  if(s<0){
   row(s*12.91,3.76,4.35,-1,5,true);
   row(s*12.91,.28,4.35,1,5,true);
+  }else for(const z of [1.25,3.88])for(let i=0;i<5;i++){
+    const x=12.17+i*.745;
+    tables.push({x,z,w:.704,d:.67,round:false});block(x,z,.704,.67);
+    seat(x,z-.65,1);seat(x,z+.65,-1);
+  }
   for(let i=0;i<4;i++){
-    const x=s*(10.65+1.26*i),z=-5.75;
+    const x=s<0?-10.65-1.26*i:12.04+1.013*i,z=s<0?-5.75:-6.36;
     tables.push({x,z,w:.79,d:.79,round:true});block(x,z,.79,.79);
     seat(x,z+.76,-1);seat(x,z-.76,1);
   }
 }
+// Guardrails separate the elevated floor and stair from the lower route.
+block(stair.left,.30,.065,9.50);
+block(stair.right,-2.19,.065,4.62);
+block(13.77,stair.end,4.03,.065);
+for(const x of [-9.4,-5.65,-1.88,1.88,5.65,9.4])block(x,4.795,.84,.31);
 block(0,-6.22,16.9,.86);
 block(0,-8.93,18.3,1.58);
 block(12.19,-8.48,6.85,1.87);
@@ -52,5 +66,7 @@ export function free(x:number,z:number):number|false {
   x-=centre;
   if(Math.abs(x)>15.55 || z< -9.05 || (z< -6.1 && Math.abs(x)<8.75))return false;
   for(const [a,b,c,d] of bounds)if(x>a-.24 && x<b+.24 && z>c-.24 && z<d+.24)return false;
-  return floor;
+  if(x>stair.left&&x<stair.right&&z>stair.start&&z<stair.end)
+    return floor+loft*(z-stair.start)/(stair.end-stair.start);
+  return floor+level(x,z);
 }

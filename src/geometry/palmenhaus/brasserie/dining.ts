@@ -37,7 +37,7 @@ export function chair(k:Kit,p:Spot){
     }
     return;
   }
-  if(Math.abs(x)>10 && z>0){
+  if(x< -10 && z>0){
     // The low-backed club chairs in the lounge wrap around the sitter.
     const c=[0x67392e,0xa33a24,0xba822d,0x5b402d,0x734025][Math.floor(k.random()*5)];
     k.box('metal',0x322c28,x,.032,z,.49,.064,.48,.012);
@@ -47,7 +47,7 @@ export function chair(k:Kit,p:Spot){
     k.box('leather',c,x,.574,z-s*.243,.565,.414,.087,.032);
     return;
   }
-  k.box('leather',wine,x,p.y-floor-.028,z,.412,.056,.413,.021);
+  k.box('leather',k.lift?0x858745:wine,x,p.y-floor-k.lift-.028,z,.412,.056,.413,.021);
   k.box('oak',walnut,x,.391,z,.44,.042,.414,.006);
   for(const a of [-1,1]){
     const u=x+.218*a;
@@ -59,7 +59,7 @@ export function chair(k:Kit,p:Spot){
     k.rod('metal',brass,u,.185,z-.202,u,.185,z+.202,.011);
   }
   k.box('oak',0x9c693d,x,.762,z-s*.25,.435,.188,.039,.011);
-  k.box('leather',wine,x,.76,z-s*.227,.389,.151,.028,.012);
+  k.box('leather',k.lift?0x858745:wine,x,.76,z-s*.227,.389,.151,.028,.012);
 }
 export function table(k:Kit,{x,z,w,d,round}:typeof tables[number]){
   const c=[0x314d44,0x44332a,0x28231f,0x845050,0x295d5d][Math.floor(k.random()*5)];
@@ -70,8 +70,8 @@ export function table(k:Kit,{x,z,w,d,round}:typeof tables[number]){
     k.cyl('metal',brass,x,.726,z,w/2,.047,1,36);
     k.cyl('lacquer',c,x,.75,z,w/2-.009,.006,1,36);
   }else{
-    k.box('metal',Math.abs(x)>10?0x51413a:brass,x,.726,z,w,.047,d,.009);
-    k.box('lacquer',Math.abs(x)>10?0x403c39:c,x,.75,z,w-.019,.006,d-.019,.002);
+    k.box('metal',x< -10?0x51413a:brass,x,.726,z,w,.047,d,.009);
+    k.box('lacquer',x< -10?0x403c39:c,x,.75,z,w-.019,.006,d-.019,.002);
   }
   if(k.random()<.55){
     const u=x-.17+.07*k.random(),v=z-.14+.27*k.random();

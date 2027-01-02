@@ -6,6 +6,7 @@ type Finish='oak'|'leather'|'metal'|'lacquer'|'stone'|'light'|'glass';
 const surface: Record<Finish,[number,number]>={oak:[.48,0],leather:[.38,0],metal:[.24,.68],lacquer:[.15,.18],stone:[.62,0],light:[.25,0],glass:[.12,.12]};
 type Batch={g:T.BufferGeometry; finish:Finish; m:T.Matrix4[]; c:T.Color[]};
 export class Kit {
+  lift=0;
   group=new T.Group();
   night={value:0};
   private batches=new Map<string,Batch>();
@@ -43,7 +44,7 @@ export class Kit {
     let b=this.batches.get(id);
     if(!b){b={g:make(),finish:f,m:[],c:[]};this.batches.set(id,b);}
     const m=new T.Matrix4();if(q)m.makeRotationFromQuaternion(q);
-    b.m.push(m.scale(new T.Vector3(w,h,d)).setPosition(x,y,z));
+    b.m.push(m.scale(new T.Vector3(w,h,d)).setPosition(x,y+this.lift,z));
     b.c.push(new T.Color(color).multiplyScalar(.926+.115*this.random()));
   }
   box(f:Finish,c:number,x:number,y:number,z:number,w:number,h:number,d:number,r=0){
