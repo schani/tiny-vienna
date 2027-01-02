@@ -1,5 +1,6 @@
 // node scripts/check_shop_exposure.mjs http://localhost:5173 out-dir [slug ...]
 // Set PAVEMENT=1 for full-size midday and dusk references at five metres.
+// CLEAR_SKY=1 holds the cloud veil at full transmission for paired exposures.
 // The surround band samples the wall above the opening, excluding other glass.
 // Use Vite and the city browser lock. Set NODE_PATH to include playwright-core,
 // or DISK and STRICT as in check_paving_motion.mjs. A second run in the same
@@ -44,6 +45,15 @@ try {
 
   fs.mkdirSync(folder, { recursive: true });
   const order = rows.map((shop, j) => ({ ...shop, k: j + 1 })).sort((a, b) => b.x - a.x);
+  if (process.env.CLEAR_SKY === '1') {
+    await page.evaluate(async () => {
+      const { G } = await import('/src/render/shading.ts');
+      const veil = G.gVeil.value;
+      const set = veil.set.bind(veil);
+      veil.set = () => set(1, 0, 0, 1);
+      veil.set();
+    });
+  }
   const priority = ['eis-greissler', 'meinl', 'pirker', 'heiner', 'zanoni', 'aida', 'cafe-europe'];
   order.sort((a, b) => Number(priority.includes(b.slug)) - Number(priority.includes(a.slug)));
   await page.evaluate(() => {

@@ -1575,10 +1575,7 @@ if ( follow && !isOrthographic && vInterior > 0. && length(vEye) < 22. ) {
       float light=iMode[slot]==2.?night:iMode[slot];
       captured=iSlatsAt(captured,origin,slope,light,pixel,capturedDistance);
     }
-    // Let warm lamps stand out at dusk, with a soft shoulder for highlights.
-    captured*=mix(.34,1.08,night);
-    vec3 bright=max(vec3(0.),captured-.76);
-    captured+=bright/(1.+bright*4.)-bright;
+    captured=iPaneRadiance(captured,slot,pos,slope,capturedDistance,night);
     capturedDistance/=vFacing;
     share=item.y*(1.-smoothstep(14.,22.,length(vEye)));
     break;

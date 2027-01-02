@@ -662,6 +662,37 @@ vec3 iShelf(vec3 c,int full,int view,vec2 pos,vec2 slope,float hit,float night){
   }
   return c;
 }
+// The guide occupies 48 of 80 tiles. The unused tail holds a sparse
+// binary volume of the emissive surfaces, shared by all camera layers.
+int iLampByte(int slot,int k){
+  return int(texelFetch(iDepth,ivec3(384+k%1536,1248+k/1536,slot),0).r*255.+.5);
+}
+bool iLamp(int slot,vec3 p){
+  if(any(lessThan(p,vec3(0.)))||any(greaterThanEqual(p,vec3(1.))))return false;
+  ivec3 v=ivec3(p*vec3(256.,128.,256.));
+  ivec3 cell=v>>3;
+  int index=cell.x+32*cell.y+512*cell.z;
+  int page=iLampByte(slot,index)+256*iLampByte(slot,index+16384);
+  if(page==0)return false;
+  int row=32768+(page-1)*64+(v.y&7)+8*(v.z&7);
+  return (iLampByte(slot,row)&(1<<(v.x&7)))!=0;
+}
+vec3 iPaneRadiance(vec3 c,int slot,vec2 pos,vec2 slope,float hit,float night){
+  // Exposure from the street attenuates diffuse materials. Only actual
+  // emitters need the highlights lost to the limited capture range.
+  float day=.34;
+  float y=dot(c,vec3(.2126,.7152,.0722));
+  if(night<1.&&y>.33){
+    vec4 bounds=iBounds[slot];
+    vec3 size=iSize[slot].xyz;
+    vec2 q=pos+slope*hit/size.xy;
+    if(iLamp(slot,vec3((q-bounds.xy)/(bounds.zw-bounds.xy),hit/size.z)))
+      day+=1.15*smoothstep(.33,.81,y);
+  }
+  c*=mix(day,1.08,night);
+  vec3 bright=max(vec3(0.),c-.76);
+  return c+bright/(1.+bright*4.)-bright;
+}
 vec3 iWindow(int slot,vec2 pos,vec2 slope,float night,float lod,float distance,out float hit){
   iSides=iLateral[slot].x>0.;
   iFrontal=iLateral[slot].z>0.;

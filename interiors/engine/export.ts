@@ -3,9 +3,11 @@ import { execFileSync } from 'node:child_process';
 import { Matrix4 } from 'three';
 import type { Interior } from '../types';
 import { room } from 'shop-model';
+import { emitters } from './emitters';
 
 const r: Interior = process.env.REAR_ONLY ? room('rear') : room();
 const dir = process.argv[2];
+writeFileSync(dir + '/emitters.bin', emitters(r));
 const { lamps, size, shop, side } = r;
 // Painted lettering uses the signed-distance ink only. Leave the plaster
 // and its lighting intact instead of tracing a second, pale rectangle.

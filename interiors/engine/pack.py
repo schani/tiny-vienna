@@ -90,6 +90,8 @@ guide = np.maximum(0, np.sqrt(dist)-np.linalg.norm([w,h,d])/n)
 for i, layer in enumerate(guide):
     x, y = i%40*n, atlas_h+(i//40)*n
     depth[y:y+n, x:x+n] = np.floor(layer*255/max(w,h,d))
+if Path("emitters.bin").exists():
+    depth[1248:,384:] = np.fromfile("emitters.bin", dtype=np.uint8).reshape(48,1536)
 (out/'range.webp').write_bytes(encode_exact(depth))
 day.save('day.png')
 lamp.save('lamp.png')

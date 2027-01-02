@@ -174,9 +174,7 @@ def render(folder, room, light):
       vec3 c=gl_FragCoord.x<{width}. ? iTrace(0,pos,slope,0.,0.,z) : iWindow(0,pos,slope,0.,0.,{distance},z);
       vec2 origin=offset+vec2(0.,1.70);
       {screen(distance)}
-      c*={1.08 if light=='lamp' else .34};
-      vec3 bright=max(vec3(0.),c-.76);
-      c+=bright/(1.+bright*4.)-bright;
+      c=iPaneRadiance(c,0,pos,slope,z,{int(light=='lamp')}.);
       result=vec4(sqrt(max(c,vec3(0.))),1.);
     }}"""
     raw=subprocess.check_output([folder/'probe',str(width*2),str(height),inputs],input=frag.encode())
