@@ -38,6 +38,8 @@ export interface Surface {
   metal?: number;
   /** 0 to 1: glass of vitrines, bottles; the ray goes on behind it */
   clear?: number;
+  /** Drawn at runtime. Keep its shadows and reflections in the capture. */
+  indirectOnly?: boolean;
   /** index of refraction where `clear` is set, default 1.5 */
   ior?: number;
   /** light it gives off, in the unit of the lamps: lit signs, screens, light boxes */

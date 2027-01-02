@@ -91,7 +91,7 @@ for (const { geometry: g, surface: s, places } of things) {
     ...s.color,
     s.roughness,
     s.metal ?? 0,
-    s.clear ?? 0,
+    s.indirectOnly ? -1 : s.clear ?? 0,
     s.ior ?? 1.5,
     ...(s.glow ?? [0, 0, 0]),
     maps.indexOf(s.map),

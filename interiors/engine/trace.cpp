@@ -161,7 +161,7 @@ float visible(V p, V q, float radius) {
     auto m = mats[material[h.hit.primID]];
     if (dot(m.glow, one) > 0)
       return tr;
-    tr *= m.clear;
+    tr *= max(0.f, m.clear);
     if (tr < .02)
       return 0;
     p = p + d * (h.ray.tfar + .0002f);
@@ -192,6 +192,10 @@ Light trace(V o, V d, int bounce = 0, int step = 0) {
   if (dot(n, d) > 0)
     n = n * (-1);
   auto &m = mats[material[h.hit.primID]];
+  // A negative transmission marks opaque geometry drawn at runtime.
+  // Skip both faces on direct rays, including rays through display glass.
+  if (m.clear < 0 && !bounce)
+    return trace(p + d * .00025f, d, bounce, step);
   V base = m.color * (a.c * w + b.c * u + c.c * v);
   if (m.map >= 0) {
     auto &tex = maps[int(m.map)];
