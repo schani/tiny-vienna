@@ -1,4 +1,5 @@
 import { enamel } from './streetPlate';
+import { need } from '../need';
 import * as THREE from 'three';
 import { smooth } from './streetTextures';
 
@@ -36,7 +37,7 @@ let proofs: ImageBitmap | undefined;
 export async function preparePrints() {
   if (!proofs && typeof createImageBitmap === 'function') {
     const url = new URL('./proofs.webp', import.meta.url);
-    proofs = await fetch(url).then(r => r.blob()).then(b => createImageBitmap(b)).catch(() => undefined);
+    proofs = await need(url.href, async (r) => createImageBitmap(await r.blob())).catch(() => undefined);
   }
 }
 function art(x: Ctx, detail: ImageBitmap | undefined, i: number, y: number, h: number) {

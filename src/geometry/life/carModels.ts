@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
+import { need } from '../../need';
 import { release } from '../../render/compact';
 import { free } from '../../render/free';
 import sizes from './carSizes.json';
@@ -30,10 +31,7 @@ export const held = { bytes: 0, loaded: 0 };
 
 async function read(file: string, from: number): Promise<void> {
   await MeshoptDecoder.ready;
-  const buffer = await fetch(`./data/${file}`).then((r) => {
-    if (!r.ok) throw new Error(`${file}: ${r.status}`);
-    return r.arrayBuffer();
-  });
+  const buffer = await need(`./data/${file}`, (r) => r.arrayBuffer());
   held.loaded += buffer.byteLength;
   const head = new DataView(buffer).getUint32(0, true), notes = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, head))) as Note[];
   const block = ([at, length]: [number, number]) => new Uint8Array(buffer, 4 + head + at, length);
@@ -78,7 +76,7 @@ function shapeOf(name: CarModel, l: Lod, v: Uint8Array, i: Uint8Array): CarShape
   return { solid: part(0, l.solid), clear: part(l.solid, l.clear) };
 }
 
-const once = (file: string, from: number) => asked.get(file) ?? asked.set(file, read(file, from).catch((e) => { console.warn('no cars:', e); })).get(file)!;
+const once = (file: string, from: number) => asked.get(file) ?? asked.set(file, read(file, from).catch((e) => { asked.delete(file); console.warn('no cars:', e); })).get(file)!;
 /** the coarse shapes of all models */
 export const loadCars = (): Promise<void> => once('vehicles.bin', FINE);
 /** asks for the finer shapes of a model */

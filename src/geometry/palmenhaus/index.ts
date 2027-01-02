@@ -26,7 +26,7 @@ export function palmenhaus(renderer: THREE.WebGLRenderer, base: number, living: 
   const registered = new Set<string>();
   let pending: Promise<void> | undefined,
     wanted = false,
-    failed = false;
+    retryAt = 0;
   let title: string | null = null,
     inside = 0;
   const guests = (name: string, part: Part) => {
@@ -116,10 +116,10 @@ export function palmenhaus(renderer: THREE.WebGLRenderer, base: number, living: 
       if (parts.size) drop();
       return;
     }
-    if (!pending && !failed && parts.size < total)
+    if (!pending && performance.now() >= retryAt && parts.size < total)
       pending = load()
         .catch((e) => {
-          failed = true;
+          retryAt = performance.now() + 15000;
           console.error('Palmenhaus', e);
         })
         .finally(() => {

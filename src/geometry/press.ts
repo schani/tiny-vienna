@@ -1,4 +1,5 @@
 import { stairInk } from './stairInk';
+import { need } from '../need';
 import * as THREE from 'three';
 import { separateInk, BIN, BIN_W, BIN_H, impressionCell, printSheet, SHEET, type Print } from './prints';
 import { posterId, posterType, POSTER_GLSL, uType, uPoster } from './posterType';
@@ -88,7 +89,7 @@ export function streetPanels(list: Panel[]) {
   nearby = list;
 }
 let last = -Infinity;
-const failed = new Set<Print>();
+const retryAfter = new Map<Print, number>();
 export function readPanels(camera: THREE.Camera, dt: number) {
   for (const s of slots) if (s.map.value) s.fade.value = Math.min(1, s.fade.value + dt * 5);
   const now = performance.now();
@@ -104,7 +105,7 @@ export function readPanels(camera: THREE.Camera, dt: number) {
     if (Math.abs(dx) > 8 || Math.abs(dz) > 8 || dx * nx + dz * nz < -0.5) continue;
     const d = Math.hypot(dx, dz);
     const score = d - 0.45 * (dx * e[8] + dz * e[10]) - (slots.some((s) => s.name === name) ? 0.25 : 0);
-    if (d < 8 && score < (scores.get(name) ?? Infinity) && !failed.has(name)) scores.set(name, score);
+    if (d < 8 && score < (scores.get(name) ?? Infinity) && now >= (retryAfter.get(name) ?? 0)) scores.set(name, score);
   }
   const want = [...scores.keys()].sort((a, b) => scores.get(a)! - scores.get(b)!).slice(0, 2);
   for (const s of slots) {
@@ -128,7 +129,10 @@ export function readPanels(camera: THREE.Camera, dt: number) {
         s.poster.value = poster;
         s.map.value = texture;
       })
-      .catch(() => failed.add(name));
+      .catch(() => {
+        if (s.generation === request) s.name = null;
+        retryAfter.set(name, performance.now() + 15000);
+      });
     break;
   }
 }
@@ -156,9 +160,7 @@ async function impression(name: Print) {
     }
   }
   const photo = picture
-    ? await fetch('./data/prints/' + name + '.webp')
-        .then((r) => r.blob())
-        .then((b) => createImageBitmap(b))
+    ? await need('./data/prints/' + name + '.webp', async (r) => createImageBitmap(await r.blob()))
     : undefined;
   // Keep the original pixels and release them when the slot is evicted.
   if (photo && name === 'museum' && poster >= 0) {

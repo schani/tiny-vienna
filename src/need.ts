@@ -28,20 +28,24 @@ export async function need<T>(url: string, read: (res: Response) => Promise<T>, 
       const reqInit = i > 1 ? { ...init, cache: 'reload' as RequestCache } : cacheable ? { ...init, cache: 'no-cache' as RequestCache } : init;
       const res = await fetch(url, reqInit);
       if (!res.ok) throw new Error(`${res.status} ${url}`);
+      const ct = res.headers.get('content-type');
+      if (ct?.includes('text/html') && !/\.html?(?:$|\?)/i.test(url)) throw new Error(`html ${url}`);
       const len = Number(res.headers.get('content-length') || 0);
-      if (cacheable && res.status === 200 && len <= MAX_CACHED_FILE) {
-        // Read full body before caching so cut-off/broken downloads throw here and are never stored.
-        const blob = await res.blob();
-        // less than the server announced: see citizens.ts. Thrown here it is neither kept nor used, and asked for again past the cache
-        if (len && blob.size !== len && !res.headers.get('content-encoding')) throw new Error(`${blob.size} of ${len} bytes`);
-        const type = res.headers.get('content-type');
-        const value = await read(new Response(blob, { status: 200, headers: type ? { 'content-type': type } : undefined }));
-        if (blob.size <= MAX_CACHED_FILE) void putCachedFile(url, blob, type);
-        return value;
-      }
-      return await read(res);
+      // Read full body before passing to `read` or caching so cut-off/64 KB truncated downloads throw here on both 200 and 206 paths and are never stored or used.
+      const blob = typeof res.blob === 'function' ? await res.blob() : new Blob([await res.arrayBuffer()]);
+      // less than the server announced: see citizens.ts. Thrown here it is neither kept nor used, and asked for again past the cache
+      if (len && blob.size !== len && !res.headers.get('content-encoding')) throw new Error(`${blob.size} of ${len} bytes`);
+      if (res.status === 200 && !blob.size) throw new Error(`empty body ${url}`);
+      const headers = new Headers();
+      if (ct) headers.set('content-type', ct);
+      const cr = res.headers.get('content-range');
+      if (cr) headers.set('content-range', cr);
+      headers.set('content-length', String(blob.size));
+      const value = await read(new Response(blob, { status: res.status, headers }));
+      if (cacheable && res.status === 200 && blob.size <= MAX_CACHED_FILE) void putCachedFile(url, blob, ct);
+      return value;
     } catch (e) {
-      if (i === tries) throw e;
+      if (init?.signal?.aborted || i === tries) throw e;
       console.info(`again: ${url} (${String(e)})`);
     }
     await new Promise((f) => setTimeout(f, 300 * i * i));

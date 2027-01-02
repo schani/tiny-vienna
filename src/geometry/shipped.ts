@@ -1,4 +1,5 @@
-import { dropCachedFile, getCachedFile, putCachedFile } from '../fileCache';
+import { dropCachedFile } from '../fileCache';
+import { need } from '../need';
 import { free } from '../render/free';
 import type { Work } from './works';
 
@@ -33,22 +34,8 @@ function speed(): number | null {
 
 /** null if it does not come: what is in it is built like the others */
 export const bring = async (file: string): Promise<Blob | null> => {
-  const url = FOLDER + file;
-  const hit = await getCachedFile(url);
-  if (hit) {
-    try {
-      const blob = await hit.blob();
-      if (blob.size > 0) return blob;
-    } catch { /* fall through */ }
-    await dropCachedFile(url);
-  }
   try {
-    const res = await fetch(url, { priority: 'high', cache: 'no-cache' });
-    if (!res.ok || res.status !== 200) return null;
-    const blob = await res.blob();
-    if (!blob.size) return null;
-    void putCachedFile(url, blob, res.headers.get('content-type'));
-    return blob;
+    return await need(FOLDER + file, (r) => r.blob(), { priority: 'high' });
   } catch {
     return null;
   }
@@ -91,23 +78,13 @@ export class Shipment {
     if (!__BUILD__) return null;
     try {
       const url = `${FOLDER}index.json`;
-      let list: Manifest | null = null;
-      const hit = await getCachedFile(url);
-      if (hit) {
-        try {
-          const parsed = (await hit.json()) as Manifest;
-          if (parsed.build === __BUILD__ && parsed.mark === mark) list = parsed;
-        } catch { /* evict below */ }
-        if (!list) await dropCachedFile(url);
-      }
+      const list = await need(url, async (r) => {
+        const parsed = (await r.json()) as Manifest;
+        return parsed.build === __BUILD__ && parsed.mark === mark ? parsed : null;
+      });
       if (!list) {
-        const res = await fetch(url, { cache: 'no-cache' });
-        if (!res.ok) return null;
-        const blob = await res.blob();
-        const parsed = JSON.parse(await blob.text()) as Manifest;
-        if (parsed.build !== __BUILD__ || parsed.mark !== mark) return null;
-        void putCachedFile(url, blob, 'application/json');
-        list = parsed;
+        void dropCachedFile(url);
+        return null;
       }
       return new Shipment(list, usual, more, skip);
     } catch {

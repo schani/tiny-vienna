@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { need } from '../../need';
 import { groundHeight } from '../terrain';
 import { history, HISTORY } from '../../render/breeze';
 import { mark } from '../../render/shading';
@@ -14,9 +15,15 @@ const COLS = 4, ROWS = 3, WIDE = 0.6, CELL = 96, FALLING = 5;
 let picture: THREE.Texture | undefined;
 export function fallenLeaves(under: Under[], base: string): THREE.Mesh[] {
   if (!picture) {
-    picture = new THREE.TextureLoader().load(`${base}trees/litter.webp`);
+    picture = new THREE.Texture();
     picture.colorSpace = THREE.SRGBColorSpace;
     picture.anisotropy = 8;
+    const tex = picture;
+    void need(`${base}trees/litter.webp`, async (r) => createImageBitmap(await r.blob())).then((bitmap) => {
+      tex.image = bitmap;
+      tex.onUpdate = () => bitmap.close();
+      tex.needsUpdate = true;
+    }).catch((e) => console.warn('no litter texture', e));
   }
   let seed = 4711;
   const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;

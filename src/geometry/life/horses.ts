@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
+import { need } from '../../need';
 import { release } from '../../render/compact';
 import { free } from '../../render/free';
 import type { Area } from '../../render/detail';
@@ -14,10 +15,10 @@ const SIZE = 20, COAT = 12;
 let shapes: THREE.BufferGeometry[] = [], asked: Promise<void> | null = null;
 
 /** until they are there the coaches roll without */
-export const loadHorses = (): Promise<void> => (asked ??= read().catch((e) => console.warn('no horses:', e)));
+export const loadHorses = (): Promise<void> => (asked ??= read().catch((e) => { asked = null; console.warn('no horses:', e); }));
 async function read(): Promise<void> {
   await MeshoptDecoder.ready;
-  const buffer = await fetch('./data/vehicles/horse.bin').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))));
+  const buffer = await need('./data/vehicles/horse.bin', (r) => r.arrayBuffer());
   held.loaded += buffer.byteLength;
   const head = new DataView(buffer).getUint32(0, true), notes = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, head))) as Note[];
   shapes = notes.map((n) => shapeOf(n, new Uint8Array(buffer, 4 + head + n.v[0], n.v[1]), new Uint8Array(buffer, 4 + head + n.i[0], n.i[1])));

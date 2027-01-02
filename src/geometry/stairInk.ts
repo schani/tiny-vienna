@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { need } from '../need';
 import atlas from './stairInk.json';
 import { note } from '../render/recipes';
 
@@ -8,8 +9,7 @@ export const stairCells: Record<string,number[]> = atlas.cells;
 export let stairMap: THREE.Texture | undefined;
 export async function prepareStairInk() {
   if (stairMap || typeof createImageBitmap!=='function') return;
-  const response=await fetch(new URL('./stairInk.png',import.meta.url));
-  const image=await createImageBitmap(await response.blob(),{colorSpaceConversion:'none'});
+  const image = await need(new URL('./stairInk.png', import.meta.url).href, async (r) => createImageBitmap(await r.blob(), { colorSpaceConversion: 'none' }));
   const canvas=document.createElement('canvas');
   canvas.width=image.width;
   canvas.height=image.height;

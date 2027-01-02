@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { need } from '../../need';
 import { mark } from '../../render/shading';
 import { smooth } from '../streetTextures';
 import { SCHWEIZERTOR, SWISS_HALL } from './hofburgWays';
@@ -58,8 +59,7 @@ export function schweizerVault(): THREE.Mesh {
 export async function paintVault(group: THREE.Group): Promise<void> {
   const mesh = group.getObjectByName(NAME) as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | undefined;
   if (!mesh || typeof createImageBitmap !== 'function') return;
-  const image = await fetch(new URL('./schweizertor.jpg', import.meta.url))
-    .then(r => r.ok ? r.blob() : Promise.reject()).then(b => createImageBitmap(b)).catch(() => undefined);
+  const image = await need(new URL('./schweizertor.jpg', import.meta.url).href, async (r) => createImageBitmap(await r.blob())).catch(() => undefined);
   if (!image) return;
   const c = document.createElement('canvas');
   c.width = image.width;

@@ -1,5 +1,6 @@
 import { opticalDepth } from './extinction';
 import * as THREE from 'three';
+import { need } from '../need';
 import { release } from './compact';
 import { edgeDepth } from '../outline';
 import { groundHeight } from '../geometry/terrain';
@@ -495,7 +496,10 @@ export class Beyond {
     if (!on) return;
     if (!this.asked) {
       this.asked = true;
-      this.fetch().catch((e) => console.info(`nothing beyond the edge: ${String(e)}`));
+      this.fetch().catch((e) => {
+        console.info(`nothing beyond the edge: ${String(e)}`);
+        setTimeout(() => { if (!this.shades) this.asked = false; }, 15000);
+      });
     }
     if (!this.shades) return;
     const { sun, sky, direction } = this.lights, u = this.uniforms;
@@ -512,10 +516,7 @@ export class Beyond {
   }
 
   private async fetch(): Promise<void> {
-    const res = await fetch('./data/beyond.bin', { priority: 'low' });
-    // a server that knows no such file may send a page instead
-    if (!res.ok || res.headers.get('content-type')?.includes('text/html')) throw new Error(String(res.status));
-    const { mesh, crowns, tops, fronts, paved, grown } = unpack(await res.arrayBuffer()), { surface, trees, hung } = this.loans;
+    const { mesh, crowns, tops, fronts, paved, grown } = await need('./data/beyond.bin', async (res) => unpack(await res.arrayBuffer()), { priority: 'low' }), { surface, trees, hung } = this.loans;
     const [{ buildFronts, buildPaving, lampsOver }, { votivkirche }] = await Promise.all([import('./beyondNear'), import('./votivkirche')]);
     votivkirche(mesh, tops);
     await breath();
