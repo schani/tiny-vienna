@@ -554,13 +554,22 @@ vec3 iWindow(int slot,vec2 pos,vec2 slope,float night,float lod,float distance,o
     float detail=(1.-smoothstep(.08,.49,angle))*(1.-smoothstep(.85,2.4,z));
     fade*=local.a*mix(1.,detail,smoothstep(1.,1.8,distance));
     colour=local.rgb;
-    if(iFine&&iPrint<0.)colour=iSignsAt(colour,pos*iSize[slot].xy+vec2(0.,sill),slope,z,iMode[int(iNear.y)]==2.?night:iMode[int(iNear.y)]);
     if(iFine&&iPrint>0.)colour=iPrintAt(colour,pos*iSize[slot].xy+vec2(0.,sill),slope,z);
   }
   hit=z;
-  if(fade==1.)return colour;
-  vec3 farColour=iTrace(slot,pos,slope,night,lod,hit);
-  hit=mix(hit,z,fade);
-  return mix(farColour,colour,fade);
+  if(fade<1.){
+    vec3 farColour=iTrace(slot,pos,slope,night,lod,hit);
+    hit=mix(hit,z,fade);
+    colour=mix(farColour,colour,fade);
+  }
+  // Board visibility is independent of the 62 cm camera footprint.
+  // In particular the high panels lie outside that footprint at eye height.
+  if(iPrint<0.&&iDetail==vInterior&&distance<4.5){
+    float sill=1.70-(1.70-iRoom[slot].z)*iSize[slot].y/iRoom[slot].w;
+    float mode=iMode[int(iNear.y)];
+    vec3 ink=iSignsAt(colour,pos*iSize[slot].xy+vec2(0.,sill),slope,hit,mode==2.?night:mode);
+    colour=mix(colour,ink,iNear.z*(1.-smoothstep(3.35,4.5,distance)));
+  }
+  return colour;
 }
 `;

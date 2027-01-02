@@ -336,7 +336,10 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
     // Prefetch along the approach, never for a second nearby shop.
     const front = list[first];
     const approach = front ? -(dx * front.nx + dz * front.nz) / elapsed : 0;
-    const close = near && front?.close && distance[first] < (approach > .15 ? 3.4 : 3);
+    // The overhead menus are legible farther out than the close cameras.
+    // Keep the single resident bank, prefetch only the nearest signed room.
+    const reach = front?.signs ? 4.8 : 3;
+    const close = near && front?.close && distance[first] < reach + (approach > .15 ? .4 : 0);
     wanted = close ? first : -1;
     const lamp = Number(windows >= 0.725);
     const blending = windows > 0.027 && windows < 1.423;
