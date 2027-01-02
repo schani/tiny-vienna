@@ -1,3 +1,4 @@
+import {climber} from './climber';
 import type * as T from 'three';
 import type { Context } from '../types';
 import { menus } from './menu';
@@ -24,6 +25,7 @@ export async function build(ctx: Context) {
   mezzanine(k);
   await ctx.checkpoint();
   room(k);
+  climber(k);
   await sill(k, ctx);
   await ctx.checkpoint();
   for (const p of seats) {
@@ -55,9 +57,9 @@ export async function build(ctx: Context) {
       k.cyl('metal', 0xb6b1a3, x, 3.058, z, 0.188, 0.066, 0.72, 24);
       k.cyl('glass', 0xe2d6c0, x, 2.958, z, 0.239, 0.136, 0.78, 24);
       k.hoop(0xc6bda9, x, 2.89, z, 0.239);
-      for (let j = 0; j < 20; j++) {
-        const u = Math.sin((j * Math.PI) / 10),
-          v = Math.cos((j * Math.PI) / 10);
+      for (let j = 0; j < 16; j++) {
+        const u = Math.sin((j * Math.PI) / 8),
+          v = Math.cos((j * Math.PI) / 8);
         k.rod('glass', 0xffebd6, x + 0.239 * u, 2.89, z + 0.239 * v, x + 0.186 * u, 3.026, z + 0.186 * v, 0.007);
       }
       k.cyl('light', 0xffe0ac, x, 3.001, z, 0.053, 0.128, 1, 24);

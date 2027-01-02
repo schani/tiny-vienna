@@ -30,7 +30,7 @@ export async function sill(k: Kit, ctx: Context) {
     [-15.49, 7.22, 0.37, 4.77],
     [-15.49, 7.22, 3.27, 4.19],
   ]) {
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < (x < -15 ? 1 : 3); i++) {
       undergrowth(plants, leaf, { kind: 'vine', x, y, z, h: h / (1 + i * 0.57), yaw: i * 2.4 });
     }
     await ctx.checkpoint();
