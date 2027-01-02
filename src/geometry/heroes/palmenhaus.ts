@@ -934,11 +934,41 @@ function dressed(p: Part, x: number, z: number, w: number, d: number, lo: number
  * The face of the die lies behind its two sunk side panels. */
 function eastUrn(p: Part, x: number) {
   const z = 3.5;
+  // The coping sweeps down to the plinth in four voussoirs. Its garden
+  // face is just proud of the vented foundation wall.
+  const curve = (t: number): Pt2 => [x - 2.2 + t * 1.61, 0.41 + 0.72 * t * t * t];
+  for (let i = 0; i < 4; i++) {
+    const [u, h] = curve(i / 4), [v, k] = curve((i + 1) / 4 - 0.005);
+    p.prism(ROUGH, [[u, 0.21], [v, 0.21], [v, k], [u, h]], 3.54, 3.96);
+    p.limb(STONE, [u, h, 3.95], [v, k, 3.95], 0.021, 0.021, 7);
+  }
+  // Gravel and a low segmental kerb in front of the louvred return.
+  const kerb = (t: number, d: number): Pt2 => [x + 0.9 + 2.15 * t, 4.36 - 1.51 * t * t - d];
+  const edge = range(9).map(i => kerb(i / 8, 0.09));
+  p.volume([...edge, [x + 3.05, 1.4], [x + 0.9, 1.4]], 0.11, 0.162, 'granite#9c9586', null);
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8, b = a + 0.122;
+    p.volume([kerb(a, 0), kerb(b, 0), kerb(b, 0.18), kerb(a, 0.18)], 0.11, 0.26, ROUGH, STONE);
+  }
+  p.detail(0.04, () => {
+    const hues = ['#d2c6aa', '#6b6254', '#b7ac96', '#948977', '#ded6c8'];
+    for (let j = 0; j < 480; j++) {
+      const t = (j * 0.618034) % 1, [u, v] = kerb(t, 0.21);
+      const h = 1.45 + (v - 1.45) * ((j * 0.414214) % 1);
+      const w = 0.017 + 0.01 * Math.sin(j * 78);
+      const tip: V3 = [u + 0.005, 0.162 + w, h];
+      const a: V3 = [u - w, 0.16, h + w], b: V3 = [u + w, 0.16, h], c: V3 = [u - w, 0.16, h - w];
+      p.tri(hues[j % 5], a, b, tip);
+      p.tri(hues[j % 5], b, c, tip);
+      p.tri(hues[j % 5], c, a, tip);
+    }
+  });
   dressed(p, x, 3.46, 0.91, 0.96, 0, 0.2);
   for (let j = 0; j < 6; j++) {
     const u = x - 0.75 + j * 0.29;
     p.stain(u, u + 0.089, 0.025 + 0.033 * Math.cos(j), 0.186, 4.422, false);
   }
+  for (const u of [-0.46, 0, 0.46]) p.flat('#655f55', x + u - 0.004, x + u + 0.004, 0.025, 0.189, 4.424);
   const ring = block(x - 0.59, x + 0.59, 2.9, 4.1);
   p.run(ring, [[0.15, 0.19], [0.15, 0.32], [0.132, 0.33], [0.132, 0.36], [0.07, 0.41], [0.05, 0.45], [0.01, 0.47]], STONE, true);
   dressed(p, x, z, 0.59, 0.6, 0.46, 1.67);
@@ -971,7 +1001,7 @@ function eastUrn(p: Part, x: number) {
         const streak = 0.5 + 0.5 * Math.sin(13 * Math.floor(i / 6) + 1.7);
         const run = groove && j < 8 && j > 1 + 3 * streak;
         const stain = run ? 0.19 + 0.58 * streak : j === 8 ? 0.37 : j < 4 ? 0.79 : 1;
-        p.quad(run ? 'limestone#c8c6b9' : STONE, point(i, j - 1), point(i + 1, j - 1),
+        p.quad(run ? 'limestone#928f82' : STONE, point(i, j - 1), point(i + 1, j - 1),
           point(i + 1, j), point(i, j), stain);
       }
   });
