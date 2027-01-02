@@ -1913,20 +1913,27 @@ swap('shadowmap_pars_fragment', 'uv -= f * texelSize;', `uv -= f * texelSize;
     vec4 offset = vec4( -1.0, 0.0, 1.0, 2.0 );
     vec4 across = ( offset - f.x ) * slope.x - max( 0.4, 0.011 / shadowRadius );
     vec4 baseAcross = vec4( shadowCoord.z - shadowBias ) * scale + across;
-    float x0 = uv.x - dx, x1 = uv.x, x2 = uv.x + dx, x3 = uv.x + 2.0 * dx;
+    ivec2 base = ivec2( floor( shadowCoord.xy * shadowMapSize - 0.5 ) );
+    ivec2 maxIdx = ivec2( shadowMapSize ) - 1;
+    ivec4 cx = clamp( ivec4( base.x ) + ivec4( -1, 0, 1, 2 ), ivec4( 0 ), ivec4( maxIdx.x ) );
+    ivec4 cy = clamp( ivec4( base.y ) + ivec4( -1, 0, 1, 2 ), ivec4( 0 ), ivec4( maxIdx.y ) );
     float cover = 0.0, broad = 0.0, distanceSum = 0.0;
     for ( int row = 0; row < 4; row ++ ) {
-      float y = uv.y + offset[ row ] * dy;
-      vec4 z = vec4( textureLod( shadowMap, vec2( x0, y ), 0.0 ).r,
-                     textureLod( shadowMap, vec2( x1, y ), 0.0 ).r,
-                     textureLod( shadowMap, vec2( x2, y ), 0.0 ).r,
-                     textureLod( shadowMap, vec2( x3, y ), 0.0 ).r );
+      int y = cy[ row ];
+      vec4 z = vec4( texelFetch( shadowMap, ivec2( cx.x, y ), 0 ).r,
+                     texelFetch( shadowMap, ivec2( cx.y, y ), 0 ).r,
+                     texelFetch( shadowMap, ivec2( cx.z, y ), 0 ).r,
+                     texelFetch( shadowMap, ivec2( cx.w, y ), 0 ).r );
       vec4 gap = baseAcross - z * scale + ( offset[ row ] - f.y ) * slope.y;
       vec4 blocked = step( vec4( 0.0 ), gap );
-      cover += dot( wx, blocked ) * wy[ row ];
-      broad += dot( bx, blocked ) * by[ row ];
-      distanceSum += dot( wx, max( gap, vec4( 0.0 ) ) ) * wy[ row ];
+      if ( blocked.x + blocked.y + blocked.z + blocked.w > 0.0 ) {
+        cover += dot( wx, blocked ) * wy[ row ];
+        broad += dot( bx, blocked ) * by[ row ];
+        distanceSum += dot( wx, max( gap, vec4( 0.0 ) ) ) * wy[ row ];
+      }
     }
+    if ( cover <= 0.0 ) return 1.0;
+    if ( cover >= 0.9999 && broad >= 0.9999 ) return 1.0 - shadowIntensity;
     // 0.53 degrees of sun. Reconstruct a steep contact edge from the
     // weighted coverage, then widen it continuously as the blocker recedes.
     float width = 0.00925 * distanceSum / max( cover, 0.001 );
