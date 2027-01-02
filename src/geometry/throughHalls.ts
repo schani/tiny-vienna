@@ -4,6 +4,7 @@ import { domherrenWalk } from './domherrenWalk';
 import { teaPassage } from './teaPassage';
 import type { BuildingRecord, Pt2 } from '../types';
 import { Part, type V3 } from './heroes/iconicKit';
+import { inStairOpening } from './entranceWalk';
 import { pierce } from './openings';
 import { offset } from './rings';
 import type { Hole } from './heroes/hofburgWays';
@@ -16,6 +17,11 @@ import { cutsOf, ways, openings, type ThroughWay } from './throughWays';
 // Hand-drawn shopfronts have their own surfaces in front of the house
 // wall. Keep the same room coordinates on either side of the entrance.
 export function openFront(p: Part, house: string) {
+  // The skirt sealing a shopfront against a slope must stop at street
+  // level above an open stair, or it hangs in front of the lower sign.
+  const v = p.pos;
+  for (let i = 0; i < v.length; i += 3)
+    if (v[i + 1] < .2 && inStairOpening(v[i], v[i + 2])) v[i + 1] = .2;
   const cuts = openings.get(house);
   return cuts ? cutPart(p, cuts) : p;
 }

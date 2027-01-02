@@ -1,11 +1,29 @@
 import { approach, type Entrance } from './stairwell';
+import { pointInRing } from './rings';
 import { groundHeight } from './terrain';
 
 /** Keep just these small records when the main thread releases its copy
  * of the furniture. The crowd grid still treats the whole pit as solid. */
 let saved: (ReturnType<typeof approach> & {level:number})[] = [];
+const pits = new Map<number, typeof saved>();
+const tile = (x: number, z: number) => Math.floor(x / 16) * 8192 + Math.floor(z / 16);
+
 export function rememberEntrances(data: { stairwells: Entrance[]; pavilions?: [string, number, number[]][] }) {
   saved = data.stairwells.map(s => ({...approach(s, data.pavilions),level:s.level ?? .2}));
+  pits.clear();
+  for (const plan of saved) {
+    const xs = plan.opening.map(p => p[0]), zs = plan.opening.map(p => p[1]);
+    for (let x = Math.floor(Math.min(...xs) / 16) * 16; x <= Math.max(...xs); x += 16)
+      for (let z = Math.floor(Math.min(...zs) / 16) * 16; z <= Math.max(...zs); z += 16) {
+        const key = tile(x, z);
+        if (!pits.has(key)) pits.set(key, []);
+        pits.get(key)!.push(plan);
+      }
+  }
+}
+
+export function inStairOpening(x: number, z: number) {
+  return pits.get(tile(x, z))?.some(p => pointInRing(x, z, p.opening));
 }
 
 export function entranceWalks() {
