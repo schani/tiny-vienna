@@ -386,7 +386,7 @@ void render(int index, int width, int height, int spp, bool reference = false, f
   float spanX=x1-x0, spanY=ay1-ay0;
   if (lateral) {
     // Looking through the centre from the pavement at ±45 degrees.
-    eye = {cx + (index==41 ? lateral : -lateral), sillEye, 1.5f};
+    eye = {cx + (index==41 ? lateral : index==42 ? -lateral : 0.f), sillEye, 1.5f};
   } else if (close) {
     cx += ((index-29)/11.f-.5f)*spanX;
     cy = closeEye;
@@ -522,7 +522,8 @@ int main(int argc, char **argv) {
   if (argc == 4 && string(argv[1]) == "sides") {
     const float extent = atof(argv[2]), height = atof(argv[3]);
     if (!(extent > 0 && height > 0)) return 2;
-    for (int i : {41,42}) render(i,480,448,getenv("SPP") ? atoi(getenv("SPP")) : 40,false,extent,height);
+    const int end = getenv("FRONTAL") && string(getenv("FRONTAL"))=="1" ? 43 : 42;
+    for (int i=41; i<=end; ++i) render(i,480,448,getenv("SPP") ? atoi(getenv("SPP")) : 40,false,extent,height);
     return 0;
   }
   if (argc > 1 && string(argv[1]) == "display") { displayLighting(); return 0; }

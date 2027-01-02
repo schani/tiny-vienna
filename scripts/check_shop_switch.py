@@ -38,9 +38,9 @@ def lab(linear):
 def source(room):
     src=shader
     if room.get('lateral'):
-        extent,y=room['lateral']
+        extent,y,*front=room['lateral']
         for index in ('slot','view'):
-            src=src.replace(f'iLateral[{index}]',f"vec2({float(extent)},{(y-room['sill'])/room['h']})")
+            src=src.replace(f'iLateral[{index}]',f"vec3({float(extent)},{(y-room['sill'])/room['h']},{float(bool(front))})")
     return src
 
 

@@ -61,10 +61,10 @@ def view(folder, inputs, eye, oblique=False, foreground=None, distance=None, ful
       result=vec4(sqrt(max(c,vec3(0.))),sqrt(max(z,0.)/iSize[0].z));
     }}"""
     if room and room.get('lateral'):
-        extent,eye_height=room['lateral']
+        extent,eye_height,*front=room['lateral']
         uv_height=(eye_height-room['sill'])/room['h']
         for index in ('slot','view'):
-            frag=frag.replace(f'iLateral[{index}]',f'vec2({float(extent)},{uv_height})')
+            frag=frag.replace(f'iLateral[{index}]',f'vec3({float(extent)},{uv_height},{float(bool(front))})')
     if coverage:
         frag = coverage_shader(frag,distance)
     if full:
@@ -90,7 +90,7 @@ def view(folder, inputs, eye, oblique=False, foreground=None, distance=None, ful
 
 
 def coverage_shader(frag, distance):
-    """Instrument all 25 or 27 projected depth tests, including cameras the
+    """Instrument all 25, 27 or 28 projected depth tests, including cameras the
     production colour loop would have skipped after an early match.
     R = no pinhole can see the hit within 4 cm. G = the two closest
     samples to the hit differ by over 4 cm or there is only one camera.
@@ -101,10 +101,10 @@ def coverage_shader(frag, distance):
     end = frag.index('\n}', start)
     frag = frag[:start] + """
       vec2 error=vec2(1e4), samples=vec2(-1.);
-      for(int n=0;n<(iSides?27:25);n++){
+      for(int n=0;n<(iFrontal?28:iSides?27:25);n++){
         ivec2 ij=ivec2(n%5,n/5);
         vec2 q=n<25?uv+(a-iK(ij))*(hit/(D+hit)):
-          uv+(side-vec2(n==25?-extent:extent,0.)/size.xy)*(hit/(iSideD+hit));
+          uv+(side-vec2(n==25?-extent:n==26?extent:0.,0.)/size.xy)*(hit/(iSideD+hit));
         if(any(lessThan(q,vec2(0)))||any(greaterThanEqual(q,vec2(1))))continue;
         float z=iRead(iPixel(q,ij),slot,D);
         if(z<=0.)continue;
@@ -231,8 +231,8 @@ def display_pair(folder, room, light):
     output=display_pass(folder,room,'--switch')
     inputs=captures(folder,room,light,True)
     foreground=output/(room['slug']+'-'+light+'-switch.rgba')
-    far=view(folder,inputs,0.,distance=11.5,full=True)
-    near=view(folder,inputs,0.,distance=11.5,foreground=foreground)
+    far=view(folder,inputs,0.,distance=11.5,full=True,room=room)
+    near=view(folder,inputs,0.,distance=11.5,foreground=foreground,room=room)
     y,x=np.where((far[:,:,3]>0)&(near[:,:,3]>0))
     if not len(x):
         raise ValueError('Missing display '+room['slug'])
@@ -247,7 +247,7 @@ def display_motion(folder,room,light):
         frames=[]
         for i in range(-2,3):
             foreground=output/f"{room['slug']}-{light}-pan-{d:g}-{i}.rgba"
-            frames.append(view(folder,inputs,i*.25*d/450,distance=d,foreground=foreground))
+            frames.append(view(folder,inputs,i*.25*d/450,distance=d,foreground=foreground,room=room))
         data=np.stack(frames)
         luma=data[:,:,:,:3].astype('f')@np.array([.2126,.7152,.0722],dtype='f')
         moving=np.abs(np.diff(luma,2,axis=0))[:,(data[:,:,:,3]>0).all(axis=0)]
@@ -333,7 +333,7 @@ def audit(folder, room, light, oblique):
             for side in (-1,0,1):
                 name=f'{slug}-{light}-{distance:g}-{side}'
                 data=Path(foreground)/(name+'.rgba')
-                image=view(folder,inputs,side*distance,side!=0,data,distance)
+                image=view(folder,inputs,side*distance,side!=0,data,distance,room=room)
                 Image.fromarray(image).save(Path(os.environ['SHOP_VIEWS'])/(name+'.png'))
         return
     count = area = 0

@@ -13,7 +13,7 @@ export const interiorUniforms = {
   iBounds: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
   iSize: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
   iProjection: { value: Array.from({ length: 8 }, () => new THREE.Vector2()) },
-  iLateral: { value: Array.from({ length: 8 }, () => new THREE.Vector2()) },
+  iLateral: { value: Array.from({ length: 8 }, () => new THREE.Vector3()) },
   iFloor: { value: new Float32Array(8) },
   iMode: { value: new Float32Array(12) }, // day only, lamp only, or both
   iPrint: { value: 0 },
@@ -28,7 +28,8 @@ export const INTERIOR = /* glsl */ `
 uniform highp sampler2DArray iLight, iDepth;
 uniform vec4 iRoom[8], iSize[8], iBounds[8];
 uniform int iCount;
-uniform vec2 iProjection[8], iLateral[8];
+uniform vec2 iProjection[8];
+uniform vec3 iLateral[8];
 uniform float iFloor[8], iMode[12], iDetail;
 uniform vec4 iNear;
 flat varying float vInterior;
@@ -36,16 +37,22 @@ const vec2 iAtlas=vec2(1920.,1200.);
 // Optional two extra pinholes at walking height. The central 15
 // pictures retain all their texels. The highest and lowest camera
 // strips give half their height to the side views.
-bool iSides;
+bool iSides,iFrontal;
 // Panes can crop or magnify the room in XY. Axial distance stays in metres.
 const float iSideD=1.5;
-vec2 iSideRay;
+vec2 iSideRay,iFrontRay;
 float iSideWeight;
 ivec2 iSide;
 vec4 iRect(ivec2 ij){
   int k=ij.y*5+ij.x;
   if(k==12)return vec4(270,168,1350,840);
   if(iSides){
+    // Narrow openings can also need a view behind hanging lights.
+    // For this layout, pack both high-angle rows into the right strip.
+    if(iFrontal){
+      if(ij.y==5&&ij.x==2)return vec4(0,168,270,420);
+      if(ij.y==0||ij.y==4)return vec4(ij.y==4?1752:1620,168+84*ij.x,132,84);
+    }
     if(ij.y==5)return vec4(1620*ij.x,588,270,420);
     if(ij.y==0||ij.y==4)return vec4(ij.y==4?1620:0,168+84*ij.x,270,84);
     k-=k>12?6:5;
@@ -113,6 +120,31 @@ float iGap(float z,float D,int slot,vec2 uv,vec2 a,ivec2 base,vec2 f){
     if(all(greaterThanEqual(q,vec2(0.)))&&all(lessThan(q,vec2(1.))))
       farthest=max(farthest,iRead(iPixel(q,iSide),slot,D)*min(1.,iSideWeight*10.));
   }
+  if(iFrontal){
+    vec2 q=uv+iFrontRay*(z/(iSideD+z));
+    if(all(greaterThanEqual(q,vec2(0.)))&&all(lessThan(q,vec2(1.))))
+      farthest=max(farthest,iRead(iPixel(q,ivec2(2,5)),slot,D));
+  }
+  // When both eyes see a hanging fitting in front of this point,
+  // follow its epipolar line past the silhouette. Continue only if
+  // the other sample sees clear space beyond the point on this ray.
+  if(iFrontal&&farthest<z-.055){
+    for(int j=0;j<2;j++){
+      vec2 delta=j==0?iSideRay:iFrontRay;
+      ivec2 cam=j==0?iSide:ivec2(2,5);
+      vec2 q=uv+delta*(z/(iSideD+z));
+      if(any(lessThan(q,vec2(0.)))||any(greaterThanEqual(q,vec2(1.))))continue;
+      float extent=length(delta*vec2(270.,420.));
+      if(extent<1.5)continue;
+      for(int k=0;k<6;k++){
+        float advance=1.5*exp2(float(k));
+        vec2 next=q+delta*(advance/extent);
+        if(any(lessThan(next,vec2(0.)))||any(greaterThanEqual(next,vec2(1.))))break;
+        float d=iRead(iPixel(next,cam),slot,D);
+        if(d>z+.035&&extent*(d/(iSideD+d)-z/(iSideD+z))>advance-.75)return d-z;
+      }
+    }
+  }
   return farthest-z;
 }
 vec3 iColour(vec2 st,int slot,float lod,float night){
@@ -126,6 +158,7 @@ vec3 iColour(vec2 st,int slot,float lod,float night){
 vec3 iTraceLayer(int slot,int view,vec2 uv,vec2 slope,float night,float lod,out float hit){
   float extent=iLateral[view].x;
   iSides=extent>0.;
+  iFrontal=iLateral[view].z>0.;
   vec4 size=iSize[view];
   float D=size.z;
   vec2 centre=vec2(.5,size.w);
@@ -133,6 +166,7 @@ vec3 iTraceLayer(int slot,int view,vec2 uv,vec2 slope,float night,float lod,out 
   // Choose the camera by the ray through this pixel. Even directly
   // in front of a pane, its left and right edges need different views.
   vec2 side=iSideD*r-(uv-vec2(.5,iLateral[view].y));
+  iFrontRay=side;
   iSide=ivec2(slope.x>0.?1:0,5);
   iSideRay=side-vec2(slope.x>0.?extent:-extent,0.)/size.xy;
   iSideWeight=iSides?smoothstep(.018,.25,abs(slope.x)):0.;
@@ -208,6 +242,22 @@ vec3 iTraceLayer(int slot,int view,vec2 uv,vec2 slope,float night,float lod,out 
       float takeover=match*match;
       float cover=1.-smoothstep(.02,.11,abs(z-hit));
       float w=iSideWeight*(.85*reliability*reliability+.6*cover);
+      sum=mix(sum+vec4(c,1.)*w,vec4(c,1.),takeover);
+      hit=mix(hit,z,takeover);
+    }
+  }
+  if(iFrontal){
+    vec2 q=uv+iFrontRay*(hit/(iSideD+hit));
+    if(all(greaterThanEqual(q,vec2(0.)))&&all(lessThan(q,vec2(1.)))){
+      vec4 rect=iRect(ivec2(2,5));
+      vec2 st=(rect.xy+clamp(vec2(q.x,1.-q.y)*rect.zw,vec2(.5),rect.zw-.5))/iAtlas;
+      float z=iRead(iPixel(q,ivec2(2,5)),slot,D);
+      float match=1.-smoothstep(.015,.74,length(iFrontRay*size.xy));
+      float confidence=1.-smoothstep(.015,.115,abs(z-hit));
+      float edge=smoothstep(.22,.44,abs(uv.x-.5));
+      float takeover=match*match*max(edge,1.-smoothstep(.01,.25,sum.a));
+      float w=confidence*confidence*(.22+.78*edge);
+      vec3 c=iColour(st,slot,0.,night);
       sum=mix(sum+vec4(c,1.)*w,vec4(c,1.),takeover);
       hit=mix(hit,z,takeover);
     }
@@ -613,6 +663,7 @@ vec3 iShelf(vec3 c,int full,int view,vec2 pos,vec2 slope,float hit,float night){
 }
 vec3 iWindow(int slot,vec2 pos,vec2 slope,float night,float lod,float distance,out float hit){
   iSides=iLateral[slot].x>0.;
+  iFrontal=iLateral[slot].z>0.;
   float fade=iNear.x==vInterior&&iNear.w>=0.?iNear.z*(1.-smoothstep(1.55,2.35,distance)):0.;
   if(fade>0.&&iDetail==vInterior){
     // Feather across the combined field. Rounding to a single camera

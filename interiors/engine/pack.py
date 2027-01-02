@@ -32,7 +32,8 @@ if sys.argv[2] == 'close':
 # A 5-by-5 block at the centre of a 7-by-7 atlas. The 24 remaining
 # views sit on its rim. The same addresses serve colour and depth.
 lateral = meta.get('lateral')
-for i in range(27 if lateral else 25):
+frontal = lateral and len(lateral)>2 and lateral[2]
+for i in range(28 if frontal else 27 if lateral else 25):
     capture = i+4 if i<25 else i+16
     col, row = i % 5, i // 5
     k = i - int(i > 12)
@@ -48,8 +49,12 @@ for i in range(27 if lateral else 25):
         # The fourteen central views retain their resolution. Half the
         # height of the ten steepest views makes room for two 270x420
         # views of the walls without growing the atlas.
-        if i >= 25:
+        if i == 27:
+            x,y,width,height=0,168,270,420
+        elif i >= 25:
             x,y,width,height=1620*(i-25),588,270,420
+        elif frontal and row in (0,4):
+            x,y,width,height=(1752 if row==4 else 1620),168+84*col,132,84
         elif row in (0,4):
             x,y,width,height=(1620 if row==4 else 0),168+84*col,270,84
         else:
@@ -64,8 +69,8 @@ for i in range(27 if lateral else 25):
     depth[y:y+height, x:x+width] = np.asarray(raw)[::-1]
     t = (np.asarray(raw, dtype='f') / 255)**2
     if i>=25:
-        offset,eye=lateral
-        px=u+t*d/1.5*(u-.5+(-offset if i==25 else offset)/w)
+        offset,eye=lateral[:2]
+        px=u+t*d/1.5*(u-.5+(-offset if i==25 else offset if i==26 else 0)/w)
         py=v+t*d/1.5*(v-(eye-ap['y0'])/h)
     else:
         px = u+t*(u-.5+[-1.5,-.5,0,.5,1.5][col])

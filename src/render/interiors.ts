@@ -202,7 +202,7 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
         }
         u.iProjection.value[slot].fromArray(shop.projection);
         const lateral=(shop as { lateral?: number[] }).lateral;
-        u.iLateral.value[slot].set(lateral?.[0]??0, lateral ? (lateral[1]-shop.sill)/shop.h : 0);
+        u.iLateral.value[slot].set(lateral?.[0] ?? 0, lateral ? (lateral[1] - shop.sill) / shop.h : 0, lateral?.[2] ?? 0);
         u.iFloor.value[slot] = pavement(shop.x + 0.7 * shop.nx, shop.z + 0.7 * shop.nz);
         u.iBounds.value[slot].fromArray(shop.bounds);
         u.iSize.value[slot].set(shop.w, shop.h, shop.d, (1.68 - shop.sill) / shop.h);

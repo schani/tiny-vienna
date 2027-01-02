@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Add two wall views to the source bake, without recapturing the other
-# 25 views or any near crops. Use a separate directory for the new atlas.
+# 25 views or any near crops. FRONTAL=1 adds a centre view at eye level. Use a separate directory for the new atlas.
 set -euo pipefail
 slug=${1:?Usage: interiors/sides.sh slug source-bake new-directory}
 source_dir=$(realpath "${2:?Missing source bake}")
@@ -30,8 +30,9 @@ const frame=({size,aperture,slug})=>JSON.stringify([size,aperture,slug]);
 if(frame(meta)!==frame(prior)) throw Error('Aperture or room dimensions changed for '+slug);
 const scale=r.w/r.projection[0];
 meta.lateral=[1.5*scale, r.sill+(1.7-r.sill)*r.h/(r.top-r.sill)-.02*scale];
+if(process.env.FRONTAL==="1") meta.lateral.push(1);
 writeFileSync(path,JSON.stringify(meta));
-console.log(...meta.lateral);
+console.log(...meta.lateral.slice(0,2));
 JS
 )
 m=${EMBREE_DIR:-"$base/interiors/engine/env/lib/python3.12/site-packages/mitsuba"}
