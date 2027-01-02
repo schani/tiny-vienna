@@ -101,7 +101,7 @@ try {
     return { notes, text, start: (8 + head + 7) & ~7 };
   };
   const picturesOf = (crate) => JSON.parse(opened(crate).text).parcel.textures.filter((t) => t.mark).map((t) => `${t.whole ? 'small' : 'picture'} ${t.mark}`);
-  /** Deterministic build cost from geometry corners and mesh count, so two bakes of one commit always ship the same parts. */
+  /** Deterministic build cost from geometry corners, procedural textures and mesh count, so two bakes of one commit always ship the same parts. */
   const costOf = (crate) => {
     const { notes, text } = opened(crate), { parcel } = JSON.parse(text);
     let corners = 0;
@@ -117,7 +117,9 @@ try {
         if (ref?.$at !== undefined) corners += (notes[ref.$at]?.length ?? 0) / (pl.stride || pl.size || 3);
       }
     }
-    return corners + (parcel.meshes?.length ?? 0) * 1000;
+    let pixels = 0;
+    for (const t of parcel.textures ?? []) pixels += (t.width ?? 0) * (t.height ?? 0);
+    return corners + pixels * 0.5 + (parcel.textures?.length ?? 0) * 8000 + (parcel.meshes?.length ?? 0) * 250 + 20000;
   };
   const made = new Map(), queue = [...wanted];
   const lane = async () => {
