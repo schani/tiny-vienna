@@ -6,14 +6,16 @@ import { BufferAttribute, BufferGeometry, Color, Matrix4, ShapeUtils, Vector2 } 
 import type { Piece } from '../src/geometry/dom/outKit';
 import { AXIS } from '../src/geometry/heroes/domRoof';
 import { WEST } from '../src/geometry/heroes/domWest';
-import type { Stone } from '../src/geometry/heroes/domMemorials';
+import { wallInset, type Stone } from '../src/geometry/heroes/domMemorials';
 
 export function carving(stone: Stone): Piece {
   const buf = gunzipSync(readFileSync(join(process.env.ROOT!, 'sculpture', 'memorials', stone.id+'.gz')));
   const count = buf.readUInt32LE(0), faces = buf.readUInt32LE(4), rim = buf.readUInt32LE(8);
   let off = 12;
   const points = new Float32Array(count*3), rgb = new Float32Array(count*3);
-  for (let i=0; i<points.length; i++, off+=2) points[i] = buf.readInt16LE(off)/30000;
+  // Taller pieces need a second scale to fit the same signed 16-bit coordinates.
+  const units = stone.bay === 0 ? 30000 : 15000;
+  for (let i=0; i<points.length; i++, off+=2) points[i] = buf.readInt16LE(off)/units;
   const color = new Color();
   for (let i=0; i<count; i++, off+=3) color.setHex(buf.readUIntBE(off,3)).toArray(rgb,3*i);
   const idx = () => { off+=2; return buf.readUInt16LE(off-2); };
@@ -65,7 +67,7 @@ export function carving(stone: Stone): Piece {
   const lid = ShapeUtils.triangulateShape(outline,[]).flatMap(([a,b,c])=>[a,c,b]);
   if (lid.length!==3*(rim-2)) throw Error('Incomplete back on '+stone.id);
   if (off!==buf.length) throw Error('Wrong carved stone size');
-  const place = new Matrix4().makeRotationY(-Math.PI/2).setPosition(WEST,stone.y,AXIS+stone.x);
+  const place = new Matrix4().makeRotationY(-Math.PI/2).setPosition(WEST+wallInset(stone),stone.y,AXIS+stone.x);
   return { key: 'epitaph-'+stone.id, places: [place], parts: [
     make('memorial',points,rgb,face), make('stone',new Float32Array(side),new Float32Array(tint),edge),
     make('stone',new Float32Array(back),new Float32Array(pigment),lid),

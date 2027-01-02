@@ -1510,6 +1510,7 @@ export class Stage {
       }
     }
     live.children = [lamp(all), lights.sky, lights.fill, this.parts.grove, ...this.parts.moving, ...beyondVisible];
+    if (!within && !finer && facade.earlyMarble) live.children.push(facade.earlyMarble);
     if (!within) drawRiders(renderer, this.outlook, target);
     renderer.render(live, this.outlook);
     riders.uRiderScale.value.set(0, 0);

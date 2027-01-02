@@ -4,26 +4,55 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Matrix4, Vector3 } from 'three';
 import { OutKit } from '../src/geometry/dom/outKit';
-import { casts, sheet, stones } from '../src/geometry/heroes/domMemorials';
+import { casts, bays, stones, wallInset, chapelCover } from '../src/geometry/heroes/domMemorials';
 import { westFront, WEST } from '../src/geometry/heroes/domWest';
 import { AXIS } from '../src/geometry/heroes/domRoof';
+import { nearestBay } from '../src/render/domMarble';
 import { carving } from './dom_casts';
 
 const k = new OutKit();
 casts.add(k);
 westFront(k);
 const pieces = k.taken('front').pieces;
+// The folded copper extends past each stone. Check the projected edges,
+// including the thickness of the turned lips, where neighbouring roofs meet.
+const covers = stones.filter(s=>s.bay===2 && s.id!==180).map(stone=>{
+  const kit = new OutKit();
+  kit.at(stone.x,stone.y,0,0,()=>chapelCover(kit,stone));
+  const edges: number[][] = [];
+  for (const part of kit.taken('front').pieces[0].parts) {
+    const p = part.pos;
+    for (let i=0;i<p.length;i+=9) for (let j=0;j<9;j+=3) {
+      const a=i+j, b=i+(j+3)%9;
+      edges.push([p[a],p[a+1],p[b],p[b+1]]);
+    }
+  }
+  assert.ok(edges.length);
+  return { id: stone.id, edges };
+});
+for (const a of covers) for (const b of covers) if (a.id<b.id) {
+  for (const [x,y,X,Y] of a.edges) for (const [u,v,U,V] of b.edges) {
+    const det = (X-x)*(V-v)-(Y-y)*(U-u);
+    if (Math.abs(det)<1e-10) continue;
+    const s = ((u-x)*(V-v)-(v-y)*(U-u))/det;
+    if (s<0 || s>1) continue;
+    const t = ((u-x)*(Y-y)-(v-y)*(X-x))/det;
+    assert.ok(t<0 || t>1,'crossing covers '+a.id+' and '+b.id);
+  }
+}
 const root = process.env.ROOT!;
 const credits = readFileSync(join(root,'src/geometry/heroes/domMemorials.md'),'utf8');
 const attribution = JSON.parse(readFileSync(join(root,'public/data/dom-marble.credits.json'),'utf8'));
 for (const stone of stones) {
+  const {sheet} = bays[stone.bay];
   const { id,x,y,w,h,tile:[u,v,a,b],text:[l,t,r,d] } = stone;
   assert.ok(stone.file && credits.includes('File:'+stone.file),'missing source for '+id);
-  assert.ok(attribution.author && attribution.licenseUrl && attribution.sources[id]?.endsWith('File:'+stone.file));
+  const source = attribution.additionalCredits[id] ?? attribution;
+  assert.ok(source.author && source.license && source.licenseUrl && attribution.sources[id]?.endsWith('File:'+stone.file));
   assert.ok(u>=0 && v>=0 && a+u<=sheet[0] && b+v<=sheet[1]);
   for (const other of stones) if (stone!==other) {
     const [i,j,m,n] = other.tile;
-    assert.ok(i+m<=u || j+n<=v || i>=u+a || j>=v+b,'overlapping tiles');
+    assert.ok(stone.bay!==other.bay || i+m<=u || j+n<=v || i>=u+a || j>=v+b,'overlapping tiles');
     assert.ok(Math.abs(x-other.x)>(w+other.w)/2 || Math.abs(y-other.y)>(h+other.h)/2,'overlapping stones');
   }
   const cast = carving(stone);
@@ -40,7 +69,7 @@ for (const stone of stones) {
   console.log(id,'median b*',median.toFixed(2));
   assert.ok(median>=0,'blue cast on '+id);
   const inv = cast.places[0].clone().invert();
-  const centre = new Vector3(WEST,y,AXIS+x).applyMatrix4(inv);
+  const centre = new Vector3(WEST+wallInset(stone),y,AXIS+x).applyMatrix4(inv);
   assert.ok(centre.length()<1e-5);
   const {pos,nor} = cast.parts[0];
   assert.ok(nor.every(Number.isFinite) && pos.every(Number.isFinite));
@@ -100,7 +129,23 @@ for (const stone of stones) {
   console.log(id,cast.parts.reduce((s,p)=>s+p.pos.length/9,0),'triangles,',blocked,'in front of inscription');
   assert.equal(blocked,0);
 }
-const sheetFile = readFileSync(join(root,'public/data/dom-marble.ktx2'));
-assert.equal(sheetFile.readUInt32LE(20),sheet[0]);
-assert.equal(sheetFile.readUInt32LE(24),sheet[1]);
-assert.ok(sheet[0]*sheet[1]*4/3 < 12e6);
+for (const [i,{file,sheet}] of bays.entries()) {
+  const bytes = readFileSync(join(root,'public/data',file));
+  if (i > 0) assert.ok(bytes.length<=4_000_000, file+" exceeds four MB");
+  assert.equal(bytes.readUInt32LE(20),sheet[0]);
+  assert.equal(bytes.readUInt32LE(24),sheet[1]);
+  let gpu = 0;
+  for (let j=0; j<bytes.readUInt32LE(40); j++)
+    gpu+=Math.ceil(Math.max(1,sheet[0]>>j)/4)*Math.ceil(Math.max(1,sheet[1]>>j)/4)*16;
+  assert.ok(gpu<12e6);
+  console.log(file,bytes.length,'bytes on disk,',gpu,'bytes in BC7');
+  const home = stones.find(stone=>stone.bay===i)!;
+  const eye = new Vector3(WEST-1,home.y,AXIS+home.x);
+  assert.equal(nearestBay(eye,-1),i);
+  eye.x=WEST-25;
+  assert.equal(nearestBay(eye,-1),i);
+  eye.x=WEST-33;
+  assert.equal(nearestBay(eye,i),-1);
+  eye.x=WEST+1;
+  assert.equal(nearestBay(eye,i),-1);
+}

@@ -328,7 +328,7 @@ void main() {
   } else if ( stuff == SHEET ) {
     s.base *= 1.0 + 0.3 * ( cloud.r - 0.5 ) + 0.2 * ( patch_.r - 0.5 );
     // Runoff collects along the short folded lips of the memorial covers.
-    if ( P.x < -32. && P.y < 4.4 && P.z > 7.9 && P.z < 13. ) {
+    if ( P.x < -32. && P.y < 5.7 && P.z > 7.9 && P.z < 21. ) {
       float run = grit( P * vec3( 0.18, 0.13, 1. ), 2.3 ).r;
       s.base *= mix( vec3(.74,.75,.74), vec3(1.04,1.28,1.19), smoothstep(.34,.66,run) );
     }

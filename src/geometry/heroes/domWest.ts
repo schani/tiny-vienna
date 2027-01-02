@@ -1,4 +1,4 @@
-import { southSlabs } from './domMemorials';
+import { westMemorials } from './domMemorials';
 import { archFrieze, type V2, type V3 } from './churchKit';
 import { AXIS } from './domRoof';
 import type { Bar } from './domTracery';
@@ -324,8 +324,7 @@ export function westFront(k: DomKit) {
       k.plinth([[a, 0], [b, 0]], 1.05, 0.2);
       k.masonry(...span(7.15, 12.2), 1.2, 7.62, 0, { course: 0.52 });
       k.quad(PALE, [a, 19.4, 0], [b, 19.4, 0], [b, 24, -1.6], [a, 24, -1.6]);
-      if (s < 0) northSlabs(k);
-      else southSlabs(k);
+      if (s > 0) westMemorials(k);
       chapel(k, s);
     }
   });
@@ -350,27 +349,6 @@ function dial(k: DomKit, x: number, y: number, s: number) {
   k.clock(x, y, -0.33, 0.84, '#75829a', '#273244', '#78a3ab', GILT);
 }
 
-/** relief in a niche, aedicule over a red slab, slit between them */
-function northSlabs(k: DomKit) {
-  const SLAB = '#b5a78f';
-  for (const [a, b, y0, y1] of [[-11.75, -11.6, 2.65, 5], [-10.4, -10.25, 2.65, 5], [-11.6, -10.4, 2.65, 2.75], [-11.6, -10.4, 4.95, 5]]) k.box(SLAB, a, b, y0, y1, 0, 0.17);
-  k.box(SLAB, -11.85, -10.15, 5.0, 5.14, 0, 0.3);
-  k.box(SLAB, -11.8, -10.2, 2.45, 2.65, 0, 0.26);
-  // lunette over an oblong field; the figures in them are a work of the sculpture kit
-  k.pierced(SLAB, -11.6, -10.4, 2.75, 4.95, 0.17, [{ x: -11, y: 3.2, w: 0.86, h: 1.62, top: 'round', fill: null, jamb: SLAB, splay: 0.07, deep: 0.14, lights: 1, hood: false }]);
-  k.box('#8d8068', -11.6, -10.4, 2.75, 4.95, 0, 0.045);
-  k.box(SLAB, -11.43, -10.57, 4.18, 4.28, 0.04, 0.2);
-  k.slab(SLAB, [[-11.7, 2.45], [-11.45, 2.25], [-10.55, 2.25], [-10.3, 2.45]], 0, 0.2);
-  k.box(SLAB, -8.75, -7.05, 0.9, 3.55, 0, 0.14);
-  k.box('#8d6e63', -8.4, -7.4, 0.95, 2.35, 0.14, 0.17);
-  k.inscribe({ lines: ['ANNO · DOMINI · MDXXIII', 'STARB · DIE · ERBAR', 'FRAW · MARGRET', 'DES · CASPAR · STRAVBEN', 'BVRGER · ZV · WIENN', 'EELICHE · HAVSFRAW', 'DER · SELE · GOT', 'GNEDIG · SEY · AMEN'], x: -7.9, y: 1.81, z: 0.174, w: 0.86, h: 1.02, stone: '#7c5d53', over: 'cross' });
-  k.box(SLAB, -8.46, -7.34, 2.35, 2.45, 0.14, 0.26);
-  k.arc('#a49679', -7.9, 2.5, 0, 0.5, 0.14, 0.17, 0, Math.PI, 16);
-  k.arc(SLAB, -7.9, 2.5, 0.5, 0.6, 0.14, 0.24, 0, Math.PI, 16);
-  for (const x of [-8.6, -7.2]) k.column(SLAB, x, 0.24, 0.95, 3.4, 0.085, 'tuscan', 10);
-  k.box(SLAB, -8.85, -6.95, 3.4, 3.6, 0, 0.42);
-  k.at(-7.9, 0, 0, 0, () => k.pediment(SLAB, '#a49679', -0.95, 0.95, 3.6, 0.55, 0.3, 0.44, 0.1));
-}
 /** double chapel at the outer end */
 function chapel(k: DomKit, s: number) {
   const X = (v: number) => s * v;

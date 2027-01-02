@@ -7,6 +7,39 @@
     "74": "https://commons.wikimedia.org/wiki/File:Wien,_der_Stephansdom,_Epitaph_mit_Relief_der_Auferstehung_Christi.jpg",
     "75": "https://commons.wikimedia.org/wiki/File:Wien,_der_Stephansdom,_Epitaph-1.jpg",
     "76": "https://commons.wikimedia.org/wiki/File:Wien,_der_Stephansdom,_Epitaph-2.jpg",
-    "77": "https://commons.wikimedia.org/wiki/File:Wien,_der_Stephansdom,_Epitaph-3.jpg"
+    "77": "https://commons.wikimedia.org/wiki/File:Wien,_der_Stephansdom,_Epitaph-3.jpg",
+    "16": "https://commons.wikimedia.org/wiki/File:Epitaph_1_Stefansdom_Vienna.jpg",
+    "66": "https://commons.wikimedia.org/wiki/File:Stephansdom_Wien,_außen.jpg",
+    "166": "https://commons.wikimedia.org/wiki/File:Stephansdom_Wien,_außen.jpg",
+    "78": "https://commons.wikimedia.org/wiki/File:Wien,_der_Stephansdom,_Epitaph-4.jpg",
+    "79": "https://commons.wikimedia.org/wiki/File:Wien,_der_Stephansdom,_Epitaph-5.jpg",
+    "80": "https://commons.wikimedia.org/wiki/File:Wien,_der_Stephansdom,_Epitaph-6.jpg",
+    "81": "https://commons.wikimedia.org/wiki/File:Wien,_der_Stephansdom,_Epitaph-7.jpg",
+    "180": "https://commons.wikimedia.org/wiki/File:Austria_Vienna_2022-37.jpg"
+  },
+  "additionalCredits": {
+    "16": {
+      "author": "Jebulon",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "66": {
+      "author": "High Contrast",
+      "license": "CC BY 3.0 DE",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/de/"
+    },
+    "166": {
+      "author": "High Contrast",
+      "license": "CC BY 3.0 DE",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/de/"
+    },
+    "180": {
+      "author": "© Scotch Mist / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  },
+  "adaptations": {
+    "dom-eligius.ktx2, relief 180 and its cluster data": "CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/"
   }
 }

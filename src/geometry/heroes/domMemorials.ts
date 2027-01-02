@@ -4,20 +4,48 @@ import type { DomKit } from './domKit';
 /** Centres in the west elevation, relative to AXIS. The writing field is
  * measured on the rectified photograph, down from the top, in fractions. */
 export const stones = [
-  { id: 75, file: 'Wien,_der_Stephansdom,_Epitaph-1.jpg', x: 8.756, y: 3.136, w: .868, h: 1.72,
+  { bay: 0, id: 75, file: 'Wien,_der_Stephansdom,_Epitaph-1.jpg', x: 8.756, y: 3.136, w: .868, h: 1.72,
     text: [.202, .418, .80, .687], tint: '#aea8a6', tile: [1024, 4, 1012, 2176],
     field: [.194,.409,.805,.699], print: [.057,.343,.943,.755] },
-  { id: 77, file: 'Wien,_der_Stephansdom,_Epitaph-3.jpg', x: 10.291, y: 2.055, w: .754, h: 1.48,
+  { bay: 0, id: 77, file: 'Wien,_der_Stephansdom,_Epitaph-3.jpg', x: 10.291, y: 2.055, w: .754, h: 1.48,
     text: [.11, .166, .89, .556], tint: '#817370', tile: [2044, 4, 1012, 2176],
     field: [.106,.134,.894,.624], print: [.047,.092,.953,.684] },
-  { id: 74, file: 'Wien,_der_Stephansdom,_Epitaph_mit_Relief_der_Auferstehung_Christi.jpg', x: 7.711, y: 3.038, w: .971, h: 1.735,
+  { bay: 0, id: 74, file: 'Wien,_der_Stephansdom,_Epitaph_mit_Relief_der_Auferstehung_Christi.jpg', x: 7.711, y: 3.038, w: .971, h: 1.735,
     text: [.232, .636, .759, .772], tint: '#b3aaa1', tile: [4, 4, 1012, 2176],
     field: [.207,.277,.787,.782], print: [.043,.194,.949,.914] },
-  { id: 76, file: 'Wien,_der_Stephansdom,_Epitaph-2.jpg', x: 11.425, y: 2.294, w: 1.123, h: 2.071,
+  { bay: 0, id: 76, file: 'Wien,_der_Stephansdom,_Epitaph-2.jpg', x: 11.425, y: 2.294, w: 1.123, h: 2.071,
     text: [.249, .297, .717, .537], tint: '#a38780', tile: [3064, 4, 1012, 2176],
     field: [.212,.279,.757,.929], print: [.046,.058,.934,.956] },
+  { bay: 1, id: 16, file: 'Epitaph_1_Stefansdom_Vienna.jpg', x: -8.175, y: 3.08, w: 1.79, h: 3.24,
+    text: [0.3247, 0.4198, 0.6838, 0.515], tint: '#a08c7c', tile: [4, 4, 1560, 2872],
+    field: [0.235, 0.28, 0.76, 0.767], print: [0.074, 0.125, 0.944, 0.84] },
+  { bay: 1, id: 66, file: 'Stephansdom_Wien,_außen.jpg', x: -11, y: 3.935, w: 1.652, h: 2.68,
+    text: [0.2439, 0.9288, 0.8107, 0.9557], tint: '#a59888', tile: [1572, 4, 1304, 2056],
+    field: [0.122, 0.308, 0.867, 0.956], print: [0.069, 0.18, 0.935, 0.967] },
+  { bay: 1, id: 166, file: 'Stephansdom_Wien,_außen.jpg', x: -11.843, y: 2.102, w: 0.58, h: 0.959,
+    text: [0.2844, 0.0915, 0.7679, 0.2332], tint: '#a77963', tile: [1572, 2068, 576, 808],
+    field: [0.166, 0.08, 0.846, 0.726], print: [0.091, 0.05, 0.899, 0.792] },
+  { bay: 2, id: 78, file: 'Wien,_der_Stephansdom,_Epitaph-4.jpg', x: 14.718, y: 3.56, w: 1.635, h: 3.65,
+    text: [0.287, 0.7541, 0.7151, 0.8334], tint: '#987e71', tile: [4, 4, 940, 2176],
+    field: [0.217, 0.316, 0.772, 0.85], print: [0.084, 0.234, 0.935, 0.925] },
+  { bay: 2, id: 79, file: 'Wien,_der_Stephansdom,_Epitaph-5.jpg', x: 16.343, y: 2.917, w: 0.982, h: 2.18,
+    text: [0.3024, 0.1682, 0.7584, 0.7206], tint: '#95776a', tile: [952, 4, 940, 2176],
+    field: [0.274, 0.085, 0.803, 0.752], print: [0.141, 0.076, 0.867, 0.846] },
+  { bay: 2, id: 80, file: 'Wien,_der_Stephansdom,_Epitaph-6.jpg', x: 17.548, y: 3.529, w: 1.337, h: 2.234,
+    text: [0.2579, 0.8052, 0.7257, 0.946], tint: '#b7afa3', tile: [1900, 4, 1040, 1712],
+    field: [0.234, 0.36, 0.738, 0.957], print: [0.077, 0.179, 0.892, 0.968] },
+  { bay: 2, id: 81, file: 'Wien,_der_Stephansdom,_Epitaph-7.jpg', x: 19.132, y: 3.465, w: 1.69, h: 2.727,
+    text: [0.1767, 0.8054, 0.7621, 0.9009], tint: '#9f8474', tile: [2948, 4, 1128, 2176],
+    field: [0.133, 0.095, 0.831, 0.928], print: [0.058, 0.064, 0.948, 0.957] },
+  { bay: 2, id: 180, file: 'Austria_Vienna_2022-37.jpg', x: 17.553, y: 1.928, w: 1.029, h: 0.754,
+    text: [0.079, 0.1193, 0.8825, 0.6358], tint: '#ac8978', tile: [1900, 1724, 1040, 456],
+    field: [0.071, 0.05, 0.913, 0.64], print: [0.06, 0.038, 0.925, 0.71] },
 ];
-export const sheet = [4080, 2184];
+export const bays = [
+  { file: 'dom-marble.ktx2', sheet: [4080, 2184] },
+  { file: 'dom-north-pair.ktx2', sheet: [2880, 2880] },
+  { file: 'dom-eligius.ktx2', sheet: [4080, 2184] },
+];
 export type Stone = typeof stones[number];
 /** In the walking bake each carved slab has its own cluster hierarchy. */
 export const casts = new WeakSet<DomKit>();
@@ -43,16 +71,40 @@ function cap(k: DomKit, path: V2[], depth: number, tint: string) {
   }
 }
 
-export function southSlabs(k: DomKit) {
+// The wall of the Eligius chapel stands behind the face of the tower.
+export const wallInset = (stone: Stone) => stone.bay === 2 ? .05 : 0;
+
+export function slabOutline(stone: Stone): V2[] {
+  const a = stone.w/2, b = stone.h/2;
+  const half: V2[] = stone.id === 16 ? [[0,-b],[a*.84,-b],[a*.74,b*.61],[a,b*.8],[0,b]]
+    : stone.id === 66 ? [[0,-b],[a*.74,-b],[a*.86,-b*.88],[a*.81,b*.86],[a,b],[0,b]]
+    : stone.id === 78 ? [[0,-b],[.1,-b],[.16,-1.49],[.46,-1.24],[.48,-.79],[.71,-.69],[a,.11],[.64,.42],[a,.65],[.28,1.19],[.16,1.52],[.08,b],[0,b]]
+    : stone.id === 80 ? [[0,-b],[.38,-.96],[.57,-.73],[.45,.56],[a,.82],[0,b]]
+    : stone.id === 81 ? [[0,-b],[.32,-1.15],[.62,-1.13],[a,-.67],[.61,-.61],[.61,.57],[.76,.81],[0,b]]
+    : stone.id === 75 ? [[0,-b],[.26,-.815],[.411,-.69],[a,.238],[.39,.52],[.26,.52],[.25,.365],[.18,.624],[.076,.706],[.07,.826],[0,b]]
+    : stone.id === 74 ? [[0,-b],[.19,-b],[.24,-.74],[.41,-.68],[.45,-.53],[.41,-.49],[.41,.41],[a,.596],[0,b]]
+    : stone.id === 76 ? [[0,-b],[.501,-b],[.549,-.925],[.46,-.872],[.46,.605],[a,.74],[.314,.764],[.35,b],[0,b]]
+    : [[0,-b],[a,-b],[a,b],[0,b]];
+  return [...half,...half.slice(1,-1).reverse().map(([x,y]): V2 => [-x,y])];
+}
+
+export function westMemorials(k: DomKit) {
   k.at(7.957,1.691,0,0,()=>resistance(k));
-  for (const stone of stones) k.at(stone.x, stone.y, 0, 0, () => {
+  for (const stone of stones) k.at(stone.x, stone.y, -wallInset(stone), 0, () => {
     const a = stone.w/2, b = stone.h/2;
     if (!casts.has(k)) {
-      const half: V2[] = stone.id === 75 ? [[0,-b],[.26,-.815],[.411,-.69],[a,.238],[.39,.52],[.26,.52],[.25,.365],[.18,.624],[.076,.706],[.07,.826],[0,b]]
-        : stone.id === 74 ? [[0,-b],[.19,-b],[.24,-.74],[.41,-.68],[.45,-.53],[.41,-.49],[.41,.41],[a,.596],[0,b]]
-        : stone.id === 76 ? [[0,-b],[.501,-b],[.549,-.925],[.46,-.872],[.46,.605],[a,.74],[.314,.764],[.35,b],[0,b]]
-        : [[0,-b],[a,-b],[a,b],[0,b]];
-      k.slab(stone.tint,[...half,...half.slice(1,-1).reverse().map(([x,y]): V2 => [-x,y])],-.005,.113);
+      k.slab(stone.tint,slabOutline(stone),-.005,.113);
+    }
+    if (stone.bay !== 0) {
+      if (stone.bay === 2) chapelCover(k,stone);
+      if (stone.id === 166 || stone.id === 79) for (const sign of [-1,1]) {
+        const u = sign * a * (stone.id === 79 ? .64 : .8);
+        const drop = stone.id === 79 ? .249 : .036;
+        k.at(u,-b,0,Math.PI/2,()=>k.slab('matt:#49443f',
+          [[.006,-drop],[-.034,-drop],[-.073,-drop*.55],[-.119,-.016],[-.119,.035],
+           [-.104,.035],[-.101,.002],[-.055,-drop*.51],[-.025,-drop+.017],[.006,-drop+.017]],-.018,.018));
+      }
+      return;
     }
     if (stone.id === 74) {
       cap(k,[[-.526,.625],[-.513,.662],[-.021,.926],[.004,.932],[.03,.922],[.507,.665],[.517,.623]],.246,'sheet:#4c5457');
@@ -77,6 +129,21 @@ export function southSlabs(k: DomKit) {
         [[.004,-.013],[-lip,-.013],[-lip-.01,-.007],[-lip-.01,.029],[-lip,.029],[-lip,0],[.004,0]],-.014,.014));
     }
   });
+}
+
+/** Traces of the four folded canopies under the Eligius chapel window. */
+export function chapelCover(k: DomKit, { id, h }: Stone) {
+  const b = h/2;
+  if (id === 79) cap(k,[[-.63,b+.04],[-.61,b+.113],[-.016,b+.169],[.027,b+.17],[.606,b+.111],[.626,b+.067]],.235,'sheet:#40494b');
+  if (id === 80) cap(k,[[-.715,b-.192],[-.706,b-.131],[-.018,b+.098],[.021,b+.1],[.648,b-.132],[.661,b-.188]],.268,'sheet:#424d4f');
+  if (id === 78 || id === 81) {
+    const half: V2[] = id === 78
+      ? [[0,2.155],[.081,2.148],[.13,2.116],[.164,2.04],[.217,1.918],[.292,1.828],[.431,1.706],
+         [.608,1.59],[.747,1.461],[.839,1.313],[.898,1.088],[.931,.836],[.942,.59]]
+      : [[0,1.735],[.08,1.713],[.176,1.62],[.248,1.492],[.372,1.387],[.555,1.32],[.701,1.246],
+         [.801,1.151],[.85,1.027],[.884,.876],[.891,.731]];
+    cap(k,[...half.slice(1).reverse().map(([x,y]):V2=>[-x,y]),...half],.305,id===78?'sheet:#384945':'sheet:#41494a');
+  }
 }
 
 /** The O5 resistance mark below the two left stones, after Rs1421's
