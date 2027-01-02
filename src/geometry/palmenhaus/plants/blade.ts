@@ -1,3 +1,4 @@
+import { fold } from './detail';
 import * as T from 'three';
 import { Batch, pi, shape, random, type Point, V } from './kit';
 export type Blade = 'banana' | 'fern' | 'pothos' | 'lance' | 'oval' | 'palm' | 'petal';
@@ -22,7 +23,10 @@ export function blade(kind: Blade, variant: number) {
   const freq = R() * 11 + 25,
     phase = R() * 6,
     skew = R() - 0.5;
+  const rows: number[][] = [];
   for (const side of [-1, 1]) {
+    const strip: number[] = [];
+    rows.push(strip);
     const tears = new Set<number>();
     if (banana) for (let j = 0; j < variant + (variant > 1 ? 1 : 0); j++) tears.add(7 + Math.floor(R() * (n - 11)));
     let drop = 0,
@@ -60,7 +64,7 @@ export function blade(kind: Blade, variant: number) {
             edge * (fern ? 0.015 : 0.006) * wave -
             drop * f * f * width;
           pos.push(x + skew * 0.14 * t * t, y, z);
-          uv.push((1 + u) / 2, heart ? .58*t+variant*.133 : t);
+          uv.push((1 + u) / 2, heart ? 0.58 * t + variant * 0.133 : t);
           const light = (0.63 + 0.37 * Math.sin(t * 2.1)) * (j === 0 ? 1.14 : 1);
           if (dry) rgb.push(1.34, 0.61, 0.18);
           else rgb.push(light, light, light);
@@ -79,11 +83,14 @@ export function blade(kind: Blade, variant: number) {
           uv.push((1 + side) / 2, t);
           if (prev >= 0) idx.push(prev + w, a, b, b, prev + w + 1, prev + w);
         }
+        strip.push(base, base + w);
         prev = base;
       }
     }
   }
-  return shape(pos, idx, uv, rgb);
+  const g = shape(pos, idx, uv, rgb);
+  g.userData.far = fold(g, rows, banana || fern || heart);
+  return g;
 }
 export function leaf(
   b: Batch,
