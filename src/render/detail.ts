@@ -74,6 +74,8 @@ export interface Detail {
   adopt: (meshes: THREE.Mesh[]) => void;
   /** how many shapes have come from the workers so far */
   arrived: () => number;
+  /** how many late or detached shapes were dropped before being attached */
+  dropped: () => number;
   /** the city can be drawn */
   ready: Promise<void>;
 }
@@ -93,6 +95,10 @@ interface Split {
   plan?: Result;
   /** the block whose levels stand in for each other */
   steps?: string;
+  /** the piece this mesh belongs to, if furnished later */
+  piece?: string;
+  /** taken out by discard/release or detached from its parent */
+  dead?: boolean;
 }
 
 /** metres that the coarse twin of a statue may leave out */
@@ -409,7 +415,8 @@ export function createGrove(root: THREE.Object3D): Grove {
 
 /** `roots`: everything that never moves, already in place, some with their `userData.shape` or a promise of it; `cell`: metres that coarse twins may leave out. */
 export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shaper, changed?: (root: THREE.Object3D | null) => void): Detail {
-  let splits: Split[] = [];
+  const splits: Split[] = [];
+  const byMesh = new Map<THREE.Mesh, Split>();
   const flock: Swarm[] = [];
   /** the view the instances were chosen for last, and what `lend` found */
   let last: DetailView | null = null;
@@ -429,11 +436,54 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
       flock.push(swarm);
       continue;
     }
-    if (mesh.userData.shape || isDense(mesh)) splits.push({ mesh, near: [mesh], far: [], lod: mesh.userData.lod });
-    else if (!compacted.has(mesh.geometry)) compact(mesh.geometry);
+    if (mesh.userData.shape || isDense(mesh)) {
+      const s: Split = { mesh, near: [mesh], far: [], lod: mesh.userData.lod };
+      splits.push(s);
+      byMesh.set(mesh, s);
+    } else if (!compacted.has(mesh.geometry)) compact(mesh.geometry);
     compacted.add(mesh.geometry);
   }
-  let arrivals = 0;
+  let arrivals = 0, dropped = 0;
+  /** those for close views that come and go, the finest first */
+  const levels: Split[] = [];
+  /** the meshes of a piece, by their number in it */
+  const pieces = new Map<string, Split[]>();
+  const trash: THREE.BufferGeometry[] = [];
+  const scans = new WeakSet<THREE.BufferGeometry>();
+  const freeWelded = (w: Welded | null | undefined) => {
+    if (!w) return;
+    for (const a of w.arrays) free(a);
+    free(w.index);
+    if (w.runs) free(w.runs);
+    if (w.copies) {
+      free(w.copies.matrix);
+      if (w.copies.color) free(w.copies.color);
+    }
+  };
+  const freeResult = (r: Result) => {
+    freeWelded(r.near);
+    freeWelded(r.coarse);
+  };
+  const alive = (s: Split) => !s.dead && !!s.mesh.parent;
+  const retire = (s: Split) => {
+    if (s.dead) return;
+    s.dead = true;
+    byMesh.delete(s.mesh);
+    const si = splits.indexOf(s);
+    if (si >= 0) splits.splice(si, 1);
+    const li = levels.indexOf(s);
+    if (li >= 0) levels.splice(li, 1);
+    if (s.piece) {
+      const own = pieces.get(s.piece);
+      if (own && own.every((o) => !o || o.dead)) pieces.delete(s.piece);
+    }
+    if (!s.guest) lent.loose = null;
+  };
+  const dropResult = (s: Split, r: Result) => {
+    retire(s);
+    freeResult(r);
+    dropped++;
+  };
   const pack = (mesh: THREE.Mesh, w: Welded | null, result: Result) => {
     if (!w || !(mesh.material as THREE.MeshStandardMaterial).isMeshStandardMaterial || mesh.userData.moves || mesh.matrixWorld.getMaxScaleOnAxis() > 2) return;
     packPaint(w, result.layout);
@@ -451,37 +501,45 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
     for (const [name, a] of Object.entries(s.mesh.geometry.attributes)) if (isConstant(a)) for (const g of shapes) g.setAttribute(name, a);
     return shapes;
   };
-  const show = (s: Split, [first, ...more]: THREE.BufferGeometry[]) => {
+  const show = (s: Split, shapes: THREE.BufferGeometry[]) => {
+    const [first, ...more] = shapes;
     if (!first) return;
+    if (!alive(s)) {
+      retire(s);
+      trash.push(...shapes);
+      dropped++;
+      return;
+    }
     changed?.(s.mesh.parent);
     s.mesh.geometry = first;
     s.near = [s.mesh, ...more.map((g) => twin(s.mesh, g))];
   };
   const arrive = (s: Split, result: Result) => {
+    if (!alive(s)) {
+      dropResult(s, result);
+      return;
+    }
     arrivals++;
     s.far = made(s, result.coarse, result).map((g) => twin(s.mesh, g));
     for (const m of s.far) m.visible = false;
     show(s, made(s, result.near, result));
   };
-  /** those for close views that come and go, the finest first */
-  const levels: Split[] = [];
-  /** the meshes of a piece, by their number in it */
-  const pieces = new Map<string, Split[]>();
-  const trash: THREE.BufferGeometry[] = [];
-  const scans = new WeakSet<THREE.BufferGeometry>();
   const size = ({ mesh }: Split) => mesh.geometry.getAttribute('position').count;
   const ready = Promise.all(
     splits.sort((a, b) => size(b) - size(a)).map(async (s) => {
       const { userData } = s.mesh;
       const shape = (userData.shape as Result | Promise<Result> | undefined) ?? shaper.shape(s.mesh, cell, 'shared');
       delete userData.shape;
-      arrive(s, await shape);
+      const result = await shape;
+      if (!alive(s)) dropResult(s, result);
+      else arrive(s, result);
     })
   ).then(() => shaper.dismiss());
 
   return {
     ready,
     arrived: () => arrivals,
+    dropped: () => dropped,
     take(root) {
       countUses(root);
       const list: THREE.Mesh[] = [];
@@ -508,14 +566,18 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
           plain.push(mesh);
           continue;
         }
-        const s: Split = { mesh, near: piece ? [] : [mesh], far: [], lod: mesh.userData.lod, steps: mesh.userData.steps };
+        const s: Split = { mesh, near: piece ? [] : [mesh], far: [], lod: mesh.userData.lod, steps: mesh.userData.steps, piece: piece?.[0] };
+        delete mesh.userData.shape;
+        if (!alive(s)) {
+          dropResult(s, shape);
+          continue;
+        }
         if (mesh.name === 'curbs' && s.steps && s.lod) {
           const k = kerbs.get(s.steps) ?? { box: new THREE.Box3(), far: false, gone: false };
           kerbs.set(s.steps, k);
           s.kerb = k;
           for (const w of [shape.near, shape.coarse]) if (w) for (const chunk of w.chunks) k.box.union(bounds.setFromArray(chunk.box).applyMatrix4(mesh.matrixWorld));
         }
-        delete mesh.userData.shape;
         if (piece) {
           const own = pieces.get(piece[0]) ?? [];
           own[piece[1]] = s;
@@ -535,6 +597,7 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
         }
         arrive(s, shape);
         splits.push(s);
+        byMesh.set(mesh, s);
       }
       for (const b of buildings.values()) b.error = Math.sqrt(b.sum / b.area);
       if (plain.length) poolStatic(plain);
@@ -545,22 +608,44 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
       const ready: Array<[Split, THREE.BufferGeometry[]]> = [];
       for (const { piece, fine } of batch) {
         if (ready.length && due()) await breath();
-        const own = pieces.get(piece) ?? [];
-        own.forEach((s, i) => pack(s.mesh, fine[i], s.plan!));
-        pool(own.map((_, i) => fine[i]), own.map((s) => s.plan!));
-        for (let i = 0; i < own.length; i++) ready.push([own[i], made(own[i], fine[i], own[i].plan!)]);
+        const own = pieces.get(piece);
+        if (!own?.length) {
+          for (const w of fine) freeWelded(w);
+          dropped += fine.length;
+          continue;
+        }
+        const live: Array<{ s: Split; w: Welded }> = [];
+        for (let i = 0; i < fine.length; i++) {
+          const s = own[i], w = fine[i];
+          if (!s || !alive(s)) {
+            if (s) retire(s);
+            freeWelded(w);
+            dropped++;
+            continue;
+          }
+          pack(s.mesh, w, s.plan!);
+          live.push({ s, w });
+        }
+        if (!live.length) continue;
+        pool(live.map(({ w }) => w), live.map(({ s }) => s.plan!));
+        for (const { s, w } of live) ready.push([s, made(s, w, s.plan!)]);
       }
+      if (!ready.length) return;
       await send(ready.flatMap(([s, shapes]) => shapes.map((g) => new THREE.Mesh(g, s.mesh.material))));
       arrivals++;
       for (const [s, shapes] of ready) {
-        if (!s.near.length) show(s, shapes);
+        if (!alive(s)) {
+          retire(s);
+          trash.push(...shapes);
+          dropped++;
+        } else if (!s.near.length) show(s, shapes);
         else trash.push(...shapes);
       }
     },
     strip(piece) {
       const had: THREE.Mesh[] = [];
       for (const s of pieces.get(piece) ?? []) {
-        if (!s.near.length) continue;
+        if (!s || !alive(s) || !s.near.length) continue;
         const [first, ...more] = s.near.map((m) => m.geometry);
         trash.push(first, ...more);
         had.push(...s.near);
@@ -584,6 +669,14 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
       return had;
     },
     discard(mesh) {
+      const s = byMesh.get(mesh);
+      if (s) {
+        retire(s);
+        for (const m of s.far) this.discard(m);
+        for (const m of s.near) if (m !== s.mesh) this.discard(m);
+        s.far = [];
+        s.near = [];
+      }
       changed?.(mesh.parent);
       mesh.removeFromParent();
       trash.push(mesh.geometry);
@@ -597,7 +690,13 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
       }
     },
     adopt(meshes) {
+      const seen = new Set<THREE.Mesh>();
       const guests = meshes.filter(mesh => {
+        if (!mesh.parent || byMesh.has(mesh) || seen.has(mesh)) {
+          dropped++;
+          return false;
+        }
+        seen.add(mesh);
         if (!(mesh as THREE.InstancedMesh).isInstancedMesh) return true;
         flock.push(new Swarm(mesh as THREE.InstancedMesh));
         return false;
@@ -611,12 +710,31 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
           scans.add(mesh.geometry);
           const s: Split = { mesh, near: [], far: [], guest: true };
           splits.push(s);
-          return shaper.shape(mesh, Math.min(cell, STATUE), 'keep').then(r => ({ s, r }));
+          byMesh.set(mesh, s);
+          return shaper.shape(mesh, Math.min(cell, STATUE), 'keep').then(
+            r => ({ s, r: r as Result | null }),
+            () => ({ s, r: null as Result | null })
+          );
         });
         void Promise.all(jobs).then(done => {
-          const active = done.filter(({ s }) => splits.includes(s));
+          const active: Array<{ s: Split; r: Result }> = [];
+          for (const { s, r } of done) {
+            if (!r) {
+              retire(s);
+              dropped++;
+            } else if (!alive(s)) {
+              dropResult(s, r);
+            } else {
+              active.push({ s, r });
+            }
+          }
+          if (!active.length) return;
           pool(active.map(({ r }) => r.coarse), active.map(({ r }) => r));
           for (const { s, r } of active) {
+            if (!alive(s)) {
+              dropResult(s, r);
+              continue;
+            }
             arrive(s, r);
             for (const m of s.far) {
               scans.add(m.geometry);
@@ -631,13 +749,7 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
       }
     },
     release(meshes) {
-      const gone = new Set(meshes);
-      splits = splits.filter((s) => {
-        if (!gone.has(s.mesh)) return true;
-        s.far.forEach((m) => this.discard(m));
-        return false;
-      });
-      meshes.forEach((m) => this.discard(m));
+      for (const m of new Set(meshes)) this.discard(m);
     },
     lend(loose, v) {
       if (lent.loose !== loose) {

@@ -212,7 +212,8 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
     const queue = [...runs];
     const lane = async () => {
       for (let run = queue.shift(); run; run = queue.shift()) {
-        const come: THREE.Mesh[] = [];
+        const pending: Array<{ slot: Slot; mesh: THREE.Mesh; bytes: number }> = [];
+        let failed = false;
         try {
           const [bin] = await Promise.all([farPart(run.from, run.to, urgent), MeshoptDecoder.ready]);
           for (const [off, list] of run.groups) {
@@ -221,19 +222,33 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
             const block = new Uint8Array(bin, off - run.from, l.packed ?? codedOf(l));
             const coded = l.packed ? new Uint8Array(await new Response(new Blob([block]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()) : block;
             const decoded = statueBytes(coded, l);
+            const bytes = bytesOf(l);
             list.forEach((slot, idx) => {
               const m = statueMesh(idx ? decoded.slice(0) : decoded, l, slot.r.id === 'herkules' ? 0.6 : undefined, finish(slot.r), false);
               m.userData.record = slot.r;
               m.updateMatrix();
               m.matrixAutoUpdate = false;
               m.visible = false;
-              slot.g.add(m);
-              m.updateMatrixWorld();
-              held += bytesOf(l);
-              come.push((slot.far = m));
+              pending.push({ slot, mesh: m, bytes });
             });
           }
         } catch {
+          failed = true;
+        }
+        // Attach and hand over synchronously after all awaits so `look()` cannot
+        // evict a mesh before `arrived()` adopts it into `detail`.
+        const come: THREE.Mesh[] = [];
+        for (const { slot, mesh, bytes } of pending) {
+          if (slot.far) {
+            mesh.geometry.dispose();
+            continue;
+          }
+          slot.g.add(mesh);
+          mesh.updateMatrixWorld();
+          held += bytes;
+          come.push((slot.far = mesh));
+        }
+        if (failed) {
           for (const [, list] of run.groups) for (const slot of list) if (!slot.far) slot.asked = performance.now() + 5000;
         }
         if (come.length) arrived(come, [], seen);
