@@ -202,13 +202,20 @@ float iCloseDepth(int k,vec2 point,float z,vec4 room,out vec2 q){
   vec3 sampleAt=iAddress(k,q);
   return iRead(ivec2(sampleAt.xy),int(sampleAt.z),room.z);
 }
-// A clear sightline in either capture proves air. Keep both depths so
-// the march can land on a thin surface before stepping across its edge.
+// Two cameras see different contours of a globe or a curved rail.
+// Keep both depths so the march can land on either surface.
 vec2 iCloseRange(int k,vec2 point,float z,vec4 room){
   vec2 q;
   float a=iCloseDepth(k,point,z,room,q);
   float b=iCloseDepth(k+1,point,z,room,q);
   return vec2(min(a,b),max(a,b));
+}
+// Use the far depth to cross empty space between a foreground silhouette
+// and the wall. At the crossing itself one view can already see the wall.
+// Allow the near view to establish contact within one depth bin at the
+// back of a 7 m room (squared 8-bit depth).
+float iContact(vec2 depths,float z){
+  return depths.x>0.&&abs(depths.x-z)<.055 ? depths.x : depths.y;
 }
 vec4 iClose(int slot,vec2 uv,vec2 slope,vec4 room,float night,float distance,out float hit){
   vec2 origin=uv*room.xy+vec2(0.,room.w);
@@ -226,17 +233,20 @@ vec4 iClose(int slot,vec2 uv,vec2 slope,vec4 room,float night,float distance,out
   float beyond=0.,before=0.;
   for(int n=0;n<60;n++){
     vec2 depths=iCloseRange(k,origin+slope*hi,hi,room);
-    before=depths.y;
+    before=iContact(depths,hi);
     if(before<=hi||hi>=room.z)break;
     beyond=before;
     lo=hi;
-    float stepDepth=hi+.014+.106*hi;
+    // Step from one measured depth to the next, bounding the advance
+    // across missing samples as the projected footprint grows.
+    // Keep short steps across the front trim of shallow displays.
+    float stepDepth=hi+(hi<.24 ? .014+.106*hi : .022+.152*hi);
     if(depths.x>hi+.0002)stepDepth=min(stepDepth,depths.x);
     hi=min(room.z,stepDepth);
   }
-  for(int n=0;n<6;n++){
+  for(int n=0;n<5;n++){
     float t=.5*(lo+hi);
-    float d=iCloseRange(k,origin+slope*t,t,room).y;
+    float d=iContact(iCloseRange(k,origin+slope*t,t,room),t);
     if(d>t){lo=t;beyond=d;}else{hi=t;before=d;}
   }
   hit=.5*(lo+hi);
@@ -262,6 +272,23 @@ vec4 iClose(int slot,vec2 uv,vec2 slope,vec4 room,float night,float distance,out
       float closest=room.z;
       for(int m=0;m<4;m++)
         closest=min(closest,iRead(low+ivec2(m&1,m>>1),int(sampleAt.z),room.z));
+      // A wide baseline magnifies a single range bin into several pixels
+      // on the wall behind a stool. Centre the reprojected ray in the
+      // local depth interval, excluding taps outside this surface.
+      if(closest>=rear-.065&&diff<.06&&abs(float(v)-cam)>1.){
+        float lowZ=d,highZ=d;
+        vec2 base=vec2(float(v)*room.x/11.,1.7)-origin+slope*.62;
+        vec2 scale=base*.62/((.62+rear)*(.62+rear))*iFilm/vec2(1.152,.96);
+        scale.y*=q.y<.08?.32:.92;
+        float radius=clamp(min(q.x,1.-q.x)*iFilm.x-1.,0.,6.);
+        for(int ix=-1;ix<=1;ix+=2){
+          ivec2 px=ivec2(sampleAt.xy+vec2(float(ix)*radius,0.));
+          float dz=iRead(px,int(sampleAt.z),room.z);
+          if(abs(dz-rear)<.05){lowZ=min(lowZ,dz);highZ=max(highZ,dz);}
+        }
+        vec2 margin=max(vec2(0.),min(q,1.-q)*iFilm-.5);
+        sampleAt.xy+=clamp(scale*(.5*(lowZ+highZ)-rear),-margin,margin);
+      }
       float cost=diff+(closest<rear-.065?.3:0.);
       if(closest<rear-.065)sampleAt.xy=floor(sampleAt.xy)+.5;
       if(cost<bestScore){
@@ -322,12 +349,28 @@ vec4 iClose(int slot,vec2 uv,vec2 slope,vec4 room,float night,float distance,out
     // Prefer a consistent silhouette over a blend with the distant shelf.
     if(iFine)visibility*=mix(.12,1.,smoothstep(.08,.55,visibility));
     w*=visibility;
+    // Coverage is integrated over a texel, but the stored depth belongs
+    // to its centre ray. Near a lamp the background texel can therefore
+    // contain part of the bright globe. Move the colour footprint away
+    // from that foreground fringe, staying in this camera and layer.
+    if(iFine){
+      vec2 pad=min(min(q,1.-q)*iFilm,min(sampleAt.xy,iAtlas-sampleAt.xy));
+      if(min(pad.x,pad.y)>2.1){
+        ivec2 p=ivec2(sampleAt.xy);
+        int layer=int(sampleAt.z);
+        ivec2 x=ivec2(2,0),y=x.yx;
+        vec4 probes=vec4(iRead(p-x,layer,room.z),iRead(p+x,layer,room.z),
+                         iRead(p-y,layer,room.z),iRead(p+y,layer,room.z));
+        vec4 front=step(probes,vec4(d-.42));
+        sampleAt.xy+=1.55*(front.xz-front.yw);
+      }
+    }
     vec2 st=iFine?sampleAt.xy:(vec2(v%4,v/4)+vec2(q.x,1.-q.y))*iFilm;
     vec3 light=iColour(clamp(st,vec2(.5),iAtlas-.5)/iAtlas,int(sampleAt.z),0.,night);
     if(recovery>0.){
       // At silhouettes the ray can fall between two quantized depths.
       // Prefer the shortest baseline among equally plausible views.
-      float score=visibility-(.012+.22*closeUp)*abs(float(j)-f);
+      float score=visibility/(1.+.25*abs(float(j)-f));
       if(score>confidence){confidence=score;nearest=light;}
       w*=mix(1.,smoothstep(.08,.63,visibility),recovery);
     }
