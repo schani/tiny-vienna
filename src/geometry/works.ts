@@ -372,12 +372,36 @@ export class Workshop {
     group.updateMatrixWorld(true);
     countUses(group);
     const shown = new Set<THREE.Material>();
+    const list: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[] = [];
+    const bounds = new THREE.Box3(), meshBox = new THREE.Box3();
+    let total = 0;
     group.traverse((o) => {
       const m = o as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
       if (!m.isMesh) return;
       [m.material].flat().forEach((q) => shown.add(q));
-      if (!(m as unknown as THREE.InstancedMesh).isInstancedMesh) put(m, work.id, fine, this.site.cell, 'shared', true);
+      if ((m as unknown as THREE.InstancedMesh).isInstancedMesh) return;
+      list.push(m);
+      if (!m.userData.lod && !m.userData.enclosure && !(m.material as THREE.Material).userData?.carved) {
+        const pos = m.geometry.getAttribute('position');
+        if (pos) {
+          total += pos.count;
+          if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+          bounds.union(meshBox.copy(m.geometry.boundingBox!).applyMatrix4(m.matrixWorld));
+        }
+      }
     });
+    const spanX = bounds.isEmpty() ? 0 : bounds.max.x - bounds.min.x;
+    const spanZ = bounds.isEmpty() ? 0 : bounds.max.z - bounds.min.z;
+    const split = !work.id.startsWith('stephansdom/') && total > 400_000 && Math.max(spanX, spanZ) > 95;
+    const nx = split ? Math.max(1, Math.round(spanX / 60)) : 1;
+    const nz = split ? Math.max(1, Math.round(spanZ / 60)) : 1;
+    for (const m of list) {
+      if (split && nx * nz > 1 && !m.userData.lod && !m.userData.enclosure && !(m.material as THREE.Material).userData?.carved && isDense(m, 3000)) {
+        for (const [part, key] of splitLandmark(m, bounds, nx, nz)) put(part, `${work.id} ${key}`, fine, this.site.cell, part === m ? 'shared' : 'sole', true);
+      } else {
+        put(m, work.id, fine, this.site.cell, 'shared', true);
+      }
+    }
     return {
       group,
       lamps: [...displays, ...(work.id === 'iconic/w202489567' ? [[-109.25, 223.45], [-111.7, 226.7], [-112.8, 221.6]].map(([x, z]) => ({
@@ -583,4 +607,55 @@ function quarterBy(m: THREE.Mesh, tile: Tile | null = null, side = SQUARE, wide 
 }
 function quarter(m: THREE.Mesh, tile: Tile | null = null, side = SQUARE, wide = WIDE): THREE.Mesh[] {
   return quarterBy(m, tile, side, wide).map(([mesh]) => mesh);
+}
+
+/** Splits a wide landmark mesh across an nx x nz grid over its world bounds so far wings switch to coarse independently. */
+function splitLandmark(m: THREE.Mesh, box: THREE.Box3, nx: number, nz: number): Array<[THREE.Mesh, string]> {
+  const { geometry: g } = m, n = g.getAttribute('position').count / 3, p = g.getAttribute('position').array, e = m.matrixWorld.elements;
+  const sx = nx / Math.max(1, box.max.x - box.min.x), sz = nz / Math.max(1, box.max.z - box.min.z);
+  const tag = new Uint8Array(n), counts = new Uint32Array(nx * nz);
+  for (let t = 0; t < n; t++) {
+    const i = t * 9, x = (p[i] + p[i + 3] + p[i + 6]) / 3, y = (p[i + 1] + p[i + 4] + p[i + 7]) / 3, z = (p[i + 2] + p[i + 5] + p[i + 8]) / 3;
+    const wx = e[0] * x + e[4] * y + e[8] * z + e[12], wz = e[2] * x + e[6] * y + e[10] * z + e[14];
+    const ix = Math.max(0, Math.min(nx - 1, Math.floor((wx - box.min.x) * sx)));
+    const iz = Math.max(0, Math.min(nz - 1, Math.floor((wz - box.min.z) * sz)));
+    const q = iz * nx + ix;
+    tag[t] = q;
+    counts[q]++;
+  }
+  const active: number[] = [];
+  for (let q = 0; q < counts.length; q++) if (counts[q]) active.push(q);
+  if (active.length < 2) {
+    free(tag);
+    const q = active[0] ?? 0;
+    return [[m, `${q % nx} ${Math.floor(q / nx)}`]];
+  }
+  const slot = new Int16Array(nx * nz).fill(-1);
+  active.forEach((q, k) => (slot[q] = k));
+  const attrs = Object.entries(g.attributes) as Array<[string, THREE.BufferAttribute]>;
+  const geos = active.map(() => new THREE.BufferGeometry());
+  for (const [name, a] of attrs) {
+    const s = a.itemSize * 3, from = a.array, Ctor = from.constructor as new (k: number) => THREE.TypedArray;
+    const outs = active.map((q) => new Ctor(counts[q] * s));
+    const curs = new Int32Array(active.length);
+    for (let t = 0; t < n; t++) {
+      const id = slot[tag[t]], dst = outs[id];
+      let o = curs[id];
+      for (let i = t * s, end = i + s; i < end; i++) dst[o++] = from[i];
+      curs[id] = o;
+    }
+    for (let id = 0; id < active.length; id++) geos[id].setAttribute(name, new THREE.BufferAttribute(outs[id], a.itemSize, a.normalized));
+  }
+  free(tag);
+  const parts = geos.map((part, id): [THREE.Mesh, string] => {
+    const mesh = m.clone(false);
+    mesh.geometry = part;
+    mesh.userData = { ...m.userData };
+    m.parent!.add(mesh);
+    mesh.updateMatrixWorld(true);
+    const q = active[id];
+    return [mesh, `${q % nx} ${Math.floor(q / nx)}`];
+  });
+  m.removeFromParent();
+  return parts;
 }
