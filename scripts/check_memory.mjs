@@ -4,7 +4,7 @@
 // Exercise the same raw GL allocations as the renderer without creating a WebGL context.
 import { deflateRawSync, gunzipSync } from 'node:zlib';
 import assert from 'node:assert/strict';
-import { buildSync, stop } from 'esbuild';
+import { build, buildSync, stop } from 'esbuild';
 import * as THREE from 'three';
 
 const load = (entry) => {
@@ -306,6 +306,96 @@ async function check() {
     assert.equal(col.normalized, true);
     assert.ok(Math.abs(col.getY(0) - 0.25) < 1e-4);
     assert.ok(Math.abs(col.getZ(1) - 0.1) < 1e-4);
+  }
+  // Background rebuilds with shipped parts keep one heavy worker (recycled every 12 builds) and two lightweight workers free,
+  // while urgent near builds still use free workers immediately and shed extra heavy workers once nothing near waits.
+  {
+    const workers = [];
+    const prevWorker = globalThis.Worker, prevOffscreen = globalThis.OffscreenCanvas;
+    let holdNear = false;
+    const pendingReplies = [];
+    class FakeWorker {
+      constructor() {
+        this.msgs = [];
+        this.terminated = false;
+        this.builds = 0;
+        this.listeners = new Map();
+        workers.push(this);
+      }
+      addEventListener(type, fn) { (this.listeners.get(type) ?? this.listeners.set(type, []).get(type)).push(fn); }
+      postMessage(msg) {
+        this.msgs.push(msg);
+        if (msg.do === 'build') {
+          this.builds++;
+          const finish = () => {
+            if (this.terminated) return;
+            this.onmessage?.({ data: { n: msg.n, built: null } });
+            this.onmessage?.({ data: { n: msg.n, kept: {}, pieces: false } });
+          };
+          if (holdNear) pendingReplies.push(finish);
+          else queueMicrotask(finish);
+        } else if (msg.do === 'fine') {
+          queueMicrotask(() => {
+            if (this.terminated) return;
+            this.onmessage?.({ data: { n: msg.n, fine: [] } });
+          });
+        }
+      }
+      terminate() { this.terminated = true; }
+    }
+    globalThis.Worker = FakeWorker;
+    globalThis.OffscreenCanvas = class {};
+    try {
+      const out = await build({
+        entryPoints: ['src/geometry/builders.ts'], bundle: true, platform: 'node', format: 'esm', write: false,
+        plugins: [{ name: 'worker-url', setup(b) { b.onResolve({ filter: /\?worker&url$/ }, () => ({ path: 'w', namespace: 'w' })); b.onLoad({ filter: /.*/, namespace: 'w' }, () => ({ contents: 'export default "fake-worker";' })); } }],
+      });
+      const { Builders } = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].contents).toString('base64'));
+      const b = new Builders();
+      b.shipment = { has: () => true, cost: new Map(), quiet: true, hands: 1, share() {} };
+      b.tell({ do: 'open', files: {}, around: null, landmarks: [], fonts: '', now: false });
+      b.ease(true);
+      b.release();
+      b.background(true, new Set());
+      const jobs = [];
+      for (let i = 0; i < 15; i++) jobs.push(b.make({ kind: 'landmark', id: 'l' + i, replaces: [] }, () => i, true, Promise.resolve()).kept);
+      const fineRes = await b.fine('l0', 'k', null, () => -1);
+      assert.deepEqual(fineRes, []);
+      await Promise.all(jobs);
+      const buildersUsed = workers.filter(w => w.builds > 0);
+      assert.equal(buildersUsed.length, 2, 'one heavy worker replaced once after 12 builds');
+      assert.ok(buildersUsed[0].terminated && buildersUsed[0].builds === 12, 'heavy worker recycled after 12 builds');
+      assert.equal(buildersUsed[1].builds, 3, 'replacement worker completed remaining builds');
+      const lights = workers.filter(w => !w.terminated && w.builds === 0);
+      assert.ok(lights.length >= 2, 'two lightweight workers stay free at rest');
+      assert.ok(lights.some(w => w.msgs.some(m => m.do === 'fine')), 'lightweight worker served fine fetch without opening workshop');
+      assert.ok(buildersUsed[1].msgs.some(m => m.do === 'open' && m.now === false), 'recycled worker receives open with now:false');
+
+      // When a near piece waits while the heavy worker is busy, a second worker takes it immediately,
+      // and is replaced with a fresh lightweight worker once nothing near waits.
+      holdNear = true;
+      let jumped = false;
+      const farW = { kind: 'landmark', id: 'far', replaces: [] };
+      const nearW = { kind: 'landmark', id: 'near', replaces: [] };
+      const farP = b.make(farW, () => 100, true, Promise.resolve()).kept;
+      const nearP = b.make(nearW, () => (jumped ? -500 : 300), true, Promise.resolve()).kept;
+      await new Promise(r => setImmediate(r));
+      assert.equal(pendingReplies.length, 1, 'only one background spare build starts while still');
+      jumped = true;
+      b.background(false, new Set([nearW]));
+      assert.equal(pendingReplies.length, 2, 'near piece starts immediately on a free worker while heavy worker is busy');
+      const extraHeavy = workers.filter(w => !w.terminated && w.builds > 0);
+      assert.equal(extraHeavy.length, 2, 'two workers build concurrently while near piece waits');
+      while (pendingReplies.length) pendingReplies.shift()();
+      await Promise.all([farP, nearP]);
+      b.background(true, new Set());
+      const liveHeavy = workers.filter(w => !w.terminated && w.builds > 0);
+      assert.equal(liveHeavy.length, 1, 'extra heavy worker replaced once nothing near waits');
+      b.dismiss();
+    } finally {
+      globalThis.Worker = prevWorker;
+      globalThis.OffscreenCanvas = prevOffscreen;
+    }
   }
 }
 

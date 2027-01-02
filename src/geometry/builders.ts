@@ -23,6 +23,8 @@ const crew = (): number => {
 };
 /** workers that go on once the city can be used, once the first view stands, and that stay once all is built */
 const EDGE = 4, REST = 3, STAY = 2;
+/** rebuilds after which a heavy builder worker is replaced when nothing near waits, returning cached street modules and heap fragments to the OS */
+const RECYCLE = 12;
 
 /** what the storage did not take of a part, and, if the part itself came with the site, what the pieces are that were built for it */
 export interface Kept { blobs: Record<string, Blob>; pieces: PieceNote[] | null }
@@ -31,8 +33,8 @@ const NONE: Kept = { blobs: {}, pieces: null };
 interface Job { ask: Ask & { n: number }; /** the lowest goes first */ order: () => number; done: (r: never) => void; fail: (e: Error) => void }
 
 export class Builders {
-  /** each with the jobs it is at */
-  private list: Array<{ worker: Worker; at: Set<number>; /** what it has yet to put away */ owes: Set<number> }>;
+  /** each with the jobs it is at; `heavy` has opened the city workshop and `builds` counts completed builds */
+  private list: Array<{ worker: Worker; at: Set<number>; /** what it has yet to put away */ owes: Set<number>; heavy: boolean; builds: number }>;
   private most = Infinity;
   private readonly waiting: Job[] = [];
   private readonly under = new Map<number, Job>();
@@ -80,9 +82,12 @@ export class Builders {
   private hire(n: number): typeof this.list {
     return Array.from({ length: n }, () => {
       const worker = new Worker(builderUrl, { type: 'module' }), at = new Set<number>(), owes = new Set<number>();
+      const entry = { worker, at, owes, heavy: false, builds: 0 };
       worker.onmessage = ({ data }: MessageEvent<Answer>) => {
         if (data === 'awake') return;
-        if ('first' in data || 'kept' in data || 'error' in data) owes.delete(data.n);
+        if ('first' in data || 'kept' in data || 'error' in data) {
+          if (owes.delete(data.n) && 'kept' in data) entry.builds = (entry.builds ?? 0) + 1;
+        }
         this.take(at, data);
         this.thin();
       };
@@ -90,7 +95,7 @@ export class Builders {
         const error = new Error(`builders: ${e.message}`);
         for (const j of [...this.under.values(), ...this.waiting]) j.fail(error);
       };
-      return { worker, at, owes };
+      return entry;
     });
   }
 
@@ -150,12 +155,29 @@ export class Builders {
     this.most = all ? REST : EDGE;
     this.thin();
   }
+  private replace(i: number): void {
+    this.list[i].worker.terminate();
+    const [fresh] = this.hire(1);
+    this.list[i] = fresh;
+    for (const ask of this.told) fresh.worker.postMessage(ask.do === 'open' ? { ...ask, now: false } : ask);
+  }
   private thin(): void {
     for (let i = this.list.length - 1; i >= this.most; i--) {
       const { worker, at, owes } = this.list[i];
       if (at.size || owes.size) continue;
       worker.terminate();
       this.list.splice(i, 1);
+    }
+    // Only shed extra heavy workers or recycle once opening is done and nothing near waits.
+    if (this.first || this.needed.size > 0) return;
+    const singleHeavy = !!this.shipment && this.most <= REST;
+    let keptHeavy = false;
+    for (let i = 0; i < this.list.length; i++) {
+      const w = this.list[i];
+      if (!w.heavy || typeof w.worker.terminate !== 'function') continue;
+      const extra = singleHeavy && keptHeavy;
+      if (!extra) keptHeavy = true;
+      if ((extra || (w.builds ?? 0) >= RECYCLE) && !w.at.size && !w.owes.size) this.replace(i);
     }
   }
 
@@ -201,15 +223,21 @@ export class Builders {
     this.needed = needed;
     this.neededKeys = keys;
     if (receive) this.onFirst = receive;
+    if (!needed.size) this.thin();
     if (wake && this.waiting.length) this.hand();
   }
 
   private hand(): void {
     const { waiting, list } = this;
     if (!list.length) return void this.here();
+    this.thin();
     while (waiting.length) {
       const crew = list.slice(0, this.most), idle = crew.filter((w) => !w.owes.size), load = (w: (typeof list)[number]) => w.at.size + (w.owes.size ? 0.5 : 0);
       const view = this.first;
+      // When nothing near waits, route background cache rebuilds to one heavy worker so the other two stay lightweight and free.
+      const singleHeavy = !!this.shipment && this.most <= REST && !view && this.needed.size === 0;
+      const heavyWorker = crew.find((w) => w.heavy);
+      const lightIdle = idle.filter((w) => !w.heavy);
       const orders = waiting.map(({ ask, order }) => {
         if (view && ask.do === 'build') {
           if (!ask.spare) return view.missing.has(ask.work) ? order() : Infinity;
@@ -239,7 +267,16 @@ export class Builders {
         const { do: kind } = waiting[i].ask;
         // Never trap a fast Cache Storage read behind a worker stuck in a multi-second build; wait for the first worker that finishes.
         if ((kind === 'fine' || kind === 'picture') && !idle.length) continue;
-        const able = (view || kind !== 'build' || orders[i] >= 10000) && idle.length ? idle : crew;
+        if (singleHeavy && kind === 'build') {
+          const builder = heavyWorker ?? crew[0];
+          if (builder.owes.size || builder.at.size > 1) continue;
+          free = builder;
+          first = i;
+          break;
+        }
+        const able = kind !== 'build' && lightIdle.length
+          ? (singleHeavy && !heavyWorker && lightIdle.length > 1 ? lightIdle.slice(1) : lightIdle)
+          : (view || kind !== 'build' || orders[i] >= 10000) && idle.length ? idle : crew;
         free = able.reduce((a, b) => (load(b) < load(a) ? b : a));
         // A second build in a worker waits for the first one to finish
         // writing. Keep it here so whichever worker finishes first takes it.
@@ -264,7 +301,10 @@ export class Builders {
       }
       this.under.set(ask.n, job);
       free.at.add(ask.n);
-      if (ask.do === 'build') free.owes.add(ask.n);
+      if (ask.do === 'build') {
+        free.owes.add(ask.n);
+        free.heavy = true;
+      }
       free.worker.postMessage(ask);
       if (ask.do !== 'build') continue;
       ask.cover = null;
