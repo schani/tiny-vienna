@@ -17,6 +17,7 @@ const quarry = Function('p','abs','vec3',part('float side = abs( p.z', '// Vary 
 const groups = [
   ['west', -32, 12, 9, .38, .83],
   ['chapels', -31.95, 8, 17.2, .31, .68],
+  ['middle chapel pier', -25.55, 5, 22.8, .55, .59],
   ['buttresses', -33, 5, 20.7, .55, .96],
   ['west towers', -28, 33, 9.6, .47, .91],
   ['crossing towers', 25, 24, 22, .49, .94],
@@ -46,3 +47,21 @@ assert.match(pointing,/if \( pier &&/);
 assert.doesNotMatch(pointing,/greyBed/);
 assert.match(stone,/if \( greyBed \) mortar = paint/);
 assert.match(wall,/centre = q \+ 0\.5 \* \( d\.yw - d\.xz \)/);
+// Compare stone by stone within a single face. An entire bed must not
+// receive one random value, nor should every facet of a shaft get a bond.
+assert.match(wall,/batch = hash\( floor\( centre/);
+assert.match(stone,/bool ashlar = stuff == BLOCK && !tracery/);
+const isTracery = Function('P','abs','return '+part('bool tracery = ', ';').split(' = ')[1]);
+for (const x of [-31.2,-25.55,-19.5]) {
+  for (const z of [-21.3,22.9]) {
+    assert(!isTracery({x,y:5,z},Math.abs));
+    assert(isTracery({x,y:10,z},Math.abs));
+  }
+}
+const tail = name => {
+  const m = part('float '+name+' = ', ';').match(/smoothstep\( ([\d.]+), ([\d.]+), l\.stone\.z \)/);
+  assert(m, name);
+  return m.slice(1).map(Number);
+};
+const [,dark] = tail('remnant'), [light] = tail('replacement');
+assert(dark < light && dark + 1 - light >= .05 && dark + 1 - light <= .08);

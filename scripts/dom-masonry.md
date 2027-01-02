@@ -17,7 +17,7 @@ Measurements are estimates from photographs. Local image scales come from the op
 
 The colour samples use sRGB converted to CIELAB D65. They include weather and lighting. All walking detail levels shade facade positions in cathedral metres, independent of camera distance. The separate overhead map and the indoor nave use their own materials.
 
-## Material checks
+## First material calibration before the walking test
 
 Isolated EGL panels use the exterior GLSL, the three game grain layers and level diffuse lighting. They omit scene shadows, specular light and tone mapping. The south-west comparison uses 0.46 times the diffuse exposure on both test walls. The scale comes from approximately 66, 62 and 53 pixels per metre in the respective photo crops.
 
@@ -30,3 +30,11 @@ Each measured sample excludes two pixels around its edge. In the photographs the
 | South-west | 31 / 32 | 52.54 / 54.48 | 14.68 / 16.26 | 10.21 / 9.69 | 5.42 / 3.27 |
 
 The south-west sample includes the sheltered return and a lighter replacement. Its local range remains wider in the photograph. At the west window the cooler group averages L* 72.3, b* 10.3 in the photograph. Ochre inserts average L* 77.7, b* 18.3. The group steps at stone centres. The west beds use faint mortar. Broad lime smears are confined to the old south-west pier.
+
+## Walking check and corrections
+
+The 31-stone sample crosses a corner. Matching the overall spread on a single illuminated face produced alternating bands at 40 m. In the same crop the 12 stones centred at y 324–373 have a spread of 5.96 L*, and the seven centred at y 600–677 have a spread of 6.72 L*. The new per-stone distribution groups nearby stones across courses and reserves 4.2% of the range for dark remnants and 3.4% for pale repairs, including their transitions. The 1.45 m centre buttress has a shorter 0.59 m nominal stretcher. The carved shafts above the ledge have 2.65 m drums and no vertical joints.
+
+At 13:00 in summer, 15 m out on the west window axis, median b* in two upper apron samples changed from 17.7 and 18.1 to 11.9 and 12.3. The corresponding medians in the sunlit Bwag photograph are 11.8 and 11.2 (normalised x 0.432–0.465 and 0.536–0.567, y 0.46–0.52). The gallery, string course and slit heights follow westFront in domWest.ts.
+
+[North choir, C.Stadler/Bwag, CC BY-SA 4.0](https://commons.wikimedia.org/wiki/File:Wien_-_Stephansdom_(2).JPG). The sunlit copper roof at x 0.142–0.224 and y 0.818–0.825 has median Lab 71, −15, 21. The summer 13:00 view at 40 m changed from 93, −17, 5 to 89, −12, 17. The exposure and sun direction differ between the two views. The correction only affects low oxidised copper sheets.

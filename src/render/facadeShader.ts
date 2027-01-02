@@ -148,6 +148,7 @@ vec3 quarry( vec3 p ) {
   if ( p.x < -31.45 && side < 13.7 ) return vec3( 0.38, 0.83, 0.72 ); // west
   if ( p.x < -31.45 && side < 20.0 ) return vec3( 0.31, 0.68, 0.84 ); // rose chapels
   if ( p.x > 14.0 && p.x < 37.0 && side > 16.0 ) return vec3( 0.49, 0.94, 0.76 ); // crossing towers
+  if ( abs( p.x + 25.55 ) < 0.74 && side > 21.51 ) return vec3( 0.55, 0.59, 0.96 ); // narrow face of middle chapel pier
   if ( p.x < -18.6 && ( side > 21.51 || ( side > 19.9 && p.x < -32.1 ) ) ) return vec3( 0.55, 0.96, 0.96 ); // projecting buttresses
   return vec3( 0.43, 0.81, 0.78 ); // nave and choir
 }
@@ -169,10 +170,10 @@ Laid outsideCourse( vec2 q, vec2 size, float face, out float batch, out vec2 cen
   Laid l;
   l.joint = min( min( d.x, d.y ), min( d.z, d.w ) );
   l.stone = hash3( vec2( c, r + 57.0 ) );
-  // Deliveries from one bed last a few metres. The next course starts
-  // with a different offset, like the stagger of the perpends.
-  batch = hash( vec2( floor( c / ( 3.0 + 7.0 * hash( vec2( r, 7.3 ) ) ) ), r ) );
   centre = q + 0.5 * ( d.yw - d.xz );
+  // Stone from one delivery appears on adjacent lifts of the same
+  // scaffold, even when the bed starts at a different offset.
+  batch = hash( floor( centre / vec2( 2.45, 1.91 ) + 0.18 * l.stone.xy ) );
   l.in_ = d.xz;
   l.way = l.joint == d.x ? vec2( 1.0, 0.0 ) : l.joint == d.y ? vec2( -1.0, 0.0 ) : vec2( 0.0, d.z < d.w ? 1.0 : -1.0 );
   return l;
@@ -270,13 +271,18 @@ void main() {
       Laid l;
       float batch = 0.5;
       vec2 centre = q;
-      if ( stuff == BLOCK ) {
+      // The tabernacle shafts and pinnacles are carved in long pieces.
+      // Projecting the wall bond onto every bevel breaks them into ribbons.
+      bool tracery = P.x < -18.6 && abs( P.z - 0.8 ) > 19.9 && P.y > 8.35;
+      bool ashlar = stuff == BLOCK && !tracery;
+      if ( ashlar ) {
         l = outsideCourse( q, mixStone.xy, even.x > 0.7 ? 51.0 : even.x < -0.7 ? 147.0 : even.z > 0.0 ? 263.0 : 367.0, batch, centre );
       } else {
-        float row = floor( q.y / 0.8 );
-        if ( q.y < row * 0.8 + 0.2 * hash( vec2( row, 9.0 ) ) ) row -= 1.0;
-        float bottom = q.y - ( row * 0.8 + 0.2 * hash( vec2( row, 9.0 ) ) );
-        float top = ( row + 1.0 ) * 0.8 + 0.2 * hash( vec2( row + 1.0, 9.0 ) ) - q.y;
+        float drum = tracery ? 2.65 : 0.8;
+        float row = floor( q.y / drum );
+        if ( q.y < row * drum + 0.2 * hash( vec2( row, 9.0 ) ) ) row -= 1.0;
+        float bottom = q.y - ( row * drum + 0.2 * hash( vec2( row, 9.0 ) ) );
+        float top = ( row + 1.0 ) * drum + 0.2 * hash( vec2( row + 1.0, 9.0 ) ) - q.y;
         l.stone = hash3( vec2( row, 8.4 ) );
         l.joint = min( bottom, top ) + smoothstep( 0.6, 0.8, abs( even.y ) );
         l.way = vec2( 0.0, bottom < top ? 1.0 : -1.0 );
@@ -285,19 +291,19 @@ void main() {
       vec3 tone = mix( vec3( 0.94, 0.97, 1.0 ), vec3( 1.06, 1.0, 0.90 ), l.stone.y );
       float iron = mixStone.z * ( stuff == BLOCK ? 1.0 : 0.68 );
       s.base *= mix( vec3( 1.0 ), vec3( 1.24, 1.035, 0.765 ), iron );
-      bool pier = P.z > 20.7 && P.x < -18.6;
+      bool pier = P.z > 20.7 && P.x < -18.6 && !tracery;
       bool rose = mixStone.z > 0.8 && !pier;
       bool west = P.x < -31.45 && abs( P.z - 0.8 ) < 7.4 && even.x < -0.7;
       bool greyBed = false;
       float recessed = 0.0, fracture = 0.0;
-      if ( stuff == BLOCK ) {
+      if ( ashlar ) {
         float old = 1.0 - smoothstep( 0.0, 0.046, l.stone.x );
         float cut = smoothstep( 0.94, 1.0, l.stone.x );
 
         // Older south pier has broad grey-brown runs interrupted by
         // a few light replacements and deep old stones.
-        float remnant = 1.0 - smoothstep( 0.005, 0.105, l.stone.z );
-        float variation = pier ? ( batch - 0.5 ) * 0.32 + ( l.stone.y - 0.5 ) * 0.88 - 0.47 * remnant + 0.95 * cut :
+        float remnant = 1.0 - smoothstep( 0.015, 0.042, l.stone.z );
+        float variation = pier ? ( batch - 0.5 ) * 0.19 + ( l.stone.y - 0.5 ) * 0.29 - 0.48 * remnant :
           rose ? ( l.stone.x - 0.5 ) * 0.179 + ( batch - 0.5 ) * 0.225 - 0.405 * old :
           ( l.stone.x - 0.5 ) * 0.161 + ( batch - 0.5 ) * 0.32 - 0.095 * old + 0.105 * cut;
         // The replacement work at either shoulder steps by whole
@@ -317,7 +323,7 @@ void main() {
         } else if ( rose ) {
           tone = mix( vec3( 0.936, 0.995, 1.01 ), vec3( 1.112, 1.025, 0.762 ), l.stone.y );
         } else if ( pier ) {
-          tone = mix( vec3( 1.18, 1.093, 0.53 + 0.645 * l.stone.y ), vec3( 1.247, 1.013, 0.49 ), remnant );
+          tone = mix( vec3( 1.18, 1.093, 0.64 + 0.40 * l.stone.y ), vec3( 1.247, 1.013, 0.49 ), remnant );
         }
         float blend = smoothstep( 0.0, pier ? 0.009 : 0.007, l.joint );
         if ( pier ) {
@@ -333,13 +339,13 @@ void main() {
           recessed = 1.0 - smoothstep( 0.091 - feather, 0.091 + feather, edge );
           // The projecting upper skin casts a short shadow into the pit.
           fracture = 4.0 * recessed * ( 1.0 - recessed ) * ( kind < 0.49 || l.stone.z >= 0.4 ? 1.0 : 0.38 );
-          float replacement = smoothstep( 0.89, 0.965, l.stone.z );
-          variation += 0.88 * replacement - 0.11 * ( 1.0 - replacement );
+          float replacement = smoothstep( 0.966, 0.989, l.stone.z );
+          variation += 0.67 * replacement - 0.035;
           tone = mix( tone, vec3( 1.015, 1.07, 1.135 ), replacement );
-          tone *= 1.0 + recessed * ( 0.66 + 0.56 * remnant - 0.91 * replacement );
+          tone *= 1.0 + recessed * ( 0.48 + 0.49 * remnant - 0.67 * replacement );
         }
         s.base *= mix( vec3( 1.0 ), tone, blend ) * ( max( 0.22, 1.0 + variation * ( pier ? 1.0 : 1.0 + age ) * blend ) );
-      } else s.base *= tone * mix( 0.88, 1.11, l.stone.x );
+      } else s.base *= tracery ? mix( vec3( 1.0 ), tone, 0.18 ) * ( 0.965 + 0.05 * l.stone.x ) : tone * mix( 0.88, 1.11, l.stone.x );
       // Broad washes cross joints. The two drip courses are at 3.7
       // and 13.7 m on the flanks, the upper one continues around the west.
       float fall = max( 0.0, 13.25 - P.y );
@@ -348,6 +354,21 @@ void main() {
       float wash = ( cloud.r - 0.5 ) * 0.38 + ( patch_.r - 0.5 ) * 0.26;
       if ( P.x < -18.6 ) s.base *= 1.0 + drip * ( 0.08 + 0.26 * wash );
       else s.base *= 1.0 + wash * age;
+      if ( west && P.y > 17.6 ) {
+        // The upper apron is cooler above the repaired shoulders. Bands
+        // washed down the face break up the deposit under each cornice.
+        float upper = smoothstep( 17.6, 19.1, P.y );
+        float run = smoothstep( -0.06, 0.07, wash );
+        // Same gallery, ledge and slit positions as westFront in domWest.
+        float span = abs( P.z - 0.8 );
+        float ledge = P.y < 19.7 && span > 2.75 && span < 6.6 ? 19.7 : 30.3;
+        float sill = P.y < 21.9 ? 21.9 : 24.8;
+        float beneath = ( 1.0 - smoothstep( 0.12, 0.42, abs( span - 4.65 ) ) )
+          * ( 1.0 - smoothstep( 0.0, 1.05, sill - P.y ) ) * step( P.y, sill );
+        float deposit = ( 1.0 - smoothstep( 0.0, 1.5, ledge - P.y ) ) * step( P.y, ledge );
+        float stain = max( beneath, deposit ) * ( 1.0 - run );
+        s.base *= mix( vec3( 1.0 ), vec3( 0.923, 0.955, 1.084 ) * ( 0.94 + 0.1 * run - 0.21 * stain ), upper );
+      }
       if ( northBay ) s.base *= vec3( 0.43, 0.45, 0.49 );
       vec2 uv = onto( P ) + l.stone.xy, dx = onto( stepX ), dy = onto( stepY );
       mat2 turn_ = mat2( 0.8, 0.6, -0.6, 0.8 );
@@ -383,7 +404,7 @@ void main() {
         s.base *= 1.0 + 0.206 * line * strength * ( 1.0 - smoothstep( 0.005, 0.012, wide ) );
       }
       // Lime plugs in the face of an occasional repaired stone.
-      if ( stuff == BLOCK && l.stone.z < 0.021 ) {
+      if ( ashlar && l.stone.z < 0.021 ) {
         float radius = 0.015 + 0.049 * l.stone.y;
         float d = length( l.in_ - vec2( 0.11 + 0.2 * l.stone.x, 0.13 ) ) + 0.006 * coarse.r + 0.019 * ( bed - 0.5 );
         float plug = 1.0 - smoothstep( radius - wide, radius + wide, d );
@@ -491,6 +512,17 @@ void main() {
     seam = 0.3 - seam;
     s.base *= 1.0 - 0.35 * ( 1.0 - smoothstep( 0.012 - soft, 0.012 + soft, seam ) ) * clamp( 0.024 / soft, 0.0, 1.0 );
     s.rough = 0.6; s.metal = 0.25;
+    // The folds of the low copper roofs retain a brown oxide. Streaks
+    // run downhill between the seams, along the projected roof normal.
+    if ( P.x > -10.0 && P.y < 10.0 && paint.g > 1.12 * paint.r ) {
+      float fold = ( 1.0 - smoothstep( 0.007, 0.036 + soft, seam ) ) * min( 1.0, 0.029 / soft );
+      float run = grit( vec3( q.x * 2.6, P.y * 0.31, dot( P.xz, even.xz ) * 0.18 ), 1.0 ).r;
+      float wash = smoothstep( 0.32, 0.71, run + 0.32 * ( cloud.g - 0.5 ) );
+      s.base *= vec3( 1.02, 0.67, 0.48 ) * ( 0.68 + 0.42 * wash );
+      s.base = mix( s.base, vec3( 0.127, 0.083, 0.051 ), fold * ( 0.48 - 0.30 * wash ) );
+      s.rough = 0.79 - 0.1 * wash;
+      s.metal = 0.08;
+    }
     endless( s, 0.08, 0.2, 4.0 );
   } else if ( stuff == GILT ) {
     s.metal = 1.0; s.rough = 0.30 + 0.2 * patch_.r; s.base = max( s.base, vec3( 0.72, 0.47, 0.16 ) ) * ( 0.85 + 0.3 * patch_.g );
