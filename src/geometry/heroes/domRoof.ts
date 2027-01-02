@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { smooth, type V2, type V3 } from './churchKit';
+import { glazedRoof } from '../glazedRoof';
 import { SHARP } from '../../render/sharp';
 import { CITY_1950, EMPEROR_1831, REPUBLIC_1950 } from './domArms';
 import { type Glaze, type Laid, lay, tiles } from './domTiles';
@@ -69,7 +70,7 @@ const SOUTH_ARMS = [47.22, 14.85, 86, 110] as const;
 const NORTH_ARMS = [47.05, 14.65, 96, 59] as const;
 const PX = 11 * SHARP;
 const ATLAS = { px: PX, w: 96 * PX, h: Math.ceil((110 + 59) * PX * 0.98) };
-function armsTexture(): THREE.CanvasTexture {
+function armsTexture() {
   const c = document.createElement('canvas');
   [c.width, c.height] = [ATLAS.w, ATLAS.h];
   const g = c.getContext('2d') as CanvasRenderingContext2D;
@@ -80,7 +81,7 @@ function armsTexture(): THREE.CanvasTexture {
   const strip = lattice(4, 'green', 'dark');
   const [, , a, b] = NORTH_ARMS;
   lay(g, 0, m * th, a, b, tw, th, framed(a, b, (t, r) => { const c = column(t); return c < 42 ? republic(t, r) : c >= 50 ? city(t - 50, r) : c < 43 || c >= 49 ? 'green' : strip(t - 42, r); }));
-  return smooth(new THREE.CanvasTexture(c));
+  return { map: smooth(new THREE.CanvasTexture(c)), cols: ATLAS.w / tw, rows: ATLAS.h / th };
 }
 
 /** the part of a flat polygon where `at` lies between two bounds */
@@ -109,12 +110,12 @@ class Planes {
         this.uvs.push(...uv(c));
       }
   }
-  mesh(map: THREE.Texture): THREE.Mesh {
+  mesh({ map, cols, rows }: ReturnType<typeof tiles>): THREE.Mesh {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uvs, 2));
     g.computeVertexNormals();
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, roughness: 0.5, metalness: 0.04 }));
+    const m = new THREE.Mesh(g, glazedRoof(new THREE.MeshStandardMaterial({ map, roughness: 0.61 }), cols, rows));
     m.castShadow = m.receiveShadow = true;
     return m;
   }

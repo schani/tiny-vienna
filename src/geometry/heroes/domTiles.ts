@@ -74,11 +74,11 @@ export function lay(g: CanvasRenderingContext2D, x: number, y: number, n: number
   g.restore();
 }
 /** a field of tiles as a texture that repeats */
-export function tiles(n: number, m: number, tw: number, th: number, at: Laid): THREE.CanvasTexture {
+export function tiles(n: number, m: number, tw: number, th: number, at: Laid) {
   const c = document.createElement('canvas');
   [c.width, c.height] = [Math.round(n * tw * SHARP), Math.round(m * th * SHARP)];
   lay(c.getContext('2d') as CanvasRenderingContext2D, 0, 0, n, m, tw * SHARP, th * SHARP, at);
   const t = smooth(new THREE.CanvasTexture(c));
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  return t;
+  return { map: t, cols: n, rows: m };
 }
