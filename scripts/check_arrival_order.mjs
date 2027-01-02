@@ -338,7 +338,16 @@ for (const [name, x, z, az] of JUMPS) {
     if (inner > maxInner) maxInner = inner;
   }
   assert.equal(seenRecs, records.length - skip.size, 'squares() must partition every unskipped building exactly once');
-  assert(maxInner <= 24, `inner house sections must stay small (got maxInner=${maxInner})`);
+  assert(maxInner <= 16, `inner house sections must stay small (got maxInner=${maxInner})`);
+  // At Graben (20, -150), every house section within 30 m must be split small (<= 10 inner houses) so no 23 m house waits >5 s.
+  for (const s of secs) {
+    const [x0, z0, x1, z1] = s.work.box;
+    const edge = Math.hypot(Math.max(0, x0 - 20, 20 - x1), Math.max(0, z0 - (-150), -150 - z1));
+    if (edge <= 30) {
+      const inner = s.records.reduce((n, i) => n + (records[i].id.startsWith('context-') ? 0 : 1), 0);
+      assert(inner <= 10, `Graben near house section ${s.work.id} (${edge.toFixed(1)} m) must have <= 10 inner houses (got ${inner})`);
+    }
+  }
 
   const gSecs = grounds(rd).filter(s => s.work.tile);
   const tiles = gSecs.map(s => s.work.tile);

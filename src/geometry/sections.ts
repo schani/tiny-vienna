@@ -43,7 +43,7 @@ export const placesOf = (s: Section): Spot[] => s.spots ?? [[s.x, s.z, s.reach, 
 /** houses above which a square is cut into four: less is built for a view that only shows its corner */
 const CROWDED = 80;
 /** inner-city houses (with full authored fronts and shops) above which a 256 m square or 128 m quarter is cut further so live arrival stays under 1 s */
-const CROWDED_INNER = 16, CROWDED_QUARTER = 15;
+const CROWDED_INNER = 16, CROWDED_QUARTER = 10;
 /** Squares of houses, by the middle of each house. */
 export function squares(records: BuildingRecord[], skip: Set<number>): Section[] {
   const wanted = records.flatMap((_, i) => (skip.has(i) ? [] : [i])), at = records.map(middle);
