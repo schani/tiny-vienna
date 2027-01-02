@@ -385,7 +385,10 @@ void main() {
       coarse *= 1.0 - 0.9 * limb;
       float bed = grit( P + l.stone, 2.3 ).r;
       float porous = clamp( 0.55 + 0.55 * l.stone.z + 1.5 * ( bed - 0.5 ), 0.25, 1.2 );
-      porous *= pier ? 0.64 : mix( 0.42, 1.0, age );
+      // Cleaning changes the colour of pointing but leaves the pores
+      // and the cut arrises. Resolve both until their width is subpixel.
+      float closeStone = 1. - smoothstep( .009, .023, wide );
+      porous *= mix( pier ? 0.64 : mix( 0.42, 1.0, age ), 1.07, closeStone );
       if ( pier ) {
         porous *= 1.0 + 0.82 * recessed;
         s.base *= 1.0 - 0.18 * fracture;
@@ -414,7 +417,7 @@ void main() {
         porous *= 1.0 - 0.54 * plug;
       }
       s.slope += back( fine.gb + 0.52 * ( coarse.gb * turn_ ) ) * porous;
-      s.base *= max( 0.16, 1.0 + porous * ( 0.90 * fine.a + 0.53 * coarse.a ) + ( pier ? 0.152 : 0.142 ) * ( bed - 0.5 ) );
+      s.base *= max( 0.16, 1.0 + porous * ( 0.90 * fine.a + 0.53 * coarse.a ) + mix( pier ? 0.152 : 0.142, .27, closeStone ) * ( bed - 0.5 ) );
       // Warm inclusions in the limestone are exposed in patches
       // where the softer matrix has eroded.
       float deposit = coarse.r + 0.45 * fine.r;
@@ -438,12 +441,15 @@ void main() {
       float soft = max( wide, 0.0006 );
       float gap = ( 1.0 - smoothstep( -soft, soft, dist ) ) * min( 1.0, 3.0 * halfGap / soft );
       float bevel = ( 1.0 - gap ) * ( 1.0 - smoothstep( 0.0, max( 0.005 + 0.012 * chip, soft ), dist ) ) * min( 1.0, 0.006 / soft );
-      bevel *= mix( 0.32, 1.0, age ) * smoothstep( 0.18, 0.58, wear );
+      bevel *= mix( mix( 0.32, 1.0, age ) * smoothstep( 0.18, 0.58, wear ), 1., closeStone );
       vec2 e = l.way * bevel * ( 0.63 + 0.28 * coarse.r );
       s.slope += across * e.x + vec3( 0.0, e.y, 0.0 );
       vec3 mortar = mix( mix( s.base * 0.95, paint * vec3( 1.24, 1.15, 0.99 ), lime ), paint * vec3( 0.36, 0.33, 0.30 ), age );
       if ( greyBed ) mortar = paint * vec3( 1.058, 0.995, 0.871 );
       else mortar *= 1.0 + ( wear - 0.5 ) * min( 1.0, 0.002 / soft );
+      // Preserve pale repairs while the narrow recessed joint casts
+      // its own contact shadow even on freshly cleaned stone.
+      mortar = mix( mortar, paint * vec3( .435, .42, .41 ), closeStone * ( 1. - lime ) );
       s.base = mix( s.base * ( 1.0 - 0.15 * bevel ), mortar, gap );
     }
     s.base = mix( vec3( dot( s.base, vec3( 0.3, 0.55, 0.15 ) ) ), s.base, 0.78 ) * vec3( 0.92, 0.915, 0.925 );
