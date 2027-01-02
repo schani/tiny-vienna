@@ -1,5 +1,6 @@
 // Street -> landing -> passage -> street, with the same shoulder probes as Walk.go.
 // node scripts/check_stairwells.mjs
+import { gunzipSync } from 'node:zlib';
 import { execFileSync } from 'node:child_process';
 import { build, stop } from 'esbuild';
 import { readFile, unlink } from 'node:fs/promises';
@@ -49,15 +50,25 @@ if (process.argv.includes('--glyphs')) {
   }
   // The four concourse continuations are baked by interiors/ubahn/pack.py.
   for (const hall of ['oper','dom','u2','u3']) {
-    const webp=await readFile('public/data/ubahn/'+hall+'.webp');
-    // Extended WebP header. Depth and sign ink need lossless alpha.
-    if (webp.toString('ascii',12,16)!=='VP8X' || !(webp[20]&16) ||
-        webp.readUIntLE(24,3)+1!==3*1280 || webp.readUIntLE(27,3)+1!==5*704+128)
-      throw Error('Rebake concourse depth and sign atlas for '+hall);
-    // The eye-height pinhole must see both the far corridor (>35 m)
-    // and the passengers. A box with a painted back wall cannot pass.
-    const alpha=execFileSync('magick',['-limit','thread','1','public/data/ubahn/'+hall+'.webp',
-      '-crop','1280x704+1280+1408','+repage','-alpha','extract','-depth','8','gray:-']);
+    const name='public/data/ubahn/'+hall;
+    const ktx=await readFile(name+'.ktx2'), depth=gunzipSync(await readFile(name+'.depth'));
+    const w=ktx.readUInt32LE(20), h=ktx.readUInt32LE(24), base=960*880*2, tiles=base+128*1536;
+    if(ktx.subarray(0,12).toString('hex')!=='ab4b5458203230bb0d0a1a0a' ||
+       w!==3840 || h!==3648 || ktx.readUInt32LE(40)!==1 ||
+       depth.length<=tiles || (depth.length-base)%1536)
+      throw Error('Invalid concourse atlas for '+hall);
+    const bc7=w*h+depth.length, astc=w/6*h/6*16+depth.length;
+    console.log(hall, 'GPU bytes BC7',bc7,'ASTC',astc);
+    if(bc7>16*1024*1024) throw Error('Concourse exceeds GPU budget at '+hall);
+    for(let i=0;i<base;i+=2)
+      if(tiles+16*depth.readUInt16LE(i)>=depth.length) throw Error('Bad depth tile at '+hall);
+    // Reconstruct the centre pinhole in top-down pixel order.
+    const alpha=Buffer.alloc(1280*704);
+    for(let y=0;y<704;y++) for(let x=0;x<1280;x++){
+      const u=x+1280,v=1408+703-y;
+      const id=depth.readUInt16LE(2*((v>>2)*960+(u>>2)));
+      alpha[y*1280+x]=depth[tiles+16*id+4*(v&3)+(u&3)];
+    }
     let far=0;
     for(const a of alpha) if(a>=248) far++;
     if(far<500) throw Error('Passage ends too soon at '+hall);

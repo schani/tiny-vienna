@@ -45,10 +45,10 @@ const POND = { x: -309.9, z: 189.2, r: 20 };
  * Flags in the wind, the fountains, the pond of the Burggarten, steam, and small groups of people.
  * The flags carry `aBld`: pass the group to `cutaway.adopt`, so that they sink with a flattened building.
  */
-export function buildScenes(data: CityData, streetscape: StreetscapeData | null, statues: StatueRecord[]): Scenes {
+export function buildScenes(data: CityData, streetscape: StreetscapeData | null, statues: StatueRecord[], renderer: THREE.WebGLRenderer): Scenes {
   const group = new THREE.Group();
   group.name = 'scenes';
-  const passages = concourses(streetscape);
+  const passages = concourses(streetscape, renderer);
   group.add(passages.group);
   const flags = buildFlags(data);
   const pond = buildPond(data);

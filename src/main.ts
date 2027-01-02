@@ -259,7 +259,7 @@ async function init() {
   // buildings that hide the street squash flat; props and leftovers find their building by position
   const cutaway = createCutaway(allBuildings, footprints, groupOf, (i) => allBuildings[i].name.startsWith('Stephansdom') || isStand(allBuildings[i]), (i) => floodlight(allBuildings[i]), (i) => (allBuildings[i].name.startsWith('Stephansdom') ? 0 : heroSkipIds.has(allBuildings[i].id) ? 0.5 : 1));
   if (due()) await breath();
-  const scenes = buildScenes(data, getStreetscapeData(), statueRecords);
+  const scenes = buildScenes(data, getStreetscapeData(), statueRecords, renderer);
   if (!builders.alone) setStreetscapeData(null);
   scene.add(scenes.group);
   let shownStatue: StatueRecord | null = null;

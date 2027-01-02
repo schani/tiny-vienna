@@ -6,10 +6,10 @@ dir=${CAPTURE_DIR:-$scratch/interiors/engine/ubahn}
 mkdir -p "$dir" public/data/ubahn
 export TMPDIR=$dir OMP_THREAD_LIMIT=1 OPENBLAS_NUM_THREADS=1 GOMAXPROCS=1 MAGICK_THREAD_LIMIT=1
 m=${EMBREE_DIR:-$scratch/interiors/engine/env/lib/python3.12/site-packages/mitsuba}
-# A single CPU worker, including the export and the packer. The tracer
-# holds about 78 MB. Reserve the larger compiler peak for the whole job.
+# A single CPU worker, including the export and the packer. The Basis
+# encoder holds about 2.2 GiB during XUASTC compression.
 if [[ ${1:-} != --worker ]]; then
-  exec "$scratch/room.sh" 550 taskset -c 5 nice bash "$0" --worker "$@"
+  exec "$scratch/room.sh" 2700 taskset -c 5 nice bash "$0" --worker "$@"
 fi
 shift
 if [ ! -x "$dir/trace" ] || [ interiors/engine/trace.cpp -nt "$dir/trace" ];then

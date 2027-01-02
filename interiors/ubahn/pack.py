@@ -1,5 +1,6 @@
 """Fifteen pinholes and one signed-distance exit board, sharing one sampler."""
 from pathlib import Path
+from compress import compress
 from PIL import Image, ImageDraw, ImageFont
 from scipy.ndimage import distance_transform_edt
 import numpy as np
@@ -88,4 +89,6 @@ if kind == 'oper':
         draw.text(((112 if i else 160)*4,56*4),'Linie',font=face,fill=255,anchor='mm')
         draw.text(((314 if i else 323)*4,56*4),'U'+str(2+2*i)+' ↑',font=face,fill=255,anchor='mm')
         print_board(Image.new('RGB',(416,110),color),label,608+416*i)
-out.save(Path(sys.argv[3])/(kind+'.webp'),quality=92,method=5,exact=True)
+# Keep the reference frame in scratch for side-by-side checks.
+out.save(d/'reference.webp',quality=92,method=5,exact=True)
+compress(Image.open(d/'reference.webp'),Path(sys.argv[3])/kind,d)

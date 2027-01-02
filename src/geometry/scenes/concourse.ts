@@ -4,19 +4,20 @@ import { need } from '../../need';
 import { approach } from '../stairwell';
 import { stationAt } from '../stairFlights';
 import { concourseLayout, passengers, type Concourse } from './concourseLayout';
+import { hallTextures } from './concourseTexture';
 import { escalators } from './escalators';
 import type { StreetscapeData } from '../streetscape';
 import { groundHeight } from '../terrain';
 
 // Same pinholes and inverse distance as interiors/engine/trace.cpp, rows
 // 1..3 of the shop bake. The lit station has no daylight view to blend in.
-function concourseMaterial(map: THREE.Texture, key: Concourse) {
+function concourseMaterial({map,index,tiles}: Awaited<ReturnType<typeof hallTextures>>, key: Concourse) {
   // Matching board centres in interiors/ubahn/commuters.ts, relative to the
   // centre of the 6.4 m aperture. Depth is measured behind the glass.
   const {sign,shift}=concourseLayout[key];
   const nearFirst=[...passengers].sort((a,b)=>a[1]-b[1]);
   return new THREE.ShaderMaterial({
-    uniforms: { captured: { value: map } },
+    uniforms: { captured:{value:map}, depthIndex:{value:index}, depthTiles:{value:tiles} },
     vertexShader: `
       varying vec3 point;
       varying vec3 eye;
@@ -31,24 +32,47 @@ function concourseMaterial(map: THREE.Texture, key: Concourse) {
       varying vec3 point;
       varying vec3 eye;
       uniform sampler2D captured;
+      uniform highp sampler2D depthIndex, depthTiles;
+      // Each RG8 entry selects one 4x4 patch, stored as sixteen
+      // consecutive R8 texels. The first 128 rows hold the sign SDF.
+      float depthAt(ivec2 p) {
+        p.y-=128;
+        ivec2 id=ivec2(texelFetch(depthIndex,p/4,0).rg*255.+.5);
+        int tile=id.x+256*id.y;
+        int offset=16*tile+4*(p.y%4)+p.x%4;
+        return texelFetch(depthTiles,ivec2(offset%1536,128+offset/1536),0).r;
+      }
       const vec2 atlas = vec2(3840.,3648.);
       // Thin foreground objects can fall entirely between the first two
       // depth steps. Start near the cast positions in ubahn/commuters.ts.
-      float startDepth(vec2 slope) {
+      float backgroundDepth(vec2 slope) {
+        float cap=slope.y>0. ? (3.08-point.y)/max(.0001,slope.y) : point.y/max(.0001,-slope.y);
+        float wall=(${key==='oper'?'3.88':key==='dom'?'3.55':'3.78'}-sign(slope.x)*point.x)/max(.0001,abs(slope.x));
+        float back=clamp(min(cap,wall),0.,38.);
+        // Follow the near outline of the column behind a disoccluded
+        // passenger, rather than fetching the wall several metres beyond.
+        float x=point.x-${key==='oper'?'3.13':key==='dom'?'(-2.88)':'(-2.91)'};
+        for(int n=0;n<5;n++) {
+          float z=4.85+float(n)*7.;
+          if(z>back+.4) break;
+          float dx=x+slope.x*z;
+          ${key==='oper'||key==='dom'?`float a=1.+slope.x*slope.x, disc=.307*.307*a-dx*dx;
+          if(disc>0.) return min(back,z-(dx*slope.x+sqrt(disc))/a);`:
+          `if(abs(dx-.335*slope.x)<.285) return min(back,z-.335);`}
+        }
+        return back;
+      }
+      float startDepth(vec2 slope, float back) {
         const vec4 depths=vec4(${nearFirst.map(([,z])=>z.toFixed(2)).join(',')});
         const vec4 centres=vec4(${nearFirst.map(([x])=>(x+shift-6).toFixed(3)).join(',')});
         for(int i=0;i<4;i++) {
           vec2 hit=point.xy+slope*depths[i];
           if(abs(hit.x-centres[i])<.68 && hit.y>-.08 && hit.y<1.96) return depths[i];
         }
-        // The pinholes converge on distant objects much faster from
-        // the nearest intersection with the passage envelope.
-        float cap=slope.y>0. ? (3.08-point.y)/max(.0001,slope.y) : point.y/max(.0001,-slope.y);
-        float wall=(3.9-sign(slope.x)*point.x)/max(.0001,abs(slope.x));
-        return clamp(min(cap,wall),0.,38.);
+        return back;
       }
       vec4 ray(vec2 tile, vec2 pin, vec2 slope, float z) {
-        vec4 s=vec4(0.), best=vec4(0.,0.,0.,-40.);
+        vec4 best=vec4(0.,0.,0.,-40.);
         for(int j=0;j<10;j++){
           // Where would this pinhole see a point z metres behind the pane?
           vec2 p=(point.xy + (slope + pin*.1)*z)/(1.+z*.1);
@@ -61,16 +85,22 @@ function concourseMaterial(map: THREE.Texture, key: Concourse) {
           uv.y+=128.;
           // Interpolating depth across an occlusion creates false hits
           // between the passenger and the column behind them.
-          s=texelFetch(captured,ivec2(uv),0);
-          float gap=10.*s.a/(1.25-s.a)-z;
+          float a=depthAt(ivec2(uv));
+          float gap=10.*a/(1.25-a)-z;
           if(abs(gap)<.042+.00045*z*z) {
-            vec4 colour=texture2D(captured,uv/atlas);
-            return vec4(abs(colour.a-s.a)<.014?colour.rgb:s.rgb,z);
+            // Linear filtering across an occluder leaks its coat colour
+            // onto a distant panel. Keep the depth-matched texel there.
+            vec3 smoothColour=texture2D(captured,uv/atlas).rgb;
+            ivec2 cell=ivec2(uv);
+            ivec2 stepTo=ivec2(sign(fract(uv)-.5));
+            if(min(depthAt(cell+ivec2(stepTo.x,0)),depthAt(cell+ivec2(0,stepTo.y)))<a-.018)
+              smoothColour=texture2D(captured,(floor(uv)+.5)/atlas).rgb;
+            return vec4(smoothColour,z);
           }
-          if(abs(gap)<-best.a) best=vec4(s.rgb,-abs(gap));
+          if(abs(gap)<-best.a) best=vec4(uv,0.,-abs(gap));
           z=clamp(z+gap*.83,0.,38.);
         }
-        return best;
+        return vec4(texture2D(captured,best.xy/atlas).rgb,best.a);
       }
       // A pinhole looking past a passenger must not dilute the closer
       // sample with the wall behind. Blend only on the same surface.
@@ -102,43 +132,44 @@ function concourseMaterial(map: THREE.Texture, key: Concourse) {
         float nx=i==0.?3.2:i==1.?0.:i==2.?-3.2:-9.6;
         float v=clamp(1.+(pick.y-1.68)/1.1076,0.,2.);
         float row=floor(v);
-        float z=startDepth(slope);
+        float back=backgroundDepth(slope);
+        float z=startDepth(slope,back);
         vec4 hit=rowColour(row,i,x,nx,k-i,slope,z);
         if (v>row) hit=mergeViews(hit,rowColour(row+1.,i,x,nx,k-i,slope,z),v-row);
-        // At a disocclusion neither pinhole may see behind a shoulder.
-        // Check from the opposite side before accepting a missed depth.
         if(hit.a<0.) {
-          // On a miss, start at the background envelope. Going back to
-          // the same shoulder depth can just reproduce the silhouette.
-          float back=min(38.,min((3.9-sign(slope.x)*point.x)/max(.0001,abs(slope.x)),
-            (slope.y>0.?3.08-point.y:point.y)/max(.0001,abs(slope.y))));
-          for(int n=0;n<5;n++) {
-            float col=float(n==0?2:n==1?1:n==2?3:n==3?0:4);
-            float px=col==2.?0.:col==1.?3.2:col==3.?-3.2:col==0.?9.6:-9.6;
-            vec4 other=ray(vec2(col,1.),vec2(px,1.68),slope,back);
-            if(other.a>hit.a) hit=other;
-            if(hit.a>=0.) break;
+          // At a disocclusion, project the room envelope into all the
+          // pinholes. Reject foreground samples before choosing the
+          // closest camera. A small residual alone favours silhouettes.
+          float limit=.88*min(33.9,back);
+          float best=1.e10;
+          for(int n=0;n<15;n++) {
+            float col=float(n%5), r=float(n/5);
+            vec2 pin=vec2(col==2.?0.:col==1.?3.2:col==3.?-3.2:col==0.?9.6:-9.6,1.68+(r-1.)*1.1076);
+            float cost=dot(pin-pick,pin-pick);
+            if(cost>=best) continue;
+            vec2 p=(point.xy+(slope+pin*.1)*back)/(1.+back*.1);
+            vec2 tc=p/vec2(6.4,2.84)+vec2(.5,0.);
+            if(any(lessThan(tc,vec2(0.)))||any(greaterThanEqual(tc,vec2(1.)))) continue;
+            vec2 uv=(vec2(2.-r,4.-col)+tc)*vec2(1280.,704.)+vec2(0.,128.);
+            float a=depthAt(ivec2(uv)), d=10.*a/(1.25-a);
+            if(d<limit || d>back+max(.65,.18*back)) continue;
+            // An edge texel can contain the foreground's filtered
+            // colour even where its centre belongs to the background.
+            // Require a continuous patch on both sides of this sample.
+            ivec2 xy=ivec2(uv);
+            if(any(lessThan(tc,vec2(.003))) || any(greaterThan(tc,vec2(.997)))) continue;
+            float nearDepth=min(min(depthAt(xy+ivec2(2,0)),depthAt(xy-ivec2(2,0))),
+                                min(depthAt(xy+ivec2(0,2)),depthAt(xy-ivec2(0,2))));
+            if(nearDepth<a-.018) continue;
+            best=cost;
+            hit=vec4(texture2D(captured,(floor(uv)+.5)/atlas).rgb,d);
           }
-        }
-        if(hit.a<0.) {
-          // The upper and lower rows can see past an occluding sleeve.
-          // Also start from the aperture for rays that never reach the
-          // room envelope within a pinhole's field of view.
-          for(int n=0;n<9;n++) {
-            float row2=float(n/3), col=1.+float(n%3);
-            vec4 other=ray(vec2(col,row2),vec2((2.-col)*3.2,1.68+(row2-1.)*1.1076),slope,0.);
-            if(other.a>hit.a) hit=other;
-            if(hit.a>=0.) break;
-          }
-        }
-        if(hit.a<0.) {
-          // If every pinhole is blocked, borrow background only. Look
-          // outwards to either side of the hidden patch, never along
-          // the depth edge that occluded it.
-          for(int n=0;n<10;n++) {
-            vec2 away=slope+vec2((n%2==0?1.:-1.)*.005*float(1+n/2),0.);
+          // When all views are occluded, search to either side of
+          // the hidden patch for the nearest visible background.
+          if(hit.a<0.) for(int n=0;n<16;n++) {
+            vec2 away=slope+vec2((n%2==0?1.:-1.)*.009*float(1+n/2),0.);
             vec4 other=ray(vec2(2.,1.),vec2(0.,1.68),away,0.);
-            if(other.a>8.1) { hit=other; break; }
+            if(other.a>=min(8.15,limit)) { hit=other; break; }
           }
         }
         vec3 c=hit.rgb;
@@ -166,7 +197,9 @@ function concourseMaterial(map: THREE.Texture, key: Concourse) {
         const float boardWidth=${key==='oper'?'1432.':'600.'};
         float pixel=max(.001,max(length(dFdx(ink)),length(dFdy(ink))));
         if(all(greaterThanEqual(ink,vec2(0.))) && all(lessThanEqual(ink,vec2(boardWidth,110.)))) {
-          vec4 plate=texture2D(captured,(vec2(8.,9.)+clamp(ink,vec2(.5),vec2(boardWidth-.5,109.5)))/atlas);
+          vec2 at=vec2(8.,9.)+clamp(ink,vec2(.5),vec2(boardWidth-.5,109.5));
+          vec4 plate=texture2D(captured,at/atlas);
+          plate.a=texture2D(depthTiles,at/vec2(textureSize(depthTiles,0))).r;
           float coverage=clamp(.5+(255.*plate.a-128.)/(32.*pixel),0.,1.);
           c=mix(plate.rgb,vec3(.93,.94,.95),coverage);
         }
@@ -178,7 +211,7 @@ function concourseMaterial(map: THREE.Texture, key: Concourse) {
   });
 }
 
-export function concourses(data: StreetscapeData | null) {
+export function concourses(data: StreetscapeData | null, renderer: THREE.WebGLRenderer) {
   const group = new THREE.Group();
   const machines = escalators();
   group.add(machines.group);
@@ -227,7 +260,7 @@ export function concourses(data: StreetscapeData | null) {
     });
   }
   function load(key: Concourse) {
-    const file = texture(key).then(map=>concourseMaterial(map,key));
+    const file = hallTextures(key,renderer.getContext() as WebGL2RenderingContext).then(textures=>concourseMaterial(textures,key));
     images.set(key,file);
     return file;
   }
@@ -246,8 +279,8 @@ export function concourses(data: StreetscapeData | null) {
       G.gStairLayout.value=t.layout;
     }
 
-    // A decoded capture occupies 53.4 MiB. Retain it for nearby exits and
-    // for turning around, release both copies after leaving the station.
+    // A decoded capture occupies at most 16 MiB. Retain it for nearby exits and
+    // for turning around, release all three textures after leaving the station.
     for (const [key, file] of images) {
       if (stations.some(t=>t.key===key && Math.hypot(t.s.x-view.x,t.s.z-view.z)<100)) continue;
       images.delete(key);
@@ -256,9 +289,7 @@ export function concourses(data: StreetscapeData | null) {
         t.plane.material=pending;
       }
       void file.then(mat=>{
-        const map=mat.uniforms.captured.value as THREE.Texture;
-        map.dispose();
-        (map.image as ImageBitmap).close?.();
+        for(const uniform of Object.values(mat.uniforms)) uniform.value.dispose();
         mat.dispose();
       },()=>{});
     }
