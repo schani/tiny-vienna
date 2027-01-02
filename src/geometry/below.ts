@@ -67,12 +67,13 @@ export function loadBelow(): Promise<void> {
 }
 
 async function read(): Promise<void> {
-  const [pit, bastion, stairs, water, pitFile, bastionFile, stairsFile, canal, wien, pond, bridge, bridgeFile, priory, prioryFile, terrace, terraceFile] = await Promise.all([
+  const [pit, bastion, stairs, water, pitFile, bastionFile, stairsFile, canal, wien, pond, bridge, bridgeFile, priory, prioryFile, terrace, terraceFile, steps] = await Promise.all([
     import('./landmarks/schottentor/level'), import('./landmarks/moelkerbastei/level'), import('./landmarks/maria-am-gestade/level'), import('./landmarks/water/level'),
     import('./landmarks/schottentor.json'), import('./landmarks/moelkerbastei.json'), import('./landmarks/maria-am-gestade.json'), import('./landmarks/donaukanal.json'), import('./landmarks/wienfluss.json'), import('./landmarks/stadtpark-teich.json'),
     import('./landmarks/hohe-bruecke/level'), import('./landmarks/hohe-bruecke.json'),
     import('./landmarks/dominikanerkirche/level'), import('./landmarks/dominikanerkirche.json'),
     import('./landmarks/ruprechtskirche/level'), import('./landmarks/ruprechtskirche.json'),
+    loadSteps().catch(() => []),
   ]);
   const rigid = (key: string, cuts: number[][][], { level, blocks }: Pick<typeof pit, 'level' | 'blocks'>, by: number, extent = cuts): Place => {
     const lift = landmarkLift(key) ?? 0;
@@ -87,7 +88,6 @@ async function read(): Promise<void> {
     };
   };
   const none = () => false;
-  const steps = await loadSteps().catch(() => []);
   places = [
     ...entranceWalks(),
     {

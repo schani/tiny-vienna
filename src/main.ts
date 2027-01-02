@@ -1627,6 +1627,7 @@ async function init() {
       void loadTour();
       void loadHighlighter();
       void loadViews();
+      void ensureStreet().then((s) => s.loadBelow());
       // for whoever goes for a walk: the clouds and the people lie at hand
       setTimeout(() => void fetch('./data/sky/cumulus.bin', { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {}).then(() => shapeCitizens()), 5000);
     }
