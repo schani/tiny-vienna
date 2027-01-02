@@ -42,20 +42,26 @@ const foreground = (aperture, lower) => lower * smooth(...opening, aperture);
 const short = Number(shader.match(/vShort = ([\d.]+) \//)[1]);
 const [mid, roadMid] = shader.match(/vMid = mix\(([\d.]+), ([\d.]+)/).slice(1).map(Number);
 const cloudShort = Number(shader.match(/vShort = mix\(vShort, ([\d.]+)/)[1]);
+const [cap] = shader.match(/min\(vOpen, ([\d.]+)\) - 1.5/).slice(1).map(Number);
+const [stops] = shader.match(/exp2\(\(vOpen - 9.0\) \/ ([\d.]+)\)/).slice(1).map(Number);
+const [extra] = shader.match(/log2\( 1.0 \+ ([\d.]+) \* dim/).slice(1).map(Number);
+const [roll] = shader.match(/vLimit \+= ([\d.]+) \*/).slice(1).map(Number);
+const widest = 9 + stops * Math.log2(1 + extra);
 function ev(y, aperture, count, lower = 0, cloud = 0) {
-  const open = Math.max(1, aperture), exposure = Math.min(1, aperture);
-  const knee = 0.25 + 0.025 * Math.max(0, open - 1.5);
+  const open = aperture > 9 ? 9 * 2 ** ((aperture - 9) / stops) : Math.max(1, aperture), exposure = Math.min(1, aperture);
+  const knee = 0.25 + 0.025 * Math.max(0, Math.min(open, cap) - 1.5);
   const b = y * 0.86 * exposure;
   const long = exposure * open * (b + knee) / (knee + open * b);
   const ground = smooth(...area, foreground(aperture, lower));
   const sky = cloud * (1 - smooth(1, 2.6, aperture));
-  const base = limit + (road - limit) * ground * (1 - smooth(...ease, aperture));
+  const base = limit + roll * Math.max(0, 1 - 9 / open) + (road - limit) * ground * (1 - smooth(...ease, aperture));
   const bound = base + (cloudShort - base) * sky;
   const fast = short + (cloudShort - short) * sky;
   const weight = Math.max(ground, intervals.reduce((sum, [a, b]) => sum + 0.5 * smooth(a, b, count), 0));
   return Math.log2(long + (Math.min(long, Math.max(fast, bound * long)) - long) * weight * y ** 3 / (y ** 3 + (mid + (roadMid - mid) * ground) ** 3));
 }
 for (const [view, eye, score] of [
+  ['Passage', widest, .12], ['Passage entrance', 12, .08],
   ['Graben', 1.39, 0.136], ['Graben down', 0.93, 0.22], ['Heldenplatz', 1.02, 0.075],
   ['Freyung', 1.8, 0.018], ['Roses', 3.9, 0], ['Stephansplatz', 4.09, 0],
 ]) {
@@ -72,7 +78,7 @@ for (const [view, eye, score] of [
 assert.ok(Math.abs(ev(0.55, 1.39, 0.136) - ev(0.55, 0.93, 0.22)) < 0.15);
 
 // Stress the foreground meter even in a lane with the aperture wide open.
-for (let step = 0; step <= 85; step++) {
+for (let step = 0; step <= (widest - .5) * 10; step++) {
   const eye = 0.5 + step / 10;
   let last = 0;
   for (let i = 1; i <= 1000; i++) {

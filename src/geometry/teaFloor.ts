@@ -47,11 +47,15 @@ export function teaLight(material: THREE.MeshStandardMaterial, x: number, z: num
       // The street grid sees the roof above this enclosed gallery.
       // Replace that daylight with the solid angle of its two portals.
       float teaDay = smoothstep(0.,.20,gSolar.y);
-      float casePower = mix(1.,.024,teaDay), pendantPower = mix(1.,.045,teaDay);
+      float casePower = mix(1.,.024,teaDay), pendantPower = mix(1.,.0992,teaDay);
       vec2 toDoor = vec2(floorTea.y, teaRoom.y - floorTea.y);
-      vec2 aperture = 1. / (1. + toDoor * toDoor / (4.4 * teaRoom.x));
-      vec3 daylight = (gHorizon + gZenith) * gSkyPower * .012 * (aperture.x + aperture.y);
-      outgoingLight = mix(outgoingLight, diffuseColor.rgb * daylight, teaDay);
+      float nearDoor = min(toDoor.x, toDoor.y);
+      float cover = smoothstep(0., 2.6 * teaRoom.x, nearDoor);
+      float area = 2. * teaRoom.x * teaRoom.z;
+      vec2 aperture = area / (area + 3.141593 * toDoor * toDoor);
+      float up = max(0., (normal * mat3(viewMatrix)).y);
+      vec3 daylight = (gHorizon + gZenith) * gSkyPower * (.017 + .044*up) * (aperture.x + aperture.y);
+      outgoingLight = mix(outgoingLight, diffuseColor.rgb * daylight, teaDay * cover);
       #if defined(TEA_GLASS)
       // Reflect into the covered hall. First intersect the opposite case
       // plane, then test the upper barrel and the pendant row on the way.
@@ -110,6 +114,12 @@ export function teaLight(material: THREE.MeshStandardMaterial, x: number, z: num
       // pool of light stays fixed while the reflection moves with the eye.
       float poolTea = pow(1. + dot(deltaTea, deltaTea) / (teaRoom.z * teaRoom.z), -1.5);
       outgoingLight += pendantPower * vec3(0.044,0.025,0.011) * poolTea;
+      // Integrate light along both shelf rows. On the horizontal
+      // stone a long line source falls off as h²/(h² + offset²).
+      vec2 side = vec2(teaRoom.x - floorTea.x, teaRoom.x + floorTea.x);
+      vec2 rows = 1. / (1. + side*side / (2.42*2.42));
+      float shelf = teaDay * smoothstep(.15,1.4,nearDoor) * (rows.x + rows.y);
+      outgoingLight += shelf * vec3(.0035,.0025,.0016);
       float shineTea = 0.05 + 0.16 * pow(1. - max(0., normalize(eyeTea).y), 3.);
       vec2 grainsTea = floorTea * 210.;
       float chipTea = fract(52.982 * fract(dot(floor(grainsTea), vec2(0.06711,0.00584))));

@@ -232,6 +232,11 @@ void main() {
   // Close at most one stop on a bright square. Keep a dead band around
   // middle grey and leave dusk and artificial light at their own exposure.
   wide *= mix( 1.0, clamp( 0.28 / mean, 0.5, 1.0 ), day );
+  // A roofed passage can be two orders of magnitude below a street.
+  // Extend the range only below the lane calibration. Integrate the last
+  // stops logarithmically so a turn does not cause a jump in brightness.
+  float dim = day * ( 1.0 - smoothstep( 0.004, 0.018, mean ) );
+  wide += 3.0 * log2( 1.0 + 3.71 * dim ) * smoothstep( 8.0, 9.0, wide );
   float protect = day * smoothstep( 0.005, 0.02, hot / ${(METER * METER).toFixed(1)} );
   wide = mix( wide, min( wide, 1.0 ), protect );
   highlights += day * skyLight;
@@ -303,6 +308,7 @@ export class Pipeline {
           float aperture = mix(1.0, max(0.5, meter.r), uAdapt);
           vExposure = uExposure * min(aperture, 1.0);
           vOpen = max(aperture, 1.0);
+          if (vOpen > 9.0) vOpen = 9.0 * exp2((vOpen - 9.0) / 3.0);
           // A sunlit wall calls for half the correction of a sunlit square.
           float bright = 0.5 *
             (smoothstep(0.006, 0.036, meter.g) + smoothstep(0.082, 0.14, meter.g));
@@ -313,6 +319,7 @@ export class Pipeline {
           // At the widest apertures the long exposure already rolls off
           // steeply. Ease the limit back to keep the response increasing.
           vLimit = mix(0.535887, 0.435275, ground * (1.0 - smoothstep(2.6, 6.0, aperture)));
+          vLimit += 0.29 * max(0.0, 1.0 - 9.0 / vOpen);
           vMid = mix(0.175, 0.163, ground);
           vShort = 0.565 / min(aperture, 1.0);
           // The same 1.2 stop limit used on bright paving protects a large
@@ -482,7 +489,7 @@ export class Pipeline {
           // eyes and cameras draw the shade up and leave walls in the sun and the sky nearly as they are
           float luminance = dot(hdr, vec3(0.2126, 0.7152, 0.0722));
           float bright = luminance * vExposure;
-          float knee = 0.25 + 0.025 * max(0.0, vOpen - 1.5);
+          float knee = 0.25 + 0.025 * max(0.0, min(vOpen, 24.0) - 1.5);
           float gain = vOpen * (bright + knee) / (knee + vOpen * bright);
           if (highlights > 0.0) {
             // Blend the two exposures in scene light before the camera

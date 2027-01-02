@@ -71,7 +71,16 @@ export function passageLight(mat: THREE.MeshStandardMaterial, points: number[][]
       // The height grid samples above the roof inside a deep building.
       // Daylight can enter this covered section only through its portals.
       float hallDay = smoothstep(0.,.20,gSolar.y);
-      outgoingLight *= 1. - hallDay;
+      // The face of the arch, its joints and jambs still see the street.
+      // Take each end along its own axis, including in a bent passage.
+      vec2 entry = normalize(passageSources[2].xz - passageSources[0].xz);
+      vec2 exitDir = normalize(passageSources[4].xz - passageSources[1].xz);
+      float depthInHall = min(dot(hallPoint.xz - passageSources[0].xz, entry),
+                              dot(hallPoint.xz - passageSources[1].xz, exitDir));
+      float depth = max(0., depthInHall) / (.64 * passageWidth);
+      float cover = 1. - 1. / (1. + depth*depth);
+      vec3 paving = gSunLight * gCloud(hallPoint.xz) * (max(0.,gSolar.y) * .0152) * vec3(1.,.90,.77);
+      outgoingLight *= 1. - hallDay * cover;
       vec3 hallFill = vec3(0.);
       for (int i=0; i<5; ++i) {
         vec3 toLight = passageSources[i] - hallPoint;
@@ -79,8 +88,19 @@ export function passageLight(mat: THREE.MeshStandardMaterial, points: number[][]
         float incidence = max(0.,dot(hallN,toLight)*inversesqrt(max(.01,d2)));
         // Broad window of daylight at either end. The diffuse return off
         // the opposing plaster also reaches faces turned away from it.
-        if (i<2) hallFill += mix(1.,.06,hallDay) * (.09 + .18*incidence) * (hallHorizon + hallZenith) * hallSkyPower
-                          / (1. + d2/(2.2*passageWidth));
+        if (i<2) {
+          // A disc of the same area as the opening subtends A/(A+pi*d²).
+          // Higher sky reaches the floor, paving in sun lights the soffit.
+          float area = passageWidth * passageSources[2].y;
+          float portal = area / (area + 3.141593*d2);
+          float sky = .018 + .031*incidence + .061*max(0.,hallN.y);
+          // Sun on the paving at the mouth, then one diffuse return.
+          // Both projected areas fall with distance from the opening.
+          float footprint = area / (area + d2);
+          hallFill += paving * (hallDay * cover * footprint*footprint);
+          float evening = (.09 + .18*incidence) / (1. + d2/(2.2*passageWidth));
+          hallFill += mix(evening, sky*portal*cover, hallDay) * (hallHorizon + hallZenith) * hallSkyPower;
+        }
         else hallFill += mix(1.,.036,hallDay) * vec3(.29,.18,.085) * (.28+.72*incidence) / (.85+d2);
       }
       outgoingLight += diffuseColor.rgb * hallFill;
