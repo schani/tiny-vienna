@@ -199,3 +199,31 @@ for (const reverse of [false, true]) {
   }
 }
 console.log('Cloud protection leaves isolated glints alone and settles smoothly on turning.');
+
+// Meter the two distinct 40 × 40 asphalt samples in Leopold-Figl-Gasse
+// at 13:42. Rec. 709 scene Y at (401,830) and (410,795) in 1500 × 1050.
+const [target, boost] = shader.match(/return ([\d.]+) \/ \(mean \* vExposure\) \* clamp\(1.0 \+ ([\d.]+)/).slice(1).map(Number);
+const floor = Number(shader.match(/float mean = max\(([\d.]+), base/)[1]);
+const [begin, end] = shader.match(/1.0 - smoothstep\(([\d.]+), ([\d.]+), vOpen\)/).slice(1).map(Number);
+function local(y, area, aperture, count, lower) {
+  const mean = Math.max(floor, area);
+  const gain = 2 ** ev(y, aperture, count, lower);
+  const wide = target / (.86 * mean) * Math.min(1.35, Math.max(.65, 1 + boost * (y - area) / mean));
+  return .86 * y * (gain + (1 - smooth(begin, end, aperture)) * Math.max(0, wide - gain));
+}
+const pitches = [
+  [.0186562, 1.6572265625, .01348114, .01589966],
+  [.0187087, 4.28515625, .01461792, .00867462],
+];
+const shade = pitches.map(([y, ...meter]) => {
+  const result = local(y, y, ...meter);
+  assert.ok(result >= .052 && result <= .075, 'asphalt in shade ' + result);
+  // Holding the surroundings fixed, a joint retains at least 90% of
+  // the contrast of the same reflectance difference in the raw frame.
+  assert.ok(Math.log2(result / local(y / 2, y, ...meter)) >= .9);
+  return result;
+});
+const shift = Math.abs(Math.log2(shade[1] / shade[0]));
+assert.ok(shift < .30, 'shade shift ' + shift);
+for (const open of [12.85, 13.73]) assert.equal(smooth(begin, end, open), 1, 'passage');
+console.log('Asphalt in shade, pitch change in EV', shift.toFixed(3));

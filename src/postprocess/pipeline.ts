@@ -485,7 +485,7 @@ export class Pipeline {
 
         // the church has been lit and exposed for a curve of its own
         float highlights = 0.0;
-        vec3 tonemapColor(vec3 hdr) {
+        vec3 tonemapColor(vec3 hdr, float shade, float wide) {
           // eyes and cameras draw the shade up and leave walls in the sun and the sky nearly as they are
           float luminance = dot(hdr, vec3(0.2126, 0.7152, 0.0722));
           float bright = luminance * vExposure;
@@ -499,6 +499,7 @@ export class Pipeline {
             float weight = y3 / (y3 + vMid * vMid * vMid);
             gain = mix(gain, clamp(vShort, vLimit * gain, gain), highlights * weight);
           }
+          gain += shade * max(0.0, wide - gain);
           hdr *= gain;
           // where all light comes from the blue of the sky, white is taken for white after a while: a part of the blue goes
           hdr *= mix(vec3(1.0), mix(vec3(1.03, 1.0, 0.94), vec3(1.06, 1.0, 0.88), uNightFactor), smoothstep(1.3, 4.5, vOpen));
@@ -506,6 +507,8 @@ export class Pipeline {
           vec3 c = agx(hdr * vExposure);
           return uInside > 0.0 ? mix(c, linearToSRGB(acesFilm(hdr * (1.12 * vExposure))), uInside) : c;
         }
+
+        vec3 tonemapColor(vec3 hdr) { return tonemapColor(hdr, 0.0, 0.0); }
 
         struct Pixel {
           vec3 normal;
@@ -551,11 +554,48 @@ export class Pipeline {
           vec4 c = texelFetch(tColor, p, 0);
           return c.rgb * mix(nook, 1.0, clamp(c.a, 0.0, 1.0));
         }
-        vec3 colorAt(ivec2 p) {
+        // The foreground meter sees only paving below the walker. A black
+        // coat, doorway or shop sign must not open the shutter for the road.
+        float foreground(Pixel p) {
+          if (uFoot < 0.5 || p.captured || p.depth >= 0.99999 || vOpen >= 6.5) return 0.0;
+          vec4 h = uWorld * vec4(vec3(vUv, p.depth) * 2.0 - 1.0, 1.0);
+          // The world up axis in view space, undoing the projection.
+          float up = dot(p.normal, vec3(uClip[1].xy * uLens, -uClip[1].w));
+          return smoothstep(0.5, 1.25, uEye.y - h.y / h.w) * smoothstep(0.5, 0.9, up)
+            * (1.0 - smoothstep(3.8, 6.5, vOpen)) * (1.0 - smoothstep(0.0, 0.24, max(uInside, uNightFactor)));
+        }
+
+        // Each bilinear fetch averages four HDR samples. Reject the far
+        // side of a shadow before averaging. The lightness of the neighbours
+        // determines the exposure, leaving the grain and joints in the road.
+        float localExposure(float y) {
+          vec2 d = vec2(3.5) / uResolution;
+          const vec3 Y = vec3(0.2126, 0.7152, 0.0722);
+          vec4 s = vec4(dot(textureLod(tColor, vUv + d, 0.0).rgb, Y),
+                        dot(textureLod(tColor, vUv - d, 0.0).rgb, Y),
+                        dot(textureLod(tColor, vUv + vec2(d.x, -d.y), 0.0).rgb, Y),
+                        dot(textureLod(tColor, vUv - vec2(d.x, -d.y), 0.0).rgb, Y));
+          vec4 w = 1.0 - smoothstep(vec4(0.012), vec4(0.035), abs(s - y));
+          float base = (dot(s, w) + 0.25 * y) / (dot(w, vec4(1.0)) + 0.25);
+          float mean = max(0.017, base);
+          return 0.056 / (mean * vExposure) * clamp(1.0 + 0.5 * (y - base) / mean, 0.65, 1.35);
+        }
+        vec3 colorAt(ivec2 p, float foregroundWeight) {
           p = clamp(p, ivec2(0), ivec2(uResolution) - 1) * uSamples;
           vec3 c = vec3(0.0);
           for (int y = 0; y < uSamples; y++)
-            for (int x = 0; x < uSamples; x++) c += tonemapColor(lightAt(p + ivec2(x, y)));
+            for (int x = 0; x < uSamples; x++) {
+              vec4 sampleLight = texelFetch(tColor, p + ivec2(x, y), 0);
+              float sun = clamp(sampleLight.a, 0.0, 1.0);
+              float shade = foregroundWeight * (1.0 - smoothstep(0.55, 0.84, sun));
+              float wide = 0.0;
+              if (shade > 0.0) {
+                float value = dot(sampleLight.rgb, vec3(0.2126, 0.7152, 0.0722));
+                shade *= 1.0 - smoothstep(0.05, 0.095, value);
+                if (shade > 0.0) wide = localExposure(value);
+              }
+              c += tonemapColor(sampleLight.rgb * mix(nook, 1.0, sun), shade, wide);
+            }
           return c / float(uSamples * uSamples);
         }
         float depthAt(ivec2 p) {
@@ -705,7 +745,7 @@ ${NOOK_AT}
             float far = uFoot > 0.5 ? metres(pC.depth) : pC.depth * 4000.0 - 2220.0;
             nook = nookAt(vUv, far, uFoot > 0.5 ? 0.02 + 0.015 * far : 0.25);
           }
-          vec3 raw = colorAt(at);
+          vec3 raw = colorAt(at, foreground(pC));
           vec3 col = raw;
           // the church has real edges, and gets its pictures smoothed over time
           if (uFoot > 0.5 && uInside < 0.5 && pC.depth < 1.0 && radius < 0.25 && !pC.leafy && !pC.sharp) col = rounded(place, pC, col);
