@@ -1,7 +1,16 @@
 import * as THREE from 'three';
-import { need } from '../need';
+import { maybeGunzip, need } from '../need';
 import list from '../geometry/interiors.json';
 import { interiorUniforms as u, refreshInterior } from './interiorShader';
+
+// Vite serves .gz with Content-Encoding, so fetch can already have
+// inflated the body. Cached responses may no longer carry that header.
+export async function roomData(response: Response, length: number): Promise<Uint8Array> {
+  const body = await response.arrayBuffer();
+  const data = body.byteLength === length ? body : await maybeGunzip(body);
+  if (data.byteLength !== length) throw Error('Incomplete room data');
+  return new Uint8Array(data);
+}
 
 const slots = Math.min(8, list.length);
 const width = 1920,
@@ -84,12 +93,7 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
       w.postMessage({ id, base, source, format: astc ? 31 : 6 }, [source]);
     });
   }
-  async function range(data: Response) {
-    if (!data.body) throw Error('Missing depth');
-    const raw = new Uint8Array(await new Response(data.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-    if (raw.length !== width * (height + 96)) throw Error('Incomplete depth');
-    return raw;
-  }
+  const range = (data: Response) => roomData(data, width * (height + 96));
   async function load(id: number, slot: number, k: number, priority: RequestPriority) {
     active.set(slot, id);
     const close = slot === slots;
@@ -162,11 +166,7 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
     const start = slots, replace = residents[start] !== id;
     const dir = new URL('../interiors/' + list[id].slug + '/detail/', base).href;
     active.set(start, id);
-    const read = (url: string, n: number) => need(dir + url, async r => {
-      const bytes = new Uint8Array(await new Response(r.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-      if (bytes.length !== n) throw Error('Incomplete detail data');
-      return bytes;
-    }, { priority: 'high' });
+    const read = (url: string, n: number) => need(dir + url, r => roomData(r, n), { priority: 'high' });
     try {
       const tile = async (n: number) => {
         const [pixels] = await need(dir + (k ? 'lamp' : 'day') + n + '.ktx2', r => r.arrayBuffer(),

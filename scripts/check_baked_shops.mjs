@@ -3,6 +3,25 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
+import { build } from 'esbuild';
+
+// Exercise the actual room loader against a static host and against a
+// Content-Encoding response after the browser has already decoded it.
+const result = await build({
+  stdin: { contents: "export { roomData } from './src/render/interiors';", resolveDir: process.cwd() },
+  bundle: true, format: 'esm', platform: 'node', write: false,
+});
+const { roomData } = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].contents).toString('base64'));
+async function checkData(file, length) {
+  const gzip = readFileSync(file);
+  const plain = gunzipSync(gzip);
+  assert.equal(plain.length, length, file);
+  for (const body of [gzip, plain]) {
+    const bytes = await roomData(new Response(body), length);
+    assert(plain.equals(bytes), file);
+  }
+}
+await assert.rejects(roomData(new Response(new Uint8Array(10)), 12), /Incomplete room data/);
 
 const rooms = JSON.parse(readFileSync('src/geometry/interiors.json', 'utf8'));
 const selected = new Set(process.argv.slice(2));
@@ -18,7 +37,8 @@ for (const room of rooms) {
   const root = base + slug + '/';
   for (const dir of ['', 'detail/']) {
     const range = root + dir + 'range.gz';
-    assert.equal(gunzipSync(readFileSync(range)).length, 1920 * (dir ? 4800 : 1296), range);
+    await checkData(range, 1920 * (dir ? 4800 : 1296));
+    if (dir && room.cards) await checkData(root + dir + 'cards.gz', 1920 * 96 + 1152);
     for (const light of ['day', 'lamp']) {
       for (const tile of dir ? [0, 1, 2, 3] : ['']) {
         const file = root + dir + light + tile + '.ktx2';
