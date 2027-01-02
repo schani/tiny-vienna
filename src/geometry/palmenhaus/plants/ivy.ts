@@ -11,7 +11,7 @@ export async function ivy(group: T.Group) {
     R = random(66479),
     mat = await sprig(true);
   const piers = [-9.4, -5.65, 5.65, 9.4].map((x) => [x, 4.74, 0.95, 0.232, 4.15]);
-  piers.push([-9.35, -0.65, 1.77, 0.15, 6.6], [9.35, -0.65, 1.77, 0.15, 6.6], [10.6, 4.54, 0.95, 0.081, 5.65]);
+  piers.push([-9.35, -0.65, 1.77, 0.15, 6.6], [9.35, -0.65, 1.77, 0.15, 6.6], [10.6, 4.91, 0.95, 0.065, 2.67]);
   for (const [dx, z, y, r, h] of piers) {
     const x = dx - 16.95,
       tree = z < 0;

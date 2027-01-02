@@ -97,8 +97,8 @@ export async function screens(b: Batch, fig: T.Material) {
         const t = k / n,
           v = new V(
             x + 0.48 * t + 0.09 * Math.sin(8 * t + j),
-            y - t * len * (1 - 0.23 * j) * (z>3&&z<4?.79:1),
-            z - (z > 4 ? 0.42 : 0) * t + (z>4?.17:.46) * Math.cos(j * 2 + 6 * t),
+            y - t * len * (1 - 0.23 * j) * (z > 3 && z < 4 ? 0.79 : 1),
+            z - (z > 4 ? 0.42 : 0) * t + (z > 4 ? 0.17 : 0.46) * Math.cos(j * 2 + 6 * t),
           );
         b.rod(prev, v, 0.007, 0x5c5c33);
         const q = new T.Quaternion().setFromEuler(new T.Euler(2.47, z > 4 ? Math.PI : 1.57, 0.82 * R() - 0.41, 'YXZ'));

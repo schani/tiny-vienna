@@ -86,17 +86,26 @@ export function bank(b: Batch, m: Surface, site: Site) {
     const top = offset(o, 1.3, 0.102, h * 0.81);
     // Diamond scars left by the spiralling petioles. The stem bows
     // toward the window, with the last section upright under the fruit.
-    let prev=o
-    for(let i=1;i<=40;i++){
-      const t=i/40,r=.084-.029*t
-      const at=offset(o.clone().lerp(top,t),.4,.135*Math.sin(pi*t),0)
-      b.rod(prev,at,r, i%5?0x948e7f:0x88816f,.992)
-      for(let j=0;j<2;j++){
-        const a=i*2.399+j*pi
-        const q=new T.Quaternion().setFromEuler(new T.Euler(.07,a,.785,'YXZ'))
-        b.put('leaf scar',()=>new T.OctahedronGeometry(1),b.solid,offset(at,a,r*.94,-.019),new V(.032,.039,.009),q,i%3?0x776e60:0xaca490)
+    let prev = o;
+    for (let i = 1; i <= 40; i++) {
+      const t = i / 40,
+        r = 0.084 - 0.029 * t;
+      const at = offset(o.clone().lerp(top, t), 0.4, 0.135 * Math.sin(pi * t), 0);
+      b.rod(prev, at, r, i % 5 ? 0x948e7f : 0x88816f, 0.992);
+      for (let j = 0; j < 2; j++) {
+        const a = i * 2.399 + j * pi;
+        const q = new T.Quaternion().setFromEuler(new T.Euler(0.07, a, 0.785, 'YXZ'));
+        b.put(
+          'leaf scar',
+          () => new T.SphereGeometry(1, 4, 2),
+          b.solid,
+          offset(at, a, r * 0.94, -0.019),
+          new V(0.032, 0.039, 0.009),
+          q,
+          i % 3 ? 0x776e60 : 0xaca490,
+        );
       }
-      prev=at
+      prev = at;
     }
     for (let i = 0; i < 6; i++) {
       const base = offset(top, 2.4 * i, 0.055, -0.33 - 0.055 * i);
