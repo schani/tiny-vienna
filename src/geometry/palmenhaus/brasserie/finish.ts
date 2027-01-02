@@ -28,12 +28,16 @@ export const reflected = `
     .join('\n')}
   // Silhouettes of the bamboo in front of the glazing and the west
   // ficus. The glass below the sill is screened by the banquette.
-  ${[...troughs,[-30.70,-.89]].map(([x,z],i)=>`{
-    vec3 d=vec3(${(x-centre).toFixed(2)},${i===troughs.length?'4.02':'2.13'},${z.toFixed(2)})-q;
+  ${[...troughs, [-30.7, -0.89]]
+    .map(
+      ([x, z], i) => `{
+    vec3 d=vec3(${(x - centre).toFixed(2)},${i === troughs.length ? '4.02' : '2.13'},${z.toFixed(2)})-q;
     float t=clamp(dot(d,brRay),0.,brT);
     vec3 h=d-brRay*t;
-    brCover=max(brCover,1.-smoothstep(.21,.55,length(h*vec3(1.,.23,1.))*${i===troughs.length?'.32':'1.'}));
-  }`).join('\n')}
+    brCover=max(brCover,1.-smoothstep(.21,.55,length(h*vec3(1.,.23,1.))*${i === troughs.length ? '.32' : '1.'}));
+  }`,
+    )
+    .join('\n')}
   brSky*=smoothstep(1.06,1.34,brHit.y);
   vec3 brScene=mix(vec3(.028,.021,.019),vec3(.41,.36,.29),brSky);
   brScene=mix(brScene,vec3(.011,.027,.008),brCover);

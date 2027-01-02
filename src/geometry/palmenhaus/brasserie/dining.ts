@@ -56,7 +56,12 @@ export function chair(k: Kit, p: Spot) {
   }
   if (x < -10 && z > 0) {
     // The low-backed club chairs in the lounge wrap around the sitter.
-    const c = x < -12.25 && x > -12.7 ? (s>0?0x9c6925:0x791d18) : [0x47281d, 0x5a3329, 0x60321e, 0x341e16, 0x4e3023][Math.floor(-x * 1.28 + 2 * s) % 5];
+    const c =
+      x < -12.25 && x > -12.7
+        ? s > 0
+          ? 0x9c6925
+          : 0x791d18
+        : [0x47281d, 0x5a3329, 0x60321e, 0x341e16, 0x4e3023][Math.floor(-x * 1.28 + 2 * s) % 5];
     k.box('metal', 0x322c28, x, 0.032, z, 0.49, 0.064, 0.48, 0.012);
     k.box('leather', c, x, 0.228, z, 0.56, 0.345, 0.52, 0.061);
     k.box('leather', c, x, 0.426, z + s * 0.026, 0.45, 0.068, 0.466, 0.023);

@@ -12,7 +12,7 @@ export async function counter(k: Kit, checkpoint: () => Promise<void>) {
   k.rod('metal', gold, -8.37, 0.185, -5.724, 8.37, 0.185, -5.724, 0.025);
   for (let i = -8; i <= 8; i++) {
     k.rod('metal', gold, i, 0.185, -5.724, i, 0.185, -5.95, 0.02);
-    if(i%2===0) k.box('light',0xffdca2,i,.509,-5.914,.012,.888,.013);
+    if (i % 2 === 0) k.box('light', 0xffdca2, i, 0.509, -5.914, 0.012, 0.888, 0.013);
     k.box('oak', 0x522414, i, 0.538, -5.929, 0.016, 0.763, 0.023);
   }
   k.box('oak', oak, 0, 1.37, -8.802, 17.5, 2.74, 0.9);
@@ -20,7 +20,7 @@ export async function counter(k: Kit, checkpoint: () => Promise<void>) {
   for (let i = -8; i <= 8; i++) {
     await checkpoint();
     k.box('oak', 0x623e28, i, 4.04, -8.48, 0.991, 2.893, 0.46, 0.009);
-    k.box('oak',0x291713,i-.497,4.04,-8.254,.009,2.893,.012);
+    k.box('oak', 0x291713, i - 0.497, 4.04, -8.254, 0.009, 2.893, 0.012);
     for (const y of [3.56, 4.53]) k.box('oak', 0x2f1e19, i, y, -8.249, 0.991, 0.012, 0.006);
     for (const edge of [1.096, 2.501]) k.box('metal', 0x231f1c, i, edge, -7.952, 0.986, 0.063, 0.066);
     k.box('metal', 0x241f1b, i - 0.487, 1.797, -7.952, 0.06, 1.384, 0.067);
@@ -102,8 +102,8 @@ export async function counter(k: Kit, checkpoint: () => Promise<void>) {
   for (let i = -5; i <= 5; i++) {
     const x = i * 1.5;
     k.cyl('metal', 0x453224, x, 4.071, -6.1, 0.006, 3.27);
-    k.cyl('glass',0xffdfb1,x,2.318,-6.1,.029,.098,1,12);
-    for(const side of [-1,1]) k.rod('light',0xffc275,x+side*.009,2.368,-6.1,x,2.284,-6.1,.005);
+    k.cyl('glass', 0xffdfb1, x, 2.318, -6.1, 0.029, 0.098, 1, 12);
+    for (const side of [-1, 1]) k.rod('light', 0xffc275, x + side * 0.009, 2.368, -6.1, x, 2.284, -6.1, 0.005);
     k.hoop(0xc3a678, x, 1.895, -6.1, 0.058);
     k.cyl('metal', 0x746453, x, 2.411, -6.1, 0.032, 0.086);
     k.cyl('glass', 0xffdbad, x, 2.18, -6.1, 0.058, 0.574, 1, 20);

@@ -1,4 +1,4 @@
-import {climber} from './climber';
+import { climber } from './climber';
 import type * as T from 'three';
 import type { Context } from '../types';
 import { menus } from './menu';

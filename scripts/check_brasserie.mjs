@@ -16,7 +16,11 @@ const { outputFiles } = await build({
 const room = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
 const { centre, floor, seats, free, tables, trees, posts } = room;
 assert.equal(seats.length, 150);
-for(const [x,z] of [[-27.14,3.4],[-30.70,-1.68]])assert.equal(free(x,z),false,"climber roots");
+for (const [x, z] of [
+  [-27.14, 3.4],
+  [-30.27, -1.68],
+])
+  assert.equal(free(x, z), false, 'climber roots');
 for (const [x, z] of room.troughs) assert.equal(free(x, z), false, 'bamboo container blocks the route');
 const arrangements = tables.map(({ x, z }) => room.place(x, z));
 assert.equal(new Set(arrangements).size, 7);

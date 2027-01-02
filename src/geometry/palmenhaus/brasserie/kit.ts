@@ -81,14 +81,22 @@ export class Kit {
         float bar = 1./(1.+6.*dot(strip,strip)+5.*pow(abs(q.y-.61),2.));
         vec2 back = vec2(q.z+8.27,brEnd);
         float shelf = 1./(1.+4.*dot(back,back)+1.7*pow(abs(q.y-1.8),2.));
-        vec2 lamp = vec2(mod(q.x+1.875,3.75)-1.875,abs(q.z-1.57)-1.88);
-        float pool = 1./(1.+.75*dot(lamp,lamp)+.12*pow(abs(q.y-2.7),2.));
+        // No fitting above the centre door. The upper tables have
+        // their own two higher pendants over the mezzanine.
+        float brLampX=clamp(floor(abs(q.x)/3.75+.5),1.,4.)*3.75;
+        vec2 lamp=vec2(abs(q.x)-brLampX,abs(q.z-1.57)-1.88);
+        float brDown=3.0+step(10.54,q.x)*step(1.57,q.z)*2.89-q.y;
+        float brOn=smoothstep(.045,.29,brDusk);
+        float brBeam=max(.08,.44*brDown);
+        float pool=smoothstep(-.1,.12,brDown)/(1.+dot(lamp,lamp)/(brBeam*brBeam));
         // Light reflected from limestone in the sun, then local fittings at dusk.
         float brBounce=.017*(1.-brDusk)*smoothstep(-8.,3.,q.z);
-        float brWarm=(.09+brDusk)*(.47*bar+.20*shelf+.19*pool);
+        float brWarm=(.09+brDusk)*(.47*bar+.20*shelf)+(.014+.44*brOn)*pool;
         outgoingLight+=diffuseColor.rgb*(vec3(1.,.81,.58)*brBounce+
           vec3(1.,.72,.52)*brWarm*(1.-.62*metalnessFactor));
-        ${f==='oak'||f==='leather'||f==='metal'? `
+        ${
+          f === 'oak' || f === 'leather' || f === 'metal'
+            ? `
           // The low furniture receives little of the vault on its inward
           // side. Keep direct sun on the seat and shoulder of the back.
           float brHeight=q.y-(q.x>${stair.left} && q.z>${stair.end}?${loft}:0.);
@@ -97,17 +105,32 @@ export class Kit {
             float brAmbient=mix(.12,.86,brOpen)*mix(.48,1.,smoothstep(.09,.56,brHeight));
             vec3 brLit=reflectedLight.directDiffuse+reflectedLight.directSpecular;
             outgoingLight=mix(outgoingLight,min(outgoingLight,brLit)+max(vec3(0.),outgoingLight-brLit)*brAmbient,1.-brDusk);
-          }`:''}
+          }`
+            : ''
+        }
+        ${
+          f === 'glass' || f === 'metal'
+            ? `
+          if(dot(lamp,lamp)<.068 && abs(brDown)<.25){
+            outgoingLight+=vec3(1.,.64,.27)*brOn*${f === 'glass' ? '1.47' : '.32'};
+            ${f === 'glass' ? 'diffuseColor.a+=.32*brOn;' : ''}
+          }`
+            : ''
+        }
         ${f === 'linen' ? 'outgoingLight+=diffuseColor.rgb*vec3(.37,.33,.26)*(1.-brDusk);' : ''}
-        ${f === 'light' ? 'outgoingLight=diffuseColor.rgb*mix(.47,1.1,brDusk)*mix(1.,.078,step(8.3,-q.z));' : ''}
+        ${f === 'light' ? 'outgoingLight=diffuseColor.rgb*mix(.47,1.1,brDusk)*mix(1.,.078,step(8.3,-q.z))*(1.+step(-1.,q.z)*2.6*brOn);' : ''}
         ${f === 'oak' ? oakGrain : f === 'stone' ? patina : f === 'top' ? reflected : f === 'leather' ? upholstery : ''}
         ${f === 'oak' || f === 'lacquer' ? barFinish : ''}
-        ${f==='glass'?`
+        ${
+          f === 'glass'
+            ? `
           if(q.z < -5.95 && q.z> -6.62 && q.y>1.11 && q.y<1.76){
             float glint=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.);
             outgoingLight+=vec3(.82,.71,.52)*brDusk*(.18+glint);
             diffuseColor.a=.33;
-          }`:''}
+          }`
+            : ''
+        }
         ${f === 'metal' || f === 'glass' ? barRim : ''}
         ${f === 'lacquer' ? 'if(q.z < -7.97 && q.y>1.12 && q.y<2.5) outgoingLight+=diffuseColor.rgb*vec3(.77,.68,.49)*(.12+brDusk);' : ''}
         ${f === 'oak' ? 'if(q.z < -8.18 && q.y>2.6 && abs(q.x)<8.52) outgoingLight+=diffuseColor.rgb*vec3(.16,.127,.078)*brDusk;' : ''}
@@ -277,11 +300,23 @@ export class Kit {
   cyl(f: Finish, c: number, x: number, y: number, z: number, r: number, h: number, taper = 1, n = 12) {
     this.add('c' + taper + '/' + n, () => capped(taper, n), f, c, x, y, z, r, h, r);
   }
-  rod(f: Finish, c: number, x: number, y: number, z: number, X: number, Y: number, Z: number, r: number, taper = 1,n=6) {
+  rod(
+    f: Finish,
+    c: number,
+    x: number,
+    y: number,
+    z: number,
+    X: number,
+    Y: number,
+    Z: number,
+    r: number,
+    taper = 1,
+    n = 6,
+  ) {
     const v = new T.Vector3(X - x, Y - y, Z - z),
       h = v.length();
     this.add(
-      taper === 1 && n===6 ? 'rod' : 'c' + taper + '/'+n,
+      taper === 1 && n === 6 ? 'rod' : 'c' + taper + '/' + n,
       () => capped(taper, n),
       f,
       c,

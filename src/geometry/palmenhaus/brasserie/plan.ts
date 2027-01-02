@@ -65,8 +65,8 @@ export const troughs = [
   [-29, -1.46],
 ];
 for (const [x, z] of troughs) block(x - centre, z, 0.35, 0.3);
-block(-27.14-centre,3.4,.662,.662);
-block(-30.70-centre,-1.68,.625,.625);
+block(-27.14 - centre, 3.4, 0.662, 0.662);
+block(-30.27 - centre, -1.68, 0.625, 0.625);
 for (const [x, z] of trees) block(x, z, 1.17, 1.17);
 for (const s of [-1, 1]) {
   row(s * 3.35, 4.13, 3.18, -1, 4);
