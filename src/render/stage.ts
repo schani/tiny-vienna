@@ -34,6 +34,7 @@ import { realLooks } from '../geometry/life/bodyMesh';
 import { drawRiders, dropRiders, riders } from '../geometry/life/riders';
 import { shopFolk } from '../geometry/shopFolk';
 import { Sieve } from './sieve';
+import { hasNearbyEvent, isMapRefreshDue, meshWorldBox, planStillUpdate, projectBoxToShadow, rectsOverlap, type ShadowRect, type ShapeEvent } from './shadowPlan';
 
 /**
  * Draws the city in two parts. What stands still is painted into a picture larger than the screen, a slice per frame, whenever the
@@ -74,6 +75,8 @@ interface Sun {
   state: string;
   /** shapes and light it was cast with, as far as they matter from afar */
   cast: string;
+  /** latest shape-event sequence incorporated into this shadow map */
+  seq: number;
   /** when that was, on foot */
   at?: number;
 }
@@ -131,7 +134,7 @@ export class Stage {
   private stillSpare: Sun | null = null;
   private stillSpareIdle = 0;
   private roomsIdleAt = 0;
-  private stillJob: { sun: Sun; slices: Array<{ meshes: THREE.Mesh[]; cost: number }>; idx: number; state: string; cast: string; x: number; y: number; z: number; seen: DetailView } | null = null;
+  private stillJob: { sun: Sun; slices: Array<{ meshes: THREE.Mesh[]; cost: number }>; idx: number; state: string; cast: string; x: number; y: number; z: number; seen: DetailView; patch: ShadowRect | null; seq: number } | null = null;
   private readonly shade = new THREE.DirectionalLight();
   private front: Layer | null = null;
   private spare: Layer | null = null;
@@ -161,6 +164,15 @@ export class Stage {
   private shape = 0;
   /** city-wide geometry changes that matter to the whole-city shadow map (not individual statues streaming in) */
   private majorShape = 0;
+  /** city-wide shadow-casting geometry changes, with timestamps for quiet-period coalescing */
+  private majorShadowShape = 0;
+  private majorShadowAt = 0;
+  private mapDirtySince = 0;
+  /** bounded spatial log of shape arrivals for localized shadow patching and nearby culling */
+  private shapeSeq = 0;
+  private readonly shapeEvents: ShapeEvent[] = [];
+  private readonly tmpMeshBox = new THREE.Box3();
+  private readonly tmpMeshRect: ShadowRect = [0, 0, 0, 0];
   /** buildings that sink to show a street, seen only from close by */
   private cut = 0;
   /** parts of the city that have come since the start */
@@ -215,7 +227,7 @@ export class Stage {
       light.shadow.mapSize.setScalar(size);
       light.shadow.camera.near = 50;
       light.shadow.camera.far = 1400;
-      return { light, x: 0, z: 0, r: 0, state: '', cast: '' };
+      return { light, x: 0, z: 0, r: 0, state: '', cast: '', seq: 0 };
     };
     this.suns = [newSun(lights.sun), newSun(new THREE.DirectionalLight()), newSun(new THREE.DirectionalLight())];
     this.frontSun = this.suns[0];
@@ -240,16 +252,82 @@ export class Stage {
     }
   }
 
+  /** Records a spatial geometry event for quiet-period coalescing and localized shadow patching. */
+  private recordShape(box: THREE.Box3 | null, shadowBox: THREE.Box3 | null, removes: boolean, farVisible: boolean, city: boolean): void {
+    const now = performance.now();
+    this.shapeEvents.push({ seq: ++this.shapeSeq, at: now, box, shadowBox, removes, farVisible });
+    if (city && (shadowBox === null || !shadowBox.isEmpty())) {
+      this.majorShadowShape++;
+      this.majorShadowAt = now;
+      if (!this.mapDirtySince) this.mapDirtySince = now;
+    }
+    if (this.shapeEvents.length > 512) this.compactShapeEvents();
+  }
+
+  private compactShapeEvents(consumedSeq = 0): void {
+    const events = this.shapeEvents;
+    if (consumedSeq > 0) {
+      let drop = 0;
+      while (drop < events.length && events[drop].seq <= consumedSeq) drop++;
+      if (drop > 0) events.splice(0, drop);
+    }
+    if (events.length > 512) {
+      const cut = events.length - 128;
+      const last = events[cut - 1];
+      events.splice(0, cut, { seq: last.seq, at: last.at, box: null, shadowBox: null, removes: true, farVisible: true });
+    }
+  }
+
+  private boundsOfMeshes(meshes: readonly THREE.Mesh[], instead?: THREE.Mesh): { box: THREE.Box3 | null; shadowBox: THREE.Box3 | null; farVisible: boolean } {
+    const allBox = new THREE.Box3(), shadowBox = new THREE.Box3();
+    let allUnknown = false, shadowUnknown = false, farVisible = false;
+    const tmp = this.tmpMeshBox;
+    const lit = (q: THREE.Material) => !!(q as THREE.MeshStandardMaterial).emissive?.getHex() || q.blending !== THREE.NormalBlending || !(q as THREE.MeshStandardMaterial).isMeshStandardMaterial;
+    const glows = (m: THREE.Mesh) => Array.isArray(m.material) ? m.material.some(lit) : lit(m.material);
+    for (let i = 0; i < meshes.length; i++) {
+      const m = meshes[i];
+      const res = meshWorldBox(m, tmp);
+      if (res === 'unknown') {
+        allUnknown = true;
+        if (m.castShadow) shadowUnknown = true;
+      } else if (res === 'ok') {
+        allBox.union(tmp);
+        if (tmp.max.y > 95) farVisible = true;
+        if ((m as THREE.InstancedMesh).isInstancedMesh && glows(m)) farVisible = true;
+        if (m.castShadow) shadowBox.union(tmp);
+      }
+    }
+    if (instead) {
+      const res = meshWorldBox(instead, tmp);
+      if (res === 'unknown') {
+        allUnknown = shadowUnknown = true;
+      } else if (res === 'ok') {
+        allBox.union(tmp);
+        shadowBox.union(tmp);
+        if (tmp.max.y > 95) farVisible = true;
+      }
+    }
+    return { box: allUnknown ? null : allBox, shadowBox: shadowUnknown ? null : shadowBox, farVisible };
+  }
+
   /** Something still has changed: only how it is lit, its shape and shadow as well, or just the buildings that sink. `city`: affects the whole-city shadow map. */
   touch(what: 'look' | 'shape' | 'cut', city = false): void {
     this[what]++;
-    if (what === 'shape' && city) this.majorShape++;
+    if (what === 'shape') {
+      if (city) this.majorShape++;
+      this.recordShape(null, null, true, true, city);
+    }
   }
 
   /** Statues or Christmas huts have arrived; `seen`: they matter to the picture. */
   welcome(far: THREE.Mesh[], seen = true): void {
     this.detail.adopt(far);
-    if (seen) this.shape++;
+    if (seen) {
+      this.shape++;
+      for (let i = 0; i < far.length; i++) far[i].updateWorldMatrix(true, false);
+      const { box: b, shadowBox, farVisible } = this.boundsOfMeshes(far);
+      this.recordShape(b, shadowBox, false, farVisible, false);
+    }
   }
 
   /** Statues out of view are let go. */
@@ -263,9 +341,12 @@ export class Stage {
     this.tiles.add(part);
     const list: THREE.Mesh[] = [];
     part.traverse((o) => (o as THREE.Mesh).isMesh && list.push(o as THREE.Mesh));
+    const { box: b, shadowBox, farVisible } = this.boundsOfMeshes(list, instead);
     void this.courier.send(list);
     if (instead) this.detail.discard(instead);
-    this.touch('shape', true);
+    this.shape++;
+    this.majorShape++;
+    this.recordShape(b, shadowBox, !!instead, farVisible, true);
     return ++this.joined;
   }
 
@@ -573,7 +654,7 @@ export class Stage {
   }
 
   private get castNow(): string {
-    return `${this.majorShape} ${this.lights.direction.toArray().map((v) => v.toFixed(2))}`;
+    return `${this.majorShadowShape} ${this.lights.direction.toArray().map((v) => v.toFixed(2))}`;
   }
 
   /** Pixels per metre that shapes are chosen for. */
@@ -804,11 +885,12 @@ export class Stage {
     // three draws shadows only while it draws a scene
     casting.onAfterRender = () => {
       const { clear, renderBufferDirect } = renderer;
-      if (!first) renderer.clear = () => {
+      if (!first || clipBox) renderer.clear = () => {
         if (clipBox) {
           renderer.state.setScissorTest(true);
           renderer.state.scissor(this.shadowScissor.set(clipBox[0], clipBox[1], clipBox[2] - clipBox[0], clipBox[3] - clipBox[1]));
         }
+        if (first) clear.call(renderer);
       };
       if (close) renderer.renderBufferDirect = (camera, scene, geometry, material, ...rest) => {
         if (material.side === THREE.BackSide) material.side = THREE.DoubleSide;
@@ -914,6 +996,10 @@ export class Stage {
   private readonly onFoot = {
     key: '',
     spotKey: '',
+    spotSeq: 0,
+    spotVer: 0,
+    roomSeq: 0,
+    roomVer: 0,
     arrived: 0,
     at: 0,
     through: ALL as Area,
@@ -1038,6 +1124,7 @@ export class Stage {
     this.onFoot.water = [];
     this.mirror.drop();
     this.onFoot.key = this.onFoot.spotKey = '';
+    this.onFoot.spotSeq = this.onFoot.roomSeq = 0;
     this.onFoot.near = this.onFoot.far = this.onFoot.small = this.onFoot.clear = [];
     this.onFoot.spotNear = [];
     this.onFoot.spotFar = [];
@@ -1057,7 +1144,7 @@ export class Stage {
     }
     this.frontState = 'walked';
     // the shadows of the whole city are good enough for a first picture of coarse shapes
-    for (const s of this.suns) if (s.r !== WHOLE) s.state = '';
+    for (const s of this.suns) if (s.r !== WHOLE) { s.state = ''; s.seq = 0; }
     this.wideFor = '';
     this.noticeLight();
     this.plan();
@@ -1132,19 +1219,31 @@ export class Stage {
       }
       sun.state = state;
       sun.cast = this.castNow;
+      sun.seq = this.shapeSeq;
       sun.at = performance.now();
-      me.key = me.spotKey = '';
+      if (far) this.mapDirtySince = 0;
+      if (me.spotKey) {
+        for (const s of me.spotNear) s.m.visible = true;
+        for (const s of me.spotFar) s.m.visible = true;
+        me.key = '';
+      } else {
+        me.key = me.spotKey = '';
+      }
     };
-    // while statues arrive one after the other their shadows may come a little later, many together
-    const due = (sun: Sun, had: string, wants: string, pause: number) => {
-      const bare = (v: string) => v.replace(/\d+/, '');
-      return had !== wants && (bare(had) !== bare(wants) || performance.now() - (sun.at ?? 0) > pause);
-    };
+    const frameNow = performance.now();
+    if (this.shapeSeq !== me.spotSeq) {
+      if (hasNearbyEvent(this.shapeEvents, me.spotSeq, spot.x, spot.z, 520, true)) me.spotVer++;
+      me.spotSeq = this.shapeSeq;
+    }
+    if (this.shapeSeq !== me.roomSeq) {
+      if (hasNearbyEvent(this.shapeEvents, me.roomSeq, eye.x, eye.z, NEAR + 30, false)) me.roomVer++;
+      me.roomSeq = this.shapeSeq;
+    }
     const finer = facade.ready && !within;
     const corners = Math.ceil(cornerReach(camera));
     const focal = streetFocal(camera, this.grid().h);
-    const spotKey = `${corners} ${Math.round(focal / 50)} ${spot.x} ${Math.round(eye.y / 1.5)} ${spot.z} ${this.shape} ${within} ${finer}`;
-    const fresh = detail.arrived() !== me.arrived && performance.now() - me.at > 400;
+    const spotKey = `${corners} ${Math.round(focal / 50)} ${spot.x} ${Math.round(eye.y / 1.5)} ${spot.z} ${me.spotVer} ${within} ${finer}`;
+    const fresh = detail.arrived() !== me.arrived && frameNow - me.at > 400;
     const willSpotChange = spotKey !== me.spotKey || fresh;
     const stillDist = Math.hypot(still.x - eye.x, still.z - eye.z);
     const needSyncStill = still.r !== SHADED || stillDist > 64;
@@ -1152,35 +1251,93 @@ export class Stage {
     // any slices in flight. Refresh the city first so it can cover the
     // street while the detailed pass catches up.
     if (this.stillJob && !this.stillJob.state.endsWith(direction)) this.stillJob = null;
-    if (map.r !== WHOLE || !map.state.endsWith(direction) || (!needSyncStill && !this.stillJob && due(map, map.cast, this.castNow, 8000))) cast(map, WHOLE, true);
+    if (
+      map.r !== WHOLE
+      || !map.state.endsWith(direction)
+      || (!needSyncStill && !this.stillJob && !willSpotChange && isMapRefreshDue({
+        hadCast: map.cast,
+        wantsCast: this.castNow,
+        dirtySince: this.mapDirtySince,
+        lastArrivalAt: this.majorShadowAt,
+        now: frameNow,
+      }))
+    ) cast(map, WHOLE, true);
     if (needSyncStill) {
       this.stillJob = null;
       cast(still, SHADED, false);
     } else {
       let startedStill = false;
-      if (!this.stillJob && (!willSpotChange || stillDist > 45 || !still.state.endsWith(direction)) && (due(still, still.state, state, 1500) || stillDist > 20)) {
-        if (!this.stillSpare) {
-          const light = new THREE.DirectionalLight();
-          light.castShadow = true;
-          light.shadow.mapSize.copy(still.light.shadow.mapSize);
-          light.shadow.camera.near = still.light.shadow.camera.near;
-          light.shadow.camera.far = still.light.shadow.camera.far;
-          this.stillSpare = { light, x: 0, z: 0, r: 0, state: '', cast: '' };
+      if (!this.stillJob) {
+        const directionChanged = !still.state.endsWith(direction);
+        const plan = planStillUpdate({
+          events: this.shapeEvents,
+          latestSeq: this.shapeSeq,
+          stillSeq: still.seq,
+          stillX: still.x,
+          stillZ: still.z,
+          stillRadius: SHADED,
+          stillDist,
+          directionChanged,
+          shadowMatrix: still.light.shadow.matrix,
+          mapSize: still.light.shadow.mapSize.x,
+          eyeX: eye.x,
+          eyeZ: eye.z,
+          now: frameNow,
+        });
+        if (plan.kind === 'clean') {
+          still.seq = plan.advanceSeq;
+          still.state = state;
+        } else if ((plan.kind === 'full' || plan.kind === 'patch') && (!willSpotChange || stillDist > 45 || directionChanged)) {
+          if (!this.stillSpare) {
+            const light = new THREE.DirectionalLight();
+            light.castShadow = true;
+            light.shadow.mapSize.copy(still.light.shadow.mapSize);
+            light.shadow.camera.near = still.light.shadow.camera.near;
+            light.shadow.camera.far = still.light.shadow.camera.far;
+            this.stillSpare = { light, x: 0, z: 0, r: 0, state: '', cast: '', seq: 0 };
+          }
+          const spare = this.stillSpare;
+          const patch = plan.kind === 'patch' ? plan.rect : null;
+          let x: number, y: number, z: number;
+          if (patch) {
+            spare.light.position.copy(still.light.position);
+            spare.light.target.position.copy(still.light.target.position);
+            spare.light.target.updateMatrixWorld();
+            spare.light.updateMatrixWorld();
+            spare.light.shadow.camera.copy(still.light.shadow.camera);
+            spare.light.shadow.camera.updateProjectionMatrix();
+            spare.light.shadow.camera.updateMatrixWorld();
+            spare.light.shadow.matrix.copy(still.light.shadow.matrix);
+            spare.light.shadow.radius = still.light.shadow.radius;
+            spare.light.shadow.bias = still.light.shadow.bias;
+            spare.light.shadow.normalBias = still.light.shadow.normalBias;
+            spare.x = x = still.x;
+            spare.z = z = still.z;
+            spare.r = SHADED;
+            y = still.light.target.position.y;
+          } else {
+            x = eye.x;
+            y = eye.y - 1.7;
+            z = eye.z;
+            this.aimSun(spare, { x, y, z, r: SHADED }, 0);
+          }
+          const seen: DetailView = { zoom: 12, shade: true, sharpness: 12, texels: texelsOf(spare), key: `walk ${x} ${z} ${SHADED}`, inside: (px, pz, pr) => Math.hypot(px - x, pz - z) < SHADED * 1.42 + pr, swaying: { x, z, r: SWAYING } };
+          let list = gatherStill(x, z, SHADED, false, seen);
+          if (patch) {
+            const size = spare.light.shadow.mapSize.x;
+            list = list.filter((m) => this.overlapsShadowRect(m, still.light.shadow.matrix, size, patch));
+          }
+          const immediate: THREE.Mesh[] = [], statics: THREE.Mesh[] = [];
+          for (const m of list) ((m as THREE.InstancedMesh).isInstancedMesh || m.userData.standIn ? immediate : statics).push(m);
+          // Draw instances while packed for the full circle, and blocks before
+          // a section can replace them. Its new meshes aren't in this snapshot.
+          this.castShadows(spare.light, immediate, true, patch);
+          for (const s of me.spotNear) s.m.visible = true;
+          for (const s of me.spotFar) s.m.visible = true;
+          me.key = '';
+          this.stillJob = { sun: spare, slices: cutUp(statics, 350000), idx: 0, state, cast: this.castNow, x, y, z, seen, patch, seq: plan.targetSeq };
+          startedStill = true;
         }
-        const spare = this.stillSpare, { x, z } = eye, y = eye.y - 1.7;
-        this.aimSun(spare, { x, y, z, r: SHADED }, 0);
-        const seen: DetailView = { zoom: 12, shade: true, sharpness: 12, texels: texelsOf(spare), key: `walk ${x} ${z} ${SHADED}`, inside: (px, pz, pr) => Math.hypot(px - x, pz - z) < SHADED * 1.42 + pr, swaying: { x, z, r: SWAYING } };
-        const list = gatherStill(x, z, SHADED, false, seen);
-        const immediate: THREE.Mesh[] = [], statics: THREE.Mesh[] = [];
-        for (const m of list) ((m as THREE.InstancedMesh).isInstancedMesh || m.userData.standIn ? immediate : statics).push(m);
-        // Draw instances while packed for the full circle, and blocks before
-        // a section can replace them. Its new meshes aren't in this snapshot.
-        this.castShadows(spare.light, immediate, true);
-        for (const s of me.spotNear) s.m.visible = true;
-        for (const s of me.spotFar) s.m.visible = true;
-        me.key = '';
-        this.stillJob = { sun: spare, slices: cutUp(statics, 350000), idx: 0, state, cast: this.castNow, x, y, z, seen };
-        startedStill = true;
       }
       if (!startedStill && this.stillJob) {
         const job = this.stillJob;
@@ -1193,32 +1350,41 @@ export class Stage {
             wasVis.push(m.visible);
             m.visible = true;
           }
-          this.castShadows(job.sun.light, active, false);
+          if (active.length) this.castShadows(job.sun.light, active, false, job.patch);
           for (let i = 0; i < active.length; i++) active[i].visible = wasVis[i];
           job.idx++;
         } else {
           grove.shades.select(job.seen);
-          const trees = (grove.shades.group.children as THREE.Mesh[]).filter((m) => m.visible);
-          this.castShadows(job.sun.light, trees, false);
+          let trees = (grove.shades.group.children as THREE.Mesh[]).filter((m) => m.visible);
+          if (job.patch) {
+            const size = job.sun.light.shadow.mapSize.x;
+            trees = trees.filter((m) => this.overlapsShadowRect(m, job.sun.light.shadow.matrix, size, job.patch!));
+          }
+          if (trees.length || !job.patch) this.castShadows(job.sun.light, trees, false, job.patch);
           const spareMap = this.maps.get(job.sun.light), stillMap = this.maps.get(still.light);
           if (spareMap && stillMap) {
-            this.maps.set(still.light, spareMap);
-            this.maps.set(job.sun.light, stillMap);
-            still.light.shadow.map = { texture: spareMap.depthTexture } as unknown as THREE.WebGLRenderTarget;
-            job.sun.light.shadow.map = { texture: stillMap.depthTexture } as unknown as THREE.WebGLRenderTarget;
-            still.light.position.copy(job.sun.light.position);
-            still.light.target.position.copy(job.sun.light.target.position);
-            still.light.target.updateMatrixWorld();
-            still.light.updateMatrixWorld();
-            still.light.shadow.camera.copy(job.sun.light.shadow.camera);
-            still.light.shadow.camera.updateProjectionMatrix();
-            still.light.shadow.camera.updateMatrixWorld();
-            still.light.shadow.matrix.copy(job.sun.light.shadow.matrix);
-            still.light.shadow.bias = job.sun.light.shadow.bias;
-            still.light.shadow.normalBias = job.sun.light.shadow.normalBias;
-            still.x = job.sun.x;
-            still.z = job.sun.z;
-            still.r = job.sun.r;
+            if (job.patch) {
+              this.blitShadowRect(job.sun.light, still.light, job.patch);
+            } else {
+              this.maps.set(still.light, spareMap);
+              this.maps.set(job.sun.light, stillMap);
+              still.light.shadow.map = { texture: spareMap.depthTexture } as unknown as THREE.WebGLRenderTarget;
+              job.sun.light.shadow.map = { texture: stillMap.depthTexture } as unknown as THREE.WebGLRenderTarget;
+              still.light.position.copy(job.sun.light.position);
+              still.light.target.position.copy(job.sun.light.target.position);
+              still.light.target.updateMatrixWorld();
+              still.light.updateMatrixWorld();
+              still.light.shadow.camera.copy(job.sun.light.shadow.camera);
+              still.light.shadow.camera.updateProjectionMatrix();
+              still.light.shadow.camera.updateMatrixWorld();
+              still.light.shadow.matrix.copy(job.sun.light.shadow.matrix);
+              still.light.shadow.bias = job.sun.light.shadow.bias;
+              still.light.shadow.normalBias = job.sun.light.shadow.normalBias;
+              still.x = job.sun.x;
+              still.z = job.sun.z;
+              still.r = job.sun.r;
+            }
+            still.seq = job.seq;
             still.state = job.state;
             still.cast = job.cast;
             still.at = performance.now();
@@ -1229,6 +1395,7 @@ export class Stage {
         }
       }
     }
+    this.compactShapeEvents(Math.min(still.seq, me.spotSeq, me.roomSeq));
     if (this.stillJob) this.stillSpareIdle = 0;
     else if (this.stillSpare && ++this.stillSpareIdle >= IDLE) {
       this.maps.get(this.stillSpare.light)?.dispose();
@@ -1501,7 +1668,7 @@ export class Stage {
       if (panes.length) {
         usedRooms = true;
         this.roomsIdleAt = 0;
-        const roomState = `${this.look}|${this.shape}|${me.arrived}|${within}|${windows.toFixed(2)}|${shopFolk.uShopFolkHere.value}|${panes.length}`;
+        const roomState = `${this.look}|${me.roomVer}|${me.arrived}|${within}|${windows.toFixed(2)}|${shopFolk.uShopFolkHere.value}|${panes.length}`;
         this.rooms.make(target, close, roomState, panes, (to) => draw(all, panes, close, to));
         draw(all, panes, close);
         this.rooms.done();
@@ -1634,6 +1801,29 @@ export class Stage {
     return true;
   }
 
+  /** Conservative overlap test between a shadow-casting mesh and a light-space dirty rect (InstancedMesh always included since dynamic repacking does not update cached bounds). */
+  private overlapsShadowRect(m: THREE.Mesh, shadowMatrix: THREE.Matrix4, size: number, rect: ShadowRect): boolean {
+    if ((m as THREE.InstancedMesh).isInstancedMesh) return true;
+    const res = meshWorldBox(m, this.tmpMeshBox);
+    if (res === 'empty') return false;
+    if (res === 'unknown') return true;
+    if (!projectBoxToShadow(shadowMatrix, this.tmpMeshBox, size, 2, this.tmpMeshRect)) return false;
+    return rectsOverlap(this.tmpMeshRect, rect);
+  }
+
+  /** Copies a localized depth patch rect from `from`'s shadow map into `to`'s shadow map. */
+  private blitShadowRect(from: THREE.DirectionalLight, to: THREE.DirectionalLight, rect: ShadowRect): void {
+    const { renderer } = this;
+    const gl = renderer.getContext() as WebGL2RenderingContext;
+    const frame = (l: THREE.DirectionalLight) => (renderer.properties.get(this.maps.get(l)!) as { __webglFramebuffer: WebGLFramebuffer }).__webglFramebuffer;
+    renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, frame(from));
+    renderer.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, frame(to));
+    renderer.state.setScissorTest(false);
+    gl.blitFramebuffer(rect[0], rect[1], rect[2], rect[3], rect[0], rect[1], rect[2], rect[3], gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+    renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+    renderer.setRenderTarget(null);
+  }
+
   /** the part of a shadow map within some 60 m, into another of the same aim */
   private copyShadows(from: THREE.DirectionalLight, to: THREE.DirectionalLight, eye: THREE.Vector3, clipBox: [number, number, number, number] | null = null): void {
     const { renderer } = this;
@@ -1709,7 +1899,7 @@ export class Stage {
       const need = Math.hypot((half * target.width) / target.height, half / Math.max(0.3, Math.sin(s.elevation))) + 8;
       const r = Math.min(WHOLE, 10 * 2 ** (Math.ceil(Math.log2(need / 10) * 2) / 2));
       const texel = (2 * r) / this.shade.shadow.mapSize.x;
-      this.aimSun({ light: this.shade, x: 0, z: 0, r: 0, state: '', cast: '' }, { x: Math.round(s.target.x / texel / 8) * texel * 8, y: s.target.y, z: Math.round(s.target.z / texel / 8) * texel * 8, r });
+      this.aimSun({ light: this.shade, x: 0, z: 0, r: 0, state: '', cast: '', seq: 0 }, { x: Math.round(s.target.x / texel / 8) * texel * 8, y: s.target.y, z: Math.round(s.target.z / texel / 8) * texel * 8, r });
       live.children = this.parts.moving;
       live.updateMatrixWorld();
       this.castShadows(this.shade, this.parts.moving, true);
