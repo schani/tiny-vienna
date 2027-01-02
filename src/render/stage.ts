@@ -34,7 +34,7 @@ import { realLooks } from '../geometry/life/bodyMesh';
 import { drawRiders, dropRiders, riders } from '../geometry/life/riders';
 import { shopFolk } from '../geometry/shopFolk';
 import { Sieve } from './sieve';
-import { closestXZDist, hasNearbyEvent, isMapRefreshDue, meshWorldBox, planStillUpdate, projectBoxToShadow, rectsOverlap, type ShadowRect, type ShapeEvent } from './shadowPlan';
+import { closestXZDist, hasNearbyDetail, hasNearbyEvent, isMapRefreshDue, meshWorldBox, planStillUpdate, projectBoxToShadow, rectsOverlap, type DetailEvent, type ShadowRect, type ShapeEvent } from './shadowPlan';
 
 /**
  * Draws the city in two parts. What stands still is painted into a picture larger than the screen, a slice per frame, whenever the
@@ -171,6 +171,9 @@ export class Stage {
   /** bounded spatial log of shape arrivals for localized shadow patching and nearby culling */
   private shapeSeq = 0;
   private readonly shapeEvents: ShapeEvent[] = [];
+  /** bounded spatial log of async detail arrivals (furnish/adopt/initial split) for nearby spot & room updates */
+  private detailSeq = 0;
+  private readonly detailEvents: DetailEvent[] = [];
   private readonly tmpMeshBox = new THREE.Box3();
   private readonly tmpMeshRect: ShadowRect = [0, 0, 0, 0];
   /** buildings that sink to show a street, seen only from close by */
@@ -219,7 +222,7 @@ export class Stage {
     this.rooms = new RoomView(renderer);
     this.water.findPools(parts.moving);
     const small = Math.min(window.innerWidth, window.innerHeight) < 600;
-    this.detail = createDetail(parts.still, coarseness(), shaper, root => this.tiles.changed(root));
+    this.detail = createDetail(parts.still, coarseness(), shaper, root => this.tiles.changed(root), box => this.recordDetail(box));
     this.grove = createGrove(parts.grove);
     const size = small ? 2048 : 4096;
     const newSun = (light: THREE.DirectionalLight): Sun => {
@@ -275,6 +278,25 @@ export class Stage {
       const cut = events.length - 128;
       const last = events[cut - 1];
       events.splice(0, cut, { seq: last.seq, at: last.at, box: null, shadowBox: null, removes: true, farVisible: true });
+    }
+  }
+
+  private recordDetail(box: THREE.Box3 | null): void {
+    this.detailEvents.push({ seq: ++this.detailSeq, box });
+    if (this.detailEvents.length > 512) this.compactDetailEvents();
+  }
+
+  private compactDetailEvents(consumedSeq = 0): void {
+    const events = this.detailEvents;
+    if (consumedSeq > 0) {
+      let drop = 0;
+      while (drop < events.length && events[drop].seq <= consumedSeq) drop++;
+      if (drop > 0) events.splice(0, drop);
+    }
+    if (events.length > 512) {
+      const cut = events.length - 128;
+      const last = events[cut - 1];
+      events.splice(0, cut, { seq: last.seq, box: null });
     }
   }
 
@@ -386,12 +408,16 @@ export class Stage {
   /** Things that stand still have got finer shapes, which cast much the same shadows. */
   refined(): void {
     this.fine++;
+    this.onFoot.roomVer++;
     this.onFoot.key = this.onFoot.spotKey = '';
   }
 
   strip(piece: string): void {
     const { near, clear, spotNear } = this.onFoot;
-    if (this.detail.strip(piece).some((m) => near.includes(m) || clear.includes(m) || spotNear.some((s) => s.m === m))) this.onFoot.key = this.onFoot.spotKey = '';
+    if (this.detail.strip(piece).some((m) => near.includes(m) || clear.includes(m) || spotNear.some((s) => s.m === m))) {
+      this.onFoot.roomVer++;
+      this.onFoot.key = this.onFoot.spotKey = '';
+    }
   }
 
   /** A picture gets other pixels. `seen`: whether the view shows the difference. */
@@ -1020,7 +1046,9 @@ export class Stage {
     spotVer: 0,
     roomSeq: 0,
     roomVer: 0,
-    arrived: 0,
+    detailSpotSeq: 0,
+    detailRoomSeq: 0,
+    detailSpotDirty: false,
     at: 0,
     through: ALL as Area,
     water: [] as THREE.Mesh[],
@@ -1145,6 +1173,8 @@ export class Stage {
     this.mirror.drop();
     this.onFoot.key = this.onFoot.spotKey = '';
     this.onFoot.spotSeq = this.onFoot.roomSeq = 0;
+    this.onFoot.detailSpotSeq = this.onFoot.detailRoomSeq = this.detailSeq;
+    this.onFoot.detailSpotDirty = false;
     this.onFoot.near = this.onFoot.far = this.onFoot.small = this.onFoot.clear = [];
     this.onFoot.spotNear = [];
     this.onFoot.spotFar = [];
@@ -1259,11 +1289,19 @@ export class Stage {
       if (hasNearbyEvent(this.shapeEvents, me.roomSeq, eye.x, eye.z, NEAR + 30, false)) me.roomVer++;
       me.roomSeq = this.shapeSeq;
     }
+    if (this.detailSeq !== me.detailSpotSeq) {
+      if (hasNearbyDetail(this.detailEvents, me.detailSpotSeq, spot.x, spot.z, 520)) me.detailSpotDirty = true;
+      me.detailSpotSeq = this.detailSeq;
+    }
+    if (this.detailSeq !== me.detailRoomSeq) {
+      if (hasNearbyDetail(this.detailEvents, me.detailRoomSeq, eye.x, eye.z, NEAR + 30)) me.roomVer++;
+      me.detailRoomSeq = this.detailSeq;
+    }
     const finer = facade.ready && !within;
     const corners = Math.ceil(cornerReach(camera));
     const focal = streetFocal(camera, this.grid().h);
     const spotKey = `${corners} ${Math.round(focal / 50)} ${spot.x} ${Math.round(eye.y / 1.5)} ${spot.z} ${me.spotVer} ${within} ${finer}`;
-    const fresh = detail.arrived() !== me.arrived && frameNow - me.at > 400;
+    const fresh = me.detailSpotDirty && frameNow - me.at > 400;
     const willSpotChange = spotKey !== me.spotKey || fresh;
     const stillDist = Math.hypot(still.x - eye.x, still.z - eye.z);
     const needSyncStill = still.r !== SHADED || stillDist > 64;
@@ -1415,6 +1453,7 @@ export class Stage {
       }
     }
     this.compactShapeEvents(Math.min(still.seq, me.spotSeq, me.roomSeq));
+    this.compactDetailEvents(Math.min(me.detailSpotSeq, me.detailRoomSeq));
     if (this.stillJob) this.stillSpareIdle = 0;
     else if (this.stillSpare && ++this.stillSpareIdle >= IDLE) {
       this.maps.get(this.stillSpare.light)?.dispose();
@@ -1465,7 +1504,7 @@ export class Stage {
       const ahead = streetObjects(inFront, spot, fx, fz);
       if (spotChanged) {
         me.spotKey = spotKey;
-        me.arrived = detail.arrived();
+        me.detailSpotDirty = false;
         me.at = performance.now();
         me.through = within ? indoors.outlook(spot, 1.6) : ALL;
         const behind = (this.behind = this.horizon?.from(spot.x, eye.y, spot.z) ?? null);
@@ -1687,7 +1726,12 @@ export class Stage {
       if (panes.length) {
         usedRooms = true;
         this.roomsIdleAt = 0;
-        const roomState = `${this.look}|${me.roomVer}|${me.arrived}|${within}|${windows.toFixed(2)}|${shopFolk.uShopFolkHere.value}|${panes.length}`;
+        let panesHash = panes.length;
+        for (let i = 0; i < panes.length; i++) {
+          panesHash = (panesHash * 31 + panes[i].id) | 0;
+          panesHash = (panesHash * 31 + panes[i].geometry.id) | 0;
+        }
+        const roomState = `${this.look}|${me.roomVer}|${within}|${windows.toFixed(2)}|${shopFolk.uShopFolkHere.value}|${panesHash}`;
         this.rooms.make(target, close, roomState, panes, (to) => draw(all, panes, close, to));
         draw(all, panes, close);
         this.rooms.done();

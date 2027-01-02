@@ -9,6 +9,7 @@ import { free } from './free';
 import { disposeScan, isDense, pool, poolStatic, retainScan, shapesOf, sketch, type Shaper } from './shapes';
 import type { Result, Welded } from './weld';
 import { isConstant, reshape } from './programs';
+import { meshWorldBox } from './shadowPlan';
 
 /**
  * Draws only what the view needs. Close up, city-wide meshes are cut into tiles and instances outside the view are left out;
@@ -414,7 +415,7 @@ export function createGrove(root: THREE.Object3D): Grove {
 }
 
 /** `roots`: everything that never moves, already in place, some with their `userData.shape` or a promise of it; `cell`: metres that coarse twins may leave out. */
-export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shaper, changed?: (root: THREE.Object3D | null) => void): Detail {
+export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shaper, changed?: (root: THREE.Object3D | null) => void, onArrive?: (box: THREE.Box3 | null) => void): Detail {
   const splits: Split[] = [];
   const byMesh = new Map<THREE.Mesh, Split>();
   const flock: Swarm[] = [];
@@ -514,6 +515,26 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
     s.mesh.geometry = first;
     s.near = [s.mesh, ...more.map((g) => twin(s.mesh, g))];
   };
+  const tmpArriveBox = new THREE.Box3();
+  const notifyBounds = (items: Split[]) => {
+    if (!onArrive || !items.length) return;
+    const merged = new THREE.Box3();
+    let unknown = false;
+    for (let i = 0; i < items.length; i++) {
+      const s = items[i];
+      if (s.building && !s.building.box.isEmpty()) {
+        merged.union(s.building.box);
+        continue;
+      }
+      const list = s.near.length ? s.near : [s.mesh];
+      for (let j = 0; j < list.length; j++) {
+        const res = meshWorldBox(list[j], tmpArriveBox);
+        if (res === 'unknown') unknown = true;
+        else if (res === 'ok') merged.union(tmpArriveBox);
+      }
+    }
+    onArrive(unknown || merged.isEmpty() ? null : merged);
+  };
   const arrive = (s: Split, result: Result) => {
     if (!alive(s)) {
       dropResult(s, result);
@@ -532,7 +553,10 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
       delete userData.shape;
       const result = await shape;
       if (!alive(s)) dropResult(s, result);
-      else arrive(s, result);
+      else {
+        arrive(s, result);
+        notifyBounds([s]);
+      }
     })
   ).then(() => shaper.dismiss());
 
@@ -633,14 +657,18 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
       if (!ready.length) return;
       await send(ready.flatMap(([s, shapes]) => shapes.map((g) => new THREE.Mesh(g, s.mesh.material))));
       arrivals++;
+      const shown: Split[] = [];
       for (const [s, shapes] of ready) {
         if (!alive(s)) {
           retire(s);
           trash.push(...shapes);
           dropped++;
-        } else if (!s.near.length) show(s, shapes);
-        else trash.push(...shapes);
+        } else if (!s.near.length) {
+          show(s, shapes);
+          shown.push(s);
+        } else trash.push(...shapes);
       }
+      notifyBounds(shown);
     },
     strip(piece) {
       const had: THREE.Mesh[] = [];
@@ -730,12 +758,14 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
           }
           if (!active.length) return;
           pool(active.map(({ r }) => r.coarse), active.map(({ r }) => r));
+          const arrived: Split[] = [];
           for (const { s, r } of active) {
             if (!alive(s)) {
               dropResult(s, r);
               continue;
             }
             arrive(s, r);
+            arrived.push(s);
             for (const m of s.far) {
               scans.add(m.geometry);
               retainScan(m.geometry);
@@ -745,6 +775,7 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
             const nor = s.mesh.geometry.getAttribute('normal');
             if (nor) release(nor);
           }
+          notifyBounds(arrived);
         });
       }
     },

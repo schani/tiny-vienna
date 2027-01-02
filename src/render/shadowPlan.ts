@@ -192,6 +192,12 @@ export function isMapRefreshDue(params: {
   return now - lastArrivalAt >= MAP_QUIET_MS || now - dirtySince >= MAP_MAX_WAIT_MS;
 }
 
+export interface DetailEvent {
+  seq: number;
+  /** World AABB of asynchronously furnished/adopted meshes, or null if unbounded. */
+  box: THREE.Box3 | null;
+}
+
 /**
  * Checks whether any shape event after `sinceSeq` can affect on-foot spot gathering
  * (`walkNear` / `walkFar` / `spotInst`) within `maxDist` (default 520 m) of `(x, z)`.
@@ -209,6 +215,26 @@ export function hasNearbyEvent(
     if (ev.seq <= sinceSeq) continue;
     if (ev.box === null) return true;
     if (includeFarVisible && ev.farVisible) return true;
+    if (!ev.box.isEmpty() && closestXZDist(ev.box, x, z) < maxDist) return true;
+  }
+  return false;
+}
+
+/**
+ * Checks whether any asynchronous detail arrival (furnish/adopt/initial split) after `sinceSeq`
+ * lies within `maxDist` of `(x, z)`.
+ */
+export function hasNearbyDetail(
+  events: readonly DetailEvent[],
+  sinceSeq: number,
+  x: number,
+  z: number,
+  maxDist: number,
+): boolean {
+  for (let i = 0; i < events.length; i++) {
+    const ev = events[i];
+    if (ev.seq <= sinceSeq) continue;
+    if (ev.box === null) return true;
     if (!ev.box.isEmpty() && closestXZDist(ev.box, x, z) < maxDist) return true;
   }
   return false;
