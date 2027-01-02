@@ -582,6 +582,23 @@ export class Nave {
     return !this.waiting.length;
   }
   private based = false;
+  private cameraView(camera: THREE.PerspectiveCamera, targetHeight: number, slack: number, ask: boolean): { eye: THREE.Vector3; view: View } {
+    const eye = this.local(new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld));
+    const mat = new THREE.Matrix4().multiplyMatrices(camera.matrixWorldInverse, this.place), p = camera.projectionMatrix.elements, lensY = 1 / p[5];
+    const straight = new THREE.Matrix4().set(p[0], 0, 0, 0, 0, p[5], 0, 0, 0, 0, -(FAR + NEAR) / (FAR - NEAR), (-2 * FAR * NEAR) / (FAR - NEAR), 0, 0, -1, 0).multiply(mat);
+    return { eye, view: { clip: straight, eye, pixels: (targetHeight * this.fine) / 2 / lensY, slack, ask, near: NEAR } };
+  }
+  /** How many in-frustum interior pages within `maxDist` m are still missing at `slack`; asks for them in one parallel wave when `ask` is true. */
+  nearMissing(camera: THREE.PerspectiveCamera, targetHeight: number, maxDist = 80, slack = 0.9, ask = true): number {
+    const { eye, view } = this.cameraView(camera, targetHeight, slack, ask);
+    return this.clusters.prefetchView(this.everything(eye), view, maxDist);
+  }
+  /** Aggressively fetches and uploads in-frustum fine interior pages (such as the pulpit) behind the loading veil. */
+  warmView(megabytes: number, camera: THREE.PerspectiveCamera, targetHeight: number): void {
+    this.nearMissing(camera, targetHeight, 80, 0.9, true);
+    this.clusters.step(megabytes, false, true);
+    this.renderer.resetState();
+  }
   /** asks for the shader programs; they are ready when it is done */
   async compile(target: THREE.WebGLRenderTarget): Promise<void> {
     const keep = this.renderer.getRenderTarget();

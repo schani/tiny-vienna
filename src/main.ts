@@ -1170,7 +1170,8 @@ async function init() {
       builders.ready();
       sections.look(false);
       const walkBehind = painter.horizon?.from(walk.camera.position.x, walk.camera.position.y, walk.camera.position.z) ?? null;
-      facade.update(walk.camera.position, walk.camera, walkBehind, true);
+      if (holdingVeil && indoors.holds(walk.camera.position)) indoors.warmView(walk.camera);
+      else facade.update(walk.camera.position, walk.camera, walkBehind, true);
       void shapeCitizens(true);
       const e = walk.camera.matrixWorld.elements, flat = Math.hypot(e[8], e[10]) || 1;
       setLifeView(painter.lifeArea(walk.camera.position, -e[8] / flat, -e[10] / flat), false, 13);
@@ -1301,7 +1302,9 @@ async function init() {
   go();
   const walkBehind = walkPreview ? painter.horizon?.from(Math.round(walkPreview.position.x / 6) * 6, walkPreview.position.y, Math.round(walkPreview.position.z / 6) * 6) ?? null : null;
   if (walkPreview && walkStreet) {
-    walkStreet.facade.update(walkPreview.position, walkPreview, walkBehind, true);
+    if (!walkStreet.indoors.prefetch(walkTarget!.x, walkTarget!.z, walkPreview)) {
+      walkStreet.facade.update(walkPreview.position, walkPreview, walkBehind, true);
+    }
     statues.select({ camera: walkPreview, horizon: painter.horizon, zoom: 7.9, target: walkPreview.position, azimuth: walkTarget!.azimuth, elevation: 0.3 }, statueHidden, shownStatue, false, nearDom(walkTarget!.x, walkTarget!.z), true);
   } else if (placeStart) {
     const s = controller.state;
@@ -1357,7 +1360,9 @@ async function init() {
       sections.look();
       if (!early) statues.look(host.views(), wantsWalk ? 28 : controller.zoom, false, placeStart);
       if (walkPreview && street) {
-        street.facade.update(walkPreview.position, walkPreview, walkBehind, true);
+        if (!street.indoors.prefetch(walkTarget!.x, walkTarget!.z, walkPreview)) {
+          street.facade.update(walkPreview.position, walkPreview, walkBehind, true);
+        }
         statues.select({ camera: walkPreview, horizon: painter.horizon, zoom: 7.9, target: walkPreview.position, azimuth: walkTarget!.azimuth, elevation: 0.3 }, statueHidden, shownStatue, street.facade.ready, street.facade.active || nearDom(walkTarget!.x, walkTarget!.z), true);
       } else if (placeStart) {
         const s = controller.state;
@@ -1587,7 +1592,8 @@ async function init() {
     peopleFrom(camera.position, camera, renderer.domElement.height);
     palms.update(at.x, at.z, dt, atmosphere.time, atmosphere.look.night, true, camera.position);
     indoors.update(camera.position, outside(), dt);
-    facade.update(camera.position, camera, holdingVeil || !facade.ready ? behindFor(camera.position) : null, holdingVeil);
+    if (holdingVeil && indoors.holds(camera.position)) indoors.warmView(camera);
+    else facade.update(camera.position, camera, holdingVeil || !facade.ready ? behindFor(camera.position) : null, holdingVeil);
     if (holdingVeil) statues.select({ camera, horizon: painter.horizon, zoom: 7.9, target: at, azimuth, elevation: 0.3 }, statueHidden, shownStatue, facade.ready, facade.active || nearDom(at.x, at.z), true);
     readPanels(camera, dt);
     mow(indoors.within ? null : { x: at.x, z: at.z, ahead: [-e[8] / flat, -e[10] / flat], pixel: [0, (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / pipeline.grid.h], high: 1 });
@@ -1607,8 +1613,12 @@ async function init() {
     frameCount++;
     if (holdingVeil) {
       const walking = !!street?.walk.on;
+      const domReady = !walking ? true
+        : street!.indoors.holds(street!.walk.camera.position)
+          ? street!.indoors.nearReady(street!.walk.camera)
+          : street!.facade.nearReady(street!.walk.camera, behindFor(street!.walk.camera.position));
       const nearDone = walking
-        ? sections.stands() && statues.nearReady && citizensNearReady() && (street!.indoors.holds(street!.walk.camera.position) || street!.facade.nearReady(street!.walk.camera, behindFor(street!.walk.camera.position)))
+        ? sections.stands() && statues.nearReady && citizensNearReady() && domReady
         : sections.stands() && statues.nearReady;
       nearDrawn = nearDone ? nearDrawn + 1 : 0;
       const now = performance.now();
@@ -1643,7 +1653,7 @@ async function init() {
       void loadViews();
       void ensureStreet().then((s) => s.loadBelow());
       // for whoever goes for a walk: the clouds and the people lie at hand
-      setTimeout(() => void fetch('./data/sky/cumulus.bin', { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {}).then(() => shapeCitizens()), 5000);
+      setTimeout(() => void need('./data/sky/cumulus.bin', (r) => r.arrayBuffer(), { priority: 'low' }).catch(() => {}).then(() => shapeCitizens()), 5000);
     }
   };
   let resting = '', since = 0;

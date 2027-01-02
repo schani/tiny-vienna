@@ -274,9 +274,45 @@ export class Interior {
   away(eye: THREE.Vector3): number {
     return this.is.far(this.local(eye.x, eye.y, eye.z));
   }
+  /** Whether `(x, z)` lies inside this hall's approximate footprint (available before assets load). */
+  covers(x: number, z: number): boolean {
+    const p = this.local(x, 0, z);
+    return this.is.covers(p.x, p.z);
+  }
+  /** Starts fetching, warming, and view-prefetching the hall early when a walking link starts inside it. */
+  prefetch(x: number, z: number, camera?: THREE.PerspectiveCamera): boolean {
+    if (!this.covers(x, z)) return false;
+    if (this.state === 'out') void this.fetch();
+    else if (this.state === 'warming' && this.nave!.warm(6)) this.state = 'ready';
+    if (this.state === 'ready' && camera) this.warmView(camera);
+    return true;
+  }
   /** whether one stands in it */
   holds(eye: THREE.Vector3): boolean {
     return this.ready && this.inRoom(this.local(eye.x, eye.y, eye.z));
+  }
+  private syncFine(): number {
+    const { w, h } = this.grid(), W = w || window.innerWidth * window.devicePixelRatio, H = h || window.innerHeight * window.devicePixelRatio;
+    if (this.nave) {
+      const fine = Math.min(1, Math.sqrt(MOST / Math.max(1, W * H))) * this.thrift;
+      if (Math.abs(this.nave.fine - fine) > 0.02) this.nave.fine = fine;
+    }
+    return H;
+  }
+  /** Aggressively fetches and uploads in-frustum fine pages (e.g. the pulpit) behind the loading veil. */
+  warmView(camera: THREE.PerspectiveCamera): void {
+    if (!this.nave || !this.ready) return;
+    camera.updateMatrixWorld();
+    const h = this.syncFine();
+    this.nave.warmView(16, camera, h);
+  }
+  /** True when standing inside and every in-frustum interior page within 80 m is resident at fine detail. */
+  nearReady(camera: THREE.PerspectiveCamera): boolean {
+    camera.updateMatrixWorld();
+    const eye = new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld);
+    if (!this.holds(eye) || !this.nave) return false;
+    const h = this.syncFine();
+    return this.nave.nearMissing(camera, h, 80, 0.9, true) === 0;
   }
   /** may somebody who stands at `from` walk here? null: the city knows */
   free(x: number, z: number, from: THREE.Vector3): boolean | null {
@@ -422,7 +458,11 @@ export class Indoors {
   coarser(): boolean { return this.now.coarser(); }
   /** the hall somebody stands in */
   title(eye: THREE.Vector3): string | null { return this.now.holds(eye) ? this.now.hall.title : null; }
+  covers(x: number, z: number): boolean { return this.halls.some((h) => h.covers(x, z)); }
+  prefetch(x: number, z: number, camera?: THREE.PerspectiveCamera): boolean { return this.halls.some((h) => h.prefetch(x, z, camera)); }
   holds(eye: THREE.Vector3): boolean { return this.now.holds(eye); }
+  warmView(camera: THREE.PerspectiveCamera): void { this.now.warmView(camera); }
+  nearReady(camera: THREE.PerspectiveCamera): boolean { return this.now.nearReady(camera); }
   free(x: number, z: number, from: THREE.Vector3): boolean | null { return this.now.free(x, z, from); }
   floor(x: number, y: number, z: number): number | null { return this.now.floor(x, y, z); }
   doorway(camera: THREE.PerspectiveCamera, w: number, h: number): THREE.Vector4 | null { return this.now.doorway(camera, w, h); }
