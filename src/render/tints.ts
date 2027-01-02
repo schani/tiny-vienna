@@ -4,7 +4,6 @@ import { free } from './free';
 // Uniform steps in linear light lose most of their precision in dark paint.
 // Encode the square root and undo this before interpolation. The last byte
 // of the normal holds the upper building bits and marks this encoding.
-export const painted = new WeakSet<Welded>();
 const paint = Uint8Array.from({ length: 65536 }, (_, i) => Math.round(255 * Math.sqrt(i / 65535)));
 export function packPaint(w: Welded, layout: Result['layout']): void {
   const rgb = layout.find(p => p.name === 'color');
@@ -24,7 +23,7 @@ export function packPaint(w: Welded, layout: Result['layout']): void {
   }
   for (let i = 3; i < source.length; i += 4) normal[i] = -1 - (source[i] >> 8);
   w.arrays[rgb.at] = to;
-  painted.add(w);
+  w.painted = true;
   free(source);
 }
 

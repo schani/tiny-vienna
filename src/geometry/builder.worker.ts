@@ -37,6 +37,12 @@ worker.postMessage('awake');
 
 /** Measures the shapes that go to the page; those in storage do without, it is quickly done. */
 const measured = <W extends Welded>(w: W | null): ArrayBuffer[] => (w ? [(w.runs = runsOf(w)).buffer as ArrayBuffer] : []);
+const transfers = (w: Welded) => {
+  const all = [...w.arrays, w.index];
+  if (w.copies) all.push(w.copies.matrix);
+  if (w.copies?.color) all.push(w.copies.color);
+  return [...all.map(a => a.buffer as ArrayBuffer), ...measured(w)];
+};
 const measuredAll = ({ parcel }: Built): ArrayBuffer[] => [...new Set(parcel.meshes.flatMap((m) => (m.userData.shape as Result | undefined) ?? []))].flatMap((s) => [s.near, s.coarse].flatMap(measured));
 
 let opened: (Ask & { do: 'open' }) | null = null;
@@ -61,7 +67,7 @@ worker.onmessage = ({ data }) => {
     siteReady();
     if (shopP) void shopP.then((s) => s.setSite(data.site));
   } else if (data.do === 'fine') {
-    void hasSite.then(() => fetchFine(site!.mark, data.work, data.key, data.blob)).then((fine) => worker.postMessage({ n: data.n, fine }, fine?.flatMap((w) => [...[...w.arrays, w.index].map((a) => a.buffer as ArrayBuffer), ...measured(w)])));
+    void hasSite.then(() => fetchFine(site!.mark, data.work, data.key, data.blob)).then((fine) => worker.postMessage({ n: data.n, fine }, fine?.flatMap(transfers)));
   } else if (data.do === 'picture') {
     void hasSite.then(() => fetchPicture(site!.mark, data.key, data.blob, data.small)).then((picture) => worker.postMessage({ n: data.n, picture }, picture ? [picture.buffer] : []));
   } else if (data.do === 'unwrap') {
@@ -84,7 +90,7 @@ worker.onmessage = ({ data }) => {
       const shop = await getShop();
       if (data.first?.length) {
         const first = await shop.first(work, data.first, cover);
-        const buffers = first.flatMap(([, list]) => list.flatMap((w) => [...[...w.arrays, w.index].map((a) => a.buffer as ArrayBuffer), ...measured(w)]));
+        const buffers = first.flatMap(([, list]) => list.flatMap(transfers));
         worker.postMessage({ n, first }, [...new Set(buffers)]);
         return;
       }

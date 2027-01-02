@@ -269,7 +269,7 @@ export async function dropCachedFile(url: string): Promise<void> {
 }
 
 /** Once all built crates are stored in tiny-wien-<build>, remove redundant shipped /parts/ files from the file cache. */
-export async function dropCachedParts(): Promise<void> {
+export async function dropCachedParts(retain?: ReadonlySet<string>): Promise<void> {
   if (!fileCacheEnabled()) return;
   await withLock(async () => {
     const cache = await openCache();
@@ -279,7 +279,8 @@ export async function dropCachedParts(): Promise<void> {
       let changed = false;
       for (const req of await cache.keys()) {
         if (req.url === INDEX_URL) continue;
-        if (new URL(req.url).pathname.includes('/parts/')) {
+        const file = new URL(req.url).pathname.split('/parts/')[1];
+        if (file && !retain?.has(file)) {
           await cache.delete(req);
           if (req.url in index) {
             delete index[req.url];

@@ -165,7 +165,7 @@ export function pack(root: THREE.Object3D, extra: THREE.Material[] = [], stocks 
       material: Array.isArray(m.material) ? m.material.map(mat) : mat(m.material),
       flags: { castShadow: m.castShadow, receiveShadow: m.receiveShadow, renderOrder: m.renderOrder, visible: m.visible, frustumCulled: m.frustumCulled },
       userData: m.userData,
-      instances: m.isInstancedMesh ? { count: m.count, matrix: array(m.instanceMatrix.array as Float32Array), color: m.instanceColor ? array(m.instanceColor.array as Float32Array) : null } : undefined,
+      instances: m.isInstancedMesh && !shape ? { count: m.count, matrix: array(m.instanceMatrix.array as Float32Array), color: m.instanceColor ? array(m.instanceColor.array as Float32Array) : null } : undefined,
       twins: twins && { near: shapeOf(twins.near), far: shapeOf(twins.far), mid: shapeOf(twins.mid), close: twins.close, walk: twins.walk && shapeOf(twins.walk), from: twins.from },
     });
   });
@@ -352,7 +352,8 @@ function* openParcel(p: Parcel, sliced: boolean): Generator<void, Unpacked> {
   for (const m of p.meshes) {
     const own = Array.isArray(m.material) ? m.material.map((i) => materials[i]) : materials[m.material];
     let mesh: THREE.Mesh;
-    if (m.instances) {
+    if (m.userData.copies) mesh = new THREE.InstancedMesh(sketch(m.userData.shape as Result), own, 0);
+    else if (m.instances) {
       const inst = new THREE.InstancedMesh(geometries[m.geometry], own, 0);
       inst.count = m.instances.count;
       inst.instanceMatrix = new THREE.InstancedBufferAttribute(m.instances.matrix, 16);

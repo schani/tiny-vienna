@@ -1,7 +1,7 @@
 // node scripts/check_memory.mjs [dist]
 // Pass a baked site to check all shipped parts and the fine meshes they describe.
 // Exercise the same raw GL allocations as the renderer without creating a WebGL context.
-import { deflateRawSync } from 'node:zlib';
+import { deflateRawSync, gunzipSync } from 'node:zlib';
 import assert from 'node:assert/strict';
 import { buildSync, stop } from 'esbuild';
 import * as THREE from 'three';
@@ -12,6 +12,11 @@ const load = (entry) => {
 };
 
 async function check() {
+  const { nearEntrance } = await load('src/geometry/stationRange.ts');
+  const gates = [[0, 0], [500, 0]];
+  const wanted = (x, resident = false, near = true) => nearEntrance({ x, z: 0, near }, gates, resident);
+  assert.ok(wanted(119) && wanted(381) && !wanted(121));
+  assert.ok(wanted(199, true) && !wanted(201, true) && !wanted(500, true, false));
   const { crate, uncrate, cratesReady } = await load('src/render/crate.ts');
   await cratesReady;
   const vertices = Float32Array.from({ length: 120000 }, (_, i) => Math.sin(i));
@@ -159,6 +164,36 @@ async function check() {
     assert.equal(job.parts[0].array[0], 1 + i * 3);
     assert.equal(job.parts[1].offset, 3);
   }
+  // A display arrives as an empty mesh. Two visits must restore and
+  // release the model, placements and paint in step with its station.
+  const { createDetail } = await load('src/render/detail.ts');
+  const { shape } = await load('src/render/weld.ts');
+  const detail = createDetail([new THREE.Group()], .55, { dismiss() {} });
+  await detail.ready;
+  const prototype = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+  const result = shape({ ...taskFor(prototype, 0, .55, 'sole'), coarse: null });
+  const mesh = new THREE.InstancedMesh(new THREE.BufferGeometry(), prototype.material, 0);
+  const { near } = result;
+  result.near = null;
+  mesh.userData = { piece: ['hall test', 0], copies: true, shape: result };
+  detail.take(new THREE.Group().add(mesh));
+  let released = 0;
+  mesh.addEventListener('dispose', () => released++);
+  for (const count of [2, 4]) {
+    const w = structuredClone(near);
+    w.copies = { matrix: new Float32Array(16 * count), color: new Float32Array(3 * count) };
+    await detail.furnish([{ piece: 'hall test', fine: [w] }], async () => {});
+    assert.equal(mesh.count, count);
+    assert.equal(mesh.instanceColor.count, count);
+    assert.ok(mesh.geometry.index);
+    detail.strip('hall test');
+    detail.sweep();
+    assert.equal(mesh.count, 0);
+    assert.equal(mesh.instanceMatrix.array.byteLength, 0);
+    assert.equal(mesh.instanceColor, null);
+    assert.equal(mesh.geometry.index, null);
+  }
+  assert.equal(released, 2);
   const { depthOnlyTarget } = await load('src/render/depthTarget.ts');
   const textures = new Set(), frames = new Set(), props = new Map();
   const alloc = (set) => { const handle = {}; set.add(handle); return handle; };
@@ -191,32 +226,59 @@ async function checkParts(dist) {
   const read = file => readFile(join(dist, 'parts', file));
   const { common, parts } = JSON.parse(await read('index.json'));
   const shared = new Blob([await read(common)]);
-  const fine = [], totals = {};
+  const { nearEntrance } = await load('src/geometry/stationRange.ts');
+  const fine = [], halls = [], totals = {};
   for (const [id, file] of parts) {
     const crates = await unload(new Blob([await read(file)]), shared);
     const raw = crates.get(id);
     const length = new DataView(raw).getUint32(0, true);
     const [notes, text] = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 8, length)));
-    const { pieces } = JSON.parse(text);
+    const { pieces, parcel, files } = JSON.parse(text);
     const key = id.split(' ')[0], kind = ['houses', 'ground', 'shops', 'furniture', 'walk'].includes(key) ? key : 'landmark';
     const row = totals[kind] ??= { sections: 0, decoded: 0, fine: 0, largest: 0 };
     row.sections++;
     for (const note of notes) row.decoded += note.length * globalThis[note.$].BYTES_PER_ELEMENT;
+    if (id === 'furniture') {
+      for (const m of parcel.meshes) if (m.userData.enclosure?.startsWith('hall ')) {
+        const { shape, piece, enclosure } = m.userData;
+        assert.ok(shape && !shape.near && !shape.coarse && !m.instances && m.geometry < 0 && piece?.[0] === enclosure,
+          'resident station geometry ' + enclosure);
+      }
+      for (const t of parcel.textures) if (t.whole) assert.ok(files['picture ' + t.mark], 'missing large picture');
+    }
     for (const p of pieces) {
+      if (id === 'furniture') {
+        const bytes = await read(files[p.key]);
+        const [notes, text] = JSON.parse(bytes.subarray(8, 8 + bytes.readUInt32LE(0)));
+        assert.equal(JSON.parse(text).length, p.count, p.key);
+        assert.equal(notes.reduce((sum,n) => sum + n.length * globalThis[n.$].BYTES_PER_ELEMENT, 0), p.bytes, p.key);
+      }
+      if (p.key.startsWith('hall ')) {
+        assert.ok(id === 'furniture' && p.entrances?.length && !halls.some(h => h.key === p.key), p.key);
+        assert.ok(p.bytes <= 10e6, p.key + ' exceeds 10 MB decoded');
+        halls.push(p);
+        continue;
+      }
       row.fine += p.bytes;
       row.largest = Math.max(row.largest, p.bytes);
       fine.push({ ...p, id });
     }
   }
   console.table(totals);
+  const street = join(dist, 'data', 'streetscape.json');
+  const stairs = JSON.parse(await readFile(street).catch(async () => gunzipSync(await readFile(street + '.gz')))).stairwells;
+  assert.deepEqual(halls.flatMap(h => h.entrances).sort(), stairs.map(s => [s.x, s.z]).sort(), 'station exits');
+  console.table(halls.map(({ key, bytes, entrances }) => ({ station: key, decoded: bytes, exits: entrances.length })));
+  const resident = (x, z, near) => halls.reduce((sum,h) => sum + (nearEntrance({ x,z,near }, h.entrances) ? h.bytes : 0), 0);
+  assert.equal(resident(60, -45, false), 0, 'distant station geometry');
+  console.log('Station bytes at Oper', resident(-41.49, 376.65, true));
   // Decimal MB. First column includes all arrays decoded with the base
   // part. The second bounds its fine data on disk after unpacking, summed
   // across the city. The last bounds the largest individual fetch.
   // The MAK and the neighbour of the Franziskanerkirche moved from the
   // houses to the landmarks in version 102 (41 MB of fine data, 5 MB decoded),
   // so the houses' limit went down by as much as the landmarks' went up.
-  // Street furniture holds the underground stairs: the furnished halls of 102
-  // added 14 MB of fine data, of which 5 at the Oper, fetched only close by.
+  // Station interiors have separate files and a per-station limit above.
   const budgets = {
     houses: [280, 1729, 46], landmark: [125, 841, 50], ground: [38, 84, 10],
     shops: [3, 5, 2], furniture: [20, 36, 7], walk: [60, 0, 0],
@@ -235,7 +297,7 @@ async function checkParts(dist) {
       if (id.startsWith('stephansdom/') && Math.hypot(x - 205, z + 285) < 210) return sum;
       const distance = Math.hypot(Math.max(l - x, x - r, 0), Math.max(t - z, z - b, 0));
       return sum + (distance < (upTo < 0.1 ? 145 : 220) ? bytes : 0);
-    }, 0);
+    }, resident(x, z, true));
     console.log(x, z, bytes);
     assert.ok(bytes <= 550e6, 'fine geometry budget at ' + [x, z]);
   }

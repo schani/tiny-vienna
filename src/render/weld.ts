@@ -33,6 +33,10 @@ export interface Chunk {
 }
 /** Corners that are alike in everything are there once. The chunks lie one after the other: thousands of small buffers would each fill up whole pages of memory. */
 export interface Welded {
+  /** Square-root colour bytes, including after a trip through a crate. */
+  painted?: boolean;
+  /** Small instanced displays travel with their room, including their placements. */
+  copies?: { matrix: Float32Array; color?: Float32Array };
   arrays: THREE.TypedArray[];
   index: Uint16Array;
   chunks: Chunk[];

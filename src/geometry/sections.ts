@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { nearEntrance } from './stationRange';
+import { bring } from './shipped';
 import { breath, due } from '../render/breath';
 import type { Area } from '../render/detail';
 import { free } from '../render/free';
@@ -141,9 +143,7 @@ interface Piece { key: string; section: Section; note: PieceNote; x: number; z: 
 /** whether a view shows the fine shapes of a piece */
 const needs = (v: View, p: Piece): boolean => {
   if (!v.near || v.pixel > p.note.upTo || v.skip?.(p.section)) return false;
-  // The walking cone is the first view used for cold-start requests.
-  // Include the stair head even while looking across it or turning.
-  if (v.ahead && p.key.startsWith('hall ') && Math.hypot(p.x-v.x,p.z-v.z)-p.r < 40) return true;
+  if (p.note.entrances) return nearEntrance(v, p.note.entrances);
   if (v.radius === undefined) return p.spots.some((s) => v.area(...s));
   // On foot the entire prefetch area is a disc. Test the closest point of
   // the actual bounds, avoiding the extra lobes around long, narrow parts.
@@ -153,6 +153,11 @@ const needs = (v: View, p: Piece): boolean => {
 
 export class Sections {
   private readonly pieces: Piece[] = [];
+  private readonly files = new Map<string, string>();
+  get retainedFiles(): ReadonlySet<string> | undefined {
+    const retain = this.builders.shipment?.retain;
+    return this.files.size && retain ? new Set([...retain, ...this.files.values()]) : undefined;
+  }
   private held = 0;
   private clock = 0;
   /** what has come and waits for its place in the city */
@@ -189,6 +194,7 @@ export class Sections {
         await this.put(() => this.order(section), async () => {
           const { group, materials, pictures } = document.body.classList.contains('on-foot') ? await unpackOnFoot(b.parcel) : unpack(b.parcel);
           for (const p of pictures) this.walls.set(p, [...(this.walls.get(p) ?? []), section]);
+          if (b.files) for (const [key, file] of Object.entries(b.files)) this.files.set(key, file);
           for (const note of b.pieces) {
             const [x0, z0, x1, z1] = note.box;
             const [w, d] = [(x1 - x0) / 4, (z1 - z0) / 4], r = Math.hypot(w, d);
@@ -394,7 +400,10 @@ export class Sections {
     const farOnly = views.every((v) => !v.near);
     const idle = this.pieces.filter((p) => p.state === 'here' && p.last < this.clock).sort((a, b) => a.last - b.last);
     for (const p of idle) {
-      if (this.held <= this.budget && (!farOnly || now - p.lastAt < RETURN)) break;
+      const gates = p.note.entrances;
+      if (gates) {
+        if (views.some(v => nearEntrance(v, gates, true))) continue;
+      } else if (this.held <= this.budget && (!farOnly || now - p.lastAt < RETURN)) continue;
       p.state = 'away';
       this.held -= p.note.bytes;
       this.host.strip(p.key);
@@ -430,7 +439,8 @@ export class Sections {
   private async swap(p: Picture, small: boolean): Promise<void> {
     p.state = 'coming';
     const seen = () => !small && this.tells(this.host.views()[0], p), order = () => (small ? 0 : -4000);
-    const pixels = await this.builders.picture(`picture ${p.mark}`, p.blob, small ? { ...p.size, curved: p.textures[0].colorSpace === THREE.SRGBColorSpace } : null, order).catch(() => null);
+    const file = this.files.get(`picture ${p.mark}`);
+    const pixels = await this.builders.picture(`picture ${p.mark}`, p.blob ?? (file ? await bring(file) : null), small ? { ...p.size, curved: p.textures[0].colorSpace === THREE.SRGBColorSpace } : null, order).catch(() => null);
     if (pixels) await this.put(order, () => this.host.hang(p, pixels, small, seen));
     // without it in the storage it stays as it is
     p.state = !pixels ? 'lost' : small ? 'small' : 'large';
@@ -447,7 +457,9 @@ export class Sections {
   private async fetch(p: Piece, direct?: Fine): Promise<void> {
     p.state = 'coming';
     this.held += p.note.bytes;
-    const fine = direct ?? await this.builders.fine(p.section.work.id, p.key, p.blob, () => this.rank(p)).catch(() => null);
+    const file = this.files.get(p.key);
+    const blob = p.blob ?? (file ? await bring(file) : null);
+    const fine = direct ?? await this.builders.fine(p.section.work.id, p.key, blob, () => this.rank(p)).catch(() => null);
     if (!fine) {
       // the browser has cleared its storage: built once more
       this.held -= p.note.bytes;
@@ -474,8 +486,10 @@ export class Sections {
   private rebuild(section: Section): void {
     if (this.again.has(section)) return;
     this.again.add(section);
-    const { built, kept } = this.builders.build(section.work, () => -1);
+    // A missing fine file must rebuild locally, bypassing the same shipment.
+    const { built, kept } = this.builders.make(section.work, () => -1, false, Promise.resolve());
     void Promise.all([built, kept]).then(([, { blobs }]) => {
+      for (const p of this.pieces) if (p.section === section) this.files.delete(p.key);
       for (const p of this.pieces) if (p.section === section) Object.assign(p, { blob: blobs[p.key] ?? null, state: p.state === 'lost' ? 'away' : p.state });
       this.again.delete(section);
     }, () => undefined);

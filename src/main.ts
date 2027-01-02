@@ -1330,8 +1330,9 @@ async function init() {
   void (builders.alone ? sections.complete : Promise.resolve()).then(() => canvases.collect(scene));
   void sections.stored.then((all) => {
     if (!all || near) return;
-    void keep(`whole ${cell}`, new Uint8Array(1));
-    void dropCachedParts();
+    const retained = sections.retainedFiles;
+    if (!retained) void keep(`whole ${cell}`, new Uint8Array(1));
+    void dropCachedParts(retained);
   });
   void sections.complete.then(async () => {
     // the parts that came late take part in the light, and smoke

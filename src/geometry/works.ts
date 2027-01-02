@@ -1,3 +1,4 @@
+import { packPaint } from '../render/tints';
 import { colourLawn } from './lawnColour';
 import { panels as streetIndex, type Panel } from './press';
 import * as THREE from 'three';
@@ -85,8 +86,14 @@ export type Work =
   | { kind: 'walk'; id: string };
 
 /** Part of the city whose fine shapes come and go together. */
-export interface PieceNote { error: number; key: string; box: Box; /** height above the ground */ top: number; bytes: number; /** meshes in it */ count: number; /** only for views in which a pixel is at most so many metres wide */ upTo: number }
+export interface PieceNote {
+  /** One surveyed head per flight in a station pack. */
+  entrances?: [number, number][];
+  error: number; key: string; box: Box; /** height above the ground */ top: number; bytes: number; /** meshes in it */ count: number; /** only for views in which a pixel is at most so many metres wide */ upTo: number;
+}
 export interface Built {
+  /** Immutable fine files accompanying the shipped furniture. */
+  files?: Record<string, string>;
   panels?: Panel[];
   parcel: Parcel;
   pieces: PieceNote[];
@@ -107,7 +114,7 @@ export interface Built {
 }
 /** the fine shapes of a piece, in the order of the meshes that name it */
 export type Fine = Welded[];
-type Pieces = Map<string, { error: number; list: Fine; upTo: number; /** on the map */ around: THREE.Box3 }>;
+type Pieces = Map<string, { entrances?: [number, number][]; error: number; list: Fine; upTo: number; /** on the map */ around: THREE.Box3 }>;
 
 /** corners above which a mesh is shown coarsely from afar */
 const DENSE = 700;
@@ -175,7 +182,7 @@ export class Workshop {
     if (work.kind === 'houses' && typeof window === 'undefined') wipe(drawn.filter((t) => !t.name.startsWith('kit-')));
     let from = 0;
     const by = Object.fromEntries(names.map((n) => [n, numbers.slice(from, (from += lists[n].length))])) as Record<keyof typeof lists, number[]>;
-    const pieces = [...fine].map(([key, { list, error, upTo, around: { min, max } }]): PieceNote => ({ key, error, upTo, box: [min.x, min.z, max.x, max.z], count: list.length, top: max.y - groundHeight((min.x + max.x) / 2, (min.z + max.z) / 2) + 5, bytes: list.reduce((sum, w) => sum + w.index.byteLength + w.arrays.reduce((s, a) => s + a.byteLength, 0), 0) }));
+    const pieces = [...fine].map(([key, { list, error, upTo, entrances, around: { min, max } }]): PieceNote => ({ key, entrances, error, upTo, box: [min.x, min.z, max.x, max.z], count: list.length, top: max.y - groundHeight((min.x + max.x) / 2, (min.z + max.z) / 2) + 5, bytes: list.reduce((sum, w) => sum + (w.copies?.matrix.byteLength ?? 0) + (w.copies?.color?.byteLength ?? 0) + w.index.byteLength + w.arrays.reduce((s, a) => s + a.byteLength, 0), 0) }));
     const built: Built = { parcel, pieces, ...by, lamps: [], chimneys: [], steam: [], seats: [], chairs: [], replaced: [], walk: null, ...rest };
     if (built.walk) moved.push(...movable({ ...built, parcel: { ...parcel, geometries: [], meshes: [], textures: [] } }));
     return { built, moved, kept: this.putAway(drawer, built, fine, whole) };
@@ -413,6 +420,11 @@ export class Workshop {
       if (room?.startsWith('hall ')) return put(m, room, fine, this.site.cell, 'sole');
       quarter(m, tile).forEach((q) => put(q, `${name} ${squareOf(q, tile)}`, fine, this.site.cell, 'sole'));
     }, things);
+    // Drape lifts instances as a group, without calling the mesh callback.
+    if (things) group.traverse((o) => {
+      const m = o as THREE.InstancedMesh;
+      if (m.isInstancedMesh && m.userData.entrance) put(m, m.userData.enclosure, fine, this.site.cell, 'sole');
+    });
     group.updateMatrixWorld(true);
   }
 
@@ -426,12 +438,20 @@ export class Workshop {
 
 /** Makes a finished mesh small, and puts its fine shape to those of its piece. */
 function put(m: THREE.Mesh, piece: string, fine: Pieces, cell: number, rights: Rights, walls = false): void {
-  if (!isDense(m, m.name === 'front' && walls ? 0 : DENSE) || m.name === 'shop-glow' || m.name === 'inscription') return;
+  const entrance = m.userData.entrance as [number, number] | undefined;
+  // The enamel names use a fixed glyph atlas. Their UVs never move when a
+  // canvas grows. They can travel with the fine shapes of their own square.
+  const local = !!entrance || m.name === 'name-plate-letters';
+  if ((!local && !isDense(m, m.name === 'front' && walls ? 0 : DENSE)) || m.name === 'shop-glow' || m.name === 'inscription') return;
   gauge(m);
   const mat = m.material as THREE.Material;
   if (mat.defines?.USE_UV === undefined && !recipesOf(mat).length && !Object.values(mat).some((v) => (v as THREE.Texture | null)?.isTexture)) m.geometry.deleteAttribute('uv');
   m.updateMatrixWorld(true);
+  // Compute the world bounds before shape consumes the prototype arrays.
+  const inst = m as THREE.InstancedMesh;
+  const bounds = entrance && inst.isInstancedMesh ? new THREE.Box3().setFromObject(inst) : null;
   const task = taskFor(m, 0, cell, rights);
+  if (local) task.coarse = null;
   if (task.coarse && walls && !m.userData.lod) {
     task.coarse.walls = true;
     task.coarse.front = m.name === 'front';
@@ -443,10 +463,26 @@ function put(m: THREE.Mesh, piece: string, fine: Pieces, cell: number, rights: R
   if (lod) m.userData.steps = `${piece}/${lod.block ?? ''}`;
   // what has no twin stays with the page, unless a coarser level of the same block stands in for it
   // letters stay as well: they lie where they do in the picture that comes with them
-  if (!result.near || (!result.coarse?.chunks.length && !lod?.upTo) || recipesOf(mat).some(([name]) => name === 'letters' || name === 'engraved')) return;
+  if (!result.near) return;
+  if (!local && !result.coarse?.chunks.length && !lod?.upTo) return;
+  if (!local && recipesOf(mat).some(([name]) => name === 'letters' || name === 'engraved')) return;
   const upTo = lod?.upTo ?? Infinity, key = lod?.upTo ? `${m.userData.steps} ${upTo}` : piece;
-  const own = fine.get(key) ?? { list: [], error: 0, upTo, around: new THREE.Box3() };
-  for (const { box } of result.near.chunks) own.around.union(new THREE.Box3().setFromArray(box).applyMatrix4(m.matrixWorld));
+  const own = fine.get(key) ?? { list: [], error: 0, upTo, around: new THREE.Box3(), entrances: undefined };
+  if (entrance) {
+    // Send the same square-root paint the renderer would otherwise pack
+    // after decoding. This also leaves more room for the Oper displays.
+    if ((mat as THREE.MeshStandardMaterial).isMeshStandardMaterial && !bounds) packPaint(result.near, result.layout);
+    const gates = own.entrances ??= [];
+    if (!gates.some(([x, z]) => x === entrance[0] && z === entrance[1])) gates.push(entrance);
+    delete m.userData.entrance;
+    if (bounds) {
+      result.near.copies = { matrix: inst.instanceMatrix.array as Float32Array, color: inst.instanceColor?.array as Float32Array | undefined };
+      m.userData.copies = true;
+      // The prototype lies at the origin, the display at the station.
+      own.around.union(bounds);
+    }
+  }
+  if (!bounds) for (const { box } of result.near.chunks) own.around.union(new THREE.Box3().setFromArray(box).applyMatrix4(m.matrixWorld));
   own.error = Math.max(own.error, (result.error ?? upTo) * m.matrixWorld.getMaxScaleOnAxis());
   m.userData.piece = [key, own.list.push(result.near) - 1];
   result.near = null;

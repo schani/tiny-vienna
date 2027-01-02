@@ -32,7 +32,7 @@ function speed(): number | null {
 }
 
 /** null if it does not come: what is in it is built like the others */
-const bring = async (file: string): Promise<Blob | null> => {
+export const bring = async (file: string): Promise<Blob | null> => {
   const url = FOLDER + file;
   const hit = await getCachedFile(url);
   if (hit) {
@@ -110,6 +110,8 @@ export class Shipment {
 
   /** what several parts have in them */
   readonly common: Promise<Blob | null>;
+  /** Files still needed if the street geometry is distributed on demand. */
+  readonly retain = new Set<string>();
   /** Seconds spent building each part at bake time, including the parts
    * already unwrapped while opening. */
   readonly cost = new Map<string, number>();
@@ -119,6 +121,9 @@ export class Shipment {
   private told = 0;
   private constructor({ parts, common, first }: Manifest, usual: boolean, private readonly more: (share: number) => void, skip?: ReadonlySet<string>) {
     this.common = bring(common);
+    this.retain.add('index.json');
+    this.retain.add(common);
+    for (const [id, file] of parts) if (id === 'furniture') this.retain.add(file);
     const needed = parts.map((p, i) => ({ p, i })).filter(({ p }) => !skip?.has(p[0]));
     this.all = Math.max(1, needed.reduce((s, { p, i }) => s + ((usual ? i < first : true) ? p[2] : 0), 0));
     this.queue = needed.map(({ p: [id, file, bytes, took], i }) => {

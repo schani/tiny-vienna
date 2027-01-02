@@ -1,4 +1,3 @@
-import { painted } from './tints';
 import { rememberPanes } from '../geometry/shopFolk';
 import * as THREE from 'three';
 import { bufferOf, handOver, release, strideOf } from './compact';
@@ -282,7 +281,7 @@ export function shapesOf(w: Welded, { layout, constants }: Result, last = true):
     layout = layout.map(p => p.name === 'position' ? { ...p, stride: 4 } : p);
     layout.push({ name: 'aStreetTile', at: 0, size: 1, stride: 4, offset: 3, normalized: false });
   }
-  if (painted.has(w)) {
+  if (w.painted) {
     const normal = layout.find(p => p.name === 'normal')!;
     layout = [...layout, { name: 'aStreetPaintBits', at: normal.at, size: 1, stride: 4, offset: 3, normalized: false }];
   }

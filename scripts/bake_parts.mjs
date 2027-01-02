@@ -126,6 +126,10 @@ try {
       const took = (Date.now() - from) / 1000;
       if (left.length) throw new Error(`the storage is full: ${left.length} pieces of ${id}`);
       const crates = [[id, await read(id, true)]];
+      const { files } = JSON.parse(opened(crates[0][1]).text);
+      if (files) for (const file of new Set(Object.values(files))) {
+        await writeFile(join(dist, 'parts', file), await read(file));
+      }
       for (const name of new Set(picturesOf(crates[0][1]))) crates.push([name, await read(name)]);
       made.set(id, { crates, took, cost: costOf(crates[0][1]) });
       if (process.env.RAW) await writeFile(join(process.env.RAW, `${id.replaceAll('/', '_')}.raw`), Buffer.concat(crates.map(([, b]) => b)));

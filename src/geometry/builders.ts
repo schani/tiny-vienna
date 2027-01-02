@@ -127,9 +127,9 @@ export class Builders {
         shipment.share();
       });
     });
-    return { built, kept: built.then(() => own ?? this.make(work, later, true, this.settled).kept) };
+    return { built, kept: built.then((b) => own ?? (b.files ? NONE : this.make(work, later, true, this.settled).kept)) };
   }
-  private make(work: Work, order: () => number, spare = false, from: Promise<unknown> = this.shipment ? this.free : Promise.resolve()): { built: Promise<Built>; kept: Promise<Kept> } {
+  make(work: Work, order: () => number, spare = false, from: Promise<unknown> = this.shipment ? this.free : Promise.resolve()): { built: Promise<Built>; kept: Promise<Kept> } {
     const n = this.count++;
     const kept = new Promise<Kept>((go) => this.kept.set(n, go));
     const built = from.then(() => this.ask<Built>({ do: 'build', n, work, have: [], cover: null, spare }, order));

@@ -423,6 +423,13 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
   };
   const made = (s: Split, w: Welded | null, result: Result) => {
     const shapes = w ? shapesOf(w, result) : [];
+    if (w?.copies) {
+      const m = s.mesh as THREE.InstancedMesh;
+      m.instanceMatrix = new THREE.InstancedBufferAttribute(w.copies.matrix, 16);
+      m.instanceColor = w.copies.color ? new THREE.InstancedBufferAttribute(w.copies.color, 3) : null;
+      m.count = m.instanceMatrix.count;
+      m.boundingBox = m.boundingSphere = null;
+    }
     for (const [name, a] of Object.entries(s.mesh.geometry.attributes)) if (isConstant(a)) for (const g of shapes) g.setAttribute(name, a);
     return shapes;
   };
@@ -473,7 +480,7 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
       const plain: THREE.Mesh[] = [];
       const buildings = new Map<string, Building>(), bounds = new THREE.Box3();
       for (const mesh of list) {
-        if ((mesh as THREE.InstancedMesh).isInstancedMesh) {
+        if ((mesh as THREE.InstancedMesh).isInstancedMesh && !mesh.userData.copies) {
           if ((mesh as THREE.InstancedMesh).count && mesh.userData.moves !== 0) swarms.push(new Swarm(mesh as THREE.InstancedMesh));
           continue;
         }
@@ -534,6 +541,13 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
         trash.push(first, ...more);
         had.push(...s.near);
         changed?.(s.mesh.parent);
+        if (s.mesh.userData.copies) {
+          const m = s.mesh as THREE.InstancedMesh;
+          m.dispose();
+          m.count = 0;
+          m.instanceColor = null;
+          m.instanceMatrix = new THREE.InstancedBufferAttribute(new Float32Array(), 16);
+        }
         const none = sketch(s.plan!);
         for (const [name, a] of Object.entries(first.attributes)) if (isConstant(a)) none.setAttribute(name, a);
         // a finished picture may still have them on its list of what moves

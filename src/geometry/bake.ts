@@ -1,6 +1,7 @@
 import type { TypedArray } from 'three';
 import { crate, uncrate } from '../render/crate';
-import type { Result } from '../render/weld';
+import { packPaint } from '../render/tints';
+import { shortNormals, type Result } from '../render/weld';
 import type { Area } from '../render/detail';
 import type { Builders } from './builders';
 import { shows, type Section } from './sections';
@@ -76,15 +77,46 @@ export function bake(builders: Builders, list: Section[], mark: string, clear: (
     await built;
     return Object.keys((await kept).blobs);
   };
+  // Keep fine furniture in its own crates. Building it again just for
+  // street squares used to construct every underground room as well.
+  const files = new Map<string, ArrayBuffer>();
   const read = async (key: string, part: boolean): Promise<string> => {
-    let bytes = await fetchKept(`${mark}/${key}`);
+    let bytes = files.get(key) ?? await fetchKept(`${mark}/${key}`);
     if (!bytes) throw new Error(`${key} was not kept`);
     if (part) {
       const kind = list.find((s) => s.work.id === key)!.work.kind;
       const built = await uncrate<Built>(bytes);
+      if (kind === 'furniture') {
+        // The renderer already converts these normals on arrival.
+        for (const { attributes: { normal } } of built.parcel.geometries) {
+          if (normal?.size === 3 && normal.array instanceof Float32Array) {
+            normal.array = shortNormals(normal.array);
+            normal.size = 4;
+            normal.normalized = true;
+          }
+        }
+        const keys = [...built.pieces.map(p => p.key), ...built.parcel.textures.filter(t => t.whole).map(t => 'picture ' + t.mark)];
+        built.files = {};
+        for (const name of new Set(keys)) {
+          const data = await fetchKept(`${mark}/${name.startsWith('picture ') ? '' : key + '/'}${name}`);
+          if (!data) throw new Error('Missing furniture piece ' + name);
+          const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
+          const file = Array.from(digest.slice(0, 10), n => n.toString(16).padStart(2, '0')).join('') + '.bin';
+          built.files[name] = file;
+          files.set(file, data);
+        }
+      }
       await thin(built, kind);
+      // Pack after thinning, which needs the original linear colours.
+      if (kind === 'furniture') for (const m of built.parcel.meshes) {
+        const shape = m.userData.shape as Result | undefined;
+        if (!shape || m.instances || m.userData.moves || matScale(m.matrix) > 2 || typeof m.material !== 'number') continue;
+        if (built.parcel.materials[m.material].type !== 'MeshStandardMaterial') continue;
+        if (shape.near) packPaint(shape.near, shape.layout);
+        if (shape.coarse) packPaint(shape.coarse, shape.layout);
+      }
       bytes = (await crate(built, strides(built), stepsOf(built, kind), true, xorsOf(built))).buffer as ArrayBuffer;
-    } else {
+    } else if (!files.delete(key)) {
       // unwrap inner level-6 deflate so bake_parts compresses once at level 9 and workers skip redundant DecompressionStreams
       const pixels = await uncrate<TypedArray>(bytes);
       bytes = (await crate(pixels, new Map(), undefined, true)).buffer as ArrayBuffer;

@@ -1031,29 +1031,54 @@ const paneMat = new THREE.MeshStandardMaterial({ color: '#cfe3ea', transparent: 
 mark(paneMat, 'G_GLAZING');
 
 export function buildStairwells(group: THREE.Group, data: StreetscapeData, glow: THREE.MeshStandardMaterial) {
-  // Each flight streams independently. A 256 m street tile can include
-  // several other stations and all the tables and displays along the way.
+  // Keep the street silhouettes in the city. Below the lip, all exits of
+  // a station share one demand-loaded piece and one set of entrance points.
   for (const s of data.stairwells) {
     const start = group.children.length;
-    buildEntrance(group, data, s, glow);
-    for (const m of group.children.slice(start)) m.userData.enclosure = `hall ${s.x} ${s.z}`;
+    const inside = stairKits(group);
+    const { at } = stairwell(s, data.pavilions);
+    const G = gy(...at(-.12));
+    const plan = buildFlights(s, data.pavilions, G, inside.solid, inside.lit, inside.letters, inside.polished, inside.steel, inside.display);
+    finishStairs(group, inside);
+    const station = s.t === 'ubahn' ? stationAt(s) : s.t === 'loos' ? 'loos' : 'albertina';
+    for (const m of group.children.slice(start)) {
+      m.userData.enclosure = `hall ${station}`;
+      m.userData.entrance = [s.x, s.z];
+    }
+    const street = group.children.length;
+    buildEntrance(group, data, s, plan);
+    for (const m of group.children.slice(street)) m.userData.enclosure = 'balustrade';
   }
 }
 
-function buildEntrance(group: THREE.Group, data: StreetscapeData, s: Entrance, glow: THREE.MeshStandardMaterial) {
-  const solid = new Kit();
-  const glass = new Kit();
-  const polished = new Kit(), steel = new Kit();
-  const display = { group, wares: new Kit(), panes: new Kit() };
-  const lit = new Kit();
-  const letters = new Kit();
+function stairKits(group: THREE.Group) {
+  return { solid: new Kit(), glass: new Kit(), polished: new Kit(), steel: new Kit(), lit: new Kit(), letters: new Kit(),
+    display: { group, wares: new Kit(), panes: new Kit() } };
+}
+
+function buildEntrance(group: THREE.Group, data: StreetscapeData, s: Entrance, { opening, top, bottom }: ReturnType<typeof buildFlights>) {
+  const kits = stairKits(group);
+  const { solid, glass, polished, steel, lit, letters } = kits;
+  solid.coordinates = polished.coordinates = () => [0, 5];
   const scrolls: THREE.Matrix4[] = [];
   {
     const { at: W, roofed, w } = stairwell(s, data.pavilions);
     const G = gy(...W(-0.12));
     const loos = s.t === 'loos';
     const ladies = s.x > -60;
-    const { opening } = buildFlights(s, data.pavilions, G, solid, lit, letters, polished, steel, display);
+    // Aerial views look into the street cuts even with the rooms away.
+    // Keep the concrete bed behind the top flight and the two cheeks.
+    // Stop at the landing, never across the path into the station.
+    const [bx, bz] = top.point(top.length / 2);
+    const slope = Math.atan2(top.drop, top.length);
+    solid.add(new THREE.BoxGeometry(w, .18, Math.hypot(top.length, top.drop) + .3).rotateX(slope),
+      '#393837', bx, G - top.drop / 2 - .54, bz, 0, s.r);
+    for (const side of [-1,1]) {
+      const [x,z] = top.point(top.length / 2, side * (w / 2 + .035));
+      solid.box(.08, top.drop + .62, top.length, '#454341', x, G - top.drop / 2 - .33, z, s.r);
+    }
+    const [lx, lz] = top.point(top.length + 1);
+    solid.box(w, .12, 2.3, '#272526', lx, G - bottom - .3, lz, s.r);
     const openBars = s.name === 'Minoritenplatz';
     const granite = stationAt(s) === 'stephansplatz';
     const railH = granite ? .97 : 1.1;
@@ -1156,6 +1181,10 @@ function buildEntrance(group: THREE.Group, data: StreetscapeData, s: Entrance, g
     .tube(curl([[0.06, 0.37], [0.3, 0.5], [0.72, 0.5], [0.86, 0.68], [0.66, 0.86], [0.42, 0.78], [0.42, 0.64], [0.58, 0.62], [0.62, 0.7]]), 0.018, '#d9d7cf')
     .tube(curl([[0.06, 0.93], [0.16, 0.7], [0.24, 0.56], [0.5, 0.42], [0.94, 0.37]]), 0.018, '#d9d7cf');
   instancedM(group, scroll, bodyMat, scrolls, false, 'loos-scrolls');
+  finishStairs(group, kits);
+}
+
+function finishStairs(group: THREE.Group, { solid, glass, polished, steel, lit, letters, display }: ReturnType<typeof stairKits>) {
   const stone = bodyMat.clone();
   mark(stone,'G_STAIR');
   still(group, solid, stone);
