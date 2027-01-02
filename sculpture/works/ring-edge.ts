@@ -243,128 +243,6 @@ function wreath(s: Sculpt, p: V3, r: number, n: V3, l: number, m?: string) {
   }
 }
 
-/** Beethoven on a rock, hands laid over each other on the left knee, coat skirts falling over the lap. 1.8 m figure units. */
-function beethovenSeated(s: Sculpt) {
-  s.piece(() => {
-    s.slab([0.0, 0.25, -0.2], [0.56, 0.5, 0.5], 0.06, { rz: 2 });
-    s.slab([0.2, 0.24, -0.1], [0.26, 0.46, 0.44], 0.05, { k: 0.04, ry: 14 });
-    s.slab([-0.17, 0.2, -0.1], [0.3, 0.44, 0.4], 0.05, { k: 0.04, ry: -12, rz: 6 });
-    s.slab([0.02, 0.04, -0.12], [0.66, 0.08, 0.68], 0.03, { k: 0.04 });
-    for (let i = 0; i < 30; i++) {
-      const a = 1.3 + (i / 30) * 3.7;
-      const y = 0.06 + ((i * 0.618) % 1) * 0.36;
-      s.slab([Math.sin(a) * 0.27, y, -0.2 + Math.cos(a) * 0.25], [0.19, 0.13, 0.16], 0.01, { k: 0.015, rx: i * 47, ry: i * 31, rz: i * 23 });
-    }
-  }, 0.03);
-  s.piece(() => {
-    const b = bodyOf(s, {
-      dress: 'trousers', girth: 1.06, hair: 'none', headScale: 1.16, neck: -0.012, age: 0.35, lean: 14, side: 3, twist: 6, head: { yaw: -20, pitch: 15, tilt: -2 },
-      traits: { nose: 0.95, brow: 1.3, frown: 0.85, smile: -0.7, lips: 0.85, jaw: 1.15, chin: 1.15, hollow: -0.3, long: 0.95 },
-      pelvis: [0.01, 0.56, -0.16], footR: [-0.1, 0.072, 0.16], footL: [0.22, 0.075, 0.4], kneeR: [-0.6, 0.5, 1], kneeL: [0.2, 0.5, 1], toes: 12,
-      handR: [0.06, 0.775, 0.275], elbowR: [-0.55, -0.7, -0.35], palmR: { palm: [0.1, -1, 0.1], dir: [0.95, -0.16, 0.28], curl: 0.15 },
-      handL: [0.265, 0.725, 0.27], elbowL: [0.4, -0.8, -0.35], palmL: { palm: [-0.05, -1, 0.1], dir: [-0.86, -0.02, 0.5], curl: 0.15 },
-    });
-    const { j, T } = b;
-    const [K, Q] = [j.kneeL, j.kneeR];
-    for (const [k, a, sg] of [[K, j.footL, 1], [Q, j.footR, -1]] as Array<[V3, V3, Side]>) {
-      s.limb(add(j.pelvis, [sg * 0.1, 0.02, 0.03]), k, 0.115, 0.088, { k: 0.02 });
-      around(s, [add(k, [0, 0.004, 0.006]), lerp(k, a, 0.4), lerp(k, a, 0.82), add(a, [0, -0.01, 0.0])], [0.086, 0.08, 0.072, 0.068], { folds: 6, amp: 0.018, top: 0.5, seed: 4 + sg, drift: 0.8 }, [0, 0.5, 1]);
-      s.slab(add(a, [sg * 0.008, -0.062, 0.072]), [0.1, 0.018, 0.27], 0.008, { k: 0.004, ry: sg * 10 });
-      s.slab(add(a, [0, -0.05, -0.034]), [0.075, 0.04, 0.07], 0.008, { k: 0.004 });
-    }
-    // hands in the round over the knee
-    s.detail(() => {
-      paw(s, j.handL, [-0.86, -0.02, 0.5], [-0.05, -1, 0.1], 1, 1.18, 0.35);
-      paw(s, add(j.handR, [0, 0.012, 0]), [0.95, -0.16, 0.28], [0.1, -1, 0.1], -1, 1.18, 0.4);
-    }, 0.013, 0.6);
-    const front = (x: number, y: number, o = 0): V3 => T(x, y, (0.105 + 0.04 * Math.sin(Math.min(1, (0.56 - y) / 0.3) * 1.57)) * Math.sqrt(Math.max(0.1, 1 - (x / 0.24) ** 2)) + 0.012 + o);
-    s.detail(() => {
-      const ring = (y: number, rx: number, rz: number, a: number, z = 0) => hoop([0, 0, 0], rx, rz, a, 360 - a, 14).map((q) => T(q[0], y, q[2] + z));
-      drape(s, [ring(0.54, 0.12, 0.095, 40), ring(0.47, 0.18, 0.12, 48, 0.01), ring(0.3, 0.195, 0.145, 46), ring(0.12, 0.2, 0.155, 48), ring(-0.02, 0.22, 0.175, 60)], { folds: 9, amp: 0.012, thick: 0.034, seed: 3, fall: 0.5 });
-      for (const sg of [-1, 1] as Side[]) {
-        sleeve(b, sg, 1.93, [0.03, [0.066, 0.076], 0.076, 0.072, 0.066, 0.058, 0.047], { folds: 6, amp: 0.026, seed: 6 + sg, drift: 1.9, thick: 0.034, top: 0.7, clear: false });
-        const [E, A] = sg > 0 ? [j.elbowL, j.handL] : [j.elbowR, j.handR];
-        const S = sg > 0 ? j.shoulderL : j.shoulderR;
-        s.limb(lerp(S, T(0, 0.5, -0.02), 0.45), lerp(S, E, 0.3), 0.06, 0.07, { k: 0.05 });
-        s.limb(lerp(E, A, 0.72), lerp(E, A, 0.94), 0.052, 0.053, { k: 0.006 });
-      }
-    }, 0.028, 0.8);
-    s.detail(() => {
-      // waistcoat drawn into creases over the stomach
-      const g = (y: number, o: number) => [-1, -0.6, -0.2, 0.2, 0.6, 1].map((u) => front(u * 0.14, y, o));
-      s.sheet([g(0.47, -0.016), g(0.36, -0.012), g(0.24, -0.008), g(0.14, -0.004), g(0.06, -0.004)], 0.03, { k: 0.006 });
-      for (const [y, q] of [[0.3, 0.012], [0.265, -0.012], [0.225, 0.014], [0.19, -0.01], [0.15, 0.01]]) s.tube(spline([front(-0.11, y + q, 0.004), front(-0.03, y - 0.012, 0.01), front(0.05, y - 0.008, 0.01), front(0.11, y + 0.012, 0.004)], 4), 0.011, { k: 0.012 });
-      // neckcloth, and the frilled jabot falling in folds from side to side
-      for (const y of [0.55, 0.585, 0.612]) s.ring(T(0, y, 0.012), 0.062, 0.018, sub(T(0, 1, -0.2), T(0, 0, 0)), { k: 0.006 });
-      for (let i = 0; i < 6; i++) {
-        const y = 0.52 - i * 0.034;
-        const w = 0.03 + 0.012 * Math.sin((i / 5) * 2.6);
-        const q = i % 2 ? 1 : -1;
-        s.tube(spline([front(q * -w, y + 0.016, 0.014), front(q * -w * 0.3, y - 0.004, 0.036), front(q * w * 0.5, y - 0.014, 0.036), front(q * w * 1.15, y - 0.002, 0.016), front(q * w * 0.75, y - 0.03, 0.026)], 4), [0.011, 0.0165, 0.0175, 0.013, 0.012].flatMap((r) => [r, r, r, r]).slice(0, 17), { k: 0.004 });
-      }
-      for (const sx of [-1, 1]) {
-        // high collar standing off the neck, broad lapels lying on the breast
-        s.sheet([
-          [T(sx * 0.0, 0.625, -0.105), T(sx * 0.065, 0.655, -0.07), T(sx * 0.1, 0.67, 0.0), T(sx * 0.1, 0.635, 0.066), T(sx * 0.066, 0.54, 0.115)],
-          [T(sx * 0.0, 0.59, -0.125), T(sx * 0.09, 0.6, -0.085), T(sx * 0.13, 0.605, 0.0), T(sx * 0.138, 0.575, 0.08), front(sx * 0.105, 0.5, 0.02)],
-          [T(sx * 0.0, 0.535, -0.125), T(sx * 0.1, 0.545, -0.095), T(sx * 0.155, 0.55, 0.0), T(sx * 0.165, 0.525, 0.085), front(sx * 0.15, 0.455, 0.022)],
-        ], 0.026, { k: 0.006 });
-        s.sheet([
-          [front(sx * 0.066, 0.52, 0.018), front(sx * 0.082, 0.4, 0.02), front(sx * 0.1, 0.28, 0.018), front(sx * 0.12, 0.17, 0.01)],
-          [front(sx * 0.125, 0.5, 0.028), front(sx * 0.14, 0.4, 0.028), front(sx * 0.14, 0.28, 0.022), front(sx * 0.14, 0.17, 0.012)],
-          [front(sx * 0.175, 0.47, 0.024), front(sx * 0.18, 0.4, 0.022), front(sx * 0.165, 0.29, 0.016), front(sx * 0.15, 0.17, 0.01)],
-        ], 0.026, { k: 0.006 });
-      }
-    }, 0.017, 0.6);
-    s.detail(() => {
-      // cloak over the right thigh, hanging from the knee to the ground
-      drape(s, [
-        [[0.0, 0.69, 0.02], [-0.12, 0.72, -0.02], [-0.22, 0.68, -0.12], [-0.27, 0.58, -0.24]],
-        [add(Q, [0.17, 0.05, -0.05]), add(Q, [0.02, 0.105, -0.05]), add(Q, [-0.09, 0.04, -0.12]), [-0.32, 0.48, -0.16]],
-        [add(Q, [0.17, -0.05, 0.04]), add(Q, [0.02, 0.0, 0.1]), add(Q, [-0.09, -0.04, 0.0]), [-0.335, 0.4, -0.14]],
-        [add(Q, [0.12, -0.26, 0.04]), add(Q, [-0.01, -0.24, 0.12]), add(Q, [-0.1, -0.24, 0.02]), [-0.35, 0.22, -0.14]],
-        [[-0.15, 0.03, 0.28], [-0.24, 0.025, 0.31], [-0.34, 0.025, 0.2], [-0.375, 0.03, -0.12]],
-      ], { folds: 9, amp: 0.036, seed: 6, thick: 0.036, hem: 0.012, drift: 0.5, top: 0.15, fall: 0.8 });
-      // coat skirt over the lap and left knee, its hem lifted off the boot
-      drape(s, [
-        [[-0.1, 0.685, 0.06], [0.04, 0.7, 0.07], [0.17, 0.7, 0.06], [0.28, 0.66, 0.0], [0.32, 0.6, -0.12]],
-        [add(K, [-0.32, 0.05, -0.08]), add(K, [-0.16, 0.085, -0.03]), add(K, [0.0, 0.115, -0.02]), add(K, [0.1, 0.06, -0.06]), add(K, [0.12, -0.05, -0.16])],
-        [add(K, [-0.34, -0.1, 0.05]), add(K, [-0.17, -0.04, 0.1]), add(K, [0.0, 0.0, 0.115]), add(K, [0.1, -0.05, 0.06]), add(K, [0.125, -0.16, -0.08])],
-        [add(K, [-0.32, -0.3, 0.05]), add(K, [-0.16, -0.24, 0.12]), add(K, [0.01, -0.18, 0.14]), add(K, [0.115, -0.17, 0.08]), add(K, [0.14, -0.24, -0.06])],
-        [add(K, [-0.27, -0.55, 0.05]), add(K, [-0.14, -0.43, 0.13]), add(K, [0.01, -0.31, 0.16]), add(K, [0.125, -0.25, 0.09]), add(K, [0.16, -0.3, -0.06])],
-      ], { folds: 7, amp: 0.045, seed: 16, thick: 0.034, hem: 0.03, drift: 0.7, top: 0.2 });
-      // coat tails over the rock at the left and behind
-      drape(s, [
-        [[-0.27, 0.54, -0.22], [-0.2, 0.56, -0.36], [0.05, 0.56, -0.4], [0.22, 0.55, -0.34], [0.29, 0.54, -0.12]],
-        [[-0.33, 0.34, -0.2], [-0.23, 0.33, -0.47], [0.05, 0.34, -0.5], [0.25, 0.33, -0.44], [0.335, 0.32, -0.12]],
-        [[-0.36, 0.06, -0.18], [-0.26, 0.1, -0.5], [0.05, 0.14, -0.53], [0.27, 0.16, -0.48], [0.355, 0.17, -0.1]],
-      ], { folds: 10, amp: 0.035, seed: 11, top: 0.4, thick: 0.036, clear: false, hem: 0.03 });
-    }, 0.028, 0.8);
-    onHead(b, () => {
-      bridge(b, 1.15);
-      // thick waving shock of hair standing off brow, temples and nape
-      mane(b, { brow: 0.42, temple: 0.42, edge: 0.13, locks: 5, deep: 0.006, strands: 13, fine: 0.002, wave: 1.2, thick: (t) => 0.024 + 0.012 * hump(t, 70, 40) });
-      for (let i = 0; i < 52; i++) {
-        const v = (i + 0.5) / 52;
-        const a = i * 2.39996;
-        const y = 1 - 1.7 * v;
-        const q = Math.sqrt(Math.max(0, 1 - y * y));
-        const n: V3 = [Math.sin(a) * q, y, Math.cos(a) * q];
-        if ((n[2] > 0.5 && n[1] < 0.45) || (n[2] > 0.2 && n[1] < -0.28)) continue;
-        const c: V3 = [n[0] * 0.096, 0.036 + n[1] * 0.11, -0.018 + n[2] * 0.115];
-        // locks combed back and down from the crown, each ending in a hook
-        const d = norm(sub([n[0] * 1.3, -1, -0.5], mul(n, n[1] * -1 - 0.5 * n[2])));
-        const w = norm(cross(n, d));
-        const q2 = i % 2 ? 1 : -1;
-        const P = (l: number, x: number, o: number): V3 => add(c, add(add(mul(d, l), mul(w, x * q2)), mul(n, o)));
-        tress(b, [P(-0.036, -0.004, 0.0), P(-0.01, 0.016, 0.009), P(0.018, 0.01, 0.011), P(0.036, -0.012, 0.008), P(0.03, -0.028, 0.011)], 0.021, 3);
-      }
-      for (const [x, e, l] of [[0.03, 0.045, 0.05], [0.005, 0.03, 0.036], [-0.028, -0.052, 0.045], [-0.052, -0.07, 0.03]]) lock(b, [[x, 0.125, 0.045], [x + 0.004, 0.118, 0.08], [(x + e) / 2, 0.095, 0.094], [e, 0.108 - l, 0.084]], 0.0125);
-      for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) lock(b, [[sx * 0.082, 0.05 - i * 0.03, 0.03 - i * 0.02], [sx * 0.106, 0.02 - i * 0.03, 0.04 - i * 0.02], [sx * 0.092, -0.012 - i * 0.026, 0.05 - i * 0.022]], 0.0165);
-    });
-  }, 0.028);
-}
-
 /** bird of prey pressed against the rock: body, hooked head bent to `look`, the near wing raised */
 function vulture(s: Sculpt, p: V3, look: V3) {
   s.piece(() => {
@@ -1056,6 +934,12 @@ function motto(s: Sculpt, p: V3, ry: number, rim: O2, lines: Array<[string, numb
 
 export default works(
   {
+    id: 'beethoven-seated', partOf: 'beethoven', fixed: true, preserveFar: true,
+    name: 'Ludwig van Beethoven', place: 'Beethovenplatz', artist: 'Caspar von Zumbusch', year: '1880',
+    x: 523.8, z: 466.5, facing: 120.4, photo: 'beethoven',
+    about: 'The seated bronze at the top of the Beethoven monument.', build: () => {},
+  },
+  {
     id: 'beethoven',
     name: 'Beethoven-Denkmal',
     place: 'Beethovenplatz',
@@ -1088,7 +972,7 @@ export default works(
       inscribe(s, [['LUDWIG', 0.09, 3.52, 0.46], ['VAN', 0.055, 3.385, 0.17], ['BEETHOVEN.', 0.09, 3.25, 0.78]], 0.585, L, { depth: 0.014, fat: 0.02 });
       s.tone = BEET;
       s.stack([{ w: 1.12, d: 1.2, h: 0.09 }], top);
-      s.at({ pos: [0, top + 0.09, -0.02], scale: 1.6 }, () => beethovenSeated(s));
+      // The seated bronze and its rock come from the scan.
       s.at({ pos: [0, 1.57, 0], ry: -90 }, () => prometheus(s));
       s.at({ pos: [0, 1.57, 0], ry: 82 }, () => nike(s));
       s.at({ pos: [0, 1.57, 0] }, () => musicPutti(s));

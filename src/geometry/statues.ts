@@ -35,6 +35,9 @@ export interface StatueRecord {
   close?: [number, number];
   credit: { artist: string; license: string; page: string } | null;
   lods: StatueLod[];
+  partOf?: string;
+  /** Independently packed figures sharing one placement, selection and LOD transition. */
+  parts?: StatueRecord[];
 }
 
 // Restored ensembles retain less soot. Parliament's attic mixes Carrara marble
@@ -57,7 +60,13 @@ const NEAR_ZOOM = 3.2;
 
 export const loadStatueRecords = async (blob?: Blob | null): Promise<StatueRecord[]> => {
   const records: StatueRecord[] = JSON.parse(await (blob ?? await cityFile('statues.json')).text());
-  return records.flatMap((r) => [r, ...(r.also ?? []).map((place) => ({ ...r, y: undefined, scale: undefined, ...place }))]);
+  const owners = new Map(records.filter(r => !r.partOf).map(r => [r.id, r]));
+  for (const r of records) if (r.partOf) {
+    const owner = owners.get(r.partOf);
+    if (!owner) throw new Error('Missing statue for ' + r.id);
+    (owner.parts ??= []).push(r);
+  }
+  return records.filter(r => !r.partOf).flatMap((r) => [r, ...(r.also ?? []).map((place) => ({ ...r, y: undefined, scale: undefined, ...place }))]);
 };
 
 /** bytes of a shape in memory, and in its file */
@@ -100,6 +109,8 @@ export interface Statues {
 
 interface Slot {
   r: StatueRecord;
+  shape: StatueRecord;
+  assembly?: Slot[];
   g: THREE.Group;
   centre: THREE.Vector3;
   bounds: THREE.Box3;
@@ -133,7 +144,26 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
     const bounds = new THREE.Box3(new THREE.Vector3(...near.lo), new THREE.Vector3(...near.hi)).applyMatrix4(g.matrixWorld);
     const size = Math.max(...near.hi.map((v, i) => v - near.lo[i])) * g.scale.x;
     // A few flat reliefs have no far scan. Ask for them at 32 pixels across.
-    slots.push({ r, g, centre, bounds, detail: size / statueSwitchPixels(far) });
+    const detail = size / statueSwitchPixels(far);
+    const base: Slot = { r, shape: r, g, centre, bounds, detail };
+    slots.push(base);
+    if (r.parts) {
+      const assembly = [base];
+      for (const shape of r.parts) {
+        const [l, coarse] = shape.lods;
+        bounds.union(new THREE.Box3(new THREE.Vector3(...l.lo), new THREE.Vector3(...l.hi)).applyMatrix4(g.matrixWorld));
+        const span = Math.max(...l.hi.map((v, i) => v - l.lo[i])) * g.scale.x;
+        base.detail = Math.max(base.detail, span / statueSwitchPixels(coarse));
+        const part = { r, shape, g, centre, bounds, detail };
+        assembly.push(part);
+        slots.push(part);
+      }
+      bounds.getCenter(centre);
+      for (const s of assembly) {
+        s.assembly = assembly;
+        s.detail = base.detail;
+      }
+    }
     group.add(g);
   }
   group.traverse((o) => {
@@ -144,7 +174,7 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
   const standing = new Map(slots.map((slot) => [slot.r, slot]));
   let held = 0;
   const place = (slot: Slot, coded: Uint8Array, lod: 0 | 1) => {
-    const l = slot.r.lods[lod], m = statueMesh(statueBytes(coded, l), l, slot.r.id === 'herkules' ? 0.6 : undefined, finish(slot.r), lod === 0);
+    const l = slot.shape.lods[lod], m = statueMesh(statueBytes(coded, l), l, slot.r.id === 'herkules' ? 0.6 : undefined, finish(slot.r), lod === 0);
     m.userData.record = slot.r;
     m.updateMatrix();
     m.matrixAutoUpdate = false;
@@ -152,7 +182,7 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
     slot.g.add(m);
     m.updateMatrixWorld();
     m.userData.bytes = m.geometry.attributes.position.count * 20 + m.geometry.index!.array.byteLength;
-    if (lod === 0) m.userData.bytes += statueReliefs(slot.r.id, m, () => arrived([], [], true));
+    if (lod === 0) m.userData.bytes += statueReliefs(slot.shape.id, m, () => arrived([], [], true));
     held += m.userData.bytes;
     return m;
   };
@@ -165,14 +195,14 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
     const byOff = new Map<number, Slot[]>();
     for (const slot of some) {
       slot.asked = Infinity;
-      const off = slot.r.lods[1].off, list = byOff.get(off);
+      const off = slot.shape.lods[1].off, list = byOff.get(off);
       if (list) list.push(slot);
       else byOff.set(off, [slot]);
     }
     const groups = [...byOff.entries()].sort((a, b) => a[0] - b[0]);
     const runs: Array<{ from: number; to: number; groups: Array<[number, Slot[]]> }> = [];
     for (const entry of groups) {
-      const [off, list] = entry, l = list[0].r.lods[1], last = runs[runs.length - 1], to = off + codedOf(l);
+      const [off, list] = entry, l = list[0].shape.lods[1], last = runs[runs.length - 1], to = off + codedOf(l);
       if (last && off - last.to < BETWEEN && to - last.from <= SPAN) {
         last.to = Math.max(last.to, to);
         last.groups.push(entry);
@@ -187,7 +217,7 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
           const [bin] = await Promise.all([farPart(run.from, run.to, urgent), MeshoptDecoder.ready]);
           for (const [off, list] of run.groups) {
             if (due()) await breath();
-            const l = list[0].r.lods[1], decoded = statueBytes(new Uint8Array(bin, off - run.from, codedOf(l)), l);
+            const l = list[0].shape.lods[1], decoded = statueBytes(new Uint8Array(bin, off - run.from, codedOf(l)), l);
             list.forEach((slot, idx) => {
               const m = statueMesh(idx ? decoded.slice(0) : decoded, l, slot.r.id === 'herkules' ? 0.6 : undefined, finish(slot.r), false);
               m.userData.record = slot.r;
@@ -212,13 +242,13 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
   const look: Statues['look'] = (views, zoom, prefetch = true, nearOnly = false) => {
     const now = performance.now();
     const ranked = slots.map((slot) => {
-      const { position: p } = slot.g, l = slot.r.lods[0], size = Math.max(l.hi[0] - l.lo[0], l.hi[1] - l.lo[1]) * (slot.r.scale ?? 1);
+      const { position: p } = slot.g, l = slot.r.lods[0], size = slot.assembly ? slot.bounds.max.y - slot.bounds.min.y : Math.max(l.hi[0] - l.lo[0], l.hi[1] - l.lo[1]) * (slot.r.scale ?? 1);
       // what stands on a roof is seen beside the ground below it
       const k = size * zoom < 1.2 ? -1 : views.findIndex((v) => v.area(p.x, p.z, size + Math.max(0, p.y)));
       return { slot, k: k < 0 ? views.length : k, d: Math.hypot(p.x - views[0].x, p.z - views[0].z) };
     }).sort((a, b) => a.k - b.k || a.d - b.d);
     // flat reliefs have nothing to show from afar
-    const missing = ranked.filter(({ slot }) => !slot.far && slot.r.lods[1].n);
+    const missing = ranked.filter(({ slot }) => !slot.far && slot.shape.lods[1].n);
     nearFine = !missing.some(({ k }) => k === 0);
     fine = !missing.some(({ k }) => k < 2);
     if (!busy) {
@@ -231,7 +261,7 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
         const picked: Slot[] = [], offs = new Set<number>();
         for (const { slot, k } of due) {
           if (urgent ? k !== 0 : (k < views.length) !== seen) continue;
-          const off = slot.r.lods[1].off;
+          const off = slot.shape.lods[1].off;
           if (!offs.has(off) && offs.size >= TOGETHER) continue;
           offs.add(off);
           picked.push(slot);
@@ -253,7 +283,7 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
         const { slot } = ranked[i], mesh = slot[lod];
         if (!mesh) continue;
         gone.push(mesh);
-        held -= mesh.userData.bytes ?? bytesOf(slot.r.lods[1]);
+        held -= mesh.userData.bytes ?? bytesOf(slot.shape.lods[1]);
         slot[lod] = undefined;
         if (lod === 'near') slot.loading = false;
         else slot.asked = 0;
@@ -273,7 +303,7 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
       if (slot.near || slot.loading) { queuedNear.splice(i, 1); continue; }
       if (holdFarNear && tier > 1) break;
       const cap = tier <= 1 ? 6 : 3;
-      if (activeNear >= cap && !nearFiles.has(slot.r.id)) {
+      if (activeNear >= cap && !nearFiles.has(slot.shape.id)) {
         if (tier > 1) break;
         i++;
         continue;
@@ -284,7 +314,7 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
   };
   const loadNear = (slot: (typeof slots)[number], priority: RequestPriority) => {
     slot.loading = true;
-    const { id } = slot.r;
+    const { id } = slot.shape;
     // those that stand in several places are asked for by all of them at once
     if (!nearFiles.has(id)) {
       activeNear++;
@@ -348,14 +378,18 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
       const isShown = slot.r === shown;
       const tier = isShown ? 0 : inSight && dist < 80 ? 1 : inSight ? 2 : 3;
       if (slot.g.visible && !skipSaint && !occluded) {
-        if (tier <= 1 && ((slot.detailed ?? inReach) ? !slot.near : (slot.r.lods[1].n > 0 && !slot.far))) pending++;
+        if (tier <= 1 && ((slot.detailed ?? inReach) ? !slot.near : (slot.shape.lods[1].n > 0 && !slot.far))) pending++;
         if (inReach && !slot.near && !slot.loading) {
           wantNear.push({ slot, tier, score: dist / Math.max(0.5, slot.detail * 40) });
         }
       }
-      const showNear = (slot.detailed ?? inReach) && !!slot.near;
+      // Both files can arrive on different frames. Keep the whole monument
+      // at the previous resolution until its last figure can switch too.
+      const ready = slot.assembly?.every(s => !!s.near) ?? !!slot.near;
+      const coarse = slot.assembly?.every(s => !!s.far) ?? !!slot.far;
+      const showNear = ready && ((slot.detailed ?? inReach) || (!!slot.assembly && !coarse));
       if (slot.near) slot.near.visible = showNear;
-      if (slot.far) slot.far.visible = !showNear;
+      if (slot.far) slot.far.visible = coarse && !showNear;
       const stone = id === 'dom-epitaph-nord' ? reliefStone : sootyStatueMaterial;
       const material = slot.r === shown ? shownStatueMaterial : dom ? stone : id === 'austriabrunnen' ? freyungStone : statueMaterial;
       if (slot.far) slot.far.material = material;
@@ -384,10 +418,13 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
     get nearReady() {
       return selectedOnce && nearPending === 0 && !told;
     },
-    here: (r) => standing.get(r)!.far !== undefined || standing.get(r)!.near !== undefined,
+    here: (r) => {
+      const slot = standing.get(r)!;
+      return slot.assembly ? slot.assembly.every(s => !!s.far) || slot.assembly.every(s => !!s.near) : !!(slot.far || slot.near);
+    },
     setNight: (glow) => void (statueGlow.value = glow),
     pick: (ray) => {
-      const shown = slots.filter((slot) => slot.g.visible && !slot.r.fixed).map((slot) => (slot.near?.visible ? slot.near : slot.far)).filter((m) => !!m);
+      const shown = slots.filter((slot) => slot.g.visible && !slot.r.fixed).map((slot) => (slot.near?.visible ? slot.near : slot.far)).filter((m) => !!m?.visible);
       const hit = ray.intersectObjects(shown, false)[0];
       return hit ? { record: hit.object.userData.record as StatueRecord, distance: hit.distance } : null;
     },
@@ -397,12 +434,13 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
 /** Height of the statue's visual centre and its overall radius, in world metres. */
 export function statueExtent(r: StatueRecord) {
   const l = r.lods[0];
+  const top = r.parts ? Math.max(l.hi[1], ...r.parts.map(p => p.lods[0].hi[1])) : l.hi[1];
   const s = r.scale ?? 1;
   const base = r.y ?? STREET_Y;
   if (r.close) return { midY: base + r.close[0], height: r.close[1], width: r.close[1] };
   return {
-    midY: base + ((l.lo[1] + l.hi[1]) / 2) * s,
-    height: (l.hi[1] - l.lo[1]) * s,
+    midY: base + ((l.lo[1] + top) / 2) * s,
+    height: (top - l.lo[1]) * s,
     width: Math.max(l.hi[0] - l.lo[0], l.hi[2] - l.lo[2]) * s,
   };
 }

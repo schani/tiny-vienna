@@ -247,36 +247,9 @@ const fischer = figure([['JOHANN BERNHARD', 0.8], ['FISCHER V. ERLACH', 0.84]], 
 }, (s) => { s.piece(() => s.slab([-0.12, 0.22, -0.14], [0.2, 0.44, 0.18], 0.03, { k: 0.02 }), 0.03); });
 void lace; void loop; void around; void crease;
 
-const jasomirgott = figure([['HERZOG', 0.34], ['HEINRICH JASOMIRGOTT', 1.06]], {
-  side: 1, twist: -3, head: { yaw: -40, pitch: -9 }, age: 0.28, traits: { nose: 1.12, long: 1.05, brow: 1.05 } as never, footL: [0.17, 0.05, 0.24], kneeL: [0.2, 0, 1], footR: [-0.15, 0.07, -0.02], kneeR: [-0.3, 0, 1], toes: 18,
-  handR: [-0.19, 1.13, 0.13], elbowR: [-1, 0.05, -0.1], palmR: { palm: [0.3, 0, -0.9], dir: [0.75, -0.55, 0.1], curl: 0.4 }, handL: [0.31, 0.95, 0.2], elbowL: [1, -0.05, -0.5], palmL: { palm: [-0.7, -0.2, 0.2], dir: [-0.05, -0.95, 0.25], curl: 0.6 },
-}, (c) => {
-  const { s, j, T } = c;
-  for (const q of SIDES) hose(c, q, 0.063);
-  shoe(c, -1, { toe: 18, w: 0.04 }); shoe(c, 1, { toe: 18, w: 0.043 });
-  // tunic gathered at the neck and pleated below the belt, slit over the forward leg
-  s.detail(() => drape(s, [arc(c, 0.55, 0.095, 0.08), arc(c, 0.42, 0.18, 0.145), arc(c, 0.28, 0.174, 0.158, 0, 0.01), arc(c, 0.17, 0.162, 0.148)], { closed: true, folds: 15, amp: 0.022, thick: 0.03, seed: 4, top: 0.7 }), 0.0185 * K * 0.8, 0.8);
-  cl(c, [turn(c, 0.17, 0.16, 0.145, 30, 354, 0, 22), turn(c, 0.0, 0.196, 0.178, 32, 366, 0, 22), low(0.0, 0.72, 0.01, 0.232, 0.222, 34, 376, 22), low(0.0, 0.5, 0.01, 0.25, 0.24, 34, 380, 22)], { folds: 17, amp: 0.038, top: 0.55, seed: 6 });
-  for (const q of SIDES) sleeve(c, q, 0.058, { amp: 0.016, folds: 6, end: 1.8 });
-  cuff(c, 1, 1.45, 1.8, 0.058, { lace: false, n: 3 });
-  // mantle: off the right shoulder behind the arm, across the breast to the left shoulder and over that arm, to the ground on both sides
-  cl(c, [turn(c, 0.57, 0.1, 0.085, -50, 326, 0, 20), turn(c, 0.52, 0.175, 0.13, -46, 320, 0, 20), turn(c, 0.45, 0.235, 0.17, -20, 312, 0, 20), turn(c, 0.36, 0.268, 0.195, 40, 300, 0, 20)], { folds: 6, amp: 0.022, seed: 8, top: 0.6 });
-  cl(c, [[T(-0.19, 0.5, 0.04), T(-0.08, 0.545, 0.085), T(0.08, 0.57, 0.04)], [T(-0.12, 0.46, 0.15), T(0.03, 0.475, 0.165), T(0.19, 0.51, 0.04)], [T(-0.03, 0.4, 0.185), T(0.13, 0.385, 0.18), T(0.28, 0.41, 0.0)], [T(0.07, 0.29, 0.19), T(0.21, 0.25, 0.19), T(0.335, 0.27, 0.0)], [T(0.17, 0.16, 0.2), T(0.28, 0.12, 0.2), T(0.37, 0.12, 0.02)]], { folds: 5, amp: 0.026, seed: 3, top: 1 });
-  cl(c, [turn(c, 0.47, 0.235, 0.16, 70, 300), turn(c, 0.36, 0.285, 0.2, 76, 300), turn(c, 0.16, 0.325, 0.235, 82, 300), turn(c, 0.0, 0.34, 0.25, 86, 300), low(0, 0.5, -0.04, 0.375, 0.28, 84, 302), low(0.01, 0.24, -0.05, 0.4, 0.3, 76, 304), low(0.01, 0.03, -0.06, 0.375, 0.3, 74, 300)], { folds: 13, amp: 0.05, seed: 9, top: 0.9 });
-  c.p(() => {
-    // plaited hem edge, upper belt and the broad slanting one with plaques
-    s.tube(arc(c, 0.17, 0.176, 0.16, 0, 0, 24), 0.021, { k: 0.004, squash: [[0, 1, 0], 1.7] } as never);
-    const B = Array.from({ length: 33 }, (_, i) => { const a = (i / 32) * TAU; return T(Math.sin(a) * 0.19, 0.09 - 0.055 * Math.sin(a), Math.cos(a) * 0.176 + 0.004); }); s.sheet([0.036, 0, -0.036].map((h) => B.map((p) => add(p, [0, h, 0]))), 0.017, { k: 0.004 }); for (const h of [0.036, -0.036]) s.tube(B.map((p) => add(p, [0, h, 0])), 0.0065, { k: 0.002 });
-    for (let i = -6; i <= 6; i++) { const a = i * 0.2, p = cling(s, T(Math.sin(a) * 0.25, 0.09 - 0.055 * Math.sin(a), Math.cos(a) * 0.23), 0.003); if (i % 2) s.ball(p, 0.0135, { k: 0.002 }); else for (const e of SIDES) s.tube([add(p, [-0.016, e * 0.016, 0]), add(p, [0.016, -e * 0.016, 0])], 0.0055, { k: 0.002 }); }
-    // sword at the hip, roll in the gauntlet with the charter hanging from it
-    const g = T(0.2, 0.0, 0.17); s.ball(add(g, [-0.005, 0.15, 0.015]), 0.021, { k: 0.004 }); s.limb(add(g, [-0.005, 0.14, 0.015]), g, 0.015, 0.016, { k: 0.003 }); s.tube([add(g, [-0.06, -0.012, 0.04]), g, add(g, [0.06, -0.012, -0.03])], 0.012, { k: 0.003 }); s.limb(g, [0.3, 0.3, -0.12], 0.026, 0.014, { k: 0.003 });
-    const h = add(j.handL, [-0.02, -0.03, 0.035]); roll(s, add(h, [-0.125, -0.028, 0.05]), add(h, [0.115, 0.03, -0.02]), 0.026);
-    s.sheet([[0, 0.0], [-0.12, 0.018], [-0.26, 0.008], [-0.4, 0.024], [-0.43, 0.045]].map(([y, z], r) => [-0.105, -0.05, 0.01, 0.06, 0.12].map((x, i): V3 => add(h, [x * (1 + r * 0.06) + 0.012 * r, y + x * 0.22, 0.015 - x * 0.3 + z + 0.008 * Math.sin(i * 2 + r)]))), 0.014, { k: 0.004 });
-    s.drum(add(h, [-0.09, -0.455, 0.09]), add(h, [0.18, -0.4, 0.01]), 0.017, { k: 0.004 });
-  });
-  c.f(() => { mass(c, { brow: 0.5, temple: 0.4, thick: () => 0.012, wave: 0.5, nape: -1, burns: -0.4 }); mane2(c, { l: 0.12, w: 0.98, n: 11, r: 0.0155, curl: 0.014 }); s.ell(c.H(0, 0.1, -0.015), [0.082, 0.05, 0.096], { k: 0.006 });
-    crown(c, 0.1, 0.012, 0.07); for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU; s.ball(c.H(Math.sin(a) * 0.098, 0.115 - Math.cos(a) * 0.012, -0.014 + Math.cos(a) * 0.117), 0.0135, { k: 0.004 }); } });
-});
+function jasomirgott(s: Sculpt) {
+  pedestal(s, [['HERZOG', 0.34], ['HEINRICH JASOMIRGOTT', 1.06]]);
+}
 const w = { place: 'Rathauspark', year: '1867', fixed: false, clear: 1.6 };
 export default works(
   { ...w, id: 'rp-leopold', name: 'Duke Leopold VI', artist: 'Johann Preleuthner', photo: 'rp-leopold', x: -743.9, z: -507.6, facing: 191, about: 'Leopold the Glorious, the Babenberg duke under whom Vienna received its town charter in 1221. Like its neighbours the statue stood on the Elisabethbrücke over the Wien until 1897.', build: leopold },
@@ -286,5 +259,5 @@ export default works(
   { ...w, id: 'rp-starhemberg', name: 'Ernst Rüdiger von Starhemberg', artist: 'Johann Fessler', photo: 'rp-starhemberg', x: -782.4, z: -476.8, facing: 11, about: 'Commander of Vienna during the Ottoman siege of 1683.', build: starhemberg },
   { ...w, id: 'rp-rudolf', name: 'Duke Rudolf IV', artist: 'Josef Gasser', photo: 'rp-rudolf', x: -766.6, z: -473.7, facing: 11, about: 'Rudolf the Founder, who in his seven years as duke founded the university and laid the stone for the new St. Stephen’s.', build: rudolf },
   { ...w, id: 'rp-fischer', name: 'Johann Bernhard Fischer von Erlach', artist: 'Josef Cesar', photo: 'rp-fischer', x: -797.8, z: -479.9, facing: 11, about: 'The architect of the Karlskirche and the court library, with pencil and plan.', build: fischer },
-  { ...w, id: 'rp-jasomirgott', name: 'Duke Heinrich II Jasomirgott', artist: 'Franz Melnitzky', photo: 'rp-jasomirgott', x: -751.2, z: -470.7, facing: 11, about: 'The first duke of Austria, who moved his court to Vienna around 1145 and founded the Schottenstift.', build: jasomirgott },
+  { ...w, id: 'rp-jasomirgott', preserveFar: true, name: 'Duke Heinrich II Jasomirgott', artist: 'Franz Melnitzky', photo: 'rp-jasomirgott', x: -751.2, z: -470.7, facing: 11, about: 'The first duke of Austria, who moved his court to Vienna around 1145 and founded the Schottenstift.', build: jasomirgott },
 );

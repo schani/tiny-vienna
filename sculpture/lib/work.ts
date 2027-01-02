@@ -39,6 +39,8 @@ export interface Work {
   hidden?: boolean;
   /** Pack the coarse mesh directly when merging nearby vertices would tear a thin relief. */
   preserveFar?: boolean;
+  /** A separate scan in the coordinate system of another tour entry. */
+  partOf?: string;
   build: (s: Sculpt) => void;
 }
 export const works = (...w: Work[]) => w;

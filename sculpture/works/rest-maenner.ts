@@ -177,38 +177,13 @@ const grownMass = (c: Ctx, g: number, o: Parameters<typeof mass>[1]) => mass({ .
 
 /** Josef Labor, blind pianist and organist: bust of sandstone on a tapering pillar with a band of laurel */
 function labor(s: Sculpt) {
-  s.nearTris = 48000; s.farTris = 1500; const m = '#979083', P = (w: number): V2[] => [[-w / 2, w / 2], [w / 2, w / 2], [w / 2, -w / 2], [-w / 2, -w / 2]];
-  for (const [w0, w1, y0, y1] of [[0.86, 0.86, 0, 0.12], [0.82, 0.83, 0.12, 0.31], [0.83, 0.78, 0.31, 0.34], [0.76, 0.68, 0.34, 0.42], [0.6, 0.545, 0.42, 0.79], [0.545, 0.5, 0.79, 0.81]] as const) s.frustum(P(w0), P(w1), y0, y1, m);
-  onlyNear(s, () => { for (let r = 0; r < 4; r++) s.at({ ry: r * 90 }, () => { for (let i = 0; i < 40; i++) { const h = (k: number) => { const v = Math.sin(i * 91.7 + k * 47.3 + r * 13) * 9973; return v - Math.floor(v); }; boss(s, [(h(1) - 0.5) * 0.72, 0.15 + h(2) * 0.13, 0.412], [1, 0, 0], [0, 1, 0], [0, 0, 1], [0.03 + 0.03 * h(3), 0.018 + 0.015 * h(4), 0.007], { m, n: 6, front: null }); } }); });
-  const w = (y: number) => 0.5 - (y - 0.81) * 0.103; s.frustum(P(w(0.81)), P(w(2.13)), 0.81, 2.13, m); s.frustum(P(w(2.13) + 0.012), P(w(2.13) + 0.004), 2.105, 2.145, m);
-  // laurel with berries round the head of the pillar, hanging from the corners
-  onlyNear(s, () => { for (const ry of [0, 90, 180, 270]) s.at({ ry }, () => { const z = w(2.05) / 2 + 0.003, F = { m, front: null };
-    for (const q of SIDES) { const p = spline([[q * 0.012, 1.99, z], [q * 0.07, 1.995, z], [q * 0.125, 2.035, z], [q * 0.165, 2.085, z - 0.002]], 5); cable(s, p, 0.006, { ...F, n: 5 }); p.forEach((a, i) => { if (i % 2 === 0) for (const e of SIDES) { const l = Math.min(0.062, (0.186 - Math.abs(a[0])) * 1.5); if (l > 0.02) leaf(s, a, [q * 0.75, 0.35 + e * 0.6, 0.06], [0, 0, 1], l, 0.017, { ...F, lift: 0.006 }); } }); }
-    for (let i = 0; i < 9; i++) boss(s, [((i % 3) - 1) * 0.017 + (i > 5 ? 0.007 : 0), 1.98 + Math.floor(i / 3) * 0.015, z], [1, 0, 0], [0, 1, 0], [0, 0, 1], [0.01, 0.01, 0.012], F);
-    cable(s, spline([[-0.175, 2.0, z + 0.002], [-0.1, 1.965, z], [0, 1.945, z], [0.1, 1.965, z], [0.175, 2.0, z + 0.002]], 4), 0.004, { ...F, n: 5 }); }); });
-  const zf = (y: number) => w(y) / 2 + 0.001; for (const [t, h, y] of [['TONKÜNSTLER', 0.04, 1.71], ['JOSEF', 0.053, 1.645], ['LABOR', 0.075, 1.565], ['1842–1924', 0.045, 1.49]] as const) dotted(s, t, [0, y, zf(y)], h, 0.265, '#3f3a33', { face: 'sans', depth: 0.002 });
-  s.tone = m; s.block([0, 2.18, 0], [0.352, 0.09, 0.32], m);
-  bust(s, 2.2, 1.07, { muscle: 0, age: 0.75, girth: 1.04, headScale: 1.26, head: { yaw: 0, pitch: -24 }, traits: { nose: 1.1, long: 1.06, jaw: 0.95, chin: 1.0, brow: 1.25, hollow: 0.5, frown: 0.2, eyes: 0.35, smile: -0.4 } }, 0.36, 0.165, 0.163, (c) => {
-    vest(c, { w: 0.185, low: 0.02 }); for (const e of SIDES) sleeve(c, e, 0.07, { amp: 0.012, folds: 5, end: 1.2 });
-    const G = coat(c, { w: 0.2, waist: 0.2, front: [36, 26, 16, 14], hem: 0.8, folds: 6, amp: 0.02, seed: 3 });
-    c.p(() => { revers(c, G, { y: 0.2, w: 0.07 }); });
-    c.f(() => {
-      const { H, T } = grown(c, 1.26);
-      // turned-down shirt collar, broad cravat
-      for (const q of SIDES) s.sheet([[T(q * 0.01, 0.575, 0.078), T(q * 0.055, 0.605, 0.055), T(q * 0.075, 0.61, 0.0)], [T(q * 0.045, 0.505, 0.115), T(q * 0.085, 0.545, 0.078), T(q * 0.095, 0.56, 0.01)]], 0.014, { k: 0.004 });
-      s.tube([T(0, 0.555, 0.094), T(0.0, 0.5, 0.118), T(0, 0.38, 0.14)], [0.026, 0.045, 0.055], { k: 0.008, squash: [[0, 0, 1], 0.35] });
-      // the hair is one bushy body, waves cut into it
-      grownMass(c, 1.26, { brow: 0.66, temple: 0.7, thick: (t) => 0.02 + 0.014 * Math.min(1, t / 80), strands: 15, fine: 0.002, locks: 5, deep: 0.008, sweep: 0.35, wave: 0.2, nape: -1.3, burns: -0.35 });
-      const lock = (P: V3[], r: number) => { const p = spline(P, 5); s.tube(p, p.map((_, i) => r * Math.sin(0.55 + (i / p.length) * 2.25)), { k: 0.005 }); };
-      for (const q of SIDES) {
-        for (let k = 0; k < 7; k++) { const u = k / 6, z = 0.028 - 0.1 * u, d = 0.006 * Math.sin(k * 2.3), n = 0.012 * u; lock([H(q * (0.062 - n), 0.098, z + 0.012), H(q * (0.084 + d), 0.07, z), H(q * (0.092 - d), 0.03, z - 0.006), H(q * (0.09 + d), -0.008, z - 0.004)], 0.0125); }
-        for (let k = 0; k < 6; k++) { const u = k / 5, z = -0.012 - 0.07 * u, d = 0.006 * Math.sin(k * 1.9 + 1); lock([H(q * (0.088 - 0.014 * u), 0.0, z), H(q * (0.093 - 0.014 * u + d), -0.032, z - 0.004), H(q * (0.083 - 0.014 * u - d), -0.066, z + 0.002), H(q * (0.09 - 0.016 * u + d), -0.096 - 0.006 * (k % 2), z + 0.008)], 0.0135); }
-      }
-      // the forelock is brushed up and over to the own right
-      for (let k = 0; k < 9; k++) { const x = 0.056 - k * 0.0135, h = 0.004 * Math.sin(k * 2.2); lock([H(x, 0.093 - 9 * x * x + h, 0.078), H(x - 0.008, 0.112 - 5 * x * x + h, 0.068), H(x - 0.022, 0.123 - 5 * x * x, 0.036), H(x * 0.9 - 0.026, 0.128 - 5 * x * x, -0.01)], 0.0095); }
-      for (const q of SIDES) for (let e = 0; e < 3; e++) lock([H(q * 0.004, -0.046 - e * 0.004, 0.107), H(q * 0.022, -0.052 - e * 0.004, 0.106), H(q * 0.04, -0.066 - e * 0.003, 0.094), H(q * 0.044, -0.077 - e * 0.002, 0.08)], 0.0046);
-    });
-  }, 0, 1);
+  // Follow the 1:16 slope of the inscribed face of the surveyed pillar.
+  s.at({ pos: [0, 1.65, 0.203], rx: -3.57 }, () => {
+    for (const [t, h, y] of [
+      ['TONKÜNSTLER', 0.038, 0.093], ['JOSEF', 0.05, 0.038],
+      ['LABOR', 0.065, -0.028], ['1842–1924', 0.04, -0.094],
+    ] as const) dotted(s, t, [0, y, 0], h, 0.265, '#3f3a33', { face: 'sans', depth: 0.003 });
+  });
 }
 
 /** Ernst Mach, bust of white marble on polished red granite */
@@ -265,7 +240,7 @@ export default works({
   about: 'The Danish architect of the Parliament, in bronze on red granite with gilt ornaments, stands at the portico of his building.',
   x: -796.49, z: -221.48, y: 4.72, facing: 100, photo: 'hansen', clear: 0.5, build: hansen,
 }, {
-  id: 'labor-denkmal', name: 'Josef-Labor-Denkmal', place: 'Park at the Konzerthaus', artist: 'Fritz Hänlein', year: '1928',
+  id: 'labor-denkmal', preserveFar: true, name: 'Josef-Labor-Denkmal', place: 'Park at the Konzerthaus', artist: 'Fritz Hänlein', year: '1928',
   about: 'The blind pianist, organist and composer taught Alma Mahler and Paul Wittgenstein.', x: 493.73, z: 580.23, facing: 0, photo: 'labor', clear: 1.5, build: labor,
 }, {
   id: 'mach-denkmal', name: 'Ernst-Mach-Denkmal', place: 'Rathauspark', artist: 'Heinz Peteri', year: '1926',
