@@ -925,7 +925,14 @@ export default works(
       const g = '#a4a29d';
       s.stack([{ w: 0.66, d: 0.66, h: 1.06, m: g }, { w: 0.6, d: 0.6, h: 0.08, m: g }], 0.6);
       s.block([0, 1.425, 0.331], [0.65, 0.155, 0.006], '#5d372f');
-      letter(s, 'WEINHEBER', [0, 1.425, 0.334], 0.127, 0.619, '#aba7a1', { face: 'sans', depth: 0.006 });
+      // Edges of the letters measured on reference/photos/weinheber/0.jpg,
+      // in thousandths of the plaque width. Leave the red ground visible
+      // between the feet of E, B and R when seen from the path.
+      const edges = [[20, 168], [182, 255], [270, 307], [332, 433], [458, 557], [579, 653], [667, 765], [786, 861], [876, 976]];
+      edges.forEach(([a, b], i) => {
+        const x = ((a + b) / 2000 - 0.5) * 0.65;
+        letter(s, 'WEINHEBER'[i], [x, 1.425, 0.334], 0.127, (b - a) * 0.00065, '#aba7a1', { face: 'sans', depth: 0.006 });
+      });
     },
   },
   {
