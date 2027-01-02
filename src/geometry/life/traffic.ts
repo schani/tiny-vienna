@@ -11,6 +11,7 @@ import { Driver, STEP } from './drive';
 import { Crew, type Ridden } from './crew';
 import { COACH_BASE, coachShapes, PAIR, POLE } from './fiaker';
 import { BLOCK, PARKED, ROAD, TRACK, WATER, WalkGrid, polyline, sampleAt, type Polyline } from './grid';
+import { free } from '../../render/free';
 import { lifeView, unseen, pick, rng } from './kit';
 import { NO_PARK, CROSSING, markingGrid } from './kerbs';
 import { Herd } from './horses';
@@ -153,7 +154,7 @@ export async function buildTraffic(T: TrafficData, street: WalkGrid): Promise<Tr
   const R = rng(4242);
   road.reset();
   const paintGrid = markingGrid(grid);
-  road.crossing = (x, z) => !!(paintGrid.get(x, z) & CROSSING);
+  road.crossing = (x, z) => street.crossing(x, z);
   const still = new THREE.Group();
   still.name = 'parked';
   const paving = (x: number, z: number) => grid.paving(x, z) + ROAD_Y - 0.2;
@@ -597,6 +598,7 @@ export async function buildTraffic(T: TrafficData, street: WalkGrid): Promise<Tr
   const wayOf = (way: Way) => (e: Edge) => (way === 'car' ? e.car : way === 'bus' ? e.bus : e.carr);
   // Keep the layout for the traffic solver, release its temporary cell
   // array once road widths and stands have been computed.
+  free(grid.cells);
   grid = street;
   const mouths = new Set(grid.ramps.map((r) => r.path.slice(-2)).flatMap(([x, z]) => T.nodes.flatMap((n, i) => (Math.hypot(n[0] - x, n[1] - z) < 1.8 ? [i] : []))));
   const onRamp = new Set(edges.filter((e) => mouths.has(e.from) || mouths.has(e.to)).map((e) => e.i));
@@ -1227,7 +1229,7 @@ export async function buildTraffic(T: TrafficData, street: WalkGrid): Promise<Tr
   const applyNightStatics = () => {
     // Only erase cells we added. A permanent car or bridge fence may
     // already occupy a cell shared with the edge of a taxi.
-    if (fenced) for (const i of conditional) fenced.cells[i] &= ~PARKED;
+    if (fenced) for (const i of conditional) fenced.clearBit(i, PARKED);
     conditional.length = 0;
     for (const t of taxis) {
       if (night ? t.night : t.day) {

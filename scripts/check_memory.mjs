@@ -228,6 +228,52 @@ async function check() {
     }
   }
   console.log('Shadow targets returned all textures, framebuffers and renderer properties.');
+  // WalkGrid.compact() must preserve every cell, height, paving, surf and crossing query and support night/day PARKED mutations.
+  {
+    const { WalkGrid, BLOCK, ROAD, PARKED, MARKET } = await load('src/geometry/life/grid.ts');
+    const g = new WalkGrid({ x0: -20, z0: -20, x1: 20, z1: 20 });
+    const palette = [0, 5, 13, 20, 23, 25, 26, 27, 29, 30, 32, 33, 34, 35, 42, 52];
+    for (let j = 0; j < g.h; j++) for (let i = 0; i < g.w; i++) {
+      const k = j * g.w + i;
+      if (i < 24 && j < 24) { g.cells[k] = BLOCK; continue; } // uniform tile
+      g.cells[k] = (i + j) % 7 === 0 ? ROAD : (i * 3 + j) % 11 === 0 ? MARKET : 0;
+      g.heights[k] = palette[(i * 5 + j * 3) % palette.length];
+      g.surf[k] = ((i + j) % 5 === 0 ? 12 : 0) | ((i * 7 + j) % 13 === 0 ? 128 : 0);
+    }
+    const ref = new WalkGrid({ x0: -20, z0: -20, x1: 20, z1: 20, cells: g.cells.slice(), heights: g.heights.slice(), surf: g.surf.slice(), ramps: [] });
+    g.compact();
+    assert.equal(g.cells.byteLength, 0);
+    assert.equal(g.heights.byteLength, 0);
+    assert.equal(g.surf.byteLength, 0);
+    for (let j = 0; j < g.h; j++) for (let i = 0; i < g.w; i++) {
+      const x = g.ox + (i + 0.5) * g.res, z = g.oz + (j + 0.5) * g.res, k = j * g.w + i;
+      assert.equal(g.get(x, z), ref.get(x, z));
+      assert.equal(g.canWalk(x, z), ref.canWalk(x, z));
+      assert.equal(g.heightAt(k), ref.heights[k]);
+      assert.equal(g.height(x, z), ref.height(x, z));
+      assert.equal(!!g.surfAt(x, z), !!ref.surfAt(x, z));
+      assert.equal(g.crossing(x, z), !!(ref.surf[k] & 128));
+    }
+    for (const [x, z] of [[-12.3, -11.7], [5.2, 7.8], [0.1, -0.2]]) {
+      assert.equal(g.paving(x, z), ref.paving(x, z));
+    }
+    // Mutating both uniform and mixed tiles (day/night taxi/van PARKED bits) must match dense WalkGrid.
+    const addedG = [], addedRef = [];
+    for (const [x, z] of [[-14, -14], [6, 6]]) {
+      g.stampBox(x, z, 0.3, 2.2, 1.0, PARKED, addedG);
+      ref.stampBox(x, z, 0.3, 2.2, 1.0, PARKED, addedRef);
+    }
+    assert.deepEqual(addedG, addedRef);
+    for (const k of addedG) {
+      const i = k % g.w, j = (k - i) / g.w;
+      assert.equal(g.get(g.ox + (i + 0.5) * g.res, g.oz + (j + 0.5) * g.res), ref.get(g.ox + (i + 0.5) * g.res, g.oz + (j + 0.5) * g.res));
+    }
+    for (const k of addedG) { g.clearBit(k, PARKED); ref.cells[k] &= ~PARKED; }
+    for (const k of addedG) {
+      const i = k % g.w, j = (k - i) / g.w;
+      assert.equal(g.get(g.ox + (i + 0.5) * g.res, g.oz + (j + 0.5) * g.res), ref.get(g.ox + (i + 0.5) * g.res, g.oz + (j + 0.5) * g.res));
+    }
+  }
 }
 
 // Optional production build argument. Read each shipped section once. The headers

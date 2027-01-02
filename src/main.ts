@@ -493,7 +493,11 @@ async function init() {
       if (work.kind === 'furniture' || work.kind === 'walk') {
         if (b.panels) streetPanels(b.panels);
         streets[work.kind] = b;
-        if (streets.furniture && streets.walk) laid({ ...streets.furniture, walk: streets.walk.walk });
+        if (streets.furniture && streets.walk) {
+          laid({ ...streets.furniture, walk: streets.walk.walk });
+          delete streets.furniture;
+          delete streets.walk;
+        }
       }
       if (shown) shine(atmosphere.look);
       pipeline.prepare(scene, controller.camera, group);

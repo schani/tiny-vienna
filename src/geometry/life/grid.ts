@@ -1,5 +1,6 @@
 import { inBody } from './meshSolids';
 import type { Pt2 } from '../../types';
+import { free } from '../../render/free';
 import type { Ramp } from '../ramps';
 import { terraceLevel } from '../terrace';
 
@@ -28,13 +29,24 @@ export class WalkGrid {
   readonly oz: number;
   readonly w: number;
   readonly h: number;
-  readonly cells: Uint8Array;
+  cells: Uint8Array;
   /** Surface height in cm (0 = unknown). */
-  readonly heights: Uint8Array;
+  heights: Uint8Array;
   /** Low six bits: walkmap SURF + 1 (0 unknown). High two bits: kerb markings. */
-  readonly surf: Uint8Array;
+  surf: Uint8Array;
   /** Garage ramps: carriageway that slopes below the street. */
   readonly ramps: Ramp[];
+
+  private tw8 = 0;
+  private tw16 = 0;
+  private cellTiles: Int32Array | null = null;
+  private cellPool: Uint8Array | null = null;
+  private cellExtra: Uint8Array[] | null = null;
+  private heightTiles: Int32Array | null = null;
+  private heightPool: Uint8Array | null = null;
+  private heightLut: Uint8Array | null = null;
+  private surfTiles: Int32Array | null = null;
+  private surfPool: Uint8Array | null = null;
 
   constructor(readonly parts: Pick<WalkCells, 'x0' | 'z0' | 'x1' | 'z1'> & Partial<WalkCells>) {
     this.ox = parts.x0;
@@ -71,10 +83,199 @@ export class WalkGrid {
       (base !== undefined && floor !== undefined && (floor + 1.85 < base || floor > base + height)));
   }
 
+  private cellIJ(i: number, j: number): number {
+    if (!this.cellTiles) return this.cells[j * this.w + i];
+    const idx = this.cellTiles[(j >> 3) * this.tw8 + (i >> 3)];
+    if (idx >= 0) return this.cellPool![idx + ((j & 7) << 3) + (i & 7)];
+    return idx >= -256 ? -1 - idx : this.cellExtra![-257 - idx][((j & 7) << 3) + (i & 7)];
+  }
+
+  private heightIJ(i: number, j: number): number {
+    if (!this.heightTiles) return this.heights[j * this.w + i];
+    const idx = this.heightTiles[(j >> 3) * this.tw8 + (i >> 3)];
+    if (idx < 0) return -1 - idx;
+    const off = ((j & 7) << 3) + (i & 7);
+    if (this.heightLut) {
+      const b = this.heightPool![idx + (off >> 1)];
+      return this.heightLut[off & 1 ? b >> 4 : b & 15];
+    }
+    return this.heightPool![idx + off];
+  }
+
+  private surfBitsIJ(i: number, j: number): number {
+    if (!this.surfTiles) {
+      const v = this.surf[j * this.w + i];
+      return (v & 63 ? 1 : 0) | (v & 128 ? 2 : 0);
+    }
+    const idx = this.surfTiles[(j >> 4) * this.tw16 + (i >> 4)];
+    if (idx < 0) return -1 - idx;
+    const off = ((j & 15) << 4) + (i & 15);
+    return (this.surfPool![idx + (off >> 2)] >> ((off & 3) << 1)) & 3;
+  }
+
+  /** Replace the three dense 0.5 m rasters with sparse tile pools once traffic and crowd setup finish. */
+  compact(): void {
+    if (this.cellTiles || !this.cells.length) return;
+    const { w, h, cells, heights, surf } = this;
+    const tw8 = (w + 7) >> 3, th8 = (h + 7) >> 3;
+    const tw16 = (w + 15) >> 4, th16 = (h + 15) >> 4;
+    this.tw8 = tw8;
+    this.tw16 = tw16;
+
+    // 1. cells: 8x8 tiles (negative entry = uniform byte -1 - v, non-negative = offset into pool)
+    const cTiles = new Int32Array(tw8 * th8);
+    let cMixed = 0;
+    for (let tj = 0; tj < th8; tj++) {
+      const y0 = tj << 3, y1 = Math.min(h, y0 + 8);
+      for (let ti = 0; ti < tw8; ti++) {
+        const x0 = ti << 3, x1 = Math.min(w, x0 + 8), first = cells[y0 * w + x0];
+        let same = true;
+        outer: for (let y = y0; y < y1; y++) {
+          const row = y * w;
+          for (let x = x0; x < x1; x++) if (cells[row + x] !== first) { same = false; break outer; }
+        }
+        cTiles[tj * tw8 + ti] = same ? -1 - first : cMixed++ << 6;
+      }
+    }
+    const cPool = new Uint8Array(cMixed << 6);
+    for (let tj = 0; tj < th8; tj++) {
+      const y0 = tj << 3, y1 = Math.min(h, y0 + 8);
+      for (let ti = 0; ti < tw8; ti++) {
+        const base = cTiles[tj * tw8 + ti];
+        if (base < 0) continue;
+        const x0 = ti << 3, x1 = Math.min(w, x0 + 8);
+        for (let y = y0; y < y1; y++) {
+          const row = y * w, dst = base + ((y - y0) << 3);
+          for (let x = x0; x < x1; x++) cPool[dst + (x - x0)] = cells[row + x];
+        }
+      }
+    }
+
+    // 2. heights: 8x8 tiles, 4-bit nibbles when <= 16 unique values (exact 16-entry LUT), else 8-bit
+    const seen = new Uint8Array(256);
+    let unique = 0;
+    for (let i = 0; i < heights.length; i++) {
+      const v = heights[i];
+      if (!seen[v]) { seen[v] = 1; unique++; }
+    }
+    const use4 = unique <= 16;
+    let lut: Uint8Array | null = null, inv: Uint8Array | null = null;
+    if (use4) {
+      lut = new Uint8Array(unique);
+      inv = new Uint8Array(256);
+      for (let v = 0, k = 0; v < 256; v++) if (seen[v]) { lut[k] = v; inv[v] = k++; }
+    }
+    const hShift = use4 ? 5 : 6;
+    const hTiles = new Int32Array(tw8 * th8);
+    let hMixed = 0;
+    for (let tj = 0; tj < th8; tj++) {
+      const y0 = tj << 3, y1 = Math.min(h, y0 + 8);
+      for (let ti = 0; ti < tw8; ti++) {
+        const x0 = ti << 3, x1 = Math.min(w, x0 + 8), first = heights[y0 * w + x0];
+        let same = true;
+        outer: for (let y = y0; y < y1; y++) {
+          const row = y * w;
+          for (let x = x0; x < x1; x++) if (heights[row + x] !== first) { same = false; break outer; }
+        }
+        hTiles[tj * tw8 + ti] = same ? -1 - first : hMixed++ << hShift;
+      }
+    }
+    const hPool = new Uint8Array(hMixed << hShift);
+    for (let tj = 0; tj < th8; tj++) {
+      const y0 = tj << 3, y1 = Math.min(h, y0 + 8);
+      for (let ti = 0; ti < tw8; ti++) {
+        const base = hTiles[tj * tw8 + ti];
+        if (base < 0) continue;
+        const x0 = ti << 3, x1 = Math.min(w, x0 + 8);
+        if (inv) {
+          for (let y = y0; y < y1; y++) {
+            const row = y * w, dy = (y - y0) << 3;
+            for (let x = x0; x < x1; x++) {
+              const off = dy + (x - x0);
+              hPool[base + (off >> 1)] |= inv[heights[row + x]] << ((off & 1) << 2);
+            }
+          }
+        } else {
+          for (let y = y0; y < y1; y++) {
+            const row = y * w, dst = base + ((y - y0) << 3);
+            for (let x = x0; x < x1; x++) hPool[dst + (x - x0)] = heights[row + x];
+          }
+        }
+      }
+    }
+
+    // 3. surf: 16x16 tiles, 2 bits per cell (bit 0 = surveyed surface, bit 1 = CROSSING)
+    const sTiles = new Int32Array(tw16 * th16);
+    let sMixed = 0;
+    for (let tj = 0; tj < th16; tj++) {
+      const y0 = tj << 4, y1 = Math.min(h, y0 + 16);
+      for (let ti = 0; ti < tw16; ti++) {
+        const x0 = ti << 4, x1 = Math.min(w, x0 + 16);
+        const f = surf[y0 * w + x0], first = (f & 63 ? 1 : 0) | (f & 128 ? 2 : 0);
+        let same = true;
+        outer: for (let y = y0; y < y1; y++) {
+          const row = y * w;
+          for (let x = x0; x < x1; x++) {
+            const v = surf[row + x];
+            if (((v & 63 ? 1 : 0) | (v & 128 ? 2 : 0)) !== first) { same = false; break outer; }
+          }
+        }
+        sTiles[tj * tw16 + ti] = same ? -1 - first : sMixed++ << 6;
+      }
+    }
+    const sPool = new Uint8Array(sMixed << 6);
+    for (let tj = 0; tj < th16; tj++) {
+      const y0 = tj << 4, y1 = Math.min(h, y0 + 16);
+      for (let ti = 0; ti < tw16; ti++) {
+        const base = sTiles[tj * tw16 + ti];
+        if (base < 0) continue;
+        const x0 = ti << 4, x1 = Math.min(w, x0 + 16);
+        for (let y = y0; y < y1; y++) {
+          const row = y * w, dy = (y - y0) << 4;
+          for (let x = x0; x < x1; x++) {
+            const v = surf[row + x], bits = (v & 63 ? 1 : 0) | (v & 128 ? 2 : 0);
+            if (!bits) continue;
+            const off = dy + (x - x0);
+            sPool[base + (off >> 2)] |= bits << ((off & 3) << 1);
+          }
+        }
+      }
+    }
+
+    this.cellTiles = cTiles;
+    this.cellPool = cPool;
+    this.cellExtra = [];
+    this.heightTiles = hTiles;
+    this.heightPool = hPool;
+    this.heightLut = lut;
+    this.surfTiles = sTiles;
+    this.surfPool = sPool;
+
+    free(cells);
+    free(heights);
+    free(surf);
+    this.cells = this.parts.cells = new Uint8Array(0);
+    this.heights = this.parts.heights = new Uint8Array(0);
+    this.surf = this.parts.surf = new Uint8Array(0);
+  }
+
   surfAt(x: number, z: number): number {
     const i = Math.floor((x - this.ox) / this.res);
     const j = Math.floor((z - this.oz) / this.res);
-    return i < 0 || j < 0 || i >= this.w || j >= this.h ? 0 : this.surf[j * this.w + i] & 63;
+    if (i < 0 || j < 0 || i >= this.w || j >= this.h) return 0;
+    return this.surfTiles ? this.surfBitsIJ(i, j) & 1 : this.surf[j * this.w + i] & 63;
+  }
+
+  crossing(x: number, z: number): boolean {
+    const i = Math.floor((x - this.ox) / this.res);
+    const j = Math.floor((z - this.oz) / this.res);
+    return i >= 0 && j >= 0 && i < this.w && j < this.h && !!(this.surfBitsIJ(i, j) & 2);
+  }
+
+  heightAt(k: number): number {
+    if (!this.heightTiles) return this.heights[k];
+    const i = k % this.w;
+    return this.heightIJ(i, (k - i) / this.w);
   }
 
   height(x: number, z: number, fallback = 0.2): number {
@@ -83,7 +284,7 @@ export class WalkGrid {
     const i = Math.floor((x - this.ox) / this.res);
     const j = Math.floor((z - this.oz) / this.res);
     if (i < 0 || j < 0 || i >= this.w || j >= this.h) return fallback;
-    const h = this.heights[j * this.w + i];
+    const h = this.heightIJ(i, j);
     return h ? h / 100 : fallback;
   }
 
@@ -91,7 +292,7 @@ export class WalkGrid {
   paving(x: number, z: number): number {
     const u = (x - this.ox) / this.res - 0.5, v = (z - this.oz) / this.res - 0.5;
     const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j;
-    const at = (p: number, q: number) => (p < 0 || q < 0 || p >= this.w || q >= this.h ? 0 : this.heights[q * this.w + p]) || 20;
+    const at = (p: number, q: number) => (p < 0 || q < 0 || p >= this.w || q >= this.h ? 0 : this.heightIJ(p, q)) || 20;
     return ((at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b) / 100;
   }
 
@@ -103,15 +304,35 @@ export class WalkGrid {
   }
 
   get(x: number, z: number): number {
-    const i = this.index(x, z);
-    const bits = i < 0 ? BLOCK : this.cells[i];
+    const i = Math.floor((x - this.ox) / this.res);
+    const j = Math.floor((z - this.oz) / this.res);
+    const bits = i < 0 || j < 0 || i >= this.w || j >= this.h ? BLOCK : this.cellIJ(i, j);
     return bits & (MARKET | GARDEN) ? bits | BLOCK : bits;
   }
 
   winter = false;
   canWalk(x: number, z: number): boolean {
-    const i = this.index(x, z);
-    return i >= 0 && !(this.cells[i] & (BLOCK | WATER | PARKED | (this.winter ? MARKET : GARDEN)));
+    const i = Math.floor((x - this.ox) / this.res);
+    const j = Math.floor((z - this.oz) / this.res);
+    return i >= 0 && j >= 0 && i < this.w && j < this.h && !(this.cellIJ(i, j) & (BLOCK | WATER | PARKED | (this.winter ? MARKET : GARDEN)));
+  }
+
+  clearBit(k: number, flag: number): void {
+    if (!this.cellTiles) {
+      this.cells[k] &= ~flag;
+      return;
+    }
+    const i = k % this.w, j = (k - i) / this.w;
+    const t = (j >> 3) * this.tw8 + (i >> 3), idx = this.cellTiles[t], off = ((j & 7) << 3) + (i & 7);
+    if (idx >= 0) this.cellPool![idx + off] &= ~flag;
+    else if (idx < -256) this.cellExtra![-257 - idx][off] &= ~flag;
+    else {
+      const v = -1 - idx;
+      if (!(v & flag)) return;
+      const tile = new Uint8Array(64).fill(v);
+      tile[off] &= ~flag;
+      this.cellTiles[t] = -257 - (this.cellExtra!.push(tile) - 1);
+    }
   }
 
   free(x: number, z: number, mask = KEEP_OUT): boolean {
@@ -210,8 +431,27 @@ export class WalkGrid {
         const u = Math.floor((x + s * a + c * b - this.ox) / this.res), v = Math.floor((z + c * a - s * b - this.oz) / this.res);
         if (u >= 0 && v >= 0 && u < this.w && v < this.h) {
           const k = v * this.w + u;
-          if (added && !(this.cells[k] & flag)) added.push(k);
-          this.cells[k] |= flag;
+          if (!this.cellTiles) {
+            if (added && !(this.cells[k] & flag)) added.push(k);
+            this.cells[k] |= flag;
+          } else {
+            const t = (v >> 3) * this.tw8 + (u >> 3), idx = this.cellTiles[t], off = ((v & 7) << 3) + (u & 7);
+            if (idx >= 0) {
+              if (added && !(this.cellPool![idx + off] & flag)) added.push(k);
+              this.cellPool![idx + off] |= flag;
+            } else if (idx < -256) {
+              const tile = this.cellExtra![-257 - idx];
+              if (added && !(tile[off] & flag)) added.push(k);
+              tile[off] |= flag;
+            } else {
+              const prev = -1 - idx;
+              if (prev & flag) continue;
+              if (added) added.push(k);
+              const tile = new Uint8Array(64).fill(prev);
+              tile[off] |= flag;
+              this.cellTiles[t] = -257 - (this.cellExtra!.push(tile) - 1);
+            }
+          }
         }
       }
   }

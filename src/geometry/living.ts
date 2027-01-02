@@ -140,6 +140,7 @@ export function buildLivingCity(
     crowd.setHour(hour);
     traffic.setNight(night);
     traffic.setSeason(season);
+    grid.compact();
     parked.add(traffic.still);
     onParked();
   });

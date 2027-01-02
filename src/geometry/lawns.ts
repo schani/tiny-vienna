@@ -144,7 +144,7 @@ export class Lawns {
       const { grid } = this;
       // other paving of the survey, arcades and yards
       if (p.kind === Kind.Park) {
-        const h = grid.heights[Math.max(0, grid.index(x, z))];
+        const h = grid.heightAt(Math.max(0, grid.index(x, z)));
         // The half-metre walking raster is too coarse along the gravel edge.
         if (h !== 13 && (h || grid.surfAt(x, z))) return null;
       }
