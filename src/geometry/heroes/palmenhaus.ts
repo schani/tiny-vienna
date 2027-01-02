@@ -223,6 +223,72 @@ function doors(p: Part, g: Glass, x: number, z: number, y: number, width: number
   }
 }
 
+/** Ohmann's square hip roof. The sheet widths stay constant up the pitch,
+ * terminating at the hip rolls. Burggarten 033, above the plaque. */
+function copperTent(p: Part) {
+  const pitch: Pt2[] = [[3.87, 13.04], [3.53, 13.31], [2.77, 14.1], [2, 14.98], [1.24, 15.91], [0.48, 16.91]];
+  const colors = ['#79a592', '#83aa96', '#739b8b', '#91ad98', '#749e88'];
+  const seam = 'metal#597b6e';
+  for (const j of range(4)) {
+    const f = new Part();
+    for (let i = 1; i < pitch.length; i++) {
+      const [r, y] = pitch[i - 1], [s, h] = pitch[i];
+      const clip = (x: number, d: number) => Math.min(d, Math.max(-d, x));
+      for (let k = -5; k <= 5; k++) {
+        const a = (k - 0.5) * 0.79, b = a + 0.79;
+        const lo = clip(a, r), hi = clip(b, r), left = clip(a, s), right = clip(b, s);
+        if (lo >= hi) continue;
+        const m = colors[(3 * (k + 5) + i + j) % colors.length];
+        // Clip the hip sheet at the fold so the standing seam stays vertical.
+        const crossing = a > s ? a : b < -s ? b : null;
+        const foot: V3 = [lo, y, r], end: V3 = [hi, y, r];
+        if (crossing !== null) {
+          const v = Math.abs(crossing);
+          f.tri(m, foot, end, [crossing, y + (h - y) * (r - v) / (r - s), v]);
+        } else {
+          f.quad(m, foot, end, [right, h, s], [left, h, s]);
+          for (const x of [a, b]) if (Math.abs(x) < r && Math.abs(x) > s) {
+            const v = Math.abs(x), u = Math.sign(x) * s;
+            const mid: V3 = [x, y + (h - y) * (r - v) / (r - s), v];
+            if (x > 0) f.tri(m, end, mid, [u, h, s]);
+            else f.tri(m, foot, [u, h, s], mid);
+          }
+        }
+        if (Math.abs(a) < r) {
+          const v = Math.max(s, Math.abs(a));
+          f.limb(seam, [a, y + 0.009, r], [a, y + (h - y) * (r - v) / (r - s) + 0.009, v], 0.021, 0.021, 5);
+        }
+      }
+      f.limb(seam, [-r, y, r], [r, y, r], 0.015, 0.015, 5);
+      f.limb(seam, [r, y, r], [s, h, s], 0.036, 0.036, 7);
+      if (i > 1) for (const x of [-0.086, 0.033, 0.125]) {
+        const w = 0.013 * i;
+        f.quad('#a69073', [x - w, y, r + 0.004], [x + w, y, r + 0.004],
+          [x + w, h, s + 0.004], [x - w, h, s + 0.004], 0.83);
+      }
+    }
+    p.add(f, 0, 0, 0, j * Math.PI / 2);
+  }
+  p.lathe(COPPER_DARK, [[0.7, 16.85], [0.62, 17.03], [0.68, 17.07], [0.49, 17.18],
+    [0.5, 17.48], [0.64, 17.92], [0.48, 18.13], [0.18, 18.32], [0, 18.41]], 0, 0, 32);
+  // Split leaves fold down over the edge and turn back to the base.
+  for (const i of range(14)) {
+    const a = i * Math.PI / 7, drop = 0.12 * Math.sin(i * 4.8);
+    const frond = (r: number, h: number, off = 0): V3 =>
+      [r * Math.cos(a + off), h, r * Math.sin(a + off)];
+    const spine = [frond(0.06, 18.35), frond(0.48, 18.23), frond(0.79, 18.01),
+      frond(0.89, 17.68), frond(0.81, 17.32 + drop), frond(0.58, 17.04)];
+    for (let j = 1; j < spine.length; j++) {
+      p.limb(seam, spine[j - 1], spine[j], 0.038, 0.033, 6);
+      for (const sign of [-1, 1]) {
+        const r = Math.hypot(spine[j][0], spine[j][2]);
+        const tip = frond(r + 0.079, spine[j][1] - 0.069, 0.17 * sign);
+        p.limb(COPPER_DARK, spine[j - 1], tip, 0.061, 0.018, 6);
+      }
+    }
+  }
+}
+
 function pavilion(p: Part, g: Glass, butterflies: boolean) {
   const q = new Part();
   const h = new Glass();
@@ -374,16 +440,19 @@ function pavilion(p: Part, g: Glass, butterflies: boolean) {
     for (const i of range(4)) f.box(COPPER_DARK, 0.4 + i * w, 0.7 + i * w, 10.8, 12.7, 0, 0.12);
   });
   q.run(block(-a, a, -a, a), [[0, 12.6], [3.8 - a, 12.75], [3.85 - a, 12.95], [3.9 - a, 13.05]], COPPER_DARK, true);
-  const tent: Pt2[] = [[3.85, 13.05], [a - 0.1, 13.35], [2.1, 14.95], [0.9, 16.35], [0.42, 17.0]];
-  for (let i = 0; i + 1 < tent.length; i++) {
-    const [[r0, h0], [r1, h1]] = [tent[i], tent[i + 1]];
-    for (const k of range(4)) q.on([0, 0], [Math.cos((k * Math.PI) / 2), Math.sin((k * Math.PI) / 2)], (f) => f.quad(COPPER, [-r0, h0, r0], [r0, h0, r0], [r1, h1, r1], [-r1, h1, r1]));
+  if (!butterflies) copperTent(q);
+  else {
+    const tent: Pt2[] = [[3.85, 13.05], [a - 0.1, 13.35], [2.1, 14.95], [0.9, 16.35], [0.42, 17.0]];
+    for (let i = 0; i + 1 < tent.length; i++) {
+      const [[r0, h0], [r1, h1]] = [tent[i], tent[i + 1]];
+      for (const k of range(4)) q.on([0, 0], [Math.cos((k * Math.PI) / 2), Math.sin((k * Math.PI) / 2)], (f) => f.quad(COPPER, [-r0, h0, r0], [r0, h0, r0], [r1, h1, r1], [-r1, h1, r1]));
+    }
+    q.lathe('#6da58f', [[0.62, 16.85], [0.5, 17.1], [0.3, 17.25], [0.34, 17.6], [0.5, 18.0], [0.42, 18.3], [0, 18.45]], 0, 0, 20);
+    carve(q, '#5d947f', range(8).map((i) => {
+      const [c, s] = [Math.cos(i * 0.7854), Math.sin(i * 0.7854)];
+      return leaf([[c * 0.3, 18.2, s * 0.3], [c * 0.72, 18.22, s * 0.72], [c * 0.94, 17.9, s * 0.94], [c * 0.8, 17.3, s * 0.8]], 0.22);
+    }));
   }
-  q.lathe('#6da58f', [[0.62, 16.85], [0.5, 17.1], [0.3, 17.25], [0.34, 17.6], [0.5, 18.0], [0.42, 18.3], [0, 18.45]], 0, 0, 20);
-  carve(q, '#5d947f', range(8).map((i) => {
-    const [c, s] = [Math.cos(i * 0.7854), Math.sin(i * 0.7854)];
-    return leaf([[c * 0.3, 18.2, s * 0.3], [c * 0.72, 18.22, s * 0.72], [c * 0.94, 17.9, s * 0.94], [c * 0.8, 17.3, s * 0.8]], 0.22);
-  }));
   const x = butterflies ? NORTH : SOUTH;
   p.add(q, x, 0, PAV_Z);
   g.add(h, x, 0, PAV_Z, 0);
