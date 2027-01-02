@@ -26,7 +26,7 @@ Each measured sample excludes two pixels around its edge. In the photographs the
 | Area | Photo / panel stones | Mean L* photo / panel | Mean b* photo / panel | Between L* photo / panel | Within L* photo / panel |
 |---|---|---|---|---|---|
 | Chapel | 69 / 72 | 76.65 / 76.77 | 15.16 / 16.23 | 3.02 / 2.95 | 1.59 / 1.50 |
-| West | 63 / 49 | 74.69 / 75.41 | 12.14 / 13.14 | 3.52 / 3.26 | 2.04 / 1.49 |
-| South-west | 31 / 32 | 52.54 / 54.68 | 14.68 / 16.32 | 10.21 / 9.84 | 5.42 / 3.30 |
+| West | 63 / 49 | 74.69 / 75.38 | 12.14 / 13.14 | 3.52 / 3.29 | 2.04 / 1.48 |
+| South-west | 31 / 32 | 52.54 / 54.48 | 14.68 / 16.26 | 10.21 / 9.69 | 5.42 / 3.27 |
 
 The south-west sample includes the sheltered return and a lighter replacement. Its local range remains wider in the photograph. At the west window the cooler group averages L* 72.3, b* 10.3 in the photograph. Ochre inserts average L* 77.7, b* 18.3. The group steps at stone centres. The west beds use faint mortar. Broad lime smears are confined to the old south-west pier.

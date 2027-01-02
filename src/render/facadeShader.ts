@@ -289,6 +289,7 @@ void main() {
       bool rose = mixStone.z > 0.8 && !pier;
       bool west = P.x < -31.45 && abs( P.z - 0.8 ) < 7.4 && even.x < -0.7;
       bool greyBed = false;
+      float recessed = 0.0, fracture = 0.0;
       if ( stuff == BLOCK ) {
         float old = 1.0 - smoothstep( 0.0, 0.046, l.stone.x );
         float cut = smoothstep( 0.94, 1.0, l.stone.x );
@@ -327,12 +328,15 @@ void main() {
           float kind = fract( 5.7 * l.stone.x + l.stone.z );
           float reach = kind < 0.28 ? side : kind < 0.49 ? l.in_.y :
             kind < 0.75 ? side + 0.78 * ( l.stone.z < 0.4 ? end.y : l.in_.y ) : 1.0;
-          float weather = 1.0 - smoothstep( 0.087, 0.106 + 0.023 * l.stone.z,
-            reach + 0.33 * ( patch_.r - 0.5 ) + 0.52 * ( cloud.r - 0.5 ) );
+          float edge = reach + 0.33 * ( patch_.r - 0.5 ) + 0.52 * ( cloud.r - 0.5 ) - 0.012 * l.stone.z;
+          float feather = max( 0.009, wide );
+          recessed = 1.0 - smoothstep( 0.091 - feather, 0.091 + feather, edge );
+          // The projecting upper skin casts a short shadow into the pit.
+          fracture = 4.0 * recessed * ( 1.0 - recessed ) * ( kind < 0.49 || l.stone.z >= 0.4 ? 1.0 : 0.38 );
           float replacement = smoothstep( 0.89, 0.965, l.stone.z );
           variation += 0.88 * replacement - 0.11 * ( 1.0 - replacement );
           tone = mix( tone, vec3( 1.015, 1.07, 1.135 ), replacement );
-          tone *= 1.0 + weather * ( 0.66 + 0.56 * remnant - 0.91 * replacement );
+          tone *= 1.0 + recessed * ( 0.66 + 0.56 * remnant - 0.91 * replacement );
         }
         s.base *= mix( vec3( 1.0 ), tone, blend ) * ( max( 0.22, 1.0 + variation * ( pier ? 1.0 : 1.0 + age ) * blend ) );
       } else s.base *= tone * mix( 0.88, 1.11, l.stone.x );
@@ -359,15 +363,23 @@ void main() {
       float bed = grit( P + l.stone, 2.3 ).r;
       float porous = clamp( 0.55 + 0.55 * l.stone.z + 1.5 * ( bed - 0.5 ), 0.25, 1.2 );
       porous *= pier ? 0.64 : mix( 0.42, 1.0, age );
+      if ( pier ) {
+        porous *= 1.0 + 0.82 * recessed;
+        s.base *= 1.0 - 0.18 * fracture;
+        s.slope.y -= 0.21 * fracture;
+      }
       // Fine bedding on the cool west stones, filtered at a distance.
       if ( greyBed ) {
         float x = l.in_.x, y = l.in_.y;
+        float slant = ( l.stone.y - 0.5 ) * 0.075;
+        y += slant * x + 0.003 * sin( 9.0 * x + 61.0 * y );
         float warp = sin( 13.0 * x + 31.0 * y + 9.0 * l.stone.z );
-        float layer = y * ( 18.0 + 14.0 * l.stone.x ) + 0.09 * warp + 0.18 * coarse.r;
+        float layer = y * ( 18.0 + 14.0 * l.stone.x ) + 0.13 * warp + 0.22 * coarse.r + 0.29 * sin( 42.0 * y + 3.0 * x );
         float vein = hash( vec2( floor( layer ), l.stone.x * 81.0 ) );
         float width = 0.055 + 0.14 * vein;
         float line = 1.0 - smoothstep( 0.0, width + 0.105, abs( fract( layer ) - 0.28 - 0.43 * vein ) );
         float strength = smoothstep( 0.38, 0.76, vein + 0.21 * warp ) * smoothstep( 0.29, 0.88, l.stone.z );
+        strength *= smoothstep( 0.023, 0.118, l.joint );
         s.base *= 1.0 + 0.206 * line * strength * ( 1.0 - smoothstep( 0.005, 0.012, wide ) );
       }
       // Lime plugs in the face of an occasional repaired stone.
