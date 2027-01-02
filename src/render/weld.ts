@@ -22,7 +22,7 @@ export interface Task {
   /** the shape itself, in tiles of so many metres; null if only the twin is wanted */
   near: { tile: number } | null;
   /** its coarse twin: metres it may leave out, and side of its tiles */
-  coarse: { cell: number; tile: number; walls?: boolean; pane?: boolean; front?: boolean; enclosure?: boolean } | null;
+  coarse: { cell: number; tile: number; walls?: boolean; pane?: boolean; front?: boolean; enclosure?: boolean; street?: boolean } | null;
 }
 /** Triangles around one place, with corners of their own: numbers in the index count from `corner`. */
 export interface Chunk {
@@ -538,6 +538,15 @@ export function shape({ id, index, parts: [first, ...rest], near, coarse }: Task
   const position = soup(first, index);
   const constants: Result['constants'] = [];
   const parts = near ? shrink(rest, constants, coarse?.pane) : rest;
+  if (coarse?.street) {
+    // Flat pavement has the same up vector at every corner.
+    const n = parts.find(p => p.name === 'normal' && p.stride === 4 && p.array instanceof Int8Array);
+    if (n && n.array.every((v, i) => v === (i % 4 === 1 ? 127 : 0))) {
+      constants.push({ name: 'normal', value: [0, 1, 0] });
+      parts.splice(parts.indexOf(n), 1);
+      free(n.array);
+    }
+  }
   const buffers = [...new Set(parts.map((p) => p.array))].map((array) => ({ array, stride: parts.find((p) => p.array === array)!.stride }));
   const layout: Result['layout'] = [
     { name: 'position', size: 3, stride: 3, offset: 0, normalized: false, at: 0 },
@@ -560,7 +569,11 @@ export function shape({ id, index, parts: [first, ...rest], near, coarse }: Task
   if (flags && normals instanceof Int8Array) for (let i = 0; i < flags.length; i++) {
     if (flags[i] >= 2) normals[i * 12 + 3] = normals[i * 12 + 7] = normals[i * 12 + 11] = flags[i];
   }
-  if (coarse?.enclosure) {
+  if (coarse?.street) {
+    // Keep the exact perimeter. The bake removes flat interior triangles.
+    result.coarse = weld(position, buffers, index, coarse.tile);
+    result.error = 0.004;
+  } else if (coarse?.enclosure) {
     // The walls, ceiling, doors and floor belong to different materials.
     // Keep their vertices exactly registered. Grid snapping each material
     // independently can open a skylight even on a perfectly flat slab.

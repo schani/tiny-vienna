@@ -296,7 +296,7 @@ const SCANNED = { grass: 'G_LAWN', gravel: 'G_PATH', soil: 'G_SOIL', concrete: '
 export const surveyed = (detail: RoadsDetail, data: CityData) => survey(detail, data, null);
 
 /** Everything on the ground of the streets whose place lies in `tile`. */
-export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Tile): Promise<THREE.Group> {
+export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Tile, backing = false): Promise<THREE.Group> {
   const group = new THREE.Group();
   group.name = 'streets';
   const roadY = detail.roadY;
@@ -488,8 +488,11 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
 
   if (due()) await breath();
   // ---- curbs & steps between height levels
-  const curb = new Bucket();
-  const granite = new THREE.Color('#ffffff');
+  // Keep both levels of one run in the same quarter even when the mitre
+  // straddles its edge. The distant strip uses only the foot, crest and
+  // inside edge. Its ends and ramps are the very same survey points.
+  const curbs = new Map<number, { close: Bucket; far: Map<THREE.Color, Bucket> }>();
+  const granite = new THREE.Color('#ffffff'), riser = granite.clone();
   const earth = new THREE.Color('#806441');
   const gutter = new THREE.Color('#c3c0b9');
   const firstDetail = group.children.length;
@@ -542,7 +545,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
   /** the stones have moved out of line, and sunk, by up to a centimetre */
   const shoved = (x: number, z: number) => 0.016 * hash(x * 1.7, z * 1.3);
   const sunk = (x: number, z: number) => 0.012 * (hash(z * 2.1, x * 0.9) - 0.6);
-  const strip = (p: number[][], q: number[][], n: number[][], v: number[], u0: number, u1: number, col: THREE.Color) => {
+  const strip = (curb: Bucket, p: number[][], q: number[][], n: number[][], v: number[], u0: number, u1: number, col: THREE.Color) => {
     for (let k = 1; k < p.length; k++) {
       const [a, b, c, d] = [p[k - 1], q[k - 1], q[k], p[k]];
       const m = [n[k - 1][0] + n[k][0], n[k - 1][1] + n[k][1], n[k - 1][2] + n[k][2]];
@@ -570,7 +573,10 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
     // stones between changes of alignment, except at a curve or ramp.
     const pieces = kind === 0 ? Math.max(1, Math.round(L / 2.04)) : 1;
     const tint = kind === 2 ? gutter : kind === 1 && hi === 0.34 && lo >= 0.25 ? earth : granite;
-    let from: number[][] | null = null, u = stones;
+    const quarter = backing ? Number(ax + bx >= tx0 + tx1) + 2 * Number(az + bz >= tz0 + tz1) : 0;
+    let pair = curbs.get(quarter);
+    if (!pair) curbs.set(quarter, pair = { close: new Bucket(), far: new Map() });
+    let from: number[][] | null = null, first: number[][] | null = null, u = stones;
     for (let j = 0; j <= pieces; j++) {
       const t = j / pieces, x = ax + (bx - ax) * t, z = az + (bz - az) * t;
       const m = j === 0 ? ma : j === pieces ? mb : [inx, inz];
@@ -591,16 +597,36 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
         const side = [-inx, 0, -inz], up = [0, 1, 0], turned = turns.map((t) => [-inx * Math.cos(t), Math.sin(t), -inz * Math.cos(t)]);
         const v = kind === 2 ? [0.99, 1, 1.3] : [-(h - r - lo) - r, -r, -r / 3, r / 3, r, w];
         const nor = kind === 0 ? [side, side, ...turned, up] : [side, side, up];
-        strip(from, profile, nor, v, u, stones + L * t, tint);
+        strip(pair.close, from, profile, nor, v, u, stones + L * t, tint);
+        if (backing && j === pieces) {
+          // Retaining walls must still close the level change when
+          // ordinary kerbs are smaller than a pixel in the overview.
+          const band = hi - lo > 0.15 ? riser : tint;
+          let far = pair.far.get(band);
+          if (!far) pair.far.set(band, far = new Bucket());
+          const simple = (points: number[][]) => [points[0], points[2], points[5]];
+          if (kind === 0) strip(far, simple(first!), simple(profile), [side, turned[0], up], [v[0], 0, w], stones, stones + L, tint);
+          else strip(far, first!, profile, nor, v, stones, stones + L, tint);
+        }
       }
       u = stones + L * t;
+      first ??= profile;
       from = profile;
     }
   }
-  const cm = curb.mesh(pavingMaterial('kerb'));
-  if (cm) {
-    cm.name = 'curbs';
-    group.add(cm);
+  const kerb = pavingMaterial('kerb');
+  for (const [quarter, { close, far }] of curbs) {
+    for (const bucket of [close, ...far.values()]) {
+      const cm = bucket.mesh(kerb);
+      if (!cm) continue;
+      cm.name = 'curbs';
+      if (backing) {
+        const block = 'kerb ' + quarter;
+        cm.userData.lod = bucket === close ? { block, over: 0, upTo: 0.02 } : { block, over: 0.02 };
+        if (bucket !== close && bucket !== far.get(riser)) cm.userData.fine = 0.14;
+      }
+      group.add(cm);
+    }
   }
 
   if (due()) await breath();

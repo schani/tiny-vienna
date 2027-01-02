@@ -377,7 +377,7 @@ export class Workshop {
 
   private async ground({ data, beds }: Open, { id, tile }: Work & { kind: 'ground' }, fine: Pieces) {
     const roads = await this.loadRoads(beds);
-    const group = tile ? await buildStreets(roads!, data, tile) : await buildGround(data, roads);
+    const group = tile ? await buildStreets(roads!, data, tile, true) : await buildGround(data, roads);
     if (tile && holdsBridge(tile)) group.add(await buildCrossing(buildStreets, roads!, data));
     await this.lay(group, id, fine, tile);
     return { group, extra: {} };
@@ -408,6 +408,7 @@ export class Workshop {
     group.updateMatrixWorld(true);
     await drape(group, (m) => {
       colourLawn(m);
+      if (m.name === 'curbs' && m.userData.lod) return put(m, name, fine, this.site.cell, 'sole');
       const room = m.userData.enclosure;
       if (room?.startsWith('hall ')) return put(m, room, fine, this.site.cell, 'sole');
       quarter(m, tile).forEach((q) => put(q, `${name} ${squareOf(q, tile)}`, fine, this.site.cell, 'sole'));

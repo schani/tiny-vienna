@@ -43,6 +43,10 @@ export function taskFor(mesh: THREE.Mesh, id: number, cell: number, rights: Righ
   // reveals away from the glass in another material. The fixed parts of
   // the cathedral share the same joints. Keep one welded copy of each.
   const authored = lod || (!Array.isArray(mesh.material) && mesh.material.userData.carved);
+  // Each street material is welded separately. Snapping their shared
+  // edges independently tears the kerb away from the paving and turns
+  // 18 cm granite strips and round covers into a few diagonal slivers.
+  const street = mesh.name.startsWith('surface-') || mesh.name === 'curbs' || mesh.name === 'cast-iron';
   const arrays = new Map<THREE.TypedArray, THREE.TypedArray>();
   const parts: Part[] = [];
   const corners = scanCorners.get(g);
@@ -59,7 +63,7 @@ export function taskFor(mesh: THREE.Mesh, id: number, cell: number, rights: Righ
     index: (corners ? g.index!.array.slice(g.drawRange.start, g.drawRange.start + g.drawRange.count) : g.index?.array.slice() ?? null) as Task['index'],
     parts,
     near: rights === 'keep' ? null : { tile: lod ? Infinity : TILE },
-    coarse: lod?.upTo || (authored && rights !== 'keep') ? null : { cell: cell / mesh.matrixWorld.getMaxScaleOnAxis(), tile: TILE * 2, enclosure: !!mesh.userData.enclosure },
+    coarse: lod?.upTo || (authored && rights !== 'keep') ? null : { cell: cell / mesh.matrixWorld.getMaxScaleOnAxis(), tile: TILE * 2, enclosure: !!mesh.userData.enclosure, street },
   };
 }
 

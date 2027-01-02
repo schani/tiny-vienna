@@ -1,6 +1,7 @@
 import type { TypedArray } from 'three';
 import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
 import type { Result, Welded } from '../render/weld';
+import type { Lod } from './mergeStatic';
 import type { Built, Work } from './works';
 
 /** Leaves out triangles of the coarse shapes that nobody can tell from the opening view: walls cut up around windows, flat paving. Takes too long for a visitor's browser, so only the parts that come with the site have it. */
@@ -15,6 +16,16 @@ export async function thin({ parcel }: Built, kind: Work['kind']): Promise<void>
   const seen = new Map<Result, number>();
   for (const m of parcel.meshes) {
     const shape = m.userData.shape as Result | undefined, e = m.matrix;
+    if (shape && kind === 'ground' && !m.instances) {
+      if (m.name === 'curbs' && (m.userData.lod as Lod | undefined)?.over && shape.near) {
+        shape.near = thinner(shape.near, shape, 0.018, true);
+        continue;
+      }
+      if (shape.coarse && (m.name.startsWith('surface-') || m.name === 'cast-iron' || m.name === 'curbs')) {
+        shape.coarse = thinner(shape.coarse, shape, GROUND, true);
+        continue;
+      }
+    }
     if (!shape?.coarse || m.instances || m.userData.enclosure) continue;
     seen.set(shape, Math.max(seen.get(shape) ?? 1e-6, Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])));
   }
@@ -22,9 +33,26 @@ export async function thin({ parcel }: Built, kind: Work['kind']): Promise<void>
   for (const [shape, large] of seen) if (!copies.has(shape)) shape.coarse = thinner(shape.coarse!, shape, (kind === 'ground' || kind === 'walk' ? GROUND : AWAY) / large);
 }
 
-function thinner({ arrays, index, chunks }: Welded, result: Result, away: number): Welded {
+// A pavement can end on a seam shared with a different material, at a
+// ramp or at a tile cut. A non-manifold junction is not always classified
+// as a border by meshoptimizer. Keep both ends of each unpaired edge.
+function perimeter(indices: Uint32Array, n: number): Uint8Array {
+  const open = new Map<number, number>();
+  for (let j = 0; j < indices.length; j += 3) for (let k = 0; k < 3; k++) {
+    const a = indices[j + k], b = indices[j + (k + 1) % 3];
+    const key = a < b ? a * n + b : b * n + a;
+    const sum = (open.get(key) ?? 0) + (a < b ? 1 : -1);
+    if (sum) open.set(key, sum);
+    else open.delete(key);
+  }
+  const locks = new Uint8Array(n);
+  for (const key of open.keys()) locks[Math.floor(key / n)] = locks[key % n] = 1;
+  return locks;
+}
+
+function thinner({ arrays, index, chunks }: Welded, result: Result, away: number, street = false): Welded {
   const { layout } = result;
-  const strides = arrays.map((_, i) => layout.find((l) => l.at === i)!.stride), watched = layout.filter((l) => l.name === 'normal' || l.name === 'color');
+  const strides = arrays.map((_, i) => layout.find((l) => l.at === i)!.stride), watched = street ? [] : layout.filter((l) => l.name === 'normal' || l.name === 'color');
   const wide = watched.length * 3, weights = watched.flatMap((l) => Array<number>(3).fill(l.name === 'normal' ? TURNED : COLOUR));
   const kept: number[][] = arrays.map(() => []), numbers: number[] = [];
   let corners = 0;
@@ -41,7 +69,7 @@ function thinner({ arrays, index, chunks }: Welded, result: Result, away: number
     // quad below AWAY without disturbing a single other vertex.
     const normal = result.front && watched.find(a => a.name === 'normal' && a.stride === 4);
     const normals = normal && arrays[normal.at];
-    let locks: Uint8Array | null = null;
+    let locks: Uint8Array | null = street ? perimeter(own, n) : null;
     if (normals instanceof Int8Array) for (let i = 0; i < n; i++) {
       const at = (corner + i) * 4 + 3;
       if (normals[at] !== 2) continue;
@@ -49,7 +77,7 @@ function thinner({ arrays, index, chunks }: Welded, result: Result, away: number
       locks[i] = 1;
       normals[at] = 0;
     }
-    const [left, error] = count && wide ? MeshoptSimplifier.simplifyWithAttributes(own, place, 3, about, wide, weights, locks, 0, away, ['ErrorAbsolute']) : [own, 0];
+    const [left, error] = count && (street || wide) ? MeshoptSimplifier.simplifyWithAttributes(own, place, 3, about, wide, weights, locks, 0, away, ['ErrorAbsolute']) : [own, 0];
     if (result.area) result.error = Math.max(result.error ?? 0, error);
     const now = new Int32Array(n).fill(-1), first = corners, start = numbers.length;
     for (const i of left) {
