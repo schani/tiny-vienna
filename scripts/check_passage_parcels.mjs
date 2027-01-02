@@ -1,6 +1,7 @@
 // node scripts/check_passage_parcels.mjs
 // Use the worker's material registry in the same bundle as the geometry.
 // A direct render cannot detect a shader hook that cannot cross to the page.
+import { execFileSync } from 'node:child_process';
 import './drawn_models.mjs'; // headless canvas for the kit
 import { build, stop } from 'esbuild';
 import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
@@ -17,6 +18,7 @@ try {
       resolveDir: join(process.cwd(), 'src/geometry'),
       contents: `
         export { barrel, springOf } from './portalSection';
+        export { WALKER_LIGHT } from './passageLight';
         export { Part } from './heroes/iconicKit';
         export { Group, Vector3 } from 'three';
         export { ways } from './throughWays';
@@ -48,6 +50,49 @@ try {
   });
   const M = await import(join(dir, 'test.mjs'));
   assert.equal(M.ways.length, rows.length);
+  // Run the actual body fragment hook on a white shirt at street level,
+  // in the covered centre of each hall, above it and after sunset.
+  if (process.argv.includes('--lighting')) {
+    const positions = [];
+    for (const { path, finish } of M.ways) {
+      if (!['singer', 'orderGate', 'domherren'].includes(finish)) continue;
+      const i = Math.floor((path.length - 2) / 2), a = path[i], b = path[i + 1];
+      positions.push(`vec2(${((a[0] + b[0]) / 2).toFixed(4)}, ${((a[1] + b[1]) / 2).toFixed(4)})`);
+    }
+    assert.ok(positions.length);
+    const shader = `#version 300 es
+precision highp float;
+precision highp int;
+out vec4 result;
+float gCloud(vec2 p) { return 1.; }
+void main() {
+  const vec2 here[${positions.length}] = vec2[](${positions.join(',')});
+  int row = int(gl_FragCoord.y);
+  vec2 pos = here[int(gl_FragCoord.x)];
+  float gAbove = row == 2 ? 6. : 1.35;
+  vec3 gW = vec3(pos.x, gAbove, pos.y + (row == 1 ? 20. : 0.));
+  vec4 gSolar = vec4(-.465, row == 3 ? -.1 : .819, .336, 0.);
+  vec3 gSunLight = vec3(6.,5.5,4.5), gHorizon = vec3(.304,.428,.675), gZenith = vec3(.05,.166,.456);
+  float gSkyPower = 1.;
+  mat4 viewMatrix = mat4(1.);
+  vec3 normal = vec3(0.,0.,1.), outgoingLight = vec3(.2), gSunPart = vec3(.15);
+  vec4 diffuseColor = vec4(.75);
+  ${M.WALKER_LIGHT.replace('#include <opaque_fragment>', '')}
+  result = vec4(sqrt(outgoingLight), gSunPart.g);
+}`;
+    const exe = join(dir, 'walker');
+    execFileSync('cc', ['scripts/room_probe.c', '-o', exe, '-lEGL', '-lGLESv2']);
+    const pixels = execFileSync(exe, [String(positions.length), '4'], {
+      input: shader, env: { ...process.env, EGL_PLATFORM: 'surfaceless', LIBGL_ALWAYS_SOFTWARE: '1', LP_NUM_THREADS: '1' },
+    });
+    for (let i = 0; i < positions.length; i++) {
+      const green = row => (pixels[(row * positions.length + i) * 4 + 1] / 255) ** 2;
+      console.log(positions[i], 'covered / street', green(0).toFixed(4), green(1).toFixed(4));
+      assert.ok(green(0) > .001 && green(0) < .035);
+      for (const row of [1,2,3]) assert.ok(Math.abs(green(row) - .2) < .002);
+    }
+  }
+
   // A single top edge opposite several collinear vault edges leaks
   // daylight after screen-space rounding. Compare float32 coordinates
   // on both sides of the spring line, including the transverse arches.
@@ -106,7 +151,14 @@ try {
       if (way.finish === 'zwettl') assert(M.museumFront(part, 0, 6.99, 5.62));
       const { list, lit } = M.frontMeshes([{ part, index: 0 }]);
       assert(list.length, 'empty passage');
+      let innerPane = false;
       group.add(...list);
+      group.traverse(({ geometry }) => {
+        const shop = geometry?.attributes.aShop;
+        if (!shop) return;
+        for (let j = 0; j < shop.count; j++) if (shop.getZ(j) < 0) innerPane = true;
+      });
+      assert.equal(innerPane, way.finish === 'tea', 'incorrect indoor display marker on ' + way.osm);
       const { parcel } = M.pack(group, lit, false);
       meshes += parcel.meshes.length;
       materials += parcel.materials.length;

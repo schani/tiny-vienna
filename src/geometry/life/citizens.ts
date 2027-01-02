@@ -1,3 +1,4 @@
+import { WALKER_LIGHT } from '../passageLight';
 import { sharedFile } from '../../sharedFile';
 import { need } from '../../need';
 import * as THREE from 'three';
@@ -201,6 +202,7 @@ export function citizenLooks(bones: string, uNow: THREE.IUniform, shade: (name: 
         .replace('#include <begin_vertex>', 'vec3 transformed = bP;');
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>\n${LOOKS}varying float vFade;`)
+        .replace('#include <opaque_fragment>', WALKER_LIGHT)
         .replace('#include <color_fragment>', `if ( vFade > 0.0 ) { float rank = fract( 52.9829189 * fract( dot( floor( gl_FragCoord.xy ), vec2( 0.06711056, 0.00583715 ) ) ) ); if ( vFade >= 2.0 ? rank >= vFade - 2.0 : rank < vFade ) discard; }\n${DRESSED}`)
         // hair looks out of the head on either side of a strip
         .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nif ( vWho.y > 1.5 ) { normal *= faceDirection; nonPerturbedNormal = normal; }');

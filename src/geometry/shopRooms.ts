@@ -1709,6 +1709,16 @@ vOut = normalize( vec3( normal.x, 0.0, normal.z ) );`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n${SEEN}${INTERIOR}${ROOM}`)
       .replace('#include <color_fragment>', PANE)
+      // In the gallery a separate sheet reflects the opposite case.
+      // The shop behind it receives shelf light and no street reflection.
+      // Match the tea display by day and retain the existing evening bake.
+      .replace('#include <opaque_fragment>', `
+if (vShop.z < 0. && vInterior > 0.) {
+  float indoor = (1. - smoothstep(0., 1.45, emissive.r)) * open;
+  outgoingLight = mix(outgoingLight, lit * .16, indoor);
+  gSunPart *= 1. - indoor;
+}
+#include <opaque_fragment>`)
       // Distinguish captured display pixels from the painted frame without
       // a further attachment. See pixel() in the camera pass.
       .replace('#include <dithering_fragment>', `#include <dithering_fragment>

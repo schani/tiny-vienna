@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { note } from '../render/recipes';
 import { G, mark } from '../render/shading';
 import { ceiling } from './portalSection';
-import { ways } from './throughWays';
+import { ways, type ThroughWay } from './throughWays';
 
 // Positions in the unraised hall frame. Keep the height above the floor
 // in UV so a sloped street or a different house datum cannot move the light.
@@ -12,6 +12,11 @@ export function passageSurface(osm: string, dado = false) {
   mark(mat, 'G_NO_SNOW');
   if (!osm) return passageLight(mat, [], 0, 0);
   const way = ways.find(w => w.osm === osm)!;
+  const { points, height } = layout(way);
+  return passageLight(mat, points, height, way.width);
+}
+
+function layout(way: ThroughWay) {
   const path = way.path, last = path.length - 1;
   const spots = way.finish === 'singer' ? [0.15, 0.5, 0.85] : [1 / 6, 0.5, 5 / 6];
   const y = way.finish === 'domherren' ? 2.813 : ceiling(way) - (last === 1 ? 0.49 : 0.08);
@@ -19,7 +24,7 @@ export function passageSurface(osm: string, dado = false) {
     const k = last === 1 ? 0 : i, t = last === 1 ? s : 0.5;
     return path[k].map((v, j) => v + (path[k + 1][j] - v) * t);
   });
-  return passageLight(mat, [path[0], path[last], ...lamps], y, way.width);
+  return { points: [path[0], path[last], ...lamps], height: y };
 }
 
 export function passageLight(mat: THREE.MeshStandardMaterial, points: number[][], height: number, width: number) {
@@ -67,6 +72,15 @@ export function passageLight(mat: THREE.MeshStandardMaterial, points: number[][]
       '#include <opaque_fragment>', /* glsl */ `
       vec3 hallPoint = cameraPosition - vViewPosition * mat3(viewMatrix);
       hallPoint.y = vUv.y;
+      ${HALL_LIGHT}
+      #include <opaque_fragment>
+    `);
+  };
+  return mat;
+}
+
+// Shared by the built surface and by clothes and skin crossing it.
+const HALL_LIGHT = /* glsl */ `
       vec3 hallN = normal * mat3(viewMatrix);
       // The height grid samples above the roof inside a deep building.
       // Daylight can enter this covered section only through its portals.
@@ -104,8 +118,56 @@ export function passageLight(mat: THREE.MeshStandardMaterial, points: number[][]
         else hallFill += mix(1.,.036,hallDay) * vec3(.29,.18,.085) * (.28+.72*incidence) / (.85+d2);
       }
       outgoingLight += diffuseColor.rgb * hallFill;
-      #include <opaque_fragment>
-    `);
-  };
-  return mat;
+`;
+
+// A body moves between the street and the covered section. Derive the
+// footprint and light positions from the same centre lines as the walls.
+// Constants keep the two body programs free of extra samplers and attributes.
+const fixed = (x: number) => x.toFixed(6);
+function walkerBay(way: ThroughWay) {
+  const { path, width } = way;
+  const vector = ([x, z]: number[]) => `vec2(${fixed(x)},${fixed(z)})`;
+  const spans = path.slice(1).map((b, i) => {
+    const a = path[i], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz);
+    return `{
+      vec2 d = gW.xz - ${vector(a)}, axis = ${vector([dx / l, dz / l])};
+      float along = dot(d,axis);
+      if (length(d - axis*clamp(along,0.,${fixed(l)})) <= ${fixed(width / 2)}) inHall = true;
+    }`;
+  });
+  const { points, height } = layout(way);
+  const sources = points.map(([x, z], i) => `vec3(${fixed(x)},${fixed(i < 2 ? 1.6 : height)},${fixed(z)})`);
+  const xs = path.map(p => p[0]), zs = path.map(p => p[1]);
+  const low = vector([Math.min(...xs) - width / 2, Math.min(...zs) - width / 2]);
+  const high = vector([Math.max(...xs) + width / 2, Math.max(...zs) + width / 2]);
+  return `if (all(greaterThan(gW.xz,${low})) && all(lessThan(gW.xz,${high}))) {
+    bool inHall = false;
+    ${spans.join('\n')}
+    if (inHall) {
+      passageWidth = ${fixed(width)};
+      passageSources = vec3[5](${sources.join(',')});
+    }
+  }`;
 }
+
+const bays = ways.filter(w => w.finish === 'domherren' || w.finish === 'orderGate' || w.finish === 'singer');
+export const WALKER_LIGHT = /* glsl */ `
+  if (gSolar.y > 0. && gAbove > -.4 && gAbove < 3.5) {
+    float passageWidth = 0.;
+    vec3 passageSources[5];
+    ${bays.map(walkerBay).join('\n')}
+    if (passageWidth > 0.) {
+      vec3 streetLight = outgoingLight;
+      vec3 hallPoint = vec3(gW.x, gAbove, gW.z);
+      vec3 hallHorizon = gHorizon, hallZenith = gZenith;
+      float hallSkyPower = gSkyPower;
+      ${HALL_LIGHT}
+      // Existing night fixtures already light bodies. Fade back to them
+      // at dusk and preserve full street light just outside each door.
+      float entering = hallDay * smoothstep(0.,.35,depthInHall);
+      outgoingLight = mix(streetLight, outgoingLight, entering);
+      gSunPart *= 1. - entering * cover;
+    }
+  }
+  #include <opaque_fragment>
+`;

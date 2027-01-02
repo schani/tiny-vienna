@@ -116,7 +116,7 @@ if (process.argv[2]) {
       console.log(name, 'median L*', drawn);
       const limits = {
         wall: name === 'dom5a-in-15' ? [45,88] : [25,58], paving: [14,40], court: name === 'dom5a-in-15' ? [56,90] : [70,98], arch: [9,40],
-        floor: [40,65], street: [75,98], vault: [25,70], facade: [40,65],
+        floor: [40,65], street: [75,98], vault: [25,70], facade: [40,65], display: [15,50],
       };
       for (const [key, value] of Object.entries(drawn)) {
         const [lo, hi] = limits[key];
