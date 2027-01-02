@@ -1,3 +1,9 @@
+// See statue_faces_2027-01-02.csv for the placement review. Copy 0 is the primary placement.
+// Base is the lowest point relative to nearby paving. Eye is the estimated closest
+// distance from walkable 0.5 m grid samples at 1.68 m to any vertex, including the base.
+// Sight lines and connectivity were not checked. Passers counts distinct simulated
+// paths within 6 m of the footprint. Rank by (1 + ln(1 + passers)) / (1.5 + eye).
+// Grades are visual triage from overviews and selected close crops. Soft includes uncertain details.
 // node scripts/audit_statue_faces.mjs <output folder> [--all [start count] | statue id ...]
 // No arguments after the folder selects the cathedral. For new subjects, pick
 // centres on the 290 x 335 overview and pass id:x,y as often as needed.
