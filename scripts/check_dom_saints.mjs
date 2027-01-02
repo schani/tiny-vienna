@@ -44,7 +44,16 @@ const parts = ['foot', 'front', 'nave', 'choir', 'south', 'north', 'west', 'ridg
 const niches = (await Promise.all(parts.map((part) => json('dom-out/' + part + '.json')))).flatMap((part) => part.niches);
 const figures = saints(niches, 0);
 let low = 0, blocked = 0;
-for (const { scan, place } of figures) {
+// A warmer tint on the cleaned corner piers must not turn into
+// white marble. Compare linear luminance with the other limestone casts.
+const light = ({tint}) => 0.2126 * tint.x + 0.7152 * tint.y + 0.0722 * tint.z;
+const middle = figures.map(light).sort((a,b) => a-b)[figures.length >> 1];
+for (const figure of figures) {
+  const { scan, place } = figure;
+  if (light(figure) > 1.5 * middle) {
+    console.error(scan, 'brighter than the other saints by a factor of', light(figure) / middle);
+    bad++;
+  }
   const v = place.elements, x = v[12], y = v[13], z = v[14];
   if (y < 9 || y > 9.4) continue;
   const front = Math.abs(v[8]) > Math.abs(v[10]);
