@@ -46,4 +46,4 @@ for name, on, *rect in cuts:
         sheet.paste(m, (x0, y0))
 if '--check' in sys.argv:
     sys.exit(int(worst > 1.5))
-sheet.save(small, qtables=tables, subsampling=chroma)
+sheet.save(small, qtables=tables, subsampling=chroma, optimize=True, progressive=True)

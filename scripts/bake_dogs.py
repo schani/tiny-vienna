@@ -68,7 +68,7 @@ def main():
         wide = [round(float(np.median(np.abs(P[(np.abs(P[:, 2] - d[k][3][0]) < .05) & (P[:, 1] < .05), 0]))), 4) for k in ('fore', 'hind')]
         head.append(dict(name=name, **d, wide=wide, lods=lods)); print(name, len(F), [l['indices'] // 3 for l in lods], [l['corners'] for l in lods], 'height', P.max(0).round(2), wide)
     j = json.dumps(head).encode(); j += b' ' * (-len(j) % 4)
-    open(OUT + 'dogs.bin', 'wb').write(np.array([len(j)], '<u4').tobytes() + j + b''.join(blobs)); sheet.save(OUT + 'dogs.jpg', quality=90)
+    open(OUT + 'dogs.bin', 'wb').write(np.array([len(j)], '<u4').tobytes() + j + b''.join(blobs)); sheet.save(OUT + 'dogs.jpg', quality=90, optimize=True, progressive=True)
     print(os.path.getsize(OUT + 'dogs.bin') // 1024, os.path.getsize(OUT + 'dogs.jpg') // 1024, 'KB')
 
 

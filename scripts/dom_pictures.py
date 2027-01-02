@@ -90,7 +90,7 @@ for i in range(17): put(f'glass{i}',768+(i%4)*258,top+(i//4)*508)
 put('ground',1026,top+4*508); 
 for i,n in enumerate(('rose_blue','rose_red','rose_green','rose_leaf')): put(n,1656+(i%2)*198,top+4*508+(i//2)*200)
 H=top+max(2432,4*508+620)+8; print(H); H=(H+3)//4*4; sheet=sheet.crop((0,0,W,H))
-sheet.save(D+'public/data/dom-pictures.jpg',quality=88); print(os.path.getsize(D+'public/data/dom-pictures.jpg'))
+sheet.save(D+'public/data/dom-pictures.jpg',quality=88,optimize=True,progressive=True); print(os.path.getsize(D+'public/data/dom-pictures.jpg'))
 lines=[f"  {n}: [{x/W:.5f}, {1-(y+h)/H:.5f}, {(x+w)/W:.5f}, {1-y/H:.5f}]," for n,(x,y,w,h) in at.items()]
 open(D+'src/geometry/dom/sheet.ts','w').write('''/** Places of the paintings, inscriptions and panes on public/data/dom-pictures.jpg: left, foot, right and top, from 0 to 1. Where they come from: README, "Stephansdom inside". */
 export const SHEET = {
