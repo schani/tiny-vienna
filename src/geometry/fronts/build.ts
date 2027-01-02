@@ -1,3 +1,4 @@
+import { passageSurface } from '../passageLight';
 import { teaSurface } from '../teaFloor';
 import type { BuildingArchetype } from '../../palette';
 import { frontPaint } from '../../palette';
@@ -480,6 +481,11 @@ function dress(kind: string, usual: () => THREE.MeshStandardMaterial): THREE.Mes
   let m = skins.get(kind);
   if (m) return m;
   if (kind === '') mark((m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 })), 'G_PLASTER');
+  else if (kind.startsWith('passage-')) m = passageSurface(kind.slice(8));
+  else if (kind === 'pendant') {
+    m = new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#ffdd9e', emissiveIntensity: 1.35, roughness: 0.42 });
+    mark(m, 'G_CLEAN', 'G_NO_SNOW');
+  }
   else if (kind === 'terrazzo' || kind === 'teavault') m = teaSurface(kind === 'teavault');
   else if (kind === 'sash') m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 });
   else if (kind === 'stain') {
@@ -504,6 +510,11 @@ export function frontMeshes(parts: Array<{ part: Part; index: number }>): { list
   for (const { part, index } of parts) {
     for (const mesh of meshes(part, none, '', dress, { greens, index, paint: frontPaint })) {
       const g = mesh.geometry, fine = (mesh.userData.fine as number | undefined) ?? 0, mat = mesh.material as THREE.Material;
+      if (mat.defines?.PASSAGE_LIGHT !== undefined) {
+        const pos = g.getAttribute('position'), uv = new Float32Array(pos.count * 2);
+        for (let i = 0; i < pos.count; i++) uv[2 * i + 1] = pos.getY(i);
+        g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      }
       g.setAttribute('aBld', new THREE.BufferAttribute(new Uint16Array(g.getAttribute('position').count).fill(index + 1), 1));
       const key = `${mat.uuid} ${fine}`;
       if (mat === skins.get('stain') || mat === skins.get('clear')) mesh.castShadow = false;

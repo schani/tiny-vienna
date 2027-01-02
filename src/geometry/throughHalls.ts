@@ -317,6 +317,12 @@ export function throughHall(way: ThroughWay, house?: BuildingRecord) {
       p.ball('lamp#ffe2ab', [x + t * (u - x), crown - 0.38, z + t * (v - z)], 0.155, 10);
     }
   }
+  if (way.finish === 'domherren' || way.finish === 'singer' || way.finish === 'orderGate') {
+    for (const [i, mat] of p.tint.entries()) {
+      if (mat.startsWith('lamp#')) p.tint[i] = mat.replace('lamp#', 'pendant#');
+      else if (/^(plaster|slab|limestone)?#/.test(mat)) p.tint[i] = 'passage-' + osm + mat.slice(mat.indexOf('#'));
+    }
+  }
   // A short link enters the side of a taller vault. Its ceiling stops at
   // the jambs. The vault keeps its continuous paving across the junction.
   if (way.joins) {
