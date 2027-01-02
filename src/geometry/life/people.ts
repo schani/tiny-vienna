@@ -17,6 +17,7 @@ import type { Road } from './road';
 import type { Mover, TrafficData } from './types';
 import { Under } from './under';
 import { choices, jointsOf, keepWarm } from './citizens';
+import shoulderRise from './shoulderRise.json';
 import { attendance, outings } from './attendance';
 import { rotate } from './rotation';
 import { Party } from './party';
@@ -631,9 +632,12 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     guest.shoulder?.((point) => {
       const { w } = ag, { p, look } = w.mesh, o = w.slot * POSE;
       if (w.here < .98 || atHome(ag)) return false;
-      const joint = jointsOf(look[w.slot*8+2] >>> 24)?.shoulder, body = SKELETONS[w.kind];
+      const who = look[w.slot*8+2] >>> 24;
+      const joint = jointsOf(who)?.shoulder, body = SKELETONS[w.kind];
       const side = (joint?.[0] ?? body.shoulderX) * .87;
-      const height = (joint?.[1] ?? body.shoulder) + .05;
+      // The joint lies inside the sleeve. Use the measured garment
+      // surface at this width (scripts/check_shoulder_landings.mjs).
+      const height = (joint?.[1] ?? body.shoulder) + (shoulderRise[who - 1] ?? 50) * .001;
       const forward = joint?.[2] ?? 0;
       const twist = .16 * THREE.MathUtils.clamp(p[o+P.LZ] - p[o+P.RZ], -1, 1);
       const dx = side + forward*twist + p[o+P.SWAY];
