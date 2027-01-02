@@ -444,11 +444,15 @@ export class Sections {
       if (this.again.has(s) || (!this.arrived.has(s) && (w.kind === 'shops' || w.kind === 'walk' || w.kind === 'furniture' || w.id === 'ground' || (!v.skip?.(s) && wantsSection(v, s))))) missing.add(w);
     }
     const keys = new Map<Work, string[]>();
-    const receive = (work: Work, key: string, fine: Fine) => {
+    const receive = (work: Work, key: string, fine: Fine): boolean => {
       const p = this.pieces.find(p => p.section.work === work && p.key === key);
-      if (!p || p.state !== 'away') return;
-      if (fine.length === p.note.count) void this.fetch(p, fine);
-      else console.warn(`fast-first count mismatch for ${key}: got ${fine.length}, expected ${p.note.count}`);
+      if (!p || p.state !== 'away') return false;
+      if (fine.length === p.note.count) {
+        void this.fetch(p, fine);
+        return true;
+      }
+      console.warn(`fast-first count mismatch for ${key}: got ${fine.length}, expected ${p.note.count}`);
+      return false;
     };
     if (v.near) {
       for (const p of this.pieces) {

@@ -270,6 +270,52 @@ for (const [name, x, z, az] of JUMPS) {
   bLoop.background(false, new Set([tileWork]), new Map([[tileWork, ['ground -2 -1 / -3 -1 -3 -1']]]), () => {});
   assert.equal(sentLoop.length, 2, 'unmet piece must re-dispatch');
   assert.deepEqual(sentLoop[1]?.first, [], 'second attempt for same unmet key set must run full build instead of looping first()');
+
+  // Post-opening running/jump starvation check (reproduces 5632 RUN run-graben & JUMP graben):
+  // With EDGE=4 workers and faraway unshipped outer-city builds (!spare, order >= 1000) queued:
+  // (a) faraway outer-city builds must NOT fill all 4 workers while moving or while shipped parts arrive,
+  // (b) shipped unwraps (both near and out-of-view) must dispatch ahead of faraway outer-city builds,
+  // (c) when a near house section lands and becomes needed mid-run, faraway builds must pause and a free
+  //     worker must immediately start fast-first on it,
+  // (d) after fast-first succeeds, revisiting the same evicted piece must still use fast-first (not full build).
+  const bRun = new Builders();
+  const sentRun = [];
+  bRun.list = [0, 1, 2, 3].map((id) => ({
+    at: new Set(), owes: new Set(), heavy: false, builds: 0,
+    worker: { postMessage: (j) => sentRun.push({ worker: id, n: j.n, do: j.do, id: j.work?.id ?? j.key, spare: j.spare, first: j.first && [...j.first] }) },
+  }));
+  bRun.most = 4;
+  bRun.shipment = { quiet: false, cost: new Map() };
+  const farGrounds = ['ground 1 -2', 'ground 2 -1', 'ground 1 1', 'houses 3 -3'].map((id) => ({ id, kind: 'houses', records: [], box: [1000, 1000, 1256, 1256] }));
+  const grabenSub6 = { id: 'houses -1 -2 / -1 -3 / -1 -6', kind: 'houses', records: [], box: [-96, -411, -7, -310] };
+  const grabenSub5 = { id: 'houses -1 -2 / -1 -3 / -1 -5', kind: 'houses', records: [], box: [-22, -331, 8, -296] };
+  // Queue 4 faraway unshipped outer-city builds (!spare, order 1200..1500) plus 2 shipped Graben unwraps (one out-of-view order 4100, one near order 20).
+  farGrounds.forEach((w, i) => bRun.make(w, () => 1200 + i * 100, false, Promise.resolve()));
+  void bRun.ask({ do: 'unwrap', n: 901, work: grabenSub5, have: [], blob: new Blob(), common: null }, () => 4100);
+  void bRun.ask({ do: 'unwrap', n: 902, work: grabenSub6, have: [], blob: new Blob(), common: null }, () => 20);
+  await new Promise((r) => setImmediate(r));
+  // Both shipped unwraps must dispatch ahead of faraway unshipped builds, and at least 2 workers must remain idle (not hijacked by faraway builds).
+  const idleAfter = bRun.list.filter((w) => !w.owes.size).length;
+  assert(sentRun.some((s) => s.do === 'unwrap' && s.id === grabenSub6.id), 'near shipped unwrap must dispatch immediately, not starve behind faraway builds');
+  assert(sentRun.some((s) => s.do === 'unwrap' && s.id === grabenSub5.id), 'out-of-view shipped unwrap must dispatch ahead of faraway unshipped builds');
+  assert(idleAfter >= 2, `at least 2 of 4 workers must stay free of faraway builds while moving/unwrapping (got idle=${idleAfter})`);
+  // Now simulate running down Graben: sub6 and sub5 both land and need fast-first while faraway builds remain queued.
+  for (const w of bRun.list) w.at.clear();
+  bRun.make(grabenSub6, () => -600, true, Promise.resolve());
+  bRun.make(grabenSub5, () => -582, true, Promise.resolve());
+  await new Promise((r) => setImmediate(r));
+  sentRun.length = 0;
+  bRun.background(false, new Set([grabenSub6, grabenSub5]), new Map([[grabenSub6, [grabenSub6.id]], [grabenSub5, [grabenSub5.id]]]), () => true);
+  assert(sentRun.some((s) => s.id === grabenSub6.id && s.first?.length === 1), 'near Graben sub-square -1 -6 must start fast-first immediately mid-run');
+  assert(sentRun.some((s) => s.id === grabenSub5.id && s.first?.length === 1), 'near Graben sub-square -1 -5 must start fast-first immediately mid-run without waiting behind faraway builds');
+  assert(!sentRun.some((s) => farGrounds.some((f) => f.id === s.id)), 'no faraway unshipped build may start while near running pieces are needed');
+  // Completing fast-first for sub6 successfully must clear firstTried so revisiting after eviction still uses fast-first.
+  const sub6Job = sentRun.find((s) => s.id === grabenSub6.id);
+  bRun.list[sub6Job.worker].owes.clear();
+  bRun.take(bRun.list[sub6Job.worker].at, { n: sub6Job.n, first: [[grabenSub6.id, []]] });
+  sentRun.length = 0;
+  bRun.background(false, new Set([grabenSub6]), new Map([[grabenSub6, [grabenSub6.id]]]), () => true);
+  assert.deepEqual(sentRun[0]?.first, [grabenSub6.id], 'revisiting an evicted piece after successful fast-first must use fast-first again, not a slow full build');
 }
 
 // 4. Post-opening Sections.focus & look: never treat 145 m prefetch as urgent
@@ -346,6 +392,32 @@ for (const [name, x, z, az] of JUMPS) {
     if (edge <= 30) {
       const inner = s.records.reduce((n, i) => n + (records[i].id.startsWith('context-') ? 0 : 1), 0);
       assert(inner <= 10, `Graben near house section ${s.work.id} (${edge.toFixed(1)} m) must have <= 10 inner houses (got ${inner})`);
+    }
+  }
+  // Along run-graben (-48, -322, az=-125°, 88 m at full speed), every house section that comes
+  // within 20 m of the runner must already enter walkCone(80 m) at least 24 m ahead (or be within 30 m at start)
+  // so 64 m sub-squares always have >2 s lead time before reaching 20 m.
+  {
+    const az = -125 * Math.PI / 180, fx = -Math.sin(az), fz = -Math.cos(az);
+    const edgeBox = (box, x, z) => Math.hypot(Math.max(0, box[0] - x, x - box[2]), Math.max(0, box[1] - z, z - box[3]));
+    const inCone80 = (s, x, z) => {
+      const [x0, z0, x1, z1] = s.work.box;
+      const w = (x1 - x0) / 4, d = (z1 - z0) / 4, r = Math.hypot(w, d);
+      return [1, 3].some((i) => [1, 3].some((j) => {
+        const dx = x0 + i * w - x, dz = z0 + j * d - z, dist = Math.hypot(dx, dz);
+        return dist - r < 22 || (dist - r < 80 && dx * fx + dz * fz > 0.35 * dist - r * 1.25);
+      }));
+    };
+    for (const s of secs) {
+      let firstCone = -1, first20 = -1;
+      for (let step = 0; step <= 88; step++) {
+        const x = -48 + step * fx, z = -322 + step * fz;
+        if (firstCone < 0 && inCone80(s, x, z)) firstCone = step;
+        if (first20 < 0 && edgeBox(s.work.box, x, z) <= 20) first20 = step;
+      }
+      if (first20 < 0) continue;
+      if (edgeBox(s.work.box, -48, -322) <= 30) continue;
+      assert(firstCone >= 0 && first20 - firstCone >= 24, `run-graben house ${s.work.id} enters walkCone at d=${firstCone}m and hits <=20m at d=${first20}m (<24m lead)`);
     }
   }
 

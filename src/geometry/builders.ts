@@ -211,7 +211,7 @@ export class Builders {
 
   // A section is either missing from the scene, or already present and
   // only needs to be rebuilt for detail. A camera change can wake either.
-  private first?: { missing: Set<Work>; detail: Map<Work, number>; keys: Map<Work, string[]>; receive: (work: Work, key: string, fine: Fine) => void };
+  private first?: { missing: Set<Work>; detail: Map<Work, number>; keys: Map<Work, string[]>; receive: (work: Work, key: string, fine: Fine) => boolean | void };
   focus(first?: Builders['first']): void {
     this.first = first;
     if (this.waiting.length && this.list.length) this.hand();
@@ -226,10 +226,10 @@ export class Builders {
   private still = false;
   private needed = new Set<Work>();
   private neededKeys?: Map<Work, string[]>;
-  private onFirst?: (work: Work, key: string, fine: Fine) => void;
-  get pending(): boolean { return this.deferred.size > 0 || this.waiting.some((j) => j.ask.do === 'build' && j.ask.spare); }
-  background(still: boolean, needed: Set<Work>, keys?: Map<Work, string[]>, receive?: (work: Work, key: string, fine: Fine) => void): void {
-    const wake = (still && !this.still) || [...needed].some(w => !this.needed.has(w)) || (!!keys?.size && !this.neededKeys?.size);
+  private onFirst?: (work: Work, key: string, fine: Fine) => boolean | void;
+  get pending(): boolean { return this.deferred.size > 0 || this.waiting.some((j) => j.ask.do === 'build'); }
+  background(still: boolean, needed: Set<Work>, keys?: Map<Work, string[]>, receive?: (work: Work, key: string, fine: Fine) => boolean | void): void {
+    const wake = (still && !this.still) || (this.needed.size > 0 && !needed.size) || [...needed].some(w => !this.needed.has(w)) || (!!keys?.size && !this.neededKeys?.size);
     this.still = still;
     this.needed = needed;
     this.neededKeys = keys;
@@ -250,7 +250,10 @@ export class Builders {
       const heavyWorker = crew.find((w) => w.heavy);
       const lightIdle = idle.filter((w) => !w.heavy);
       const orders = waiting.map(({ ask, order }) => {
-        if (ask.do === 'unwrap') return order() - (view ? 12000 : 1000);
+        if (ask.do === 'unwrap') {
+          const o = order();
+          return view ? o - 12000 : o < 1000 ? o - 10000 : -50 + o * 0.01;
+        }
         if (view && ask.do === 'build') {
           if (!ask.spare) return view.missing.has(ask.work) ? order() - (ask.work.kind === 'landmark' ? 500 : 0) : Infinity;
           const bytes = view.detail.get(ask.work);
@@ -260,7 +263,7 @@ export class Builders {
           return 2000 + 1 / (1 + (seconds ?? bytes));
         }
         if (ask.do === 'build' && this.deferred.has(ask.work) && !this.needed.has(ask.work)) {
-          return this.still && this.storing === undefined && idle.length ? 10000 + order() : Infinity;
+          return this.still && !this.needed.size && this.storing === undefined && idle.length ? 10000 + order() : Infinity;
         }
         if (!view && ask.do === 'build' && ask.spare && !this.needed.has(ask.work)) {
           // Do not burn workers on far background cache rebuilds while moving or while near pieces wait.
@@ -268,6 +271,17 @@ export class Builders {
           // Keep at least one worker free for instant Cache Storage reads and sudden jumps when >= 2 workers exist.
           if (crew.length >= 2 && idle.length <= 1) return Infinity;
           return 10000 + order();
+        }
+        if (!view && ask.do === 'build' && !ask.spare) {
+          const o = order();
+          if (o >= 1000) {
+            // Do not let faraway unshipped outer-city builds starve near pieces, incoming shipped unwraps, or sudden jumps/runs.
+            if (this.needed.size > 0 || (!!this.shipment && !this.shipment.quiet)) return Infinity;
+            if (crew.length >= 2 && idle.length <= 1) return Infinity;
+            // While moving, run at most one faraway outer-city build so the remaining workers stay ready for running ahead and jumps.
+            if (!this.still && crew.length >= 2 && idle.length < crew.length) return Infinity;
+          }
+          return o;
         }
         return order();
       });
@@ -361,7 +375,11 @@ export class Builders {
       this.first?.detail.delete(work);
       this.needed.delete(work);
       this.neededKeys?.delete(work);
-      for (const [key, fine] of answer.first) (this.first?.receive ?? this.onFirst)?.(work, key, fine);
+      let accepted = 0;
+      for (const [key, fine] of answer.first) {
+        if ((this.first?.receive ?? this.onFirst)?.(work, key, fine) !== false) accepted++;
+      }
+      if (accepted > 0 && accepted === (job.ask.first?.length ?? 0)) this.firstTried.delete(work);
       this.deferred.add(work);
       job.ask.first = [];
       this.waiting.push(job);
