@@ -1,5 +1,3 @@
-import { ShapePath, ShapeGeometry } from 'three';
-import lettering from './lettering.json' with { type: 'json' };
 import { panels } from '../kit/eastPrint.ts';
 import { fittings } from '../kit/eastFit.ts';
 import { CircleGeometry, PlaneGeometry, TorusGeometry } from 'three';
@@ -164,35 +162,11 @@ export function room() {
   for (const side of [-1, 1])
     at(side * 2.892, 0, -3.8, (-side * Math.PI) / 2, () => {
       if (side === 1) {
-        // The side wall is wider than a single high-resolution bake texture.
-        // Build the Pinyon Script outlines directly, including the letter counters.
+        // The same painted wordmark continues behind the stock. The
+        // top shelf hides its baseline. Keep the white keyline and the
+        // thick blue downstrokes visible under the copper vault.
         box(0xfac4b6, 0, 2.018, 0.002, 6.71, 2.11, 0.004, 0.001);
-        const shapes = lettering.flatMap((letter) => {
-          const path = new ShapePath();
-          for (const [start, ...segments] of letter) {
-            path.moveTo(start[0], start[1]);
-            for (const [a, b, c, d, e, f] of segments) {
-              if (e !== undefined) path.bezierCurveTo(a, b, c, d, e, f);
-              else if (c !== undefined) path.quadraticCurveTo(a, b, c, d);
-              else path.lineTo(a, b);
-            }
-          }
-          return path.toShapes(false);
-        });
-        const letters = new ShapeGeometry(shapes, 8);
-        letters.computeBoundingBox();
-        const { min, max } = letters.boundingBox!;
-        letters.center().scale(6.68 / (max.x - min.x), 1.93 / (max.y - min.y), 1);
-        // Keep the tiny triangular joins of the script facing the aisle.
-        const idx = letters.index!,
-          p = letters.attributes.position;
-        for (let i = 0; i < idx.count; i += 3) {
-          const a = idx.getX(i),
-            b = idx.getX(i + 1),
-            c = idx.getX(i + 2);
-          if ((p.getX(b) - p.getX(a)) * (p.getY(c) - p.getY(a)) < (p.getY(b) - p.getY(a)) * (p.getX(c) - p.getX(a))) idx.setXYZ(i, a, c, b);
-        }
-        s.put('script', () => letters, 0x143580, s.pose(0, 2.018, 0.005));
+        print('mural', -.37, 2.365, .006, 5.22, 1.41);
       }
       for (let k = 0; k < 3; k++) {
         strip((k - 1) * 2.182, 1.49, 0.411, 1.95, 255);

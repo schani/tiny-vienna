@@ -615,7 +615,8 @@
     "fine": true,
     "lateral": [
       1.5,
-      1.68
+      1.68,
+      1
     ],
     "cards": false,
     "depthWebp": true,

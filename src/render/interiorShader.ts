@@ -665,6 +665,16 @@ vec3 iWindow(int slot,vec2 pos,vec2 slope,float night,float lod,float distance,o
   iSides=iLateral[slot].x>0.;
   iFrontal=iLateral[slot].z>0.;
   float fade=iNear.x==vInterior&&iNear.w>=0.?iNear.z*(1.-smoothstep(1.55,2.35,distance)):0.;
+  // A pinhole near the eye has one continuous layer along a reveal.
+  // The closer displaced views can alternate between the jamb and the
+  // room behind it. Hand the edge back to the aligned view as a whole.
+  if(iSides&&fade>0.){
+    vec2 delta=iSideD*slope-(pos-vec2(.5,iLateral[slot].y))*iSize[slot].xy;
+    float base=abs(delta.x)-iLateral[slot].x;
+    if(iFrontal&&abs(delta.x)<abs(base))base=delta.x;
+    float aligned=1.-smoothstep(.015,.31,length(vec2(base,delta.y)));
+    fade*=1.-aligned*smoothstep(.22,.37,abs(pos.x-.5));
+  }
   if(fade>0.&&iDetail==vInterior){
     // Feather across the combined field. Rounding to a single camera
     // here cuts dark vertical stripes through wide windows.
