@@ -324,7 +324,8 @@ export const shapeCitizens = (urgent = false): Promise<void> => (coming ??= shap
 /** Who they are. To be called before the crowd is built; without the file everybody stays a plain figure. */
 export async function loadCitizens(base: string): Promise<void> {
   try {
-    const url = `${base}people/people.bin`, first = await need(url, (r) => r.arrayBuffer(), { headers: { range: `bytes=0-${TABLE - 1}` } });
+    // not kept: Chrome answers a later request for the whole file with the kept part alone, if the server packs it (everybody stayed a plain figure on GitHub Pages)
+    const url = `${base}people/people.bin`, first = await need(url, (r) => r.arrayBuffer(), { headers: { range: `bytes=0-${TABLE - 1}` }, cache: 'no-store' });
     const n = new Uint32Array(first, 0, 1)[0], table = JSON.parse(new TextDecoder().decode(new Uint8Array(first, 4, n))) as { corners: number; indices: number; people: Person[] };
     const head = table.people.length * HEAD, all = new Uint32Array(head * 4), real = new Float32Array(all.buffer), bytes = new Uint8Array(all.buffer);
     let hair = 0, skin = 0;

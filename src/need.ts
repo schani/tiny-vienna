@@ -32,6 +32,8 @@ export async function need<T>(url: string, read: (res: Response) => Promise<T>, 
       if (cacheable && res.status === 200 && len <= MAX_CACHED_FILE) {
         // Read full body before caching so cut-off/broken downloads throw here and are never stored.
         const blob = await res.blob();
+        // less than the server announced: see citizens.ts. Thrown here it is neither kept nor used, and asked for again past the cache
+        if (len && blob.size !== len && !res.headers.get('content-encoding')) throw new Error(`${blob.size} of ${len} bytes`);
         const type = res.headers.get('content-type');
         const value = await read(new Response(blob, { status: 200, headers: type ? { 'content-type': type } : undefined }));
         if (blob.size <= MAX_CACHED_FILE) void putCachedFile(url, blob, type);
