@@ -365,7 +365,14 @@ vec3 gGlassSky( vec3 r ) {
     vec2 q = r.xz / ( r.y + 0.09 ) * 0.62 - gDrift * 0.0135;
     float edge = mix( 0.60, 0.30, gCoverSky );
     float thick = gNoise( q ) * 0.5 + gNoise( mat2( 0.8, 0.6, -0.6, 0.8 ) * q * 2.07 + 3.1 ) * 0.25 + 0.12;
+#ifdef G_CONSERVATORY
+    // The fallback dome has pale heaps even before the volume is ready.
+    vec3 pale = gHorizon * .83 * gSkyPower + .15 * gSunLight;
+    float body = smoothstep( edge, edge + .17, thick ) * smoothstep( .015, .14, r.y );
+    sky = mix( sky, pale, ( 1. - fair ) * body * .84 * ( 1. - smoothstep( .6, 1., gCoverSky ) ) );
+#else
     sky *= 1. + ( 1. - fair ) * smoothstep( edge, edge + 0.17, thick ) * ( thick - 0.52 ) * 0.36;
+#endif
   }
   return sky;
 }
@@ -1869,6 +1876,10 @@ const swap = (name: string, from: string, to: string) => {
   chunk[name] = chunk[name].replace(from, to);
 };
 
+// On the conservatory the map carries the crowns reflected in the panes.
+// It is sampled along the reflected ray, never in the glass's own UVs.
+chunk.map_fragment = '#ifndef G_CONSERVATORY\n' + chunk.map_fragment + '\n#endif\n';
+
 // see `Stage.castShadows`
 swap('shadowmap_pars_fragment', 'unpackRGBAToDepth( texture2D( depths, uv ) )', 'textureLod( depths, uv, 0.0 ).r');
 // Stage passes the walking map's texel pitch through radius (unused by PCFSoft).
@@ -2125,6 +2136,8 @@ ${WATER_LIGHT}
     vec2 pane = vec2( vUv.x, -vUv.y );
     vec2 pixel = max( fwidth( pane ), vec2( .0001 ) );
     float joint = 0., grime = 0., tone = 0.;
+    vec3 acrossPane = normalize( vec3( -n.z, 0., n.x ) + vec3( .0001 ) );
+    vec3 alongPane = cross( n, acrossPane );
     if ( pane.y > 10. ) {
       float halfPane = fract( pane.x ) * 2. - 1.;
       float belly = 1. - halfPane * halfPane;
@@ -2135,13 +2148,18 @@ ${WATER_LIGHT}
       vec2 seam = 1. - smoothstep( vec2( .026, .012 ) - pixel * .55, vec2( .026, .012 ) + pixel * .55, dist );
       float nearPane = 1. - smoothstep( .09, .45, max( pixel.x, pixel.y ) );
       joint = max( seam.x, .86 * seam.y ) * nearPane;
-      grime = ( 1. - smoothstep( 0., .12 + .06 * tone, st.y ) ) * nearPane;
-      vec3 across = normalize( vec3( -n.z, 0., n.x ) + vec3( .0001 ) );
-      vec3 along = cross( n, across );
-      n = normalize( n + nearPane * ( across * ( .026 * ( st.x - .5 ) + .014 * tone ) +
-        along * ( .032 * ( st.y - .5 ) + .032 * tone + .024 * grime ) ) );
-      silver = gl_FrontFacing ? .72 + .15 * tone : .55;
-      diffuseColor.a = mix( ( gl_FrontFacing ? .64 : .46 ) + .22 * tone, .98, joint );
+      grime = ( 1. - smoothstep( .012, .14 + .09 * tone, st.y ) ) * nearPane;
+      n = normalize( n + nearPane * ( acrossPane * ( .047 * ( st.x - .5 ) + .024 * tone ) +
+        alongPane * ( .063 * ( st.y - .5 ) + .052 * tone + .049 * grime ) ) );
+      silver = gl_FrontFacing ? .84 + .14 * tone : .55;
+      diffuseColor.a = mix( ( gl_FrontFacing ? .74 : .46 ) + .22 * tone, .98, joint );
+    } else if ( gl_FrontFacing ) {
+      vec2 address = floor( vUv );
+      tone = gHash( address + 4.2 ) - .5;
+      vec2 warp = .018 * ( fract( vUv ) - .5 ) + .024 * vec2( tone, gHash( address + .14 ) - .5 );
+      n = normalize( n + warp.x * acrossPane + warp.y * alongPane );
+      silver = .69 + .16 * tone;
+      diffuseColor.a = .57 + .14 * tone;
     }
 #endif
 #ifndef OPAQUE
@@ -2204,6 +2222,24 @@ ${WATER_LIGHT}
 #endif
 #endif
 #ifdef G_CONSERVATORY
+    if ( gl_FrontFacing ) {
+      // Parallax from the two rows of trees beyond the balustrade. Preserve
+      // the reflected city between the branches and above the crowns.
+      vec2 place = housePoint( gW );
+      float outwards = dot( ray.xz, garden );
+      if ( outwards > .15 && ray.y < .83 ) {
+        vec2 slope = vec2( dot( ray.xz, vec2( garden.y, -garden.x ) ), ray.y ) / outwards;
+        vec2 origin = vec2( place.x + 102.4, gW.y );
+        vec2 uv1 = ( origin + slope * ( 27. - place.y ) ) / vec2( 204.8, 25.6 );
+        vec2 uv2 = ( origin + slope * ( 55. - place.y ) ) / vec2( 204.8, 25.6 );
+        vec2 nearTree = texture( map, uv1 ).rg, farTree = texture( map, uv2 ).ba;
+        vec2 crown = max( nearTree * step( .0, uv1.y ) * step( uv1.y, 1. ),
+                          farTree * step( .0, uv2.y ) * step( uv2.y, 1. ) );
+        float leaves = crown.x * ( 1. - .91 * gSnow );
+        vec3 tree = mix( vec3( .011, .022, .019 ), vec3( .071, .117, .052 ), leaves ) * gSkyPower;
+        image = mix( image, tree, smoothstep( .045, .65, max( leaves, crown.y ) ) * .94 );
+      }
+    }
     if ( pane.y > 10. ) {
       if ( !gl_FrontFacing ) image = mix( image, gHorizon * vec3( 1.13, 1.01, .87 ) * gSkyPower, .56 );
       image *= ( 1. + .34 * tone ) * ( 1. - .58 * grime );

@@ -1,3 +1,4 @@
+import { gardenTrees } from '../palmenhaus/exterior/garden';
 import { INSIDE_IRON } from '../palmenhaus/finish';
 import * as THREE from 'three';
 import type { CityData, Pt2 } from '../../types';
@@ -2195,7 +2196,7 @@ export function buildPalmenhaus(data: CityData, emissiveMaterials: THREE.MeshSta
   // Let the city reflection probe cover the room at grazing angles.
   // The iron is opaque geometry, so the glass need not write over the interior.
   const glassMat = new THREE.MeshStandardMaterial({
-    vertexColors: true, roughness: 0.12, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    map: gardenTrees(data.trees ?? []), vertexColors: true, roughness: 0.12, transparent: true, depthWrite: false, side: THREE.DoubleSide,
   });
   glassMat.forceSinglePass = true;
   mark(glassMat, 'G_CLEAN', 'G_GLAZING');
@@ -2204,6 +2205,13 @@ export function buildPalmenhaus(data: CityData, emissiveMaterials: THREE.MeshSta
   placed.add(g, ORIGIN[0], 0.2 + RAISE, ORIGIN[1], TURN);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(placed.pos, 3));
+  // The east return has modelled bars in front of an undivided light.
+  // Supply its reflection grid after glazingBars so it adds no second frame.
+  for (let i = 0; i < g.pos.length; i += 18) {
+    const u = i / 3 * 2;
+    if (placed.uv[u + 2] === 0 && placed.uv[u + 5] === 0 && g.pos[i] > 32 && g.pos[i] < 33)
+      placed.uv.splice(u, 12, 0, 0, 5, 0, 5, 6, 0, 0, 5, 6, 0, 6);
+  }
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(placed.uv, 2));
   // The fixative in the summer lime wash diffuses more light. Share the
   // reflection shader with the clear panes and keep a single glass mesh.

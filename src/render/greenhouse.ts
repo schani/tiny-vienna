@@ -4,13 +4,15 @@ import { ORIGIN, TURN } from '../geometry/terrace';
 // Only compiled into the near greenhouse materials. No additional sampler.
 // scripts/conservatory/probes.mjs integrates the four cosine lobes per cell.
 export const greenhouse = /* glsl */ `
-#ifdef G_GLASSHOUSE
-const vec4 vaultView[12] = vec4[12](${factors.map((v) => 'vec4(' + v.map((x) => x.toFixed(4)).join(',') + ')').join(',\n')});
+#if defined(G_GLASSHOUSE) || defined(G_CONSERVATORY)
 const vec2 garden = vec2(${Math.sin(TURN)},${Math.cos(TURN)});
 vec2 housePoint(vec3 w) {
   vec2 p = w.xz - vec2(${ORIGIN[0]},${ORIGIN[1]});
   return vec2(dot(p,vec2(garden.y,-garden.x)),dot(p,garden));
 }
+#endif
+#ifdef G_GLASSHOUSE
+const vec4 vaultView[12] = vec4[12](${factors.map((v) => 'vec4(' + v.map((x) => x.toFixed(4)).join(',') + ')').join(',\n')});
 bool inVault(vec2 p) { return p.x < -1.1 && p.x > -69.2 && p.y > -9.75 && p.y < (p.x < -32.8 ? 2.65 : 5.09); }
 vec3 vaultLight(vec3 w, vec3 n, vec3 sky, vec3 beam, vec2 local) {
   vec2 uv = clamp(vec2((local.y+9.4)/3.9,(w.y-4.17)*.25),vec2(0.),vec2(2.999,1.999));
