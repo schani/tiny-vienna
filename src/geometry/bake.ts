@@ -65,12 +65,27 @@ function xorsOf({ walk }: Built): Map<TypedArray, number> | undefined {
   return new Map<TypedArray, number>([[walk.cells, w], [walk.heights, w], [walk.surf, w]]);
 }
 
+/** Popular walking areas outside the default aerial opening view (Volksgarten/rose garden, Ring/Rathaus/Burgtheater/Parlament, Minoritenplatz/Freyung), shipped after aerial parts when room remains in MOST. */
+const WALK_PLACES: Array<[x: number, z: number, radius: number]> = [
+  [-688.94, -255.4, 260],
+  [-780, -390, 210],
+  [-360, -450, 150],
+];
+/** Sentinel `clear` value for non-aerial walking-destination parts in `seen()` (must match EXTRA in scripts/bake_parts.mjs). */
+const EXTRA = 1e6;
+
 /** `clear`: how far the start picture may open while a part is missing, in metres up the screen; `area`: what the opening view shows in a window so many times as wide as it is high */
 export function bake(builders: Builders, list: Section[], mark: string, clear: (s: Section) => number, area: (wide: number) => Area): void {
-  /** What the opening view shows in such windows: the parts, and how far it could open without them. What is not tied to a place is needed first. */
+  /** What the opening view shows in such windows, plus popular walking areas outside it (tagged with EXTRA so aerial opening never fetches them early). */
   const seen = (wides: number[]): Array<[id: string, clear: number]> => {
     const areas = wides.map(area), always = ({ work }: Section) => EVERYWHERE.includes(work.id);
-    return list.filter((s) => always(s) || areas.some((a) => shows(a, s))).map((s): [string, number] => [s.work.id, always(s) ? -1 : clear(s)]).sort((a, b) => a[1] - b[1]);
+    const inAerial = (s: Section) => always(s) || areas.some((a) => shows(a, s));
+    const walkAreas = WALK_PLACES.map(([cx, cz, rad]): Area => (px, pz, r) => Math.hypot(px - cx, pz - cz) < rad + r);
+    const inWalk = (s: Section) => walkAreas.some((a) => shows(a, s));
+    return list
+      .filter((s) => inAerial(s) || inWalk(s))
+      .map((s): [string, number] => [s.work.id, always(s) ? -1 : inAerial(s) ? clear(s) : EXTRA])
+      .sort((a, b) => a[1] - b[1]);
   };
   /** Builds a part. What the storage would not take of it. */
   const make = async (id: string): Promise<string[]> => {

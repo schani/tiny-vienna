@@ -4,9 +4,9 @@
 // preserved for fine reads/jumps, post-opening fast-first, near houses ahead
 // of live street drape+thin tiles) at all six reference jump targets.
 import assert from 'node:assert/strict';
-import { readFile, unlink } from 'node:fs/promises';
+import { readFile, readdir, unlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { build, stop } from 'esbuild';
 
 const root = process.cwd();
@@ -17,6 +17,20 @@ const stubPlugin = {
   setup(b) {
     b.onResolve({ filter: /\?worker&url$/ }, () => ({ path: 'w', namespace: 'v' }));
     b.onLoad({ filter: /.*/, namespace: 'v' }, () => ({ contents: 'export default "";' }));
+    b.onResolve({ filter: /^virtual:fronts-index$/ }, () => ({ path: 'f', namespace: 'stub-f' }));
+    b.onLoad({ filter: /.*/, namespace: 'stub-f' }, () => ({ contents: 'export const HOUSE_STREETS={}; export const BROUGHT=[]; export const LOAD_STREET={};' }));
+    b.onResolve({ filter: /\/store$/ }, () => ({ path: 'store', namespace: 'stub-s' }));
+    b.onLoad({ filter: /.*/, namespace: 'stub-s' }, () => ({ contents: 'export const fetchKept = async () => null; export const keep = async () => null; export const keptParts = async () => new Set(); export const tidy = async () => {};' }));
+    b.onResolve({ filter: /\/typefaces$/ }, () => ({ path: 'tf', namespace: 'stub-t' }));
+    b.onLoad({ filter: /.*/, namespace: 'stub-t' }, () => ({ contents: 'export const typefaces = async () => {};' }));
+    b.onResolve({ filter: /\/heroWorks$/ }, () => ({ path: 'hw', namespace: 'stub-h' }));
+    b.onLoad({ filter: /.*/, namespace: 'stub-h' }, () => ({ contents: 'export const buildHero = async () => { throw new Error(); };' }));
+    b.onLoad({ filter: /src\/geometry\/heroes\.ts$/ }, async (args) => {
+      const dir = resolve(root, 'src/geometry/landmarks');
+      const entries = await Promise.all((await readdir(dir)).filter((f) => f.endsWith('.json')).sort().map(async (f) => [f.slice(0, -5), JSON.parse(await readFile(join(dir, f), 'utf8'))]));
+      const src = (await readFile(args.path, 'utf8')).replace(/export const LANDMARK_FILES[^;]+;/, `export const LANDMARK_FILES = ${JSON.stringify(entries)};`);
+      return { contents: src, loader: 'ts', resolveDir: dirname(args.path) };
+    });
     b.onLoad({ filter: /src\/geometry\/(builders|works)\.ts$/ }, async ({ path }) => ({
       contents: (await readFile(path, 'utf8')).replace(/new URL\([^)]+\)/g, '""'),
       loader: 'ts',
@@ -30,6 +44,8 @@ await build({
     contents: `
       export { Sections, sectionOrder, squares, grounds } from './geometry/sections';
       export { Builders } from './geometry/builders';
+      export { Workshop } from './geometry/works';
+      export { loadTerrain, getRelief } from './geometry/terrain';
     `,
   },
   bundle: true, format: 'esm', platform: 'node',
@@ -40,7 +56,7 @@ await build({
 await stop();
 
 globalThis.window = { innerWidth: 1000, innerHeight: 700 };
-const { Sections, sectionOrder, squares, grounds, Builders } = await import(out);
+const { Sections, sectionOrder, squares, grounds, Builders, Workshop, loadTerrain, getRelief } = await import(out);
 await unlink(out);
 
 const JUMPS = [
@@ -198,6 +214,62 @@ for (const [name, x, z, az] of JUMPS) {
   b3.take(b3.list[2].at, { n: 992, kept: {} });
   assert.equal(sent3[1]?.work, 'near-fine', 'near <=30m fine read must dispatch first once a worker frees up');
   assert.equal(sent3[1]?.worker, 2, 'fine read must dispatch to the worker that freed up first');
+
+  // Opening priority: unwrap preempts fine/picture reads, and a spare build uses
+  // all workers once shipped opening parts have gone quiet.
+  const bOpen = new Builders();
+  const sentOpen = [];
+  bOpen.list = [0, 1].map((id) => ({
+    at: new Set(), owes: new Set(), heavy: false, builds: 0,
+    worker: { postMessage: (j) => sentOpen.push({ worker: id, do: j.do, work: j.work?.id ?? j.key, first: j.first && [...j.first] }) },
+  }));
+  bOpen.shipment = { quiet: false, cost: new Map() };
+  const openA = { id: 'houses a', kind: 'houses', records: [], box: [0, 0, 10, 10] };
+  const openB = { id: 'houses b', kind: 'houses', records: [], box: [10, 10, 20, 20] };
+  bOpen.focus({ missing: new Set([openA]), detail: new Map([[openA, 1e6], [openB, 1e6]]), keys: new Map(), receive() {} });
+  bOpen.make(openA, () => 10, true, Promise.resolve());
+  bOpen.make(openB, () => 20, true, Promise.resolve());
+  await new Promise(r => setImmediate(r));
+  assert.equal(sentOpen.length, 1, 'while shipment is not quiet during opening, reserve 1 worker for incoming unwraps');
+  // An unwrap must preempt even an urgent -8000 fine read during opening.
+  bOpen.list[0].owes.clear();
+  bOpen.list[0].at.clear();
+  bOpen.list[1].owes.add(999);
+  bOpen.waiting.length = 0;
+  sentOpen.length = 0;
+  void bOpen.fine('w', 'urgent-fine', null, () => -8000);
+  void bOpen.ask({ do: 'unwrap', n: 500, work: openA, have: [], blob: new Blob(), common: null }, () => 250);
+  await new Promise(r => setImmediate(r));
+  assert.equal(sentOpen[0]?.do, 'unwrap', 'during opening, coarse unwrap must preempt fine reads');
+  // Once shipment is quiet and no unwrap is queued, all workers may build.
+  bOpen.shipment.quiet = true;
+  bOpen.list[0].owes.clear(); bOpen.list[0].at.clear();
+  bOpen.list[1].owes.clear(); bOpen.list[1].at.clear();
+  bOpen.waiting.length = 0;
+  sentOpen.length = 0;
+  bOpen.make(openA, () => 10, true, Promise.resolve());
+  bOpen.make(openB, () => 20, true, Promise.resolve());
+  await new Promise(r => setImmediate(r));
+  assert.equal(sentOpen.length, 2, 'once shipment is quiet and no unwrap waits, all workers must build');
+
+  // Post-opening fast-first anti-loop: if first() returns without clearing a needed piece,
+  // retrying the same key set must fall through to a full build instead of looping first().
+  const bLoop = new Builders();
+  const sentLoop = [];
+  bLoop.list = [0, 1].map((id) => ({
+    at: new Set(), owes: new Set(), heavy: false, builds: 0,
+    worker: { postMessage: (j) => sentLoop.push({ n: j.n, first: j.first && [...j.first] }) },
+  }));
+  const tileWork = { id: 'ground -2 -1 / -3 -1', kind: 'ground', tile: [-768, -256, -512, 0] };
+  bLoop.make(tileWork, () => -500, true, Promise.resolve());
+  await new Promise(r => setImmediate(r));
+  bLoop.background(false, new Set([tileWork]), new Map([[tileWork, ['ground -2 -1 / -3 -1 -3 -1']]]), () => {});
+  assert.deepEqual(sentLoop[0]?.first, ['ground -2 -1 / -3 -1 -3 -1'], 'first attempt uses fast-first');
+  bLoop.list[0].owes.clear();
+  bLoop.take(bLoop.list[0].at, { n: sentLoop[0].n, first: [] });
+  bLoop.background(false, new Set([tileWork]), new Map([[tileWork, ['ground -2 -1 / -3 -1 -3 -1']]]), () => {});
+  assert.equal(sentLoop.length, 2, 'unmet piece must re-dispatch');
+  assert.deepEqual(sentLoop[1]?.first, [], 'second attempt for same unmet key set must run full build instead of looping first()');
 }
 
 // 4. Post-opening Sections.focus & look: never treat 145 m prefetch as urgent
@@ -304,7 +376,52 @@ for (const [name, x, z, az] of JUMPS) {
     const mx = (W[i] + W[i + 2]) / 2, mz = (W[i + 1] + W[i + 3]) / 2;
     assert(hits(mx, mz) <= 1, `wall midpoint (${mx.toFixed(1)}, ${mz.toFixed(1)}) matched >1 ground tile`);
   }
+
+  // 6. Fast-first piece count parity on 256 m quartered ground tiles (ring, roses, kaerntner, kohlmarkt):
+  // Workshop.first() must produce the exact mesh count recorded by Workshop.build() for every piece,
+  // or Sections.focus() receive() rejects the delivered fine piece and the street underfoot stays coarse.
+  const terrainBuf = await readFile(join(root, 'public/data/terrain.bin'));
+  const fakeCtx = new Proxy({
+    createLinearGradient: () => ({ addColorStop() {} }),
+    createRadialGradient: () => ({ addColorStop() {} }),
+    measureText: () => ({ width: 10 }),
+    getImageData: (_x, _y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }),
+    createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }),
+  }, { get: (t, k) => (k in t ? t[k] : () => {}) });
+  class FakeCanvas { constructor(w = 1, h = 1) { this.width = w; this.height = h; } getContext() { return fakeCtx; } }
+  globalThis.OffscreenCanvas = FakeCanvas;
+  globalThis.document = { baseURI: 'http://localhost/', createElement: () => new FakeCanvas() };
+  globalThis.location = { href: 'http://localhost/' };
+  globalThis.fetch = async () => ({
+    ok: true, status: 200, headers: new Headers(),
+    arrayBuffer: async () => terrainBuf.buffer.slice(terrainBuf.byteOffset, terrainBuf.byteOffset + terrainBuf.byteLength),
+  });
+  await loadTerrain();
+  const blobOf = async (p) => new Blob([await readFile(join(root, p))]);
+  const files = {
+    city: await blobOf('public/data/innere-stadt.json'),
+    roads: await blobOf('public/data/roads-detail.json'),
+    meta: await blobOf('public/data/context-meta.json'),
+    facades: await blobOf('public/data/facades.json'),
+    ridges: await blobOf('public/data/ridges.json'),
+    shops: await blobOf('public/data/shops.json'),
+    streetscape: await blobOf('public/data/streetscape.json'),
+    roofs: null, cover: null, traffic: null, statues: null,
+  };
+  const shop = new Workshop({ files, around: null, landmarks: [], now: false, fonts: '' });
+  shop.setSite({ relief: getRelief(), skip: new Set(), replaced: [], clearings: [], cell: 0.25, mark: 'test' });
+  for (const id of ['ground -2 -1 / -3 -1', 'ground -2 -1 / -3 -2', 'ground 0 0 / 0 0', 'ground -1 -1 / -1 -1']) {
+    const sec = gSecs.find((s) => s.work.id === id);
+    assert(sec, `missing ground tile ${id}`);
+    const { built } = await shop.build(sec.work, new Set());
+    const keys = built.pieces.map((p) => p.key);
+    const firstMap = new Map(await shop.first(sec.work, keys, null));
+    for (const p of built.pieces) {
+      const f = firstMap.get(p.key);
+      assert(f && f.length === p.count, `${id} piece ${p.key}: first() returned ${f?.length ?? 'NONE'}, build() recorded ${p.count}`);
+    }
+  }
 }
 
-console.log('Arrival order checks passed across all 6 jump targets and worker queue scenarios.');
+console.log('Arrival order checks passed across all 6 jump targets, worker queue scenarios, and ground fast-first parity.');
 process.exit(0);

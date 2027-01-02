@@ -446,7 +446,9 @@ export class Sections {
     const keys = new Map<Work, string[]>();
     const receive = (work: Work, key: string, fine: Fine) => {
       const p = this.pieces.find(p => p.section.work === work && p.key === key);
-      if (p && p.state === 'away' && fine.length === p.note.count) void this.fetch(p, fine);
+      if (!p || p.state !== 'away') return;
+      if (fine.length === p.note.count) void this.fetch(p, fine);
+      else console.warn(`fast-first count mismatch for ${key}: got ${fine.length}, expected ${p.note.count}`);
     };
     if (v.near) {
       for (const p of this.pieces) {

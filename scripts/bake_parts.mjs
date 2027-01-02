@@ -20,6 +20,8 @@ const WINDOWS = [[1200, 800], [1440, 820]];
 const MOST = Number(process.env.MOST ?? 90) * 1e6;
 /** Without a part the start picture can open only so many metres up the screen from its middle. Those under this always come: the page waits for 110, see ENOUGH in src/main.ts. */
 const MIDDLE = 140;
+/** Sentinel `clear` value for non-aerial walking-destination parts (matches src/geometry/bake.ts). */
+const EXTRA = 1e6;
 /** what several parts have in them and is at least so many bytes long lies in a file of its own */
 const SAME = 256;
 const chrome = process.env.CHROME ?? ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(existsSync);
@@ -184,12 +186,13 @@ try {
   };
   const same = await pack(Buffer.concat(pieces), { level: 9 });
 
-  // first what the city opens with, then highest deterministic geometry cost per packed byte, as far as there is room
+  // first what the city opens with, then aerial parts by deterministic geometry cost per packed byte, then popular walking-destination parts with remaining room
   const order = new Map(wanted.map((id, i) => [id, i]));
+  const tier = (id) => (far.get(id) < MIDDLE ? 0 : far.get(id) < EXTRA ? 1 : 2);
   const gain = (id) => (far.get(id) < MIDDLE ? Infinity : made.get(id).cost / made.get(id).packed.length);
   let room = MOST - same.length;
   const chosen = new Set();
-  for (const id of [...wanted].sort((a, b) => (gain(b) === gain(a) ? order.get(a) - order.get(b) : gain(b) - gain(a)))) {
+  for (const id of [...wanted].sort((a, b) => tier(a) - tier(b) || (gain(b) === gain(a) ? order.get(a) - order.get(b) : gain(b) - gain(a)))) {
     const size = made.get(id).packed.length;
     if (size > room && gain(id) !== Infinity) continue;
     chosen.add(id);
@@ -198,11 +201,14 @@ try {
   const parts = [], mb = (n) => (n / 1e6).toFixed(1);
   for (const id of wanted) {
     const { packed, took } = made.get(id);
-    console.log(`${id}  ${Math.max(0, far.get(id)).toFixed(0)} m, packed ${(packed.length / 1e6).toFixed(2)} MB, built in ${took.toFixed(1)} s${chosen.has(id) ? '' : '  - every browser builds it itself'}`);
+    const dist = far.get(id) >= EXTRA ? 'walk' : `${Math.max(0, far.get(id)).toFixed(0)} m`;
+    console.log(`${id}  ${dist}, packed ${(packed.length / 1e6).toFixed(2)} MB, built in ${took.toFixed(1)} s${chosen.has(id) ? '' : '  - every browser builds it itself'}`);
     if (chosen.has(id)) parts.push([id, await put(packed), packed.length, +took.toFixed(2)]);
   }
-  await writeFile(join(dist, 'parts', 'index.json'), JSON.stringify({ build, mark, common: await put(same), first: parts.filter(([id]) => far.get(id) < MIDDLE).length, parts }));
-  console.log(`${since()}: ${parts.length} of the ${wanted.length} parts in view, ${mb(parts.reduce((s, p) => s + p[2], same.length))} MB, of these ${mb(same.length)} in common`);
+  const first = parts.filter(([id]) => far.get(id) < MIDDLE).length;
+  const aerial = parts.filter(([id]) => far.get(id) < EXTRA).length;
+  await writeFile(join(dist, 'parts', 'index.json'), JSON.stringify({ build, mark, common: await put(same), first, aerial, parts }));
+  console.log(`${since()}: ${parts.length} of ${wanted.length} parts (${aerial} aerial, ${parts.length - aerial} walk), ${mb(parts.reduce((s, p) => s + p[2], same.length))} MB, of these ${mb(same.length)} in common`);
   if (room < 0) console.warn(`${mb(-room)} MB more than there is room for: what lies around the middle alone takes that much`);
   await quit(0);
 } catch (e) {

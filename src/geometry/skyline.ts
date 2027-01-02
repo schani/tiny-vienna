@@ -49,13 +49,14 @@ export function createSkyline(allBuildings: BuildingRecord[], raisedBuildings: B
       if (d > r) r = d;
     }
     const key = spotKey(cx, cz);
-    if (!b.isPart) recordKeys.add(key);
+    recordKeys.add(key);
     const roofTop = b.h;
     const wallTop = roofTop - (b.roofShape === 'flat' ? 0 : Math.max(0, b.roofH || 0)) - 1.0;
     const isDom = raw.name.startsWith('Stephansdom');
-    // Grounded solid walls occlude behind them; elevated overhangs (minH > 2) and open passages do not.
-    const solid = (isDom || (!passable.has(i) && !(openings.get(raw.id)?.length))) && !(raw.minH && raw.minH > 2) && raw.h >= 6;
-    entries.push({ outer: b.outer, cx, cz, r, key, roofTop, wallTop, wantedBase: !b.isPart, solid });
+    // Grounded solid walls occlude behind them; elevated overhangs (minH > 2) and low open portals do not.
+    // Multi-story passable buildings (>= 15 m, e.g. Hofburg Michaelertrakt) only open at ground arches; their upper walls still block skylines behind them.
+    const solid = (isDom || ((!passable.has(i) || raw.h >= 15) && !(openings.get(raw.id)?.length))) && !(raw.minH && raw.minH > 2) && raw.h >= 6;
+    entries.push({ outer: b.outer, cx, cz, r, key, roofTop, wallTop, wantedBase: true, solid });
   }
 
   let cacheKey = '';

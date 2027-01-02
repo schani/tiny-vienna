@@ -220,6 +220,8 @@ export class Builders {
   /** Work already displayed, but still owed to storage. Do not start a
    * second generation while moving, unless the new view needs a piece. */
   private readonly deferred = new Set<Work>();
+  /** Key signature last attempted via fast-first for a work, preventing retry loops if a piece count mismatches. */
+  private readonly firstTried = new Map<Work, string>();
   private storing?: number;
   private still = false;
   private needed = new Set<Work>();
@@ -248,8 +250,9 @@ export class Builders {
       const heavyWorker = crew.find((w) => w.heavy);
       const lightIdle = idle.filter((w) => !w.heavy);
       const orders = waiting.map(({ ask, order }) => {
+        if (ask.do === 'unwrap') return order() - (view ? 12000 : 1000);
         if (view && ask.do === 'build') {
-          if (!ask.spare) return view.missing.has(ask.work) ? order() : Infinity;
+          if (!ask.spare) return view.missing.has(ask.work) ? order() - (ask.work.kind === 'landmark' ? 500 : 0) : Infinity;
           const bytes = view.detail.get(ask.work);
           // Start the heaviest visible rebuilds first so none runs alone at the end.
           if (bytes === undefined) return Infinity;
@@ -266,9 +269,11 @@ export class Builders {
           if (crew.length >= 2 && idle.length <= 1) return Infinity;
           return 10000 + order();
         }
-        return order() - (ask.do === 'unwrap' ? 1000 : 0);
+        return order();
       });
       const urgentFine = waiting.some(({ ask }, i) => ask.do === 'fine' && orders[i] < -7000);
+      // During opening, keep one idle worker free for incoming coarse unwraps only while shipped parts are waiting or in flight.
+      const unwrapSoon = !!view && (waiting.some((j) => j.ask.do === 'unwrap') || (!!this.shipment && !this.shipment.quiet));
       const next = waiting.map((_, i) => i).filter(i => orders[i] !== Infinity).sort((a, b) => orders[a] - orders[b]);
       let first = -1, free = crew[0];
       for (const i of next) {
@@ -276,8 +281,7 @@ export class Builders {
         const { do: kind } = waiting[i].ask;
         // Never trap a fast Cache Storage read or shipped unwrap behind a worker stuck in a multi-second build; wait for the first worker that finishes.
         if ((kind === 'fine' || kind === 'picture' || kind === 'unwrap') && !idle.length) continue;
-        // During opening, keep one idle worker free for incoming coarse unwraps while sections in view are still missing.
-        if (view && kind === 'build' && waiting[i].ask.do === 'build' && waiting[i].ask.spare && view.missing.size > 0 && crew.length >= 2 && idle.length <= 1) continue;
+        if (unwrapSoon && kind === 'build' && crew.length >= 2 && idle.length <= 1) continue;
         if (singleHeavy && kind === 'build') {
           const builder = heavyWorker ?? crew[0];
           if (builder.owes.size || builder.at.size > 1) continue;
@@ -306,7 +310,19 @@ export class Builders {
         this.deferred.delete(ask.work);
         if (!view && ask.spare && !this.needed.has(ask.work)) this.storing = ask.n;
         if (view && ask.spare && !ask.first) ask.first = view.keys.get(ask.work);
-        else if (!view && ask.spare && this.neededKeys?.get(ask.work)?.length) ask.first = this.neededKeys.get(ask.work);
+        else if (!view && ask.spare) {
+          const want = this.neededKeys?.get(ask.work);
+          if (want?.length) {
+            const sig = [...want].sort().join('\0');
+            if (this.firstTried.get(ask.work) !== sig) {
+              ask.first = want;
+              this.firstTried.set(ask.work, sig);
+            } else {
+              ask.first = [];
+              this.firstTried.delete(ask.work);
+            }
+          }
+        }
         ask.have = [...pictures];
         if (ask.work.kind === 'houses') ask.cover = cutCover(ask.work.box);
       }

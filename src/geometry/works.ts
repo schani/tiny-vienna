@@ -477,7 +477,8 @@ export class Workshop {
           return;
         }
         if ((m as THREE.InstancedMesh).isInstancedMesh) return;
-        if (!needQuarters || m.name === 'shop-glow' || m.name === 'inscription' || (!m.userData.entrance && m.name !== 'name-plate-letters' && !isDense(m, DENSE))) {
+        // Do not filter by isDense before drape(): terrain draping subdivides large street surfaces above DENSE.
+        if (!needQuarters || m.name === 'shop-glow' || m.name === 'inscription') {
           drop.push(m);
         }
       });

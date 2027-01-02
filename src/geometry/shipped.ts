@@ -7,8 +7,8 @@ import type { Work } from './works';
  * and the visitor's browser builds the rest, and the fine shapes, meanwhile.
  */
 
-/** what scripts/bake_parts.mjs writes; `common`: the file of what several parts have in them; `parts`: the file of each part, its bytes and how many seconds it took to build, in the order they are needed; `first`: so many of them have to be there before the city opens */
-export interface Manifest { build: string; mark: string; common: string; first: number; parts: Array<[work: string, file: string, bytes: number, took: number]> }
+/** what scripts/bake_parts.mjs writes; `common`: the file of what several parts have in them; `parts`: the file of each part, its bytes and how many seconds it took to build, in the order they are needed; `first`: so many of them have to be there before the city opens; `aerial`: how many belong to the default aerial view (the rest are popular walking areas, fetched only on direct links or after opening) */
+export interface Manifest { build: string; mark: string; common: string; first: number; aerial?: number; parts: Array<[work: string, file: string, bytes: number, took: number]> }
 
 const FOLDER = './parts/';
 /** files on their way at the same time; many servers get no more than six at once from a browser, and the page needs other things too */
@@ -126,11 +126,12 @@ export class Shipment {
   /** bytes the city opens with, and the share of them that has been told */
   private all: number;
   private told = 0;
-  private constructor({ parts, common, first }: Manifest, usual: boolean, private readonly more: (share: number) => void, skip?: ReadonlySet<string>) {
+  private constructor({ parts, common, first, aerial }: Manifest, usual: boolean, private readonly more: (share: number) => void, skip?: ReadonlySet<string>) {
     this.common = bring(common);
     this.retain.add('index.json');
     this.retain.add(common);
     for (const [id, file] of parts) if (id === 'furniture') this.retain.add(file);
+    const inAerial = aerial ?? parts.length;
     const needed = parts.map((p, i) => ({ p, i })).filter(({ p }) => !skip?.has(p[0]));
     this.all = Math.max(1, needed.reduce((s, { p, i }) => s + ((usual ? i < first : true) ? p[2] : 0), 0));
     this.queue = needed.map(({ p: [id, file, bytes, took], i }) => {
@@ -138,7 +139,7 @@ export class Shipment {
       this.files.set(id, new Promise((go) => (done = go)));
       this.fileOf.set(id, file);
       this.cost.set(id, took);
-      return { id, file, bytes, took, when: (usual ? i < first : EVERYWHERE.includes(id)) ? 0 : 1, done };
+      return { id, file, bytes, took, when: usual ? (i < first ? 0 : i < inAerial ? 1 : 2) : (EVERYWHERE.includes(id) ? 0 : 1), done };
     });
     this.go();
   }
