@@ -1,7 +1,8 @@
 // Find planar artwork large enough to read through a shop pane. Use its
 // transformed size and depth, not the dimensions of its source PNG.
 // BASISU=/path/to/basisu node scripts/check_room_prints.mjs --pack [slug ...]
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { build } from 'esbuild';
 import { execFileSync } from 'node:child_process';
 // Test actual placed surfaces before culling, including distant and tiled
@@ -44,7 +45,7 @@ const rooms = JSON.parse(readFileSync('src/geometry/interiors.json'));
 const pack = process.argv.includes('--pack');
 const selected = process.argv.slice(2).filter((s) => !s.startsWith('--'));
 const pages = [];
-for (const { slug } of rooms) {
+for (const { slug, signs } of rooms) {
   if (selected.length && !selected.includes(slug)) continue;
   const source = slug.startsWith('diglas-') ? 'diglas' : slug;
   if (source !== slug) continue;
@@ -86,6 +87,26 @@ for (const { slug } of rooms) {
   for (const [name, info] of Object.entries(evidence)) {
     if (typeof info?.photo !== 'string' || !/^https:\/\/[^/]+\/\S+$/.test(info.photo))
       throw new Error(slug + '/' + name + ' needs a photo URL in room.boards');
+  }
+  // Old planes otherwise continue to print across empty space after a
+  // backing is moved or removed, even if every remaining board has a photo.
+  if (check) {
+    const file = 'public/data/interiors/' + slug + '/detail/signs.gz';
+    const present = existsSync(file);
+    if (present !== Boolean(signs) || present !== Boolean(boards.length))
+      throw new Error(slug + ' has inconsistent room boards, sign pack or registry');
+    if (present) {
+      const data = gunzipSync(readFileSync(file));
+      for (let i = 0; i < 12; i++) {
+        const plane = boards[i];
+        const value = (j) => data.readFloatLE(4 * (24 * i + j));
+        if (Boolean(value(7)) !== Boolean(plane)) throw new Error(slug + ' stale sign count');
+        if (!plane) continue;
+        const coords = [...plane.center, null, ...plane.right, ...plane.up];
+        if (coords.some((v, j) => v !== null && Math.abs(v - value(j)) > 1e-5))
+          throw new Error(slug + ' misplaced sign ' + plane.file);
+      }
+    }
   }
   if (pack && boards.length)
     execFileSync(process.env.PYTHON || 'python3', ['-I', 'scripts/room_signs.py', process.env.BASISU || 'basisu', slug], {

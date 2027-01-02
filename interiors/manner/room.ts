@@ -254,7 +254,7 @@ export function room() {
   s.room.boards = {
     mural: { photo },
     blind: { photo },
-    card: { photo },
+    card: { photo, sharp: true },
     logo: { photo },
   };
   return s.room;
