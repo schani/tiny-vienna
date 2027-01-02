@@ -5,7 +5,7 @@ import { BANK, BANK_FOOT, CORNER, EAST, GOETHE, LANDING, LEVEL, ORIGIN, PALMENHA
 import { archPane, archSurround, archWall } from './hofburgArches';
 import { carve, fruit, garland, leaf, letter, lion, scroll, swag } from './hofburgOrnament';
 import { meshes, Part, type Mat, type V3, type Win } from './iconicKit';
-import { drawn } from './hofburgSkins';
+import { mark } from '../../render/shading';
 
 /**
  * Palmenhaus in the Burggarten, Friedrich Ohmann, 1901.
@@ -16,8 +16,8 @@ import { drawn } from './hofburgSkins';
  */
 export { PALMENHAUS_ID };
 
-const IRON = 'metal#577d68';
-const IRON_DARK = 'metal#3c594b';
+const IRON = 'metal#54694c';
+const IRON_DARK = 'metal#344936';
 const STONE = '#ece7dc';
 const ROUGH = '#d9d3c6';
 const PLASTER = 'plaster#f3f0e8';
@@ -85,6 +85,7 @@ function strap(p: Part, m: Mat, x0: number, x1: number, section: Pt2[], d: numbe
   const q = (x: number, i: number, k: number): V3 => [x, section[i][1] + normal(i)[1] * k, section[i][0] + normal(i)[0] * k];
   const [lo, hi] = [lift, lift + d];
   for (let i = 0; i + 1 < n; i++) {
+    p.quad(m, q(x1, i, lo), q(x0, i, lo), q(x0, i + 1, lo), q(x1, i + 1, lo), 0.72);
     p.quad(m, q(x0, i, hi), q(x1, i, hi), q(x1, i + 1, hi), q(x0, i + 1, hi));
     p.quad(m, q(x1, i, hi), q(x1, i, lo), q(x1, i + 1, lo), q(x1, i + 1, hi), 0.85);
     p.quad(m, q(x0, i, lo), q(x0, i, hi), q(x0, i + 1, hi), q(x0, i + 1, lo), 0.85);
@@ -253,7 +254,7 @@ function pavilion(p: Part, g: Glass, butterflies: boolean) {
 
 /** front of the wings from the sill to the walkway on the ridge */
 const wingLine = (n: number): Pt2[] => [[2.6, 0.95], [2.6, 2.3], [2.6, 3.2], ...range(n).map((i): Pt2 => at(-6.55, 2, 9.15, 0.18 + ((i + 1) / n) * 1.17))];
-const WING = wingLine(9);
+const WING = wingLine(18);
 const RIDGE = WING[WING.length - 1];
 
 /** x0 is the end at the pavilion's side of the double rib, the bays run towards the hall */
@@ -274,7 +275,20 @@ function wing(p: Part, g: Glass, lamp: Part, dir: 1 | -1) {
     if (!porch) for (const i of range(3)) festoon(p, IRON, x0 + (w * i) / 3, x0 + (w * (i + 1)) / 3, 3.1, 0.24, 2.72, 0.09);
   }
   g.sheet(...span(-66.6, -66.05), WING, 1, 0.62);
-  for (const u of [-66.6, ...ribs]) strap(p, IRON, X(u) - 0.13, X(u) + 0.13, wingLine(36), 0.26);
+  // Rolled flanges and a narrow web, also seen from below (031, 035).
+  for (const u of [-66.6, ...ribs]) {
+    const x = X(u);
+    strap(p, IRON_DARK, x - 0.04, x + 0.04, WING, 0.37, -0.15);
+    strap(p, IRON, x - 0.13, x + 0.13, WING, 0.045, 0.215);
+    strap(p, IRON, x - 0.105, x + 0.105, WING, 0.038, -0.18);
+    for (let k = 1; k < WING.length; k++) {
+      const [z, y] = WING[k], [v, h] = WING[k - 1], l = Math.hypot(z - v, y - h);
+      for (const side of [-1, 1]) {
+        const pin = (d: number): V3 => [x + side * 0.084, (y + h) / 2 - (z - v) * d / l, (z + v) / 2 + (y - h) * d / l];
+        p.limb(IRON_DARK, pin(0.258), pin(0.283), 0.024, 0.016, 5);
+      }
+    }
+  }
 
   // Recessed bay beside each pavilion (Burggarten photographs 014 and 035).
   // Cut the last sheet at the transom and carry its exact polyline back to the jamb.
@@ -418,7 +432,7 @@ function tubPalm(p: Part, x: number, z: number, seed: number) {
 // ---------------------------------------------------------------- the hall
 
 /** section of the vault from y up to the lantern, garden side */
-const vault = (from: number, n = 9): Pt2[] => {
+const vault = (from: number, n = 18): Pt2[] => {
   const a1 = Math.acos(LANTERN / R);
   const a0 = from > SPRING ? Math.asin((from - SPRING) / R) : 0;
   return [...(from < SPRING ? [[ARCH_Z + R, from] as Pt2] : []), ...range(n + 1).map((i) => at(ARCH_Z, SPRING, R, a0 + ((a1 - a0) * i) / n))];
@@ -449,9 +463,20 @@ function gable(p: Part, g: Glass) {
   for (const s of [-1, 1]) g.flat(s > 0 ? inner : -R, s > 0 ? R : -inner, 0.95, SPRING, 0, 2, 7);
   p.arc(IRON, 0, SPRING, R - 0.22, R + 0.22, -0.05, 0.3, 0, Math.PI, 22);
   p.arc(IRON, 0, SPRING, inner - 0.16, inner + 0.16, 0, 0.22, 0, Math.PI, 20);
-  for (const i of range(9)) {
-    const a = ((i + 1) / 10) * Math.PI;
-    p.limb(IRON, [...at(0, SPRING, inner, a), 0.08], [...at(0, SPRING, R, a), 0.08], 0.07, 0.07, 4);
+  p.arc(IRON, 0, SPRING, inner + 0.38, inner + 0.44, -0.04, 0.075, 0, Math.PI, 40);
+  for (let j = -7; j <= 7; j++) {
+    if (j % 4 === 0) continue;
+    const x = j * inner / 8;
+    p.box(IRON, x - 0.025, x + 0.025, 0.95, SPRING + Math.sqrt(inner ** 2 - x ** 2), -0.03, 0.04, true);
+  }
+  for (const y of [2.3, 3.75, 6.6, 9.9, 11.65, 13.15]) {
+    const w = y < SPRING ? R : Math.sqrt(inner ** 2 - (y - SPRING) ** 2);
+    p.box(IRON, -w, w, y - 0.024, y + 0.024, -0.035, 0.05, true);
+  }
+  for (const i of range(19)) {
+    const a = ((i + 1) / 20) * Math.PI;
+    const r = i % 2 ? 0.07 : 0.033;
+    p.limb(IRON, [...at(0, SPRING, inner, a), 0.04], [...at(0, SPRING, R, a), 0.04], r, r, 4);
   }
   for (const s of [-1, 1]) {
     p.box(IRON, s * inner - 0.16, s * inner + 0.16, 0.95, SPRING, 0, 0.22);
@@ -499,7 +524,7 @@ function hall(p: Part, g: Glass, lamp: Part) {
   }
   // service stairs up both sides of the vault
   for (const s of [-1, 1])
-    for (const path of [vault(roof), flip(vault(SPRING))]) {
+    for (const path of [vault(roof, 9), flip(vault(SPRING, 9))]) {
       const [a, b] = [X(s * 10.47 - 0.5), X(s * 10.47 + 0.5)];
       for (const x of [a, b]) strap(p, IRON_DARK, x - 0.04, x + 0.04, path, 0.12, 0.35);
       for (let i = 0; i + 1 < path.length; i++)
@@ -1152,20 +1177,22 @@ function terrace(p: Part) {
 
 // ---------------------------------------------------------------- surfaces
 
-/** one light: frame of the glazing bar, clear glass, the glass alone lit in the evening */
-function paneTextures(): { map: THREE.CanvasTexture; glow: THREE.CanvasTexture } {
-  const draw = (bar: string, glass: string, shine: string) => drawn(128, 128, (x) => {
-    x.fillStyle = glass;
-    x.fillRect(0, 0, 128, 128);
-    const g = x.createLinearGradient(8, 8, 90, 120);
-    g.addColorStop(0, shine);
-    g.addColorStop(0.5, glass);
-    x.fillStyle = g;
-    x.fillRect(8, 8, 112, 112);
-    x.fillStyle = bar;
-    for (const [a, b, w, h] of [[0, 0, 128, 7], [0, 122, 128, 6], [0, 0, 7, 128], [121, 0, 7, 128]]) x.fillRect(a, b, w, h);
-  });
-  return { map: draw('rgba(82,114,94,1)', 'rgba(84,99,104,0.8)', 'rgba(118,135,140,0.8)'), glow: draw('#000000', '#ffd49a', '#ffe0b0') };
+/** The glazing bars follow each sheet, including at roof pitch changes. The
+ * horizontal joints continue across the bay without resetting at each bend.
+ * Radial fanlights and entrance arches have their own ironwork. */
+function glazingBars(p: Part, g: Glass) {
+  for (let i = 0; i < g.pos.length; i += 18) {
+    const point = (j: number): V3 => [g.pos[i + j], g.pos[i + j + 1], g.pos[i + j + 2]];
+    const a = point(0), b = point(3), c = point(6), d = point(15);
+    const j = i / 3 * 2, start = g.uv[j + 1], end = g.uv[j + 5], cols = g.uv[j + 2] - g.uv[j];
+    if (cols < 1 || end <= start || Math.abs(a[1] - b[1]) > 0.001 || Math.abs(c[1] - d[1]) > 0.001) continue;
+    const mix = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+    for (let k = 1; k < cols; k++) p.limb(IRON, mix(a, b, k / cols), mix(d, c, k / cols), 0.029, 0.029, 4);
+    for (let k = Math.floor(start) + 1; k <= end; k++) {
+      const t = (k - start) / (end - start);
+      p.limb(IRON, mix(a, d, t), mix(b, c, t), 0.021, 0.021, 4);
+    }
+  }
 }
 
 export function buildPalmenhaus(data: CityData, emissiveMaterials: THREE.MeshStandardMaterial[]): THREE.Group {
@@ -1184,6 +1211,8 @@ export function buildPalmenhaus(data: CityData, emissiveMaterials: THREE.MeshSta
   terrace(p);
   cafe(p);
 
+  glazingBars(p, g);
+
   // Preserve the shaded curves and undersides when viewed from the terrace.
   const place = (o: Part) => {
     const q = new Part();
@@ -1200,8 +1229,12 @@ export function buildPalmenhaus(data: CityData, emissiveMaterials: THREE.MeshSta
     group.add(mesh);
   }
 
-  const { map, glow } = paneTextures();
-  const glassMat = new THREE.MeshStandardMaterial({ map, emissiveMap: glow, emissive: '#4b4032', emissiveIntensity: 0, roughness: 0.6, transparent: true });
+  // Let the city reflection probe cover the room at grazing angles.
+  // The iron is opaque geometry, so the glass need not write over the interior.
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: '#809199', roughness: 0.12, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide,
+  });
+  mark(glassMat, 'G_CLEAN', 'G_GLAZING');
   const placed = new Glass();
   placed.add(g, ORIGIN[0], 0.2 + RAISE, ORIGIN[1], TURN);
   const geo = new THREE.BufferGeometry();
@@ -1214,6 +1247,6 @@ export function buildPalmenhaus(data: CityData, emissiveMaterials: THREE.MeshSta
   tagMesh(panes, () => index);
   group.add(panes);
 
-  emissiveMaterials.push(roomMat, glassMat);
+  emissiveMaterials.push(roomMat);
   return group;
 }
