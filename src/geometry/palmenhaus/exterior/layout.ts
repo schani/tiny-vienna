@@ -27,3 +27,10 @@ for (let x = -45.5; x < 17; x += 2.55) {
     tables.push(setting(x, z, tables.length));
   }
 }
+
+// Front of a low wing, from the sill to the ridge walkway, as [z,y].
+export const wingSection: [number, number][] = [[2.6, 0.95], [2.6, 2.3], [2.6, 3.2]];
+for (let i = 1; i <= 18; i++) {
+  const a = 0.18 + i / 18 * 1.17;
+  wingSection.push([-6.55 + 9.15 * Math.cos(a), 2 + 9.15 * Math.sin(a)]);
+}

@@ -6,7 +6,7 @@ import { BANK, BANK_FOOT, CORNER, EAST, GOETHE, LANDING, LEVEL, ORIGIN, PALMENHA
 import { archPane, archSurround, archWall } from './hofburgArches';
 import { carve, fruit, garland, leaf, letter, lion, scroll, swag } from './hofburgOrnament';
 import { meshes, Part, type Mat, type V3, type Win } from './iconicKit';
-import { hallAxis as HALL, lamps, masts, steps, tables, tubs, umbrellas } from '../palmenhaus/exterior/layout';
+import { hallAxis as HALL, lamps, masts, steps, tables, tubs, umbrellas, wingSection as WING } from '../palmenhaus/exterior/layout';
 import { mark } from '../../render/shading';
 
 /**
@@ -245,6 +245,10 @@ function pavilion(p: Part, g: Glass, butterflies: boolean) {
         archSurround(f, STONE, door, 0, 0.42, 0.14, 0);
         for (const s of [-1, 1]) f.box(STONE, m + s * 2.12 - 0.42, m + s * 2.12 + 0.42, 5.2, 5.55, 0, 0.26);
       } else archivolt(f, door);
+      if (!butterflies) {
+        f.stain(0.86, l - 0.86, 7.97, 8.46, 0.009, false);
+        for (const u of [1.82, 2.65, 5.8, 6.9]) f.stain(u - 0.13, u + 0.13, 7.51, 8.41, 0.012, true);
+      }
     } else if (side === 2) f.flat(PLASTER, 0, l, 0, 8.6, 0);
     else {
       f.flat(STONE, 0, l, 0, 8.6, 0);
@@ -383,10 +387,53 @@ function pavilion(p: Part, g: Glass, butterflies: boolean) {
 
 // ---------------------------------------------------------------- the low glass wings
 
-/** front of the wings from the sill to the walkway on the ridge */
-const wingLine = (n: number): Pt2[] => [[2.6, 0.95], [2.6, 2.3], [2.6, 3.2], ...range(n).map((i): Pt2 => at(-6.55, 2, 9.15, 0.18 + ((i + 1) / n) * 1.17))];
-const WING = wingLine(18);
 const RIDGE = WING[WING.length - 1];
+
+/** The panes in the bottom register pivot about their upper edge. At the
+ * ventilator the brass stay bridges the gap between frame and sash. */
+function ventBay(p: Part, g: Glass, x0: number, x1: number) {
+  const width = (x1 - x0) / 6;
+  for (let j = 0; j < 6; j++) {
+    const a = x0 + width * j, b = a + width;
+    const bottom = j === 2 || j === 3 ? 2.96 : 2.6;
+    g.quad([a, 0.95, bottom], [b, 0.95, bottom], [b, 2.3, 2.6], [a, 2.3, 2.6], 0, 0, 1, 2);
+    for (const x of [a, b]) {
+      p.limb(IRON, [x, 0.98, bottom], [x, 2.3, 2.6], 0.033, 0.033, 4);
+      if (bottom > 2.6) p.limb('metal#927653', [x, 1.06, 2.61], [x, 1.11, bottom - 0.04], 0.012, 0.014, 5);
+    }
+    p.box(IRON, a, b, 0.95, 1.02, bottom - 0.04, bottom + 0.04, true);
+    // Whitewash is confined to the ventilating band above the clear lights.
+    for (const u of [a, a + width / 2]) g.flat(u, u + width / 2, 2.3, 3.2, 2.6, 1, 1);
+    for (const u of [a, a + width / 2]) p.box(IRON, u - 0.023, u + 0.023, 2.3, 3.2, 2.58, 2.66, true);
+  }
+}
+
+/** Ribs of the end bay and the recessed bed below the return window. */
+function returnBay(p: Part, x0: number, x1: number) {
+  const green = 'metal#88a588';
+  p.run([[x0, 2.67], [x1, 2.67]], [[0, 2.26], [0.14, 2.25], [0.16, 2.29], [0.16, 2.31], [0, 2.36]], green);
+  for (let i = 1; i < 3; i++) {
+    const x = x0 + i * (x1 - x0) / 3;
+    p.arc(IRON_DARK, x, 3.15, 0.042, 0.079, 2.73, 2.766, 0, Math.PI * 2, 16);
+    for (let j = 0; j < 8; j++) {
+      const a = j * Math.PI / 4;
+      p.limb(green, [x + 0.022 * Math.cos(a), 3.15 + 0.022 * Math.sin(a), 2.783],
+        [x + 0.067 * Math.cos(a), 3.15 + 0.067 * Math.sin(a), 2.776], 0.016, 0.022, 5);
+    }
+    p.ball(green, [x, 3.15, 2.788], 0.029, 7);
+  }
+  for (const x of [32.15, 32.7]) {
+    p.box(green, x - 0.107, x + 0.107, 2.37, 3.09, 2.84, 2.878);
+    for (let i = -2; i <= 2; i++) {
+      const u = x + i * 0.04;
+      p.limb(green, [u, 2.4, 2.881], [u, 3.01, 2.881], 0.013, 0.018, 5);
+    }
+    for (const h of [3.055, 3.19]) {
+      p.limb(green, [x - 0.13, h, 2.895], [x + 0.13, h, 2.895], 0.068, 0.068, 12);
+      p.limb(IRON_DARK, [x - 0.14, h, 2.895], [x + 0.14, h, 2.895], 0.04, 0.04, 10);
+    }
+  }
+}
 
 /** x0 is the end at the pavilion's side of the double rib, the bays run towards the hall */
 function wing(p: Part, g: Glass, lamp: Part, dir: 1 | -1) {
@@ -399,8 +446,13 @@ function wing(p: Part, g: Glass, lamp: Part, dir: 1 | -1) {
     const [x0, x1] = span(a, b);
     const w = b - a;
     const porch = Math.abs((a + b) / 2 + 50.9) < 1;
-    if (!porch) g.sheet(x0, x1, WING.slice(0, 2), Math.round(w / 0.7), 0.7);
-    if (!porch) g.sheet(x0, x1, WING.slice(1, 3), Math.round(w / 0.36), 0.9);
+    if (x0 > 27) {
+      returnBay(p, x0, x1);
+      ventBay(p, g, x0, x1);
+    } else if (!porch) {
+      g.sheet(x0, x1, WING.slice(0, 2), Math.round(w / 0.7), 0.7);
+      g.sheet(x0, x1, WING.slice(1, 3), Math.round(w / 0.36), 0.9);
+    }
     g.sheet(x0, x1, WING.slice(2), Math.round(w / 0.54), 0.62);
     for (const y of porch ? [3.2] : [1.02, 2.3, 3.2]) p.box(IRON, x0, x1, y - 0.07, y + 0.07, 2.6, 2.74);
     if (!porch) for (const i of range(3)) festoon(p, IRON, x0 + (w * i) / 3, x0 + (w * (i + 1)) / 3, 3.1, 0.24, 2.72, 0.09);
@@ -412,6 +464,7 @@ function wing(p: Part, g: Glass, lamp: Part, dir: 1 | -1) {
     strap(p, IRON_DARK, x - 0.04, x + 0.04, WING, 0.37, -0.15);
     strap(p, IRON, x - 0.13, x + 0.13, WING, 0.045, 0.215);
     strap(p, IRON, x - 0.105, x + 0.105, WING, 0.038, -0.18);
+    if (x > 32) continue; // domed instanced fasteners in exterior/fasteners.ts
     for (let k = 1; k < WING.length; k++) {
       const [z, y] = WING[k], [v, h] = WING[k - 1], l = Math.hypot(z - v, y - h);
       for (const side of [-1, 1]) {
@@ -434,7 +487,21 @@ function wing(p: Part, g: Glass, lamp: Part, dir: 1 | -1) {
   g.flat(e0, e1, 0.96, head, face, 0, 0);
   g.sheet(e0, e1, [joint, ...WING.slice(k)], 5, 0.62);
   p.box(IRON, e0, e1, 6.7, head + 0.03, face - 0.09, face + 0.15, true);
-  for (const y of [1, 2.3, 3.2, 5.05]) p.box(IRON, e0, e1, y - 0.05, y + 0.05, face - 0.05, face + 0.09, true);
+  if (dir < 0) {
+    p.box(STONE, e0, e1, 1, 1.15, -0.5, face + 0.2, true);
+    const x = e0 + 1.56, z = face + 0.16;
+    p.flat('#292b25', x - 0.55, x + 0.55, 0.4, 0.94, z);
+    for (const j of range(8)) p.box(IRON_DARK, x - 0.55, x + 0.55, 0.4 + 0.07 * j, 0.421 + 0.07 * j, z, z + 0.045);
+    for (const u of [-0.61, 0.61]) p.box(STONE, x + u - 0.06, x + u + 0.06, 0.37, 0.99, z - 0.04, z + 0.058);
+    for (const h of [0.35, 0.96]) p.box(STONE, x - 0.68, x + 0.68, h, h + 0.07, z - 0.04, z + 0.06);
+    for (const u of range(5)) {
+      const v = e0 + (e1 - e0) * (u + 0.5) / 5;
+      p.box(IRON, v - 0.022, v + 0.022, 2.3, 3.32, face - 0.03, face + 0.03, true);
+    }
+    for (const [a, b] of [[e0, e1], [e1, e0]]) p.limb('metal#999c8b', [a, 1.13, face - 0.23], [b, 3.27, face - 0.23], 0.024, 0.024, 4);
+    p.box(IRON, e0, e1, 5.55, 5.8, face - 0.06, face + 0.09, true);
+  }
+  for (const y of dir < 0 ? [1.18, 2.3, 3.32, 4.25] : [1, 2.3, 3.2, 5.05]) p.box(IRON, e0, e1, y - 0.05, y + 0.05, face - 0.05, face + 0.09, true);
   for (const i of range(6)) {
     const x = e0 + (e1 - e0) * i / 5;
     p.box(IRON, x - 0.034, x + 0.034, 0.95, 6.73, face - 0.05, face + 0.06, true);
@@ -1412,6 +1479,10 @@ function enamel(p: Part) {
     const x = (a.x + b.x + c.x) / 3 - HALL;
     const y = (a.y + b.y + c.y) / 3;
     const z = (a.z + b.z + c.z) / 3 - ARCH_Z;
+    if (x + HALL > 27.8 && x + HALL < 43.65 && y > 0.7 && z > BACK - ARCH_Z) {
+      p.tint[i] = p.tint[i] === IRON_DARK ? 'metal#48664a' : 'metal#799778';
+      continue;
+    }
     if (Math.abs(x) > HALL_END + 0.06 || y < 0.94 || z < -R - 0.08 || z > R + 1.5) continue;
     const n = b.sub(a).cross(c.sub(a));
     const end = Math.abs(x) > HALL_END - 0.09;
@@ -1447,7 +1518,14 @@ export function buildPalmenhaus(data: CityData, emissiveMaterials: THREE.MeshSta
   const place = (o: Part) => {
     const q = new Part();
     q.add(o, ORIGIN[0], 0.2 + RAISE, ORIGIN[1], TURN);
-    return meshes(q, data, PALMENHAUS_ID);
+    return meshes(q, data, PALMENHAUS_ID, (kind, usual) => {
+      if (kind !== 'stain') return usual();
+      const wash = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false,
+        roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+      wash.defines = { ...wash.defines, USE_UV: '' };
+      mark(wash, 'G_CLEAN', 'G_NO_SNOW', 'G_STAIN');
+      return wash;
+    });
   };
   const group = new THREE.Group();
   group.name = 'hofburg-palmenhaus';
@@ -1462,7 +1540,7 @@ export function buildPalmenhaus(data: CityData, emissiveMaterials: THREE.MeshSta
   // Let the city reflection probe cover the room at grazing angles.
   // The iron is opaque geometry, so the glass need not write over the interior.
   const glassMat = new THREE.MeshStandardMaterial({
-    color: '#809199', roughness: 0.12, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide,
+    vertexColors: true, roughness: 0.12, transparent: true, depthWrite: false, side: THREE.DoubleSide,
   });
   glassMat.forceSinglePass = true;
   mark(glassMat, 'G_CLEAN', 'G_GLAZING');
@@ -1471,6 +1549,24 @@ export function buildPalmenhaus(data: CityData, emissiveMaterials: THREE.MeshSta
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(placed.pos, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(placed.uv, 2));
+  // The fixative in the summer lime wash diffuses more light. Share the
+  // reflection shader with the clear panes and keep a single glass mesh.
+  const tones = new Float32Array(g.pos.length / 3 * 4);
+  const clear = new THREE.Color('#809199'), lime = new THREE.Color('#d2d4c5');
+  for (let i = 0; i < g.pos.length; i += 18) {
+    const x = g.pos[i], y = g.pos[i + 1], z = g.pos[i + 2];
+    const washed = x > 27.8 && x < 32.15 && y === 2.3 && z === 2.6;
+    const rgb = washed ? lime : clear;
+    const k = 0.96 + 0.04 * Math.sin(23 * x + 7 * y);
+    for (let j = 0; j < 6; j++) {
+      const t = (i / 3 + j) * 4;
+      tones[t] = rgb.r * k;
+      tones[t + 1] = rgb.g * k;
+      tones[t + 2] = rgb.b * k;
+      tones[t + 3] = washed ? 0.62 : 0.32;
+    }
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(tones, 4));
   geo.computeVertexNormals();
   const panes = new THREE.Mesh(geo, glassMat);
   panes.receiveShadow = true;
