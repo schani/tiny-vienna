@@ -7,3 +7,5 @@
 City building r1535239, edge 14 in graben.ts. Shopfront length 8.489671 m, casing 0.06 m per end, aperture 8.369671 m at y 0.02–3.30. Door x 0.636–1.355 m. The model only covers the entrance café and near grocery fixtures. Exact distances, display assortment, menu lettering, lighting and the extent of shelving are inferred. Original drawings in Jost, Tinos, EB Garamond and Pinyon Script. No source images included.
 
 The facing café photograph from See Stay Taste shows dark spot fixtures under the ceiling lattice, above the backbar and lit shelving. Five daytime beams are aimed at the coffee packages. Positions relative to the trusses, angles and power are estimates.
+
+The frontal See Stay Taste photograph also sets the width of the passage between the rounded bar and glass showcase, the paired globe pendants, diagonal ceiling lattice, track lamps and the wall lamp on the pier. The lower trays, green bottles, dark pots with red lids and illuminated teal band behind the glasses follow this view. The return of the showcase, contents of individual trays and lamp powers are estimates.
