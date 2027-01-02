@@ -34,6 +34,10 @@
     "slug": "altmann",
     "close": true,
     "fine": false,
+    "lateral": [
+      1.5,
+      1.68
+    ],
     "display": true,
     "cards": false,
     "depthWebp": true,
