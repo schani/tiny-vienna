@@ -137,7 +137,7 @@ void main() {
   vec2 size = vec2(config.z, 2.75);
   bool empty = (row & 1) == 0;
   ${slice(s, '  sGoods = code &', '\n}')}
-  ${slice(s, '  sSeed = vShop.z;', '  vec3 into =')}
+  ${slice(s, '  sSeed = abs(vShop.z);', '  vec3 into =')}
   // Eight near/far and oblique views through a clear door or a stocked window.
   float u = gl_FragCoord.x / 24.;
   float h = fract(gl_FragCoord.x * .61803 + float(row & 7) * .27);

@@ -508,6 +508,9 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
       solid.box(.065, .14, length, '#464949', px, floor+.078, pz, last.r);
     }
     // Flush joints between the transverse courses of floor slabs.
+    // Only the upper face of a flush joint can be seen, and there are thousands.
+    const joint=(w: number,d: number,tx: number,tz: number)=>
+      solid.add(new THREE.PlaneGeometry(w,d).rotateX(-Math.PI/2),'#635f59',tx,floor+.0025,tz,0,last.r,0);
     const course=length/(count*2);
     for(let row=0;row<count*2;row++) {
       // Half-bond 60 × 120 cm slabs, with the two cut ends against
@@ -515,12 +518,12 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
       for(let o=(row%2?.6:0)-1.2*Math.floor(last.width/2.4);o<last.width/2-.155;o+=1.2){
         if(o<=-last.width/2+.155) continue;
         const [tx,tz]=last.point(last.length+(row+.5)*course,o);
-        solid.box(.007,.005,course-.008,'#635f59',tx,floor,tz,last.r);
+        joint(.007,course-.008,tx,tz);
       }
     }
     for (let i = 1; i < count * 2; i++) {
       const [tx,tz] = last.point(last.length + i*length/(count*2));
-      solid.box(last.width-.27, .005, .007, '#635f59', tx, floor, tz, last.r);
+      joint(last.width-.27,.007,tx,tz);
     }
     if (s.name !== 'Minoritenplatz') for (let i = -2; i <= 2; i++) {
       const [tx,tz] = last.point(a, i*.063);
