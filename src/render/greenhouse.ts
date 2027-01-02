@@ -37,8 +37,8 @@ vec3 vaultLight(vec3 w, vec3 n, vec3 sky, vec3 beam, vec2 local) {
   float faceFloor = .5-.48*n.y;
   // The warm diffuse return through the old glass is visible even
   // on the shaded plaster. Keep artificial light at its own white point.
-  vec3 daylight = mix(vec3(1.),vec3(1.37,1.08,.79),smoothstep(.0,.23,gSolar.y));
-  return .75*daylight*(sky*min(1.,window) + wall*vec3(.78,.69,.54)*faceWall
+  vec3 daylight = mix(vec3(1.),vec3(1.39,1.09,1.10),smoothstep(.0,.23,gSolar.y));
+  return .83*daylight*(sky*min(1.,window) + wall*vec3(.78,.69,.54)*faceWall
     + ground*vec3(.23,.18,.12)*faceFloor);
 }
 #endif

@@ -66,7 +66,8 @@ export async function grotto(group: THREE.Group, ctx: Context) {
       );
     shader.fragmentShader =
       'uniform mat3 grottoBasis;\n' +
-      projection + '\n' +
+      projection +
+      '\n' +
       shader.fragmentShader.replace(
         '#include <normal_fragment_maps>',
         `
@@ -89,7 +90,10 @@ export async function grotto(group: THREE.Group, ctx: Context) {
       float spray = 1.-smoothstep(.37,1.24,length(qRock.xz-vec2(-1.26,-1.2)));
       float wetRock = max(spray*(1.-smoothstep(2.36,3.54,qRock.y)),1.-smoothstep(.87,1.28,qRock.y+.084*sampleRock.w));
       roughnessFactor=mix(.87,.175,wetRock);
-      diffuseColor.rgb*=max(.14,sampleRock.w*sampleRock.w)*(1.-.37*wetRock);
+      // The diffuse scan is already in the vertex colours. Keep the fine
+      // fibres visible in shade without squaring the same shadows twice.
+      float detail = mix(clamp(stone.w*stone.w,.25,1.42),.54+.58*wood.w,grottoPoint.w);
+      diffuseColor.rgb*=detail*(1.-.29*wetRock);
     `,
       );
   };

@@ -83,8 +83,8 @@ export async function build(ctx: Context) {
       0.55 + rand() * 0.5,
     );
   await ctx.checkpoint();
-  crossing(s);
   await s.finish(ctx.checkpoint);
+  await crossing(group, ctx.checkpoint);
   return group;
 }
 export function update(group: THREE.Group, seconds: number, night: number) {

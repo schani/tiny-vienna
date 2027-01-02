@@ -55,8 +55,7 @@ export class Shapes {
       light,
     );
   }
-  async finish(checkpoint: () => Promise<void>) {
-    const material = new THREE.MeshStandardMaterial({ roughness: 0.86 });
+  async finish(checkpoint: () => Promise<void>, material = new THREE.MeshStandardMaterial({ roughness: 0.86 })) {
     for (const [key, b] of this.batches) {
       const mesh = new THREE.InstancedMesh(b.geo, material, b.colours.length);
       mesh.name = 'Schmetterlinghaus ' + key;

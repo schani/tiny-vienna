@@ -79,7 +79,7 @@ export function shelves(s: Shapes) {
 /** Rough aggregate alongside the inset concrete slabs. Water accumulates
  * in shallow hollows and along the joints closest to the waterfall. */
 export function slabs(group: THREE.Group) {
-  const map = new THREE.MeshStandardMaterial({ color: 0xc1b3a1, roughness: 0.78 });
+  const map = new THREE.MeshStandardMaterial({ color: 0xb49c7e, roughness: 0.78 });
   map.onBeforeCompile = (shader) => {
     shader.vertexShader =
       'varying vec3 tread; varying vec2 stoneLocal;\n' +
@@ -144,15 +144,35 @@ export function slabs(group: THREE.Group) {
   group.add(mesh);
   // Continuous double course along the glass. The slight turn at the
   // door follows the bench row, then returns to the red gravel.
-  const row = new THREE.InstancedMesh(new RoundedBoxGeometry(0.598, 0.041, 0.539, 1, 0.005), map, 40);
-  for (let i = 0; i < row.count; i++) {
-    const j = i >> 1,
-      x = -56.5 + j * 0.604;
-    const z = 0.29 - 0.056 * (x + 55);
-    pose.makeRotationY(0.056 + 0.002 * Math.sin(7 * j)).setPosition(x + (i % 2) * 0.03, 0.889, z + ((i % 2) - 0.5) * 0.544);
-    row.setMatrixAt(i, pose);
-    row.setColorAt(i, new THREE.Color(0xfffbf6).multiplyScalar(1.31 + 0.18 * Math.sin(i * 4.2)));
+  const row = new THREE.InstancedMesh(new RoundedBoxGeometry(0.598, 0.041, 0.539, 1, 0.005), map, 48);
+  // Stagger the joints between the two courses. Split the same run
+  // independently, reserving six millimetres for each mortar joint.
+  for (const side of [-1, 1]) {
+    let start = -56.802;
+    for (let j = 0; j < 20; j++) {
+      const i = 2 * j + (side + 1) / 2;
+      const end = -56.802 + (j + 1) * 0.604 + (j === 19 ? 0 : 0.071 * Math.sin(j * 1.67 + side * 1.52));
+      const x = (start + end) / 2;
+      const z = 0.29 - 0.056 * (x + 55);
+      pose.makeRotationFromEuler(
+        new THREE.Euler(0.009 * Math.cos(i * 3.7), 0.056 + 0.002 * Math.sin(7 * j), 0.006 * Math.sin(i * 1.7)),
+      );
+      pose.scale(new THREE.Vector3((end - start - 0.006) / 0.598, 1, 0.985 + 0.012 * Math.sin(5 * i)));
+      pose.setPosition(x + side * 0.015, 0.889 + 0.0015 * Math.sin(i * 7), z + side * 0.272);
+      row.setMatrixAt(i, pose);
+      row.setColorAt(i, new THREE.Color(0xfff5e4).multiplyScalar(1.13 + 0.13 * Math.sin(i * 4.2)));
+      start = end;
+    }
   }
+  // Carry the two courses from the insect curtain to the fork. Keep
+  // the tiled threshold level as it meets the crushed stone walk.
+  for (let j = 0; j < 4; j++)
+    for (const side of [-1, 1]) {
+      const i = 40 + j * 2 + (side + 1) / 2;
+      pose.makeRotationY(0.035 + j * 0.035).setPosition(-68.84 + j * 0.606 + side * 0.034, 0.891, -2.32 - 0.072 * j + side * 0.273);
+      row.setMatrixAt(i, pose);
+      row.setColorAt(i, new THREE.Color(0xd7c9b5).multiplyScalar(1 + 0.09 * Math.sin(i * 2.7)));
+    }
   row.receiveShadow = true;
   group.add(row);
 }

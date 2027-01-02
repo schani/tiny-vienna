@@ -195,7 +195,16 @@ Sample field(P p, bool base = false) {
         t = {normal.y, normal.x, normal.z};
       }
       F wood = scan(q, t, 1);
-      offset = mix(offset, -.205f * wood, bark);
+      // Long furrows in the weathered standing trunk follow the fibres.
+      // Bow the furrows around the root flare. Keep the horizontal logs
+      // in their measured scan frame.
+      F angle = atan2f(z, u);
+      F plates = 38 * angle + .97f * noise(2 * u, .91f * y, 2 * z) +
+                 .44f * sinf(3 * y + side);
+      F furrow = powf(.5f + .5f * cosf(plates), 4);
+      F standing = (1 - along) * sat((fabsf(x) - 1.65f) * 4);
+      offset =
+          mix(offset, -.205f * wood + .048f * standing * (furrow - .23f), bark);
       grain = mix(grain, wood, bark);
     }
     seam = sat(-grain * 3.5f);
@@ -261,9 +270,10 @@ int vertex(P p) {
   auto colour = [&](int c) {
     F stone = scan(p, n, 0, c) + .5f;
     F wood = scan(q, t, 1, c) + .5f;
-    // The rock scan averages sRGB (66,54,42). Match the shaded
-    // 2r patch with one scalar gain, preserving chromaticity.
-    return mix(stone * 1.73f, wood, h.bark) * 255;
+    // Measured mean sRGB is (131,105,80) for Rock Face and (66,54,42)
+    // for Willow. The artificial trunk in 6b measures (153,115,87).
+    // Apply scalar gains to preserve each scan's channel ratios.
+    return mix(stone, wood * 2.29f, h.bark) * 255;
   };
   F r = colour(0), g = colour(1), b = colour(2);
   F lime = sat(.49f * lichen + .42f * drainage) * (1 - h.bark);

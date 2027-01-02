@@ -24,7 +24,9 @@ function bank(path: Point[], side: number, closed: boolean) {
   return path.slice(0, closed ? n : n + 1).map(([x, z], i) => {
     const [a, b] = path[i === 0 ? (closed ? n - 1 : 0) : i - 1],
       [c, d] = path[Math.min(n, i + 1)];
-    const r = side / Math.hypot(c - a, d - b);
+    // The narrow shoulder beside the bench paving recedes into the beds.
+    const edge = closed && z > -1 ? THREE.MathUtils.smoothstep(x, -58, -56) * (1 - THREE.MathUtils.smoothstep(x, -45, -44)) : 0;
+    const r = (side - Math.sign(side) * edge * (0.11 + 0.035 * Math.cos(1.75 * x))) / Math.hypot(c - a, d - b);
     return new THREE.Vector2(x + r * (d - b), -z + r * (c - a));
   });
 }
@@ -53,8 +55,8 @@ export function ground(group: THREE.Group) {
     m.receiveShadow = true;
     group.add(m);
   };
-  surface(trail, 0.9, 0x916c55, 'Kies', 218);
-  surface([approach, strip(-61.12), strip(-43.9)], 0.902, 0x8e6b52, 'Zugänge', 210);
+  surface(trail, 0.9, 0x76533e, 'Kies', 218);
+  surface([approach, strip(-61.12), strip(-43.9)], 0.902, 0x785842, 'Zugänge', 210);
   const bed = new THREE.Shape(
     [
       [-69.15, 9.8],
@@ -65,6 +67,7 @@ export function ground(group: THREE.Group) {
   );
   bed.holes.push(new THREE.Path(pool.map(([x, z]) => new THREE.Vector2(x, -z))));
   surface(bed, 0.895, 0x604733, 'Humus', 196);
+  litter(group);
 }
 
 export function cascade(group: THREE.Group) {
@@ -126,15 +129,19 @@ export function cascade(group: THREE.Group) {
   const position: number[] = [],
     uv: number[] = [],
     indices: number[] = [];
-  for (let i = 0; i < 25; i++) {
-    const z = -5.29 + i * 0.024,
+  for (let i = 0; i < 31; i++) {
+    const z = -5.29 + i * 0.019,
       k = position.length / 3,
-      speed = 0.67 + 0.046 * Math.cos(i * 1.36);
+      speed = 0.64 + 0.092 * Math.cos(i * 0.49) + 0.012 * Math.sin(i * 4.3);
     for (let j = 0; j <= 12; j++) {
       const t = j / 12;
       for (const side of [-1, 1]) {
-        position.push(-54.36 + speed * t, 3.39 - 2.57 * t * t, z + side * 0.013 * (1 - 0.24 * t * t) + 0.007 * Math.sin(7 * t + i));
-        uv.push((i + side * 0.5) / 25, t);
+        position.push(
+          -54.36 + speed * t,
+          3.39 - 2.57 * t * t,
+          z + side * 0.01 * (1 - 0.61 * t * t) + 0.036 * t * Math.sin(i * 0.78 + t) + 0.018 * t * t * Math.cos(i * 2.1),
+        );
+        uv.push((i + side * 0.5) / 31, t);
       }
       const n = k + j * 2;
       if (j < 12) indices.push(n, n + 2, n + 1, n + 2, n + 3, n + 1);
@@ -146,7 +153,7 @@ export function cascade(group: THREE.Group) {
   geo.setIndex(indices);
   geo.computeVertexNormals();
   const sheet = new THREE.MeshStandardMaterial({
-    color: 0xb8ccbf,
+    color: 0x83918b,
     side: THREE.DoubleSide,
     transparent: true,
     roughness: 0.12,
@@ -170,14 +177,108 @@ export function cascade(group: THREE.Group) {
       vec2 flowFall = vec2(sheetUv.x*39.,phaseFall*5.);
       float strand = gNoise(flowFall + .52*gNoise(flowFall*.61));
       float mist = smoothstep(.77,1.,vFall)*gNoise(flowFall*vec2(2.,6.));
-      float glint = smoothstep(.61,.85,strand)*(.32+.68*vFall);
-      diffuseColor.a = .095 + .13*strand + .51*glint + .48*mist;
+      float glint = smoothstep(.65,.87,strand)*(.26+.74*vFall);
+      float film = smoothstep(.13,.37,gNoise(vec2(sheetUv.x*8.,phaseFall*3.)));
+      float tear = smoothstep(.13,.61,strand + (.32-vFall)*.39);
+      diffuseColor.a = film * (.047 + .16*tear + .37*glint) + .44*mist;
       normal = normalize(normal + vec3(.47*(strand-.5),.19*(gNoise(flowFall.yx*1.7)-.5),0.));
-      totalEmissiveRadiance += vec3(.36,.4,.39)*(glint + .66*mist);
+      totalEmissiveRadiance += vec3(.14,.16,.15)*(glint + .66*mist);
       `,
       );
   };
   const falls = new THREE.Mesh(geo, sheet);
   falls.name = 'Wasserfall';
   group.add(falls);
+  // Each bead falls back into the pool on a short ballistic arc. Its
+  // centre starts and ends below the water so the phase wrap is hidden.
+  const spray = new THREE.MeshStandardMaterial({
+    color: 0xb4c9ba,
+    transparent: true,
+    opacity: 0.48,
+    roughness: 0.09,
+    depthWrite: false,
+  });
+  spray.onBeforeCompile = (shader) => {
+    shader.uniforms.sprayTime = clock;
+    shader.vertexShader =
+      'uniform float sprayTime;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `
+      #include <begin_vertex>
+      float id = float(gl_InstanceID);
+      float lift = 1.07 + .81 * fract(id * .21737);
+      float duration = 2. * lift / 9.81;
+      float t = fract(sprayTime / duration + id * .618034) * duration;
+      transformed += vec3(.59 * cos(id*2.4)*t, t*(lift-4.905*t), .42*sin(id*2.4)*t);
+    `,
+      );
+  };
+  const sprayMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.008, 0), spray, 124);
+  for (let i = 0; i < sprayMesh.count; i++) {
+    const z = -0.28 + 0.57 * (((i * 47) % 127) / 127);
+    sprayMesh.setMatrixAt(i, new THREE.Matrix4().makeTranslation(-53.72 + 0.082 * Math.cos(25.8 * z), 0.839, -5.005 + z));
+  }
+  sprayMesh.computeBoundingSphere();
+  sprayMesh.boundingSphere!.radius += 0.34;
+  group.add(sprayMesh);
+}
+
+// Small chips and dropped, folded leaves gather against the beds. Their
+// density varies with the branches above; the walked centre stays clear.
+function litter(group: THREE.Group) {
+  let seed = 1459;
+  const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const vertices: number[] = [],
+    colours: number[] = [],
+    indices: number[] = [];
+  const c = new THREE.Color();
+  for (const points of [way, entry])
+    for (let i = 1; i < points.length; i++) {
+      const [x, z] = points[i - 1],
+        dx = points[i][0] - x,
+        dz = points[i][1] - z;
+      const len = Math.hypot(dx, dz);
+      const density = 13 + 9 * Math.sin(0.91 * x - z);
+      for (let j = 0; j < len * density; j++) {
+        const t = random(),
+          side = (random() < 0.5 ? -1 : 1) * (0.69 + 0.06 * random() - 0.24 * random() ** 3);
+        const a = x + dx * t + (side * dz) / len,
+          b = z + dz * t - (side * dx) / len;
+        const leaf = random() < 0.34;
+        const r = (leaf ? 0.039 : 0.013) * (0.52 + random()),
+          theta = random() * Math.PI * 2;
+        const u = r * Math.cos(theta),
+          v = r * Math.sin(theta);
+        const start = vertices.length / 3;
+        const y = (points === entry ? 0.902 : 0.9) + 0.001;
+        c.setHex(leaf ? [0x895625, 0xb28837, 0x655427, 0x828638][Math.floor(4 * random())] : 0x63452f).multiplyScalar(0.62 + random());
+        for (let k = 0; k < 5; k++) {
+          const f = k * 0.5 - 1;
+          const w = (1 - f * f) * 0.41 + 0.021;
+          for (const edge of [-1, 0, 1]) {
+            vertices.push(a + u * f - v * w * edge, y + r * (0.09 * f * f + 0.15 * w * Math.abs(edge)), b + v * f + u * w * edge);
+            colours.push(
+              ...c
+                .clone()
+                .multiplyScalar(edge === 0 ? 0.73 : 1)
+                .toArray(),
+            );
+          }
+          if (k)
+            for (let l = 0; l < 2; l++) {
+              const n = start + k * 3 + l;
+              indices.push(n - 3, n - 2, n, n, n - 2, n + 1);
+            }
+        }
+      }
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+  g.setIndex(indices);
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, side: THREE.DoubleSide }));
+  m.castShadow = m.receiveShadow = true;
+  group.add(m);
 }
