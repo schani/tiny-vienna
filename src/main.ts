@@ -1444,6 +1444,7 @@ async function init() {
     if (++visibleFrames === 3) {
       document.body.dataset.open = '1';
       if (early || !rehearsal) pipeline.prepareControls();
+      painter.prepareMinerals(pipeline.sceneTarget);
       grid.prepareLamps();
       // the surfaces as they were photographed, what covers most first
       if (!placeStart && !params.has('plain')) void fetchScans(renderer, 'data/surfaces/', ['asphalt', 'granite', 'guss', 'plaster', 'aged', 'mossy', 'flaking', 'runs', 'stone', 'lawn', 'soil'], () => painter.touch('look'));

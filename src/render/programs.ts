@@ -55,6 +55,7 @@ export function unify(root: THREE.Object3D, squash: (m: THREE.Material) => void,
       }
       if (done.has(m) || !isPlain(m)) continue;
       done.add(m);
+      if (m.defines && !('STANDARD' in m.defines)) m.defines = { STANDARD: '', ...m.defines };
       m.map ??= WHITE;
       m.emissiveMap ??= WHITE;
       if (!plainColor.has(m)) m.vertexColors = true;

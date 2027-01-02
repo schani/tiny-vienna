@@ -1093,62 +1093,128 @@ void gExposedPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
       // Only tagged stone members in the walking view. Retain the two scan
       // arrays, and the original scan pair on the map and on other materials.
 #ifdef G_MINERAL
-      int mineral = isOrthographic ? 0 : G_MINERAL;
-      float detail = mineral == 0 ? 0.0 : 1.0 - smoothstep( 0.004, 0.014, gPixel );
-      bool crystalline = mineral == ${rock.granite} && gScanOn[ S_GRANITE ] > 0.0;
-      bool rubble = mineral == ${rock.rubble};
-      bool fine = mineral == ${rock.fineAggregate};
-      bool pebbles = mineral == ${rock.conglomerate} || fine;
-      bool sand = mineral == ${rock.sandstone};
-      int faceLayer = S_STONE;
-      float scale = sand ? 1.75 : mineral == 0 ? 1.0 : 2.1;
       Scan face;
-      if ( ( rubble || pebbles ) && gScanOn[ S_RELIEF ] > 0.0 ) {
-        vec3 eye = normalize( cameraPosition - w );
-        vec2 view = vec2( alongZ ? eye.z : eye.x, eye.y ) / max( .55, abs( dot( eye, n ) ) );
-        if ( rubble ) face = gRelief( true, false, at, ax, ay, view );
-        else face = gStoneCuts( at, ax, ay, true, fine, view );
-        if ( rubble ) {
+      Scan pits = gScanNone;
+      if ( isOrthographic ) {
+        face = gScan( S_STONE, at, ax, ay, roam.r );
+        pits = gScanRaw( S_AGED, at * 0.8, ax * 0.8, ay * 0.8 );
+      } else {
+        float detail = 1.0 - smoothstep( 0.004, 0.014, gPixel );
+#if G_MINERAL == ${rock.rubble}
+        if ( gScanOn[ S_RELIEF ] > 0.0 ) {
+          vec3 eye = normalize( cameraPosition - w );
+          vec2 view = vec2( alongZ ? eye.z : eye.x, eye.y ) / max( .55, abs( dot( eye, n ) ) );
+          face = gRelief( true, false, at, ax, ay, view );
           // Brown-grey rubble below the pale remnants of lime render.
           float value = max( .12, .85 + ( face.tone.r - .85 ) * 1.64 );
           face.tone = value * vec3( .308, .309, .348 );
+          face.slope *= .65;
         } else {
+          face = gScan( S_STONE, at * 2.1, ax * 2.1, ay * 2.1, roam.r );
+        }
+        if ( detail < 1.0 ) pits = gScanRaw( S_AGED, at * 0.8, ax * 0.8, ay * 0.8 );
+        if ( detail > 0.0 ) {
+          // Quiet matrix between pebbles, fine shell fragments, or the
+          // horizontal beds of sandstone. Keep the measured slope direction.
+          vec2 k = vec2( 0.66, 0.81 );
+          Scan grain = gScanRaw( S_STONE, at * k + 0.17, ax * k, ay * k );
+          grain.tone *= clamp( 1.0 + ( grain.up - 0.5 ) * 1.3, 0.52, 1.4 );
+          grain.slope *= vec2( 0.53 );
+          pits = gScanMix( pits, grain, detail );
+        }
+#elif G_MINERAL == ${rock.conglomerate} || G_MINERAL == ${rock.fineAggregate}
+        if ( gScanOn[ S_RELIEF ] > 0.0 ) {
+          vec3 eye = normalize( cameraPosition - w );
+          vec2 view = vec2( alongZ ? eye.z : eye.x, eye.y ) / max( .55, abs( dot( eye, n ) ) );
+#if G_MINERAL == ${rock.fineAggregate}
+          face = gStoneCuts( at, ax, ay, true, true, view );
+#else
+          face = gStoneCuts( at, ax, ay, true, false, view );
+#endif
           // Cool slate, ochre and cream inclusions. Hold the matrix
           // neutral between them and leave the socket walls in shade.
           float value = face.tone.r;
           float ochre = smoothstep( 1.06, 1.26, value ) * ( 1. - smoothstep( 1.26, 1.55, value ) );
           face.tone *= mix( vec3( .81, .97, 1.27 ), vec3( 1. ), smoothstep( .38, .94, value ) );
           face.tone *= mix( vec3( 1. ), vec3( 1.19, .94, .62 ), ochre );
-          if ( fine ) face.tone = mix( vec3( 1. ), face.tone, .84 ) * vec3( 1.025, 1., .89 );
+#if G_MINERAL == ${rock.fineAggregate}
+          face.tone = mix( vec3( 1. ), face.tone, .84 ) * vec3( 1.025, 1., .89 );
+          // Ochre slabs are bare too. Their colour alone would otherwise
+          // give them the low contrast intended for a painted surface.
+          bare = .72;
+          face.slope *= .35;
+#else
+          face.slope *= .65;
+#endif
+        } else {
+          face = gScan( S_STONE, at * 2.1, ax * 2.1, ay * 2.1, roam.r );
         }
-        // Ochre slabs are bare too. Their colour alone would otherwise
-        // give them the low contrast intended for a painted surface.
-        if ( fine ) bare = .72;
-        face.slope *= fine ? .35 : .65;
-      } else if ( crystalline ) {
-        face = gStoneCuts( at, ax, ay, false, false, vec2( 0. ) );
-      } else {
-        face = gScan( faceLayer, at * scale, ax * scale, ay * scale, roam.r );
-      }
-      if ( mineral != 0 && ! crystalline && ! rubble && ! pebbles ) {
+        if ( detail < 1.0 ) pits = gScanRaw( S_AGED, at * 0.8, ax * 0.8, ay * 0.8 );
+        if ( detail > 0.0 ) {
+          vec2 k = vec2( 1.7 );
+          Scan grain = gScanRaw( S_STONE, at * k + 0.17, ax * k, ay * k );
+          grain.tone *= clamp( 1.0 + ( grain.up - 0.5 ) * 1.3, 0.52, 1.4 );
+          grain.slope *= vec2( 0.30 );
+          pits = gScanMix( pits, grain, detail );
+        }
+#elif G_MINERAL == ${rock.granite}
+        if ( gScanOn[ S_GRANITE ] > 0.0 ) {
+          face = gStoneCuts( at, ax, ay, false, false, vec2( 0. ) );
+        } else {
+          face = gScan( S_STONE, at * 2.1, ax * 2.1, ay * 2.1, roam.r );
+          face.tone = mix( vec3( 1.0 ), face.tone, 0.78 );
+          face.slope *= 0.61;
+          // Slower variations follow bedding. The geometry already carries
+          // the tone of each stone, and the wall runoff pass below adds soot.
+          vec2 bed = vec2( 1.2, 1.5 );
+          vec4 veins = gScanColorRaw( S_AGED, at * bed, ax * bed, ay * bed );
+          face.tone *= clamp( 1.0 + ( veins.a - 0.52 ) * 0.46, 0.68, 1.26 );
+          if ( detail < 1.0 ) pits = gScanRaw( S_AGED, at * 0.8, ax * 0.8, ay * 0.8 );
+          if ( detail > 0.0 ) {
+            vec2 k = vec2( 0.66, 0.81 );
+            Scan grain = gScanRaw( S_STONE, at * k + 0.17, ax * k, ay * k );
+            grain.tone *= clamp( 1.0 + ( grain.up - 0.5 ) * 1.3, 0.52, 1.4 );
+            grain.slope *= vec2( 0.53 );
+            pits = gScanMix( pits, grain, detail );
+          }
+        }
+#else
+#if G_MINERAL == ${rock.sandstone}
+        float scale = 1.75;
+#else
+        float scale = 2.1;
+#endif
+        face = gScan( S_STONE, at * scale, ax * scale, ay * scale, roam.r );
         face.tone = mix( vec3( 1.0 ), face.tone, 0.78 );
         face.slope *= 0.61;
         // Slower variations follow bedding. The geometry already carries
         // the tone of each stone, and the wall runoff pass below adds soot.
-        vec2 bed = sand ? vec2( 0.51, 2.7 ) : vec2( 1.2, 1.5 );
+#if G_MINERAL == ${rock.sandstone}
+        vec2 bed = vec2( 0.51, 2.7 );
         vec4 veins = gScanColorRaw( S_AGED, at * bed, ax * bed, ay * bed );
-        face.tone *= clamp( 1.0 + ( veins.a - 0.52 ) * ( sand ? 0.69 : 0.46 ), 0.68, 1.26 );
-      }
-      Scan pits = gScanNone;
-      if ( ! crystalline && detail < 1.0 ) pits = gScanRaw( S_AGED, at * 0.8, ax * 0.8, ay * 0.8 );
-      if ( ! crystalline && detail > 0.0 ) {
-        // Quiet matrix between pebbles, fine shell fragments, or the
-        // horizontal beds of sandstone. Keep the measured slope direction.
-        vec2 k = pebbles ? vec2( 1.7 ) : sand ? vec2( 0.24, 0.74 ) : vec2( 0.66, 0.81 );
-        Scan grain = gScanRaw( faceLayer, at * k + 0.17, ax * k, ay * k );
-        grain.tone *= clamp( 1.0 + ( grain.up - 0.5 ) * 1.3, 0.52, 1.4 );
-        grain.slope *= sand ? vec2( 0.36, 0.72 ) : vec2( pebbles ? 0.30 : 0.53 );
-        pits = gScanMix( pits, grain, detail );
+        face.tone *= clamp( 1.0 + ( veins.a - 0.52 ) * 0.69, 0.68, 1.26 );
+#else
+        vec2 bed = vec2( 1.2, 1.5 );
+        vec4 veins = gScanColorRaw( S_AGED, at * bed, ax * bed, ay * bed );
+        face.tone *= clamp( 1.0 + ( veins.a - 0.52 ) * 0.46, 0.68, 1.26 );
+#endif
+        if ( detail < 1.0 ) pits = gScanRaw( S_AGED, at * 0.8, ax * 0.8, ay * 0.8 );
+        if ( detail > 0.0 ) {
+          // Quiet matrix between pebbles, fine shell fragments, or the
+          // horizontal beds of sandstone. Keep the measured slope direction.
+#if G_MINERAL == ${rock.sandstone}
+          vec2 k = vec2( 0.24, 0.74 );
+          vec2 slopeScale = vec2( 0.36, 0.72 );
+#else
+          vec2 k = vec2( 0.66, 0.81 );
+          vec2 slopeScale = vec2( 0.53 );
+#endif
+          Scan grain = gScanRaw( S_STONE, at * k + 0.17, ax * k, ay * k );
+          grain.tone *= clamp( 1.0 + ( grain.up - 0.5 ) * 1.3, 0.52, 1.4 );
+          grain.slope *= slopeScale;
+          pits = gScanMix( pits, grain, detail );
+        }
+#endif
       }
 #else
       Scan face = gScan( S_STONE, at, ax, ay, roam.r );

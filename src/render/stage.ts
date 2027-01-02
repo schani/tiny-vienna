@@ -6,7 +6,7 @@ import type { CameraState, IsometricCameraController } from '../camera';
 import { coarseness, type Shaper } from './shapes';
 import { MIDDLE, OUTLINE } from '../outline';
 import { createDetail, createGrove, distant, FAR_ZOOM, type Area, type DetailView } from './detail';
-import type { Cutaway } from '../geometry/cutaway';
+import { depthFor, patch, type Cutaway } from '../geometry/cutaway';
 import { blank, Layer, newWarp, ranging, type Rect, setLayer, shifted, underlay, warpTo } from './layer';
 import { heaven } from './heaven';
 import { Cumulus, veil } from './cumulus';
@@ -23,7 +23,8 @@ import { breath } from './breath';
 import { StreetTiles } from './streetTiles';
 import { Courier } from './courier';
 import { depthOnlyTarget } from './depthTarget';
-import { compiled, request, requestBothSides } from './programs';
+import { compiled, request, requestBothSides, unify } from './programs';
+import { streetMineralMaterials } from './samples';
 import { G } from './shading';
 import type { Grid } from '../postprocess/pipeline';
 import { isRoom, RoomView } from './rooms';
@@ -930,9 +931,21 @@ export class Stage {
     };
   }
 
+  private mineralsPrepared = false;
+
+  /** Precompiles walking-only G_MINERAL stone programs in parallel once the city is open, before someone goes on foot. */
+  prepareMinerals(target: THREE.WebGLRenderTarget): void {
+    if (this.mineralsPrepared) return;
+    this.mineralsPrepared = true;
+    const minerals = streetMineralMaterials();
+    unify(minerals, patch, depthFor);
+    request(this.renderer, this.scene, this.outlook, target, true, minerals);
+  }
+
   /** Asks for the programs that nothing but a walk needs: without them the first step would take half a second. */
   async prepareStreet(target: THREE.WebGLRenderTarget): Promise<void> {
     const { renderer } = this;
+    this.prepareMinerals(target);
     this.clouds ??= new Cumulus(renderer, './data/');
     this.quad.material = this.heaven;
     request(renderer, this.cover, this.coverCamera, target);

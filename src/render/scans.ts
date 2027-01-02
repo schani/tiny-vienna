@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { rock } from '../geometry/wallStone';
 import list from './scans.json';
 
 /**
@@ -53,6 +54,7 @@ Scan gScanRaw( int k, vec2 p, vec2 dx, vec2 dy ) {
   vec4 c = textureGrad( gScanC, vec3( at, float( k ) ), dx, dy ), n = textureGrad( gScanN, vec3( at, float( k ) ), dx, dy );
   return Scan( c.rgb / 0.214, ( c.a - 0.5 ) * gScanDeep[ k ], c.a, vec2( 0.5 - n.rg ) * 2.0 * gScanLean[ k ], n.b, n.a );
 }
+#if defined( G_MINERAL ) && ( G_MINERAL == ${rock.rubble} || G_MINERAL == ${rock.conglomerate} || G_MINERAL == ${rock.fineAggregate} )
 // Two independent reliefs share the same array index. Each has its
 // own luminance, slopes and height. Keep the same UV gradient throughout
 // the short parallax search, including at disocclusions.
@@ -90,6 +92,8 @@ Scan gRelief( bool rubble, bool fine, vec2 p, vec2 dx, vec2 dy, vec2 view ) {
   result.slope = ( .5 - hit.gb ) * ( rubble ? 1.8 : 2.8 );
   return result;
 }
+#endif
+#if defined( G_MINERAL ) && ( G_MINERAL == ${rock.granite} || G_MINERAL == ${rock.conglomerate} || G_MINERAL == ${rock.fineAggregate} )
 /** A cut through granite or aggregate. A fixed tile is conspicuous on a large
  * polished panel. Blend the three neighbouring cuts in a triangular grid.
  * Rotate each gradient with its UVs and carry the slope back to the wall. */
@@ -117,13 +121,17 @@ Scan gStoneCuts( vec2 p, vec2 dx, vec2 dy, bool aggregate, bool fine, vec2 view 
     vec2 pos = rot * ( p * scale ) + seed.xy, ax = rot * ( dx * scale ), ay = rot * ( dy * scale );
     // WebGL does not let ?: choose between structures
     Scan cut;
-    if ( aggregate ) cut = gRelief( false, fine, pos, ax, ay, rot * view );
-    else cut = gScanRaw( S_GRANITE, pos, ax, ay );
+#if G_MINERAL == ${rock.granite}
+    cut = gScanRaw( S_GRANITE, pos, ax, ay );
+#else
+    cut = gRelief( false, fine, pos, ax, ay, rot * view );
+#endif
     result.tone += ( cut.tone - 1. ) * w[i];
     result.slope += ( cut.slope * rot ) * ( ( aggregate ? 1. : .28 ) * w[i] );
   }
   return result;
 }
+#endif
 /** Without repeats: each region, as wide as \`patch_\` of a repeat, shows another part of the scan, and the higher of two wins where they meet. */
 Scan gScan( int k, vec2 p, vec2 dx, vec2 dy, float wander ) {
   float l = wander * 9.0, i = floor( l ), f = l - i;

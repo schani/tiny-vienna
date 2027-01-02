@@ -10,6 +10,7 @@ import { flapping, ownGlow } from '../geometry/shopfronts';
 import { letterMaterial } from '../geometry/shopLetters';
 import { furnished } from '../geometry/shopRooms';
 import { statueMaterial } from '../geometry/statueMesh';
+import { rock } from '../geometry/wallStone';
 import { mark } from './shading';
 
 /**
@@ -90,6 +91,12 @@ export function sampleMaterials(): THREE.Group {
   show(casement, 'mesh', false);
   show(marked({}, 'G_WORN'), 'mesh', false);
   show(marked({}, 'G_MIRROR'), 'mesh', false);
+  // mineral stone variants drawn at the opening view (walking-only stones are compiled in prepareMinerals)
+  for (const mineral of [rock.limestone, rock.sandstone, rock.granite]) {
+    const stone = lit();
+    stone.defines = { ...stone.defines, G_MINERAL: mineral };
+    show(stone);
+  }
 
   // streets & squashed paving on courtyards/landmarks
   for (const ground of ['G_LAWN', 'G_PATH', 'G_SOIL', 'G_CONCRETE'] as const) show(marked({}, ground), 'mesh', false);
@@ -118,5 +125,19 @@ export function sampleMaterials(): THREE.Group {
   dogMesh.castShadow = dogMesh.receiveShadow = true;
   dogMesh.customDepthMaterial = dog.depth;
   all.add(carBody, carGlass, rideMesh, dogMesh);
+  return all;
+}
+
+/** Walking-only mineral stone variants (outer landmarks), compiled in parallel once the city is open. */
+export function streetMineralMaterials(): THREE.Group {
+  const all = new THREE.Group();
+  const box = new THREE.BoxGeometry();
+  for (const mineral of [rock.conglomerate, rock.rubble, rock.fineAggregate]) {
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true });
+    mat.defines = { ...mat.defines, G_MINERAL: mineral };
+    const mesh = new THREE.Mesh(box, mat);
+    mesh.castShadow = mesh.receiveShadow = true;
+    all.add(mesh);
+  }
   return all;
 }

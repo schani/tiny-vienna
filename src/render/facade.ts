@@ -6,7 +6,7 @@ import { OUTSIDE } from '../geometry/dom/outside';
 import { Clusters, List, setup, type Setup, type View } from './clusters';
 import { depthOnlyTarget } from './depthTarget';
 import { AO_OUT, FACADE, HAND_OUT, SHAPE_OUT, LAMP_ROW, LAMPS } from './facadeShader';
-import { roughness } from './grain';
+import { roughnessAsync } from './grain';
 import { Samples, heed } from './nave';
 import { Program } from './rawProgram';
 import { BLUR, GATHER, WHOLE_VERTEX } from './navePasses';
@@ -67,6 +67,8 @@ class Outside {
   private readonly lampOf = new Array<number>(LAMPS).fill(-1);
   private readonly lampClip: THREE.Matrix4[];
   private lampNext = 0;
+  private disposed = false;
+  private readonly grainReady: Promise<void>;
   fine = 1;
   readonly count = { triangles: 0, draws: 0, casts: 0 };
 
@@ -81,8 +83,12 @@ class Outside {
       ...G,
       uMarble: this.marble.map, uCarving: this.marble.amount,
       tBase: v(null), tNor: v(null), tDepth: v(null), uWorld: v(new THREE.Matrix4()), uClip: v(new THREE.Matrix4()), uPlace: v(place), uLook: v(new THREE.Matrix3()),
-      uEye: v(new THREE.Vector3()), uPixels: v(new THREE.Vector2(1, 1)), uWide: v(0.001), uFrame: v(0), uAo: v(null), uGrain: v(roughness(true)), uShade: v(depth), uShadeAt: v(new THREE.Matrix4()), uTexel: v(0.03),
+      uEye: v(new THREE.Vector3()), uPixels: v(new THREE.Vector2(1, 1)), uWide: v(0.001), uFrame: v(0), uAo: v(null), uGrain: v(null), uShade: v(depth), uShadeAt: v(new THREE.Matrix4()), uTexel: v(0.03),
       uSun: v(new THREE.Vector3(0, 1, 0)), uFillTo: v(new THREE.Vector3(0, 1, 0)), uFill: v(new THREE.Color()), uSkyLight: v(new THREE.Color()), uGroundLight: v(new THREE.Color()), uFogColor: v(new THREE.Color()), uFog: v(0), uWindows: v(0), uNight: v(0),
+    });
+    this.grainReady = roughnessAsync(true).then((tex) => {
+      if (this.disposed) tex.dispose();
+      else this.uniforms.uGrain.value = tex;
     });
     this.lampClip = FLOODS.map(([from, to, wide]) => {
       const c = new THREE.PerspectiveCamera(wide, 1, 14, 220);
@@ -121,6 +127,7 @@ class Outside {
     const who = saints(parts.flatMap((p) => p.niches)), names = [...new Set(who.map((w) => w.scan))];
     const scans = new Map(await Promise.all(names.map(async (n) => [n, await this.clusters.load(`${base}scans/${n}.twg`, 'high')] as const)));
     for (const w of who) this.setups.push(setup(scans.get(w.scan)!, w.place, w.tint));
+    await this.grainReady;
   }
 
   private canvas(w: number, h: number, more: THREE.RenderTargetOptions = {}): THREE.WebGLRenderTarget {
@@ -441,13 +448,14 @@ class Outside {
   }
 
   dispose(): void {
+    this.disposed = true;
     this.release();
     this.clusters.dispose();
     this.marble.dispose();
     for (const p of Object.values(this.programs)) p.release();
     this.shade.dispose();
     this.lampShade?.dispose();
-    (this.uniforms.uGrain.value as THREE.Texture).dispose();
+    (this.uniforms.uGrain.value as THREE.Texture | null)?.dispose();
     for (const m of Object.values(this.passes)) m.dispose();
     this.renderer.resetState();
   }
