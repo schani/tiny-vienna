@@ -137,8 +137,7 @@ export function dropHandfuls(): void {
 
 /** Those of the instances whose circle on the plan lies in `area`; the mesh itself where it is not worth it, null if none. */
 export function handful(all: Many, area: Area): Many | null {
-  const g = all.geometry;
-  if (all.morphTexture || all.count < 8 || Object.values(g.attributes).some((a) => !isEach(a) && (a as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute)) return all;
+  if (all.morphTexture || all.count < 8) return all;
   if (all.instanceMatrix.array.length < all.count * 16) return all;
   let entry = hands.get(all);
   if (!entry || !entry.h.fits(all)) {
