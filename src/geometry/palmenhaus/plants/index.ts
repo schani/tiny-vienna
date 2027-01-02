@@ -196,10 +196,10 @@ export function garden() {
     if (wet) continue;
     const h = 0.28 + R() ** 2 * 1.86;
     if (
-      x - left < h * (i % 6 === 5 ? 0.76 : 0.46) ||
-      right - x < h * (i % 6 === 5 ? 0.76 : 0.46) ||
-      z - back < h * (i % 6 === 5 ? 0.76 : 0.46) ||
-      front - z < h * (i % 6 === 5 ? 0.76 : 0.46)
+      x - left < h * (i % 6 === 5 ? 0.76 : 0.56) ||
+      right - x < h * (i % 6 === 5 ? 0.76 : 0.56) ||
+      z - back < h * (i % 6 === 5 ? 0.76 : 0.56) ||
+      front - z < h * (i % 6 === 5 ? 0.76 : 0.56)
     )
       continue;
     if (path.some((p) => (x - p.x) ** 2 + (z - p.z) ** 2 < (1.01 + 0.37 * h) ** 2)) continue;
@@ -215,11 +215,11 @@ export function garden() {
     [-46.92, -3.83],
   ])
     sites.push({ kind: 'lettuce', x, y: 0.852, z, h: 0.05 });
-  sites.push({ kind: 'basket', x: -51.35, y: 2.95, z: -4.37, h: 0.73 });
+  sites.push({ kind: 'basket', x: -52.14, y: 3.31, z: -4.58, h: 0.73 });
   for (const [x, z] of [
-    [-47.72, 1.34],
+    [-47.72, 1.12],
     [-58.93, 1.3],
-    [-40.95, 1.35],
+    [-40.95, 1.12],
   ]) {
     sites.push({ kind: 'papaya', x, z, y: 0.88, h: 3.79 });
     sites.push({ kind: 'hibiscus', x: x + 0.47, z, y: 0.88, h: 1.48 });
@@ -240,15 +240,17 @@ export function garden() {
         yaw: pi + side * a,
         y: 0.97,
         h: 1.16 + R() * 0.88,
-        r: 0.64,
+        r: 0.145,
       });
       sites.push({ kind: 'bromeliad', x: x - side * 1.42 * Math.sin(a), z: -3.85 - 1.42 * Math.cos(a), y: 0.96, h: 0.53 });
     }
   }
   for (let i = 0; i < 8; i++) {
     const x = -54.34 + i * 0.35;
-    sites.push({ kind: 'pothos', x, y: 1.12, z: -5.51, yaw: pi, h: 0.72 + 0.47 * R(), r: 0.47 });
-    sites.push({ kind: 'bromeliad', x, y: 1.37, z: -5.68, h: 0.39 + 0.28 * R() });
+    sites.push({kind:'alocasia',x,y:.828,z:-4.57+.24*R(),h:.49+R()*.47});
+    if(i%2)sites.push({kind:'croton',x,y:.842,z:-4.21,h:1.49+R()*.44});
+    if(i%3)sites.push({kind:'orchid',x,y:.837,z:-5.13,yaw:pi-.4,h:.71+R()*.31});
+    sites.push({ kind: 'bromeliad', x, y: 1.36, z: -5.51, h: 0.25 + 0.23 * R() });
   }
   return sites;
 }

@@ -1,3 +1,4 @@
+import * as T from 'three';
 import { Batch, V, pi, tau, offset, random, type Point, pigment } from './kit';
 import { leaf } from './blade';
 import type { Site } from './foliage';
@@ -107,11 +108,10 @@ export function undergrowth(b: Batch, m: Surface, site: Site) {
     return;
   }
   if (kind === 'moss') {
-    for (let i = 0; i < 12; i++) {
-      const p = offset(o, R() * tau, r * R(), h * R() * 0.38);
-      b.ball(p, 0.53 * r, h, 0.46 * r, [0x506226, 0x7b863b, 0x576933][i % 3]);
-      for (let j = 0; j < 5; j++)
-        leaf(b, m, 'lance', 0, offset(p, j, r * 0.12, h * 0.75), j, 0.7 + R(), 0, h * 1.47, h * 0.39, 0x98ac49);
+    for(let i=0;i<5;i++){
+      const p=offset(o,R()*tau,r*R()*.77,h*R()*.32);
+      b.put('moss',()=>new T.SphereGeometry(1,7,4),b.solid,p,new V(.63*r,h,.49*r),new T.Quaternion().setFromAxisAngle(new V(0,1,0),i),[0x596f2c,0x8b9341,0x687534][i%3],.74+.44*R());
+      for(let j=0;j<4;j++)leaf(b,m,'lance',0,offset(p,j,r*.18,h*.85),j,.6+R(),0,h*.37,h*.095,0x9da842);
     }
     return;
   }

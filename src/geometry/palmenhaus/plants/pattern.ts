@@ -46,6 +46,11 @@ export function veins(kind: string) {
     const gold = marble
       ? Math.min(1, Math.max(0, (streak + 0.29 * n + 0.26 * Math.cos(313 * t + 389 * warp) - 1.09) * 2.7))
       : 0;
+    if (kind==='alocasia'){
+     const vein=Math.exp(-lateral*47)*.49+Math.exp(-x*67)*.77;
+     const shade=186+patches*3+14*n+14*Math.cos(phase*pi*2);
+     return [shade+vein*144,shade+vein*94,shade+vein*98]
+    }
     if (kind === 'fern' && x < 0.026 * (1 - v * 0.88)) return [93, 52, 45];
     if (kind === 'banana' && x < 0.044 * (1 - v * 0.87)) return [255, 255, 213];
     const b =
