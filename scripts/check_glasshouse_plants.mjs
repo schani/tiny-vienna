@@ -1,4 +1,4 @@
-import { PerspectiveCamera, Frustum, Matrix4 } from 'three';
+import { PerspectiveCamera, Frustum, Matrix4, Vector3 } from 'three';
 import { build } from 'esbuild';
 import assert from 'node:assert/strict';
 // Count the full set of submitted glasshouse meshes, before view frustum
@@ -19,6 +19,29 @@ const {
 const g = await grow({ checkpoint: async () => {} });
 const frustum = new Frustum(),
   camera = new PerspectiveCamera(90, 1, 0.085, 2500);
+// Project actual body origins. This catches a missing batch or an
+// excursion out of range. Inspect the lab frames for occlusion as well.
+const insects = g.getObjectByName('Glasshouse butterflies');
+for (const [view, x, y, z, tx, tz] of [
+  ['2b', -51.04, 2.47, -6.08, -47.08, -6.31],
+  ['5l', -46.83, 2.47, 0.02, -50.83, 0.02],
+  ['6f', -50.27, 5.59, -5.92, -54.1826, -5.0884],
+]) {
+  camera.position.set(x, y, z);
+  camera.lookAt(tx, y, tz);
+  camera.updateMatrixWorld();
+  update(g, 5, 0, x, y, z, true);
+  const pixels = [];
+  for (let i = 0; i < insects.count; i++) {
+    const p = new Vector3().fromArray(insects.instanceMatrix.array, i * 16 + 12);
+    if (p.distanceTo(camera.position) > 3) continue;
+    p.project(camera);
+    if (Math.abs(p.x) < 1 && Math.abs(p.y) < 1 && Math.abs(p.z) < 1)
+      pixels.push([Math.round((1 + p.x) * 384), Math.round((1 - p.y) * 384)]);
+  }
+  console.log(view, 'body centres within 3 m', pixels);
+  assert(pixels.length >= 3);
+}
 // Check shoot geometry in local space. A triangle spanning two leaf
 // bases turns the inside of a shrub into a fan of long, solid sheets.
 const inspected = new Set();
@@ -72,7 +95,7 @@ for (const [name, x, y, z] of [
   ['3 nursery', -42.3, 2.54, -6.8],
   ['4 banana', -37, 2.48, -5.9],
   ['5 glass', -46.83, 2.47, 0.02],
-  ['6 crossing', -50, 5.49, -5.37],
+  ['6 crossing', -50.27, 5.59, -5.92],
   ['7 overview', -53, 5.6, -3.85],
   ['lounge', -26.86, 2.47, 1.41],
   ['arcade', -23.55, 2.58, 1.73],
@@ -93,8 +116,8 @@ for (const [x, y, z] of [
   [-41.85, 2.46, -6.82],
   [-37, 2.48, -5.9],
   [-46.83, 2.47, 0.02],
-  [-50, 5.49, -5.37],
-  [-54.9, 5.47, -4.85],
+  [-50.27, 5.59, -5.92],
+  [-55.17, 5.57, -5.4],
 ]) {
   for (let i = 0; i < 16; i++) visible = Math.max(visible, count(x, y, z, true, (i * Math.PI) / 8).triangles);
 }

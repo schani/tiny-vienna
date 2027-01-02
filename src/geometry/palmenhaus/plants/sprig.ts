@@ -100,7 +100,7 @@ export async function sprig(ivy = false) {
         if (id === 2) value *= 1.18;
         alpha = 255;
       }
-      if (id === 3 && n > -.46) {
+      if (id === 3 && n > -0.46) {
         const d = Math.hypot((u - 0.48) * 0.84, v - 0.818);
         if (d < 0.054 + 0.009 * Math.sin(14 * Math.atan2(v - 0.818, u - 0.48))) return [255, d < 0.032 ? 205 : 87, 27, 255];
       }

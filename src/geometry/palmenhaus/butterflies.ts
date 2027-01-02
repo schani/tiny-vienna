@@ -149,6 +149,7 @@ export async function insects(count: number) {
   const mat = pigment();
   mat.vertexColors = true;
   const bodies = new T.InstancedMesh(shape(pos, idx, [], rgb), mat, count);
+  bodies.name = 'Glasshouse butterflies';
   bodies.frustumCulled = false;
   group.add(bodies);
   const temp = new T.Matrix4(),
@@ -181,13 +182,13 @@ export async function butterflies(plates: T.Vector3[]) {
   // Sheltered flight corridors over the water, along the papaya bed
   // and between the two banks on the gallery. At dusk the animals
   // settle on the neighbouring foliage, away from the walking line.
-  const corridors=[
-    [-49.42,2.38,-6.52,-49.15,1.93,-5.65],
-    [-48.51,2.48,-.17,-48.34,2.26,-1.18],
-    [-52.03,5.91,-5.83,-52.33,5.03,-5.05],
-  ]
+  const corridors = [
+    [-49.42, 2.38, -6.52, -49.15, 1.93, -5.65],
+    [-48.51, 2.48, -0.17, -48.34, 2.26, -1.18],
+    [-52.03, 5.91, -5.83, -52.33, 5.03, -5.05],
+  ];
   const visitors = plates.length * 5,
-    cloud = await insects(visitors+corridors.length*4),
+    cloud = await insects(visitors + corridors.length * 4),
     R = random(4182);
   const home = Array.from({ length: visitors }, (_, i) => {
     const station = plates[Math.floor(i / 5)],
@@ -234,23 +235,30 @@ export async function butterflies(plates: T.Vector3[]) {
       rot.setFromEuler(euler.set(flying * (0.12 - 0.27 * Math.cos(t * 1.84)), a + yaw, -flying * 0.49 * Math.sin(2.26 * t)));
       cloud.pose(i, p, rot, f.span, wing);
     }
-    const active=1-T.MathUtils.smoothstep(night,.38,.92)
-    for(let j=0;j<corridors.length;j++){
-      const [x,y,z,rx,ry,rz]=corridors[j]
-      for(let k=0;k<4;k++){
-        const i=visitors+4*j+k
-        const a=seconds*(.74+.07*k+.018*j)+1.33*k+2.48*j
-        const b=seconds*(1.27+.049*i)+2.11*k+1.44*j
-        const beat=seconds*(i%2?56.3:38.4)+i*2.14+1.37*Math.sin(b)
-        const glide=T.MathUtils.smoothstep(Math.cos(1.37*a+b),-.94,-.32)
-        const px=x+.59*Math.sin(a)+.17*Math.cos(b)
-        const py=y+.47*Math.cos(1.67*a+.76*j)+.17*Math.sin(1.4*b)+.017*Math.sin(beat)
-        const pz=z+.43*Math.cos(b*.6)+.09*Math.sin(2.1*a)
-        p.set(rx+.176*(k-1.5),ry+.08*Math.cos(i),rz+.063*Math.sin(i))
-        p.x+=(px-p.x)*active;p.y+=(py-p.y)*active;p.z+=(pz-p.z)*active
-        const yaw=Math.atan2(.59*(.74+.07*k+.018*j)*Math.cos(a)-.17*(1.27+.049*i)*Math.sin(b),-.258*(1.27+.049*i)*Math.sin(.6*b)+.19*(.74+.07*k+.018*j)*Math.cos(2.1*a))
-        rot.setFromEuler(euler.set(.11+.39*active*Math.sin(1.67*a),yaw*active,active*.65*Math.sin(b+.7*a)))
-        cloud.pose(i,p,rot,i%2?.048:.071,1.46*(1-active)+active*(.43+.87*glide*Math.sin(beat)))
+    const active = 1 - T.MathUtils.smoothstep(night, 0.38, 0.92);
+    for (let j = 0; j < corridors.length; j++) {
+      const [x, y, z, rx, ry, rz] = corridors[j];
+      for (let k = 0; k < 4; k++) {
+        const i = visitors + 4 * j + k;
+        const a = seconds * (0.74 + 0.07 * k + 0.018 * j) + 1.33 * k + 2.48 * j;
+        const b = seconds * (1.27 + 0.049 * i) + 2.11 * k + 1.44 * j;
+        const beat = seconds * (i % 2 ? 56.3 : 38.4) + i * 2.14 + 1.37 * Math.sin(b);
+        const glide = T.MathUtils.smoothstep(Math.cos(1.37 * a + b), -0.94, -0.32);
+        const px = x + 0.59 * Math.sin(a) + 0.17 * Math.cos(b);
+        const py = y + 0.47 * Math.cos(1.67 * a + 0.76 * j) + 0.17 * Math.sin(1.4 * b) + 0.017 * Math.sin(beat);
+        const pz = z + 0.43 * Math.cos(b * 0.6) + 0.09 * Math.sin(2.1 * a);
+        p.set(rx + 0.176 * (k - 1.5), ry + 0.08 * Math.cos(i), rz + 0.063 * Math.sin(i));
+        p.x += (px - p.x) * active;
+        p.y += (py - p.y) * active;
+        p.z += (pz - p.z) * active;
+        const yaw = Math.atan2(
+          0.59 * (0.74 + 0.07 * k + 0.018 * j) * Math.cos(a) - 0.17 * (1.27 + 0.049 * i) * Math.sin(b),
+          -0.258 * (1.27 + 0.049 * i) * Math.sin(0.6 * b) + 0.19 * (0.74 + 0.07 * k + 0.018 * j) * Math.cos(2.1 * a),
+        );
+        rot.setFromEuler(
+          euler.set(0.11 + 0.39 * active * Math.sin(1.67 * a), yaw * active, active * 0.65 * Math.sin(b + 0.7 * a)),
+        );
+        cloud.pose(i, p, rot, i % 2 ? 0.048 : 0.071, 1.46 * (1 - active) + active * (0.43 + 0.87 * glide * Math.sin(beat)));
       }
     }
     cloud.flush();
