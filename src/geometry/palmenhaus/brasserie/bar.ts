@@ -102,11 +102,12 @@ export async function counter(k: Kit, checkpoint: () => Promise<void>) {
   for (let i = -5; i <= 5; i++) {
     const x = i * 1.5;
     k.cyl('metal', 0x453224, x, 4.071, -6.1, 0.006, 3.27);
-    k.cyl('light', 0xffe4b8, x, 2.317, -6.1, 0.027, 0.108);
-    k.hoop(0xc3a678, x, 1.895, -6.1, 0.079);
+    k.cyl('glass',0xffdfb1,x,2.318,-6.1,.029,.098,1,12);
+    for(const side of [-1,1]) k.rod('light',0xffc275,x+side*.009,2.368,-6.1,x,2.284,-6.1,.005);
+    k.hoop(0xc3a678, x, 1.895, -6.1, 0.058);
     k.cyl('metal', 0x746453, x, 2.411, -6.1, 0.032, 0.086);
-    k.cyl('glass', 0xffdbad, x, 2.18, -6.1, 0.079, 0.574, 1, 20);
-    k.cyl('metal', gold, x, 2.48, -6.1, 0.068, 0.056);
+    k.cyl('glass', 0xffdbad, x, 2.18, -6.1, 0.058, 0.574, 1, 20);
+    k.cyl('metal', gold, x, 2.48, -6.1, 0.052, 0.056);
   }
   // Open kitchen pass, stainless worktop, hood and warming lights.
   k.box('metal', steel, 12.19, 0.559, -8.48, 6.85, 1.118, 1.87);
