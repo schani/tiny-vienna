@@ -1,5 +1,6 @@
 import { openings } from '../geometry/throughWays';
 import type * as THREE from 'three';
+import type { Hole } from '../geometry/heroes/hofburgWays';
 import type { BuildingRecord, Pt2 } from '../types';
 
 /**
@@ -25,9 +26,18 @@ const PLACES = 5, SIDE = 1.5;
 const AROUND = (((PLACES - 1) / 2) * SIDE) * Math.SQRT2;
 /** the walls that hide: windows and rounded corners give way a little */
 const LESS = 1;
+/** metres: how much wider a passage is taken than it is */
+const MORE = 0.4;
 
 /** `tops`: of the wall from each corner to the next */
-interface House { ring: Pt2[]; tops: number[]; top: number; x: number; z: number; r: number }
+interface House { ring: Pt2[]; tops: number[]; top: number; x: number; z: number; r: number; holes: Hole[] }
+
+/** Whether a wall is open at this place: a passage begins or ends here. */
+const gapAt = (holes: Hole[], x: number, z: number): boolean => holes.some(({ a, b, hw }) => {
+  const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), u = x - a[0], v = z - a[1];
+  const along = (u * dx + v * dz) / l;
+  return along > -0.5 && along < l + 0.5 && Math.abs(v * dx - u * dz) < (hw + MORE) * l;
+});
 
 const holds = (ring: Pt2[], x: number, z: number): boolean => {
   let within = false;
@@ -63,13 +73,11 @@ export class Horizon {
   /** `solid`: whether a house stands as it is on the plan, without a way through; `walls`: how high each of its walls reaches, if that is known */
   constructor(buildings: BuildingRecord[], solid: (i: number) => boolean, walls: (i: number) => number[] | null) {
     this.houses = buildings.flatMap((b, i) => {
-      // A footprint has no arch cuts. Its skyline would hide the court
-      // through a passage even when the opposite wall is in full view.
-      if (b.isPart || b.h < 7 || !solid(i) || openings.has(b.id)) return [];
+      if (b.isPart || b.h < 7 || !solid(i)) return [];
       const eaves = b.h - (b.roofShape === 'flat' ? 0 : Math.max(0, b.roofH || 0)), known = walls(i);
       const tops = b.outer.map((_, e) => Math.min(b.h, known?.length === b.outer.length ? known[e] : eaves) - LESS), top = Math.max(...tops);
       const x = b.outer.reduce((s, p) => s + p[0], 0) / b.outer.length, z = b.outer.reduce((s, p) => s + p[1], 0) / b.outer.length;
-      return [{ ring: b.outer, tops, top, x, z, r: Math.max(...b.outer.map((p) => Math.hypot(p[0] - x, p[1] - z))) }];
+      return [{ ring: b.outer, tops, top, x, z, r: Math.max(...b.outer.map((p) => Math.hypot(p[0] - x, p[1] - z))), holes: openings.get(b.id) ?? [] }];
     });
   }
 
@@ -106,7 +114,7 @@ export class Horizon {
     return this;
   }
 
-  private raise({ x, z, high }: { x: number; z: number; high: Float32Array }, { ring, tops }: House): void {
+  private raise({ x, z, high }: { x: number; z: number; high: Float32Array }, { ring, tops, holes }: House): void {
     const n = ring.length;
     let ax = ring[n - 1][0] - x, az = ring[n - 1][1] - z, a = Math.atan2(az, ax) * FULL;
     for (let i = 0; i < n; i++) {
@@ -122,6 +130,9 @@ export class Horizon {
         if (!(d > 0.3)) continue;
         const r = ringOf(d);
         if (r < 0) continue;
+        // The plan has no arches. Through a passage one sees the court, but only where the ray meets an opening in every wall it crosses:
+        // leaving out the whole house drew half as much again at Stephansplatz.
+        if (holes.length && gapAt(holes, x + d * COS[q], z + d * SIN[q])) continue;
         const at = r * BINS + q, slope = up / d;
         if (slope > high[at]) high[at] = slope;
       }
