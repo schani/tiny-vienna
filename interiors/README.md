@@ -12,6 +12,20 @@ The runtime uses two texture arrays shared by all the shop windows. The geometry
 
 The scripts use the shared Linux machine's room.sh and rendering lock. The toolchain includes esbuild, ImageMagick, g++ with OpenMP, libpng, Embree 3 from the Mitsuba 3.10 Python wheel, NumPy, Pillow and basisu with XUASTC support. Override EMBREE_DIR, PYTHON and BASISU to point to other installations. Our Python environment lives under the engine scratch root in env. The Mitsuba wheel supplies the ray intersection library. The path tracer is in engine/trace.cpp.
 
+## Small edits to printed matter
+
+See [the photo ledger](boards.md) for the board inventory. For a label or small support that contributes negligible indirect light, retain the original `scene` file and raw PNGs from each of the three passes. Export into a different directory. For example, with absolute paths to the old and new captures, run the following from the repository root.
+
+```sh
+mkdir -p "$new"
+cp "$old/scene" "$new/previous.scene"
+RETOUCH_BASE="$old" CAPTURE_DIR="$new" SPP=40 interiors/render.sh "$slug" bake
+```
+
+Repeat with the matching old and new directories for `close` and `detail`, and the original sample counts and daylight gain. Pack as usual with `CAPTURE_DIR` and `CLOSE_DIR` pointing at the new captures. The incremental bake skips the four unused previews and updates only the strip of the close pass read by the detail packer.
+
+The tracer compares geometry and material IDs at each camera ray, through clear panes and one mirror reflection. `maskN.png` records pixel distance from a changed hit. The first three pixels retain the full render, then the transition spans six pixels. An extra 14 pixels cover the guided filters. Inspect the border, shadows and reflections against a full reference. Use a full bake for changes to emitters, exposure, large signs and surfaces that shade other objects or visibly change bounced light.
+
 ## Wide fronts
 
 For Café Diglas, run the bake and detail steps separately for `diglas`, `diglas-centre` and `diglas-right`. All three use the same model in `interiors/diglas`. Each covers one pair of windows. The full opening still admits daylight in all three captures. The pairs occupy three of the eight ordinary slots and take turns using the same four detail layers as every other shop.

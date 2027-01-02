@@ -27,7 +27,7 @@ if [[ ! -e "$m/libembree3.so" ]]; then
   done
 fi
 run(){ "$root/room.sh" "$1" nice "${@:2}"; }
-if [[ ! -x "$dir/trace" || "$tool/engine/trace.cpp" -nt "$dir/trace" ]]; then
+if [[ ! -x "$dir/trace" || "$tool/engine/retouch.h" -nt "$dir/trace" || "$tool/engine/trace.cpp" -nt "$dir/trace" ]]; then
   run 550 g++ -O3 -ffast-math -fopenmp -std=c++20 -I"$m/include" -L"$m" -Wl,-rpath,"$m" "$tool/engine/trace.cpp" -lembree3 -lpng -o "$dir/trace"
 fi
 run 350 node_modules/.bin/esbuild "$tool/engine/export.ts" --bundle --platform=node --format=esm --alias:shop-model="$model" --outfile="$dir/export.mjs"
@@ -42,10 +42,29 @@ esac
 export DAY_GAIN=${DAY_GAIN:-$gain}
 if [[ $mode == bake || $mode == close || $mode == detail ]]; then
   # Reuse only completed views of this exact scene with the same tracer and sample count.
-  { sha256sum scene trace; echo "$mode ${SPP:-default} $DAY_GAIN"; } > signature.next
+  {
+    sha256sum scene trace
+    echo "$mode ${SPP:-default} $DAY_GAIN"
+    # RETOUCH_BASE points at a separate directory containing the old
+    # uncompressed camera PNGs. previous.scene is the original export.
+    if [[ -n ${RETOUCH_BASE:-} ]]; then
+      test -f previous.scene
+      test ! "$RETOUCH_BASE" -ef .
+      sha256sum previous.scene "$RETOUCH_BASE"/{[0-9]*,lamp*,z*}.png
+    fi
+  } > signature.next
   if ! cmp -s signature.next signature; then rm -f -- *.png.done; fi
   mv signature.next signature
 fi
 mb=$((320 + $(cat triangles) / 3600 + $(stat -c %s scene) / 1048576))
+if [[ -n ${RETOUCH_BASE:-} ]]; then mb=$((mb * 2)); fi
 if [[ $mode == detail ]]; then mb=$((mb + 120)); fi
-flock -w 7000 "$HOME/.cache/tw-render.lock" "$root/room.sh" "${RENDER_MB:-$mb}" nice ./trace "$mode"
+mb=${RENDER_MB:-$mb}
+if ((mb <= 800)); then
+  lock=tw-render-small.lock
+  cpus=6,7
+else
+  lock=tw-render.lock
+  cpus=4,5
+fi
+flock -w 7000 "$HOME/.cache/$lock" "$root/room.sh" "$mb" taskset -c "$cpus" nice ./trace "$mode"

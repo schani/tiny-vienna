@@ -76,8 +76,8 @@ template <class T> T readOne() {
   return t;
 }
 float number() { return readOne<float>(); }
-void setup() {
-  in = fopen("scene", "rb");
+void setup(const char *file = "scene") {
+  in = fopen(file, "rb");
   if (!in)
     throw runtime_error("Missing scene");
   W = number();
@@ -138,6 +138,7 @@ void setup() {
   rtcReleaseGeometry(g);
   rtcCommitScene(scene);
 }
+#include "retouch.h"
 struct Light {
   V sky, lamp;
   Light operator+(Light b) const { return {sky + b.sky, lamp + b.lamp}; }
@@ -340,6 +341,7 @@ void denoise(vector<Pixel> &image, int width, int height, int stride, V eye, flo
   for (int y = 0; y < height; y++)
     for (int x = 0; x < width; x++) {
       int i = y * width + x;
+      if (retouch::base && retouch::mask[i]>22) continue;
       const auto &p = previous[i];
       float sum = 0;
       Light light{};
@@ -390,10 +392,12 @@ void render(int index, int width, int height, int spp, bool reference = false) {
     int k = index - 4;
     eye = {cx - kx[k % 5] * (x1 - x0), 1.68f - ky[k / 5] * (ay1 - ay0), concourse ? 10.f : D};
   }
+  if (retouch::base) retouch::visibility(width,height,eye,cx,cy,spanX,spanY);
 #pragma omp parallel for num_threads(6) schedule(dynamic, 2)
   for (int y = 0; y < height; y++)
     for (int x = 0; x < width; x++) {
       int i = y * width + x;
+      if (retouch::base && retouch::mask[i]>22) continue;
       seed = i * 8353u + 1321;
       auto &px = pixels[i];
       for (int k = 0; k < spp; k++) {
@@ -434,6 +438,7 @@ void render(int index, int width, int height, int spp, bool reference = false) {
   for (int y = 0; y < height; y++)
     for (int x = 0; x < width; x++) {
       int i = y * width + x;
+      if (retouch::base && retouch::mask[i]>8) continue;
       auto &p = pixels[i];
       const auto &light = p.L;
       V c = (light.sky * .80 + light.lamp * .48) * gain;
@@ -461,6 +466,16 @@ void render(int index, int width, int height, int spp, bool reference = false) {
     if (!png_image_write_to_file(&im, file.c_str(), 0, data.data(), 0, nullptr))
       throw runtime_error("Cannot write " + file);
   };
+  if (retouch::base) {
+    retouch::merge(name,rgb,width,height,false);
+    if (capture) {
+      retouch::merge("lamp"+name,lamps,width,height,false);
+      retouch::merge("z"+name,z,width,height,true);
+    }
+    im.format = PNG_FORMAT_GRAY;
+    save("mask"+name,retouch::mask);
+    im.format = PNG_FORMAT_RGB;
+  }
   save(name, rgb);
   if (capture || reference) {
     save("lamp" + name, lamps);
@@ -470,7 +485,8 @@ void render(int index, int width, int height, int spp, bool reference = false) {
   fprintf(stderr, "%s %.2fs\n", name.c_str(), omp_get_wtime() - start);
 }
 int main(int argc, char **argv) {
-  setup();
+  if (retouch::base) { setup("previous.scene"); retouch::prepare(); }
+  else setup();
   if (argc > 1 && string(argv[1]) == "concourse") {
     // Five horizontal pinholes on each of the three walking-eye rows.
     concourse = true;
@@ -480,7 +496,7 @@ int main(int argc, char **argv) {
   }
   if (argc > 1 && string(argv[1]) == "bake") {
     int spp = getenv("SPP") ? atoi(getenv("SPP")) : 32;
-    for (int j = 0; j < 29; j++) {
+    for (int j = 0; j < (retouch::base ? 25 : 29); j++) {
       int i = (j + 4) % 29;
       string file = to_string(i) + ".png", done = file + ".done";
       if (filesystem::exists(done) && filesystem::exists(file) &&
