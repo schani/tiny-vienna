@@ -1902,6 +1902,11 @@ swap('lights_fragment_begin', 'getDirectionalLightInfo( directionalLight, direct
       * vTip * ( 0.17 + 0.85 * forwardLight * forwardLight );
     reflectedLight.directDiffuse *= 0.48 + 0.79 * vTip;
   #endif
+  #ifdef P_SEALED
+    // Dry aggregate masks part of the solar reflection between chips.
+    // Preserve the reflection from wet films, snow and concrete fields.
+    if ( pArc.w == 0.0 ) reflectedLight.directSpecular *= mix( 0.5, 1.0, max( gWet, gSnow ) );
+  #endif
   gSunPart = reflectedLight.directDiffuse + reflectedLight.directSpecular;
 #endif
 `;

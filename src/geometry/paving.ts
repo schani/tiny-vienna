@@ -67,8 +67,10 @@ export const PAVING = {
 
 /** mended patches, cracks and sealed seams, chippings */
 export const ASPHALT = {
-  asphalt: { tone: '#727176', patch: [9, 3.2], cracks: 1, age: [0, 0.34] },
-  guss: { tone: '#7f7c76', patch: [5, 2.2], cracks: 0.85, age: [1, 1] },
+  // Dorotheergasse and Spiegelgasse, see scripts/check_road_colour.mjs.
+  // Rolled asphalt reflects about 11% after the street tint and sealed finish.
+  asphalt: { tone: '#64635f', patch: [9, 3.2], cracks: 1, age: [0, 0.34] },
+  guss: { tone: '#6d6b65', patch: [5, 2.2], cracks: 0.85, age: [1, 1] },
   /** the carriageway of Herrengasse: pale concrete in fields (reference/streets/herrengasse/1.jpg) */
   beton: { tone: '#99938a', patch: [5, 3.4], cracks: 0, age: [0, 0.45], fields: true },
 } satisfies Record<string, { tone: string; patch: [number, number]; cracks: number; age: [number, number]; fields?: boolean }>;
@@ -571,7 +573,9 @@ vec3 pave( vec2 at ) {
   color *= 1.0 - 0.13 * smoothstep( 0.5, 0.75, lie.r );
   if ( pReal <= 0.0 ) pSlope += ( grit.ba - 0.5 ) * 0.7 * ( 1.0 - smoothstep( 0.01, 0.03, fine ) );
   pRough = pReal > 0.0 ? clamp( skin.rough, 0.6, 1.0 ) : 0.86 + 0.1 * grit.g;
-  return pPatina( color, at, fine, pRough );
+  color = pPatina( color, at, fine, pRough );
+  if ( pArc.w == 0.0 ) pRough = max( pRough, 0.9 );
+  return color;
 }
 `;
 
