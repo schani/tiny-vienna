@@ -1397,6 +1397,31 @@ function glazingBars(p: Part, g: Glass) {
   }
 }
 
+/** The frame is painted cream on the brasserie side (interior views 4,
+ * 7 and 11). Split the finish by face normal, keeping one physical rib. */
+function enamel(p: Part) {
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  const v = p.pos;
+  for (let i = 0; i < p.tint.length; i++) {
+    if (p.tint[i] !== IRON && p.tint[i] !== IRON_DARK) continue;
+    a.fromArray(v, i * 9);
+    b.fromArray(v, i * 9 + 3);
+    c.fromArray(v, i * 9 + 6);
+    const x = (a.x + b.x + c.x) / 3 - HALL;
+    const y = (a.y + b.y + c.y) / 3;
+    const z = (a.z + b.z + c.z) / 3 - ARCH_Z;
+    if (Math.abs(x) > HALL_END + 0.06 || y < 0.94 || z < -R - 0.08 || z > R + 1.5) continue;
+    const n = b.sub(a).cross(c.sub(a));
+    const end = Math.abs(x) > HALL_END - 0.09;
+    const leaf = Math.abs(x) < 1.56 && y < 3.1 && z > R;
+    const up = Math.max(0, y - SPRING);
+    const outer = end ? n.x * x : leaf ? n.x * -x : n.z * z + n.y * up;
+    // Keep the external maintenance walks, ridge railings and gutters green.
+    if (!end && !leaf && (Math.hypot(z, up) > R + 0.28 && (Math.abs(z) > LANTERN + 0.1 || y > lanternTop(Math.min(Math.abs(z), LANTERN)) + 0.07))) continue;
+    if (outer < 0) p.tint[i] = 'metal#e5dfcc';
+  }
+}
+
 export function buildPalmenhaus(data: CityData, emissiveMaterials: THREE.MeshStandardMaterial[]): THREE.Group {
   const p = new Part();
   const lamp = new Part();
@@ -1414,6 +1439,7 @@ export function buildPalmenhaus(data: CityData, emissiveMaterials: THREE.MeshSta
   cafe(p);
 
   glazingBars(p, g);
+  enamel(p);
 
   // Preserve the shaded curves and undersides when viewed from the terrace.
   const place = (o: Part) => {
