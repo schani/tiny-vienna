@@ -9,6 +9,8 @@ const clip = new THREE.Matrix4(), back = new THREE.Matrix4(), spot = new THREE.V
 /** Finds for one view what of each shape shows. */
 export class Sieve {
   private look = 0;
+  private nextLook = 0;
+  private readonly viewCache: Array<{ look: number; behindKey: string; clip: Float64Array }> = [];
   private behind: Horizon | null = null;
   private readonly eye = new THREE.Vector3();
   /** per-mesh cached horizon visibility for each run (0 untested, 1 shown, 2 hidden), keyed by Horizon.key */
@@ -21,10 +23,34 @@ export class Sieve {
 
   /** to be called whenever the camera may have changed */
   behold(camera: THREE.Camera, behind: Horizon | null = null): void {
-    this.look++;
     this.behind = behind;
     this.eye.setFromMatrixPosition(camera.matrixWorld);
     const m = clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements;
+    const behindKey = behind?.key ?? '';
+    let slot: { look: number; behindKey: string; clip: Float64Array } | undefined;
+    for (let i = 0; i < this.viewCache.length; i++) {
+      const c = this.viewCache[i];
+      if (c.behindKey !== behindKey) continue;
+      let same = true;
+      for (let j = 0; j < 16; j++) if (c.clip[j] !== m[j]) { same = false; break; }
+      if (same) { slot = c; break; }
+    }
+    if (slot) {
+      this.look = slot.look;
+    } else {
+      this.look = ++this.nextLook;
+      if (this.viewCache.length < 4) {
+        const arr = new Float64Array(16);
+        for (let j = 0; j < 16; j++) arr[j] = m[j];
+        this.viewCache.push({ look: this.look, behindKey, clip: arr });
+      } else {
+        const reuse = this.viewCache.shift()!;
+        reuse.look = this.look;
+        reuse.behindKey = behindKey;
+        for (let j = 0; j < 16; j++) reuse.clip[j] = m[j];
+        this.viewCache.push(reuse);
+      }
+    }
     const W = this.world, A = this.worldAbs;
     for (let i = 0; i < 6; i++) {
       const r = i >> 1, s = i & 1 ? -1 : 1, o = i * 4, a = i * 3;

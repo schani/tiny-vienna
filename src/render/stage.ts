@@ -438,7 +438,6 @@ export class Stage {
   private noticeLight(): void {
     const { sky, fill, sun, direction } = this.lights;
     // What moves by itself is no change of light: it would have the map and the rooms behind the shop windows painted anew every frame.
-    const { gTime: _t, gWind: _w, gAir: _air, gDrift: _drift, gClouds: _c, gVeil: _v, gClose: _n, gHaze: _h, gCloth: _cloth, gSwimming: _ducks, ...steady } = G;
     let i = 0, changed = false;
     const see = (v: number) => {
       if (!(Math.abs(v - this.seen[i]) < 0.004)) {
@@ -447,16 +446,20 @@ export class Stage {
       }
       i++;
     };
-    const seeColor = (c: THREE.Color) => (see(c.r), see(c.g), see(c.b));
-    for (const { value } of Object.values(steady)) {
+    const seeColor = (c: THREE.Color) => { see(c.r); see(c.g); see(c.b); };
+    for (const u of this.steadyUniforms) {
+      const value = u.value;
       if (typeof value === 'number') see(value);
       else if ((value as THREE.Color)?.isColor) seeColor(value as THREE.Color);
     }
-    for (const { value } of [G.gSolar, G.gWindowUse, G.gDome]) value.toArray().forEach(see);
+    for (const v of [G.gSolar.value, G.gWindowUse.value, G.gDome.value]) {
+      see(v.x); see(v.y); see(v.z); see(v.w);
+    }
     seeColor(sky.color);
     seeColor(sky.groundColor);
     seeColor(sun.color);
-    [sky.intensity, fill.intensity, sun.intensity, direction.x, direction.y, direction.z].forEach(see);
+    see(sky.intensity); see(fill.intensity); see(sun.intensity);
+    see(direction.x); see(direction.y); see(direction.z);
     if (changed) this.look++;
   }
 
@@ -775,7 +778,7 @@ export class Stage {
   }
 
   /** `first`: on an empty map */
-  private castShadows(light: THREE.DirectionalLight, meshes: THREE.Object3D[], first: boolean): void {
+  private castShadows(light: THREE.DirectionalLight, meshes: THREE.Object3D[], first: boolean, clipBox: [number, number, number, number] | null = null): void {
     const { renderer, casting, casters } = this, { shadow } = light;
     let map = this.maps.get(light);
     if (!map) {
@@ -793,13 +796,19 @@ export class Stage {
     // three draws shadows only while it draws a scene
     casting.onAfterRender = () => {
       const { clear, renderBufferDirect } = renderer;
-      if (!first) renderer.clear = () => {};
+      if (!first) renderer.clear = () => {
+        if (clipBox) {
+          renderer.state.setScissorTest(true);
+          renderer.state.scissor(this.shadowScissor.set(clipBox[0], clipBox[1], clipBox[2] - clipBox[0], clipBox[3] - clipBox[1]));
+        }
+      };
       if (close) renderer.renderBufferDirect = (camera, scene, geometry, material, ...rest) => {
         if (material.side === THREE.BackSide) material.side = THREE.DoubleSide;
         renderBufferDirect(camera, scene, geometry, material, ...rest);
       };
       renderer.shadowMap.needsUpdate = true;
       (renderer.shadowMap as unknown as { render: (l: THREE.Light[], s: THREE.Object3D, c: THREE.Camera) => void }).render([light], casters as unknown as THREE.Scene, this.coverCamera);
+      if (clipBox) renderer.state.setScissorTest(false);
       Object.assign(renderer, { clear, renderBufferDirect });
     };
     renderer.render(casting, this.coverCamera);
@@ -1072,7 +1081,7 @@ export class Stage {
     const flat = Math.hypot(e[8], e[10]) || 1;
     const turn = Math.round(Math.atan2(-e[8] / flat, -e[10] / flat) / (Math.PI / 8)) * (Math.PI / 8);
     const step = within ? 2 : 6;
-    const spot = new THREE.Vector3(Math.round(eye.x / step) * step, eye.y, Math.round(eye.z / step) * step);
+    const spot = this.walkSpot.set(Math.round(eye.x / step) * step, eye.y, Math.round(eye.z / step) * step);
     renderer.autoClear = false;
 
     // shadows: the houses around, then the whole city for what lies further off
@@ -1101,7 +1110,7 @@ export class Stage {
       grove.shades.select(seen);
       list.push(...(grove.shades.group.children as THREE.Mesh[]).filter((m) => m.visible));
       let first = true;
-      for (const slice of cutUp(list, far ? 50000 : 1_000_000)) {
+      for (const slice of cutUp(list, 1_000_000)) {
         this.castShadows(sun.light, slice.meshes, first);
         first = false;
       }
@@ -1197,7 +1206,7 @@ export class Stage {
             still.state = job.state;
             still.cast = job.cast;
             still.at = performance.now();
-            this.copied = '';
+            this.copiedValid = false;
           }
           this.stillJob = null;
           me.key = '';
@@ -1212,9 +1221,14 @@ export class Stage {
     if (all === combined) {
       this.aimSun(all, { x: still.x, y: still.light.target.position.y, z: still.z, r: SHADED }, 0);
       if (!all.light.shadow.map) this.castShadows(all.light, [], true);
-      this.copyShadows(still.light, all.light, eye);
+      const narrow = !me.water.length && G.gMirrorAt.value.w === 0
+        && this.shadowFrustumBox(still.light.shadow.matrix, camera, SHADED + stillDist + 10, still.light.shadow.mapSize.x, this.shadowClipBox);
+      const clipBox = narrow ? this.shadowClipBox : null;
+      this.copyShadows(still.light, all.light, eye, clipBox);
       const swaying = grove.shades.sway({ x: still.x, z: still.z, r: SWAYING }, texelsOf(still));
-      this.castShadows(all.light, [...this.parts.moving, ...swaying], false);
+      if (!clipBox || (clipBox[2] > clipBox[0] && clipBox[3] > clipBox[1])) {
+        this.castShadows(all.light, [...this.parts.moving, ...swaying], false, clipBox);
+      }
       for (const m of swaying) m.visible = false;
     }
 
@@ -1444,12 +1458,20 @@ export class Stage {
     renderer.clear();
     renderer.setOpaqueSort(inOrder);
     // through the door one sees little of it
-    const frame = within ? new THREE.Frustum().setFromProjectionMatrix(partOf(door!, target.width, target.height).multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse)) : null;
+    const frame = within ? this.doorFrustum.setFromProjectionMatrix(this.doorMatrix.copy(partOf(door!, target.width, target.height)).multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse)) : null;
     const seen = (list: THREE.Mesh[]) => (frame ? list.filter((m) => frame.intersectsObject(m)) : list);
     gl.depthRange(brim, cut);
     if (start < NEAR * 0.89) {
-      const near = seen(me.near), panes = near.filter(isRoom);
-      draw(all, near.filter((m) => !isRoom(m)), close);
+      const near = seen(me.near);
+      const solid = this.nearSolid, panes = this.nearPanes;
+      solid.length = 0;
+      panes.length = 0;
+      for (let i = 0; i < near.length; i++) {
+        const m = near[i];
+        if (isRoom(m)) panes.push(m);
+        else solid.push(m);
+      }
+      draw(all, solid, close);
       // the rooms behind shop windows for every second dot, where they show
       if (panes.length) {
         const roomState = `${this.look}|${this.shape}|${me.arrived}|${within}|${windows.toFixed(2)}|${shopFolk.uShopFolkHere.value}|${panes.length}`;
@@ -1499,7 +1521,8 @@ export class Stage {
     gl.depthRange(brim, 1);
     renderer.setRenderTarget(target);
     live.fog = this.scene.fog;
-    const beyondVisible: THREE.Object3D[] = [];
+    const beyondVisible = this.beyondVisible;
+    beyondVisible.length = 0;
     if (this.parts.beyond?.visible) {
       const behind = this.behind;
       for (const o of this.parts.beyond.children) {
@@ -1514,7 +1537,13 @@ export class Stage {
     if (!within) drawRiders(renderer, this.outlook, target);
     renderer.render(live, this.outlook);
     riders.uRiderScale.value.set(0, 0);
-    draw(all, seen([...me.small, ...(grove.shades.group.children as THREE.Mesh[]), ...me.clear]), this.outlook);
+    const extras = this.liveExtras as THREE.Mesh[];
+    extras.length = 0;
+    for (let i = 0; i < me.small.length; i++) extras.push(me.small[i]);
+    const shadeChildren = grove.shades.group.children as THREE.Mesh[];
+    for (let i = 0; i < shadeChildren.length; i++) extras.push(shadeChildren[i]);
+    for (let i = 0; i < me.clear.length; i++) extras.push(me.clear[i]);
+    draw(all, seen(extras), this.outlook);
     gl.depthRange(0, 1);
     indoors.doors.group.visible = true;
     if (within) indoors.wipe(target, camera);
@@ -1543,27 +1572,87 @@ export class Stage {
     renderer.renderBufferDirect = renderBufferDirect;
   }
 
+  /** Light-space texel AABB of the camera frustum up to `maxDist`, padded for 4x4 PCF. */
+  private shadowFrustumBox(shadowMatrix: THREE.Matrix4, camera: THREE.PerspectiveCamera, maxDist: number, size: number, out: [number, number, number, number]): boolean {
+    if (camera.view?.enabled) return false;
+    const d0 = camera.near, d1 = Math.min(camera.far, maxDist);
+    const tanY = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) / camera.zoom;
+    const tanX = tanY * camera.aspect;
+    const m = this.shadowClipMatrix.multiplyMatrices(shadowMatrix, camera.matrixWorld).elements;
+    let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
+    for (let k = 0; k < 8; k++) {
+      const d = k & 4 ? d1 : d0;
+      const vx = (k & 1 ? 1 : -1) * d * tanX;
+      const vy = (k & 2 ? 1 : -1) * d * tanY;
+      const vz = -d;
+      const u = m[0] * vx + m[4] * vy + m[8] * vz + m[12];
+      const v = m[1] * vx + m[5] * vy + m[9] * vz + m[13];
+      if (u < minU) minU = u;
+      if (u > maxU) maxU = u;
+      if (v < minV) minV = v;
+      if (v > maxV) maxV = v;
+    }
+    out[0] = Math.max(0, Math.floor(minU * size) - 6);
+    out[1] = Math.max(0, Math.floor(minV * size) - 6);
+    out[2] = Math.min(size, Math.ceil(maxU * size) + 6);
+    out[3] = Math.min(size, Math.ceil(maxV * size) + 6);
+    return true;
+  }
+
   /** the part of a shadow map within some 60 m, into another of the same aim */
-  private copyShadows(from: THREE.DirectionalLight, to: THREE.DirectionalLight, eye: THREE.Vector3): void {
+  private copyShadows(from: THREE.DirectionalLight, to: THREE.DirectionalLight, eye: THREE.Vector3, clipBox: [number, number, number, number] | null = null): void {
     const { renderer } = this;
     const gl = renderer.getContext() as WebGL2RenderingContext;
     const frame = (l: THREE.DirectionalLight) => (renderer.properties.get(this.maps.get(l)!) as { __webglFramebuffer: WebGLFramebuffer }).__webglFramebuffer;
     const size = from.shadow.mapSize.x;
-    const at = eye.clone().applyMatrix4(from.shadow.matrix);
+    const at = this.copyAt.copy(eye).applyMatrix4(from.shadow.matrix);
     const half = Math.ceil((62 / (2 * SHADED)) * size);
-    const [x, y] = [at.x, at.y].map((v) => Math.round(v * size));
-    const box = [Math.max(0, x - half), Math.max(0, y - half), Math.min(size, x + half), Math.min(size, y + half)] as const;
+    const x = Math.round(at.x * size), y = Math.round(at.y * size);
+    const el = from.shadow.matrix.elements;
+    let same = this.copiedValid;
+    if (same) {
+      for (let i = 0; i < 16; i++) if (el[i] !== this.copiedMatrix[i]) { same = false; break; }
+    }
+    if (!same) {
+      for (let i = 0; i < 16; i++) this.copiedMatrix[i] = el[i];
+      this.copiedValid = true;
+    }
     // once whole, so that nothing is missing further off
-    const whole = this.copied !== from.shadow.matrix.elements.join() ? ([0, 0, size, size] as const) : box;
-    this.copied = from.shadow.matrix.elements.join();
+    let x0 = same ? Math.max(0, x - half) : 0;
+    let y0 = same ? Math.max(0, y - half) : 0;
+    let x1 = same ? Math.min(size, x + half) : size;
+    let y1 = same ? Math.min(size, y + half) : size;
+    if (same && clipBox) {
+      x0 = Math.max(x0, clipBox[0]);
+      y0 = Math.max(y0, clipBox[1]);
+      x1 = Math.min(x1, clipBox[2]);
+      y1 = Math.min(y1, clipBox[3]);
+      if (x1 <= x0 || y1 <= y0) return;
+    }
     renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, frame(from));
     renderer.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, frame(to));
     gl.disable(gl.SCISSOR_TEST);
-    gl.blitFramebuffer(...whole, ...whole, gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+    gl.blitFramebuffer(x0, y0, x1, y1, x0, y0, x1, y1, gl.DEPTH_BUFFER_BIT, gl.NEAREST);
     renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
     renderer.setRenderTarget(null);
   }
-  private copied = '';
+  private copiedValid = false;
+  private readonly copiedMatrix = new Float32Array(16);
+  private readonly shadowClipMatrix = new THREE.Matrix4();
+  private readonly shadowClipBox: [number, number, number, number] = [0, 0, 0, 0];
+  private readonly shadowScissor = new THREE.Vector4();
+  private readonly copyAt = new THREE.Vector3();
+  private readonly walkSpot = new THREE.Vector3();
+  private readonly doorFrustum = new THREE.Frustum();
+  private readonly doorMatrix = new THREE.Matrix4();
+  private readonly nearSolid: THREE.Mesh[] = [];
+  private readonly nearPanes: THREE.Mesh[] = [];
+  private readonly beyondVisible: THREE.Object3D[] = [];
+  private readonly liveExtras: THREE.Object3D[] = [];
+  private readonly steadyUniforms = (() => {
+    const { gTime: _t, gWind: _w, gAir: _air, gDrift: _drift, gClouds: _c, gVeil: _v, gClose: _n, gHaze: _h, gCloth: _cloth, gSwimming: _ducks, ...steady } = G;
+    return Object.values(steady);
+  })();
 
   /** Lays the still picture into `target` and draws everything that moves. */
   draw(target: THREE.WebGLRenderTarget, camera: THREE.OrthographicCamera): void {
