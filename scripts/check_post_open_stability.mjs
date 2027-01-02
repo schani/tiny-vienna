@@ -53,6 +53,8 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
   assert.ok(!/roomState\s*=\s*`[^`]*me\.arrived/.test(stageSrc), 'roomState must not depend on global me.arrived');
   assert.ok(!/detail\.arrived\(\)\s*!==\s*me\.arrived/.test(stageSrc), 'fresh spotChanged must not depend on global detail.arrived()');
   assert.ok(/panes\[i\]\.geometry\.id/.test(stageSrc), 'roomState must hash pane geometry identity');
+  assert.ok(/hasNearbyEvent\(this\.shapeEvents, me\.spotSeq, spot\.x, spot\.z, 120, false\)/.test(stageSrc), 'immediate spotVer bump should be limited to < 120 m arrivals');
+  assert.ok(/me\.roomDirty && \(spotChanged \|\| frameNow - me\.roomAt > 400\)/.test(stageSrc), 'mid-range and furnish RoomView refreshes should batch with spotChanged / 400 ms');
 
   const events = [
     { seq: 1, box: new THREE.Box3(new THREE.Vector3(700, 0, 0), new THREE.Vector3(764, 25, 64)) },

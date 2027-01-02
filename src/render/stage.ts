@@ -1046,6 +1046,8 @@ export class Stage {
     spotVer: 0,
     roomSeq: 0,
     roomVer: 0,
+    roomDirty: false,
+    roomAt: 0,
     detailSpotSeq: 0,
     detailRoomSeq: 0,
     detailSpotDirty: false,
@@ -1173,6 +1175,8 @@ export class Stage {
     this.mirror.drop();
     this.onFoot.key = this.onFoot.spotKey = '';
     this.onFoot.spotSeq = this.onFoot.roomSeq = 0;
+    this.onFoot.roomDirty = false;
+    this.onFoot.roomAt = 0;
     this.onFoot.detailSpotSeq = this.onFoot.detailRoomSeq = this.detailSeq;
     this.onFoot.detailSpotDirty = false;
     this.onFoot.near = this.onFoot.far = this.onFoot.small = this.onFoot.clear = [];
@@ -1282,11 +1286,15 @@ export class Stage {
     };
     const frameNow = performance.now();
     if (this.shapeSeq !== me.spotSeq) {
-      if (hasNearbyEvent(this.shapeEvents, me.spotSeq, spot.x, spot.z, 520, true)) me.spotVer++;
+      if (hasNearbyEvent(this.shapeEvents, me.spotSeq, spot.x, spot.z, 120, false)) me.spotVer++;
+      else if (hasNearbyEvent(this.shapeEvents, me.spotSeq, spot.x, spot.z, 520, true)) me.detailSpotDirty = true;
       me.spotSeq = this.shapeSeq;
     }
     if (this.shapeSeq !== me.roomSeq) {
-      if (hasNearbyEvent(this.shapeEvents, me.roomSeq, eye.x, eye.z, NEAR + 30, false)) me.roomVer++;
+      if (hasNearbyEvent(this.shapeEvents, me.roomSeq, eye.x, eye.z, 120, false)) {
+        me.roomVer++;
+        me.roomAt = frameNow;
+      } else if (hasNearbyEvent(this.shapeEvents, me.roomSeq, eye.x, eye.z, NEAR + 30, false)) me.roomDirty = true;
       me.roomSeq = this.shapeSeq;
     }
     if (this.detailSeq !== me.detailSpotSeq) {
@@ -1294,7 +1302,7 @@ export class Stage {
       me.detailSpotSeq = this.detailSeq;
     }
     if (this.detailSeq !== me.detailRoomSeq) {
-      if (hasNearbyDetail(this.detailEvents, me.detailRoomSeq, eye.x, eye.z, NEAR + 30)) me.roomVer++;
+      if (hasNearbyDetail(this.detailEvents, me.detailRoomSeq, eye.x, eye.z, NEAR + 30)) me.roomDirty = true;
       me.detailRoomSeq = this.detailSeq;
     }
     const finer = facade.ready && !within;
@@ -1498,6 +1506,11 @@ export class Stage {
     const key = `${spotKey} ${turn.toFixed(2)}`;
     // after a start or a turn fine shapes come one per frame for a minute; to list the view anew takes longer than to draw it
     const spotChanged = spotKey !== me.spotKey || fresh;
+    if (me.roomDirty && (spotChanged || frameNow - me.roomAt > 400)) {
+      me.roomVer++;
+      me.roomDirty = false;
+      me.roomAt = frameNow;
+    }
     if (spotChanged || key !== me.key) {
       const fx = Math.sin(turn), fz = Math.cos(turn);
       const inFront = streetCone(camera);
