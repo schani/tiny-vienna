@@ -78,7 +78,7 @@ for (let i = 0; i < tri.length;) {
     paint[4 * j + 3] = bark[v];
     const scale = 127 / (Math.hypot(normals[v * 3], normals[v * 3 + 1], normals[v * 3 + 2]) || 1);
     for (let c = 0; c < 3; c++) {
-      p[4 * j + c] = Math.round(3500 * positions[v * 3 + c]);
+      p[4 * j + c] = Math.round(2650 * positions[v * 3 + c]);
       shade[4 * j + c] = Math.round(normals[v * 3 + c] * scale);
       paint[4 * j + c] = rgb[v * 3 + c];
     }

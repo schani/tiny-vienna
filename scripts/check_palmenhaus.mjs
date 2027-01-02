@@ -18,6 +18,14 @@ const { outputFiles } = await build({
   bundle: true,
   write: false,
   platform: 'node',
+  // Building the outer shell also imports the page scheduler. The
+  // headless test has no UI queue to keep alive after the assertions.
+  plugins: [{
+    name: 'headless',
+    setup(b) {
+      b.onLoad({ filter: /render\/breath\.ts$/ }, () => ({ contents: 'export const due=()=>false, breath=async()=>{}' }));
+    },
+  }],
   format: 'esm',
   stdin: {
     contents:
@@ -266,6 +274,14 @@ for (const [x,y] of [[163,60],[207,115],[173,141],[200,53]]) {
   const hit = ray.intersectObjects(trunks,false)[0];
   assert(!hit || hit.distance>1.5, `hanging crown obstructs 6f at ${x},${y} (${hit?.distance} m)`);
 }
+// Puppenkasten 3f. The hollow bole stands in the garden bed beside
+// the nursery, behind the feeding dish and clear of the footpath.
+camera.position.set(-43.43, 2.46, -6.75);
+camera.lookAt(-41.75, 2.46, -4.91);
+camera.updateMatrixWorld(true);
+ray.setFromCamera({ x: 0, y: 0 }, camera);
+const nursery = ray.intersectObjects(trunks, false)[0];
+assert(nursery && nursery.distance > 1.65 && nursery.distance < 2.5, 'missing nursery trunk at 2 m');
 // Also check the station beside the water. The vault above the facing
 // rail is open all the way to the left edge of the tour's front face.
 camera.position.set(-50.27, 5.59, -5.92);

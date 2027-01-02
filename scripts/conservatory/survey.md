@@ -118,3 +118,14 @@ square light on the wall. The parapet rises roughly a metre above the
 the crest above 4.65 m. The nursery (3r) shows a warm horizontal light
 over the rows of pupae. Its German caption is explanatory copy written for
 this model. The bark loss and torn fibres follow the standing tree in 3f.
+
+## Puppenkasten registration
+
+The outgoing tour bearings to the banana and the waterfall are +43.382°
+and −140.360°. Their near-opposition places the camera between them.
+The lower path leads toward increasing local X from the waterfall. Looking
+along it to the banana from (−43.43, −6.75) gives a heading near −8°
+from +X toward +Z. The centre of 3f is therefore about +35°, and 3r
+about −55°. This puts the case on the right and a torn standing bole on
+the garden side at (−41.75, −4.91). The main crossing is behind the
+camera, too far away to be this bole. These are estimated positions.

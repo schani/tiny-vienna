@@ -62,7 +62,7 @@ export async function grotto(group: THREE.Group, ctx: Context) {
       'attribute float woodShare; varying vec4 grottoPoint; varying vec3 grottoAxis;\n' +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\n grottoPoint=vec4(position/3500.,woodShare); grottoAxis=normal;',
+        '#include <begin_vertex>\n grottoPoint=vec4(position/2650.,woodShare); grottoAxis=normal;',
       );
     shader.fragmentShader =
       'uniform mat3 grottoBasis;\n' +
@@ -75,7 +75,7 @@ export async function grotto(group: THREE.Group, ctx: Context) {
       vec3 qRock = grottoPoint.xyz;
       vec3 axisRock = normalize(grottoAxis);
       vec4 stone = strata(qRock/2.7,axisRock,0.);
-      float bole = clamp((-qRock.z-1.18)*3.5,0.,1.)*clamp((qRock.y-2.96)*3.4,0.,1.);
+      float bole = (1.-step(7.,qRock.x))*clamp((-qRock.z-1.18)*3.5,0.,1.)*clamp((qRock.y-2.96)*3.4,0.,1.);
       // Blend the sampled slopes, never the coordinates. Interpolating
       // between orthogonal grain frames collapses one axis at the join.
       // The scanned willow grows diagonally across the tile. Follow the
@@ -139,7 +139,7 @@ export async function grotto(group: THREE.Group, ctx: Context) {
     const mesh = new THREE.Mesh(geo, mat);
     mesh.name = 'Baumbrücke';
     mesh.position.set(-52.5, 0, -3.85);
-    mesh.scale.setScalar(1 / 3500);
+    mesh.scale.setScalar(1 / 2650);
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
   }

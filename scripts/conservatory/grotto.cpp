@@ -87,9 +87,39 @@ F scan(P p, P normal, int n, int channel = -1) {
 // The raised diagonal bole ends above the root flare. Its grain runs
 // across the standing trunk only where it protrudes through the bark.
 F leaning(P p) {
+  if (p.x > 7) return 0;
   return sat((-p.z - 1.18f) * 3.5f) * sat((p.y - 2.96f) * 3.4f);
 }
+// The split trunk by the nursery is separate from both bridge mouths.
+// A hollow under the bark lip leaves the decayed core visible in 3f.
+Sample nursery(P p, bool base) {
+  F y = p.y, x = p.x - 10.75f - .067f * (y - 2),
+    z = p.z + 1.06f - .052f * (y - 2);
+  F r = sqrtf(x * x + z * z), foot = sat((2.13f - y) * .85f);
+  F radius = .64f - .043f * y + .17f * foot;
+  F d = r - radius;
+  if (d > .31f || y > 6.2f) return {1};
+  F a = atan2f(z, x), lateral = .78f * x - .626f * z;
+  F wave = noise(3 * x, y * .8f, 3 * z);
+  F flutes = sinf(a * 7 + wave + y * .18f);
+  d -= .026f * wave + .156f * foot * sq(sat(flutes));
+  F cap = 5.54f + .36f * noise(x * 5, 1, z * 5);
+  d = max({d, .67f - y, y - cap});
+  if (base) return {d};
+  F split = sq(sat(1.5f * (cosf(36 * a + 3.8f * wave + sinf(a * 8 + y)) - .33f)));
+  F fork = sat(cosf(58 * a + 4 * wave + y) - .24f);
+  F grain = scan(p, {x, 0, z}, 1);
+  F edge = 2.78f + .19f * noise(x * 7, z * 7, 1) + .09f * noise(25 * x, 25 * z, 1);
+  F exposed = sat((edge - y) * 22) * sat((.49f - fabsf(lateral)) * 14) *
+              sat((-.63f * x - .78f * z) * 9);
+  F core = sat((edge - .46f - y + .093f * noise(x * 19, 0, z * 19)) * 17);
+  F gouge = .11f + .15f * core + .066f * noise(x * 17, y * 2, z * 17);
+  d += mix(.034f * split + .018f * fork, gouge, exposed) - .052f * grain;
+  d = max(d, .67f - y);
+  return {d, 1, .51f * split + .71f * exposed * core, grain, foot * .42f, exposed * (1 - .78f * core)};
+}
 Sample field(P p, bool base = false) {
+  if (p.x > 7) return nursery(p, base);
   F x = p.x, y = p.y, z = p.z;
   F side = x < 0 ? -1 : 1, u = x * side - 2.50f;
   // The bank rises in layers. Leave the 18 stair treads clear at both ends.
@@ -378,6 +408,7 @@ int main() {
     X.push_back(x);
     x += fabsf(x) < 3.93f ? .02f : .052f;
   }
+  for (F x = 9.54f; x < 12.f; x += .018f) X.push_back(x);
   for (F y = .16f; y < 8.55f;) {
     Y.push_back(y);
     y += (y > .74f && y < 6.28f) ? .02f : .055f;
@@ -396,7 +427,7 @@ int main() {
         int n = i + j * W + layer;
         F x = X[i], y = Y[j], z = Z[k];
         // Avoid the entire empty volume above the two arch spans.
-        val[n] = y > 6.05f && (z < -1.59f || z > 1.59f ||
+        val[n] = x > 7 ? (z < -2.38f || z > .31f ? 1 : nursery({x, y, z}, false).distance) : y > 6.05f && (z < -1.59f || z > 1.59f ||
                                fabsf(fabsf(x) - 2.5f) > 1.55f)
                      ? 1
                      : field({x, y, z}).distance;
