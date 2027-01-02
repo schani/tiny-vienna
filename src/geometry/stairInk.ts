@@ -24,6 +24,7 @@ export function stairInk(mat:THREE.MeshStandardMaterial) {
   mat.onBeforeCompile=s=>{
     // Opal glazing is backlit, ordinary enamel only catches ambient light.
     const backlit=atlas.palette.map(([c],i)=>['#ffdb91','#f9e7c1','#e4edf0'].includes(c)?'pair=='+i:'').filter(Boolean).join('||') || 'false';
+    const oper=atlas.palette.findIndex(([paper])=>paper==='#f9e7c1');
     const pairs=atlas.palette.map(([paper,ink])=>[paper,ink].map(c=>'vec3('+new THREE.Color(c).toArray().join(',')+')'));
     s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
       vec2 stSize=vec2(textureSize(map,0));
@@ -37,7 +38,13 @@ export function stairInk(mat:THREE.MeshStandardMaterial) {
       vec3 signInk=vec3(0.);
       ${pairs.map(([bg,fg],i)=>'if(pair=='+i+') signInk=mix('+bg+','+fg+',coverage);').join('\n')}
       diffuseColor.rgb*=signInk;
-    `).replace('#include <emissivemap_fragment>',`totalEmissiveRadiance *= signInk * ((${backlit}) ? 3.1 : 1.);`);
+    `).replace('#include <emissivemap_fragment>',`totalEmissiveRadiance *= signInk * ((${backlit}) ? 3.1 : 1.);
+      // Match the light and vertex tint of the continuous curved opal
+      // band on either side. Its lit face has no daylight term.
+      if (pair==${oper}) {
+        totalEmissiveRadiance=mix(vec3(1.72,1.65,1.53)*${'vec3('+new THREE.Color('#fafaf8').toArray().join(',')+')'},vec3(.018,.022,.019),coverage);
+        diffuseColor.rgb=vec3(0.);
+      }`);
   };
   note(mat,'press',true);
   return mat;

@@ -20,8 +20,8 @@ if [ "$#" = 0 ]; then set -- dom oper u3 u2; fi
 for k in "$@";do
   case "$k" in dom|oper|u2|u3) ;; *) exit 2;; esac
   mkdir -p "$dir/$k"
-  "$scratch/venv/bin/python" interiors/ubahn/pack.py "$dir/$k" "$k"
-  env HALL="$k" SIGN="$dir/$k/sign.png" node "$dir/export.mjs" "$dir/$k" "$k"
+  "$scratch/venv/bin/python" interiors/ubahn/boards.py "$dir/$k"
+  env HALL="$k" node "$dir/export.mjs" "$dir/$k" "$k"
   (cd "$dir/$k"; ../trace concourse)
   "$scratch/venv/bin/python" interiors/ubahn/pack.py "$dir/$k" "$k" public/data/ubahn
 done

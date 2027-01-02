@@ -42,6 +42,9 @@ export const G = {
   /** 0 until the grid is baked */
   gOn: { value: 0 },
   gLampOn: { value: 0 },
+  gStairFrame: { value: new THREE.Vector4() },
+  gStairRoom: { value: new THREE.Vector4() },
+  gStairLayout: { value: 0 },
   gWindowUse: { value: new THREE.Vector4() },
   gLampMix: { value: 1 },
   gSunLight: { value: new THREE.Color() },
@@ -176,6 +179,10 @@ uniform vec4 gBox, gVeil;
 uniform vec3 gRoomSun, gSunLight, gZenith, gHorizon, gEarth;
 uniform vec2 gMist;
 uniform vec4 gDome, gSolar;
+#ifdef G_STAIR
+uniform vec4 gStairFrame, gStairRoom;
+uniform float gStairLayout;
+#endif
 #ifdef G_MIRROR
 uniform sampler2D gMirror;
 uniform vec4 gMirrorAt;
@@ -1461,8 +1468,8 @@ ${WATER_SURFACE}
   vec2 cut = abs(gN.y)>.7 ? gW.xz : vec2(abs(gN.x)>abs(gN.z) ? gW.z : gW.x,gW.y);
   vec4 fleck = texture(gGrain,cut*1.47);
   float closeStone = 1.-smoothstep(.005,.026,gPixel);
-  diffuseColor.rgb *= 1.+closeStone*(.38*(fleck.g-.5)+.21*(fleck.r-.5));
-  gLean = .037*closeStone*(fleck.bag-.5);
+  diffuseColor.rgb *= 1.+closeStone*(.068*(fleck.g-.5)+.035*(fleck.r-.5));
+  gLean = .009*closeStone*(fleck.bag-.5);
   // The splash line follows the descending treads. Short runs start
   // below the coping, smears follow the handrails, never the ceiling.
   if (abs(gN.y)<.25 && vUv.y<4.) {
@@ -1470,12 +1477,42 @@ ${WATER_SURFACE}
     float hands = 1.-smoothstep(.035,.15,abs(vUv.y-.95));
     float rain = smoothstep(-.64,-.08,gAbove)*(1.-smoothstep(-.08,.02,gAbove));
     vec2 wear = texture(gGrain,cut*vec2(1.22,.071)).rg;
-    diffuseColor.rgb *= 1.-.17*splash-.083*hands*wear.g-.16*rain*smoothstep(.52,.72,wear.r);
+    diffuseColor.rgb *= 1.-.13*splash-.035*hands*wear.g-.09*rain*smoothstep(.52,.72,wear.r);
   }
   // Steady electric light, baked only on surfaces inside this opening.
   totalEmissiveRadiance += diffuseColor.rgb * vec3(.83,.80,.75) * vUv.x;
+#ifdef STANDARD
+  if(vUv.x>.001) {
+    float wipe=texture(gGrain,cut*vec2(1.45,.13)).r-.5;
+    roughnessFactor=clamp(.39+.14*wipe+.045*abs(gN.y),.31,.49);
+    // Intersect the reflected view ray with the actual luminaire plane.
+    // A curved cove at the Oper, a centre line in the Stephansplatz bay,
+    // and the two rows beside the stringers on the other approaches.
+    vec3 beam=reflect(normalize(gW-cameraPosition),gN);
+    float t=(gStairRoom.z-gW.y)/max(.001,beam.y);
+    vec2 rel=gW.xz-gStairFrame.xy, along=gStairFrame.zw;
+    vec2 side=vec2(along.y,-along.x);
+    vec2 q=rel+t*beam.xz;
+    float u=abs(dot(q,side)), v=dot(q,along)+gStairRoom.y*.5;
+    float w=gStairRoom.x*.5, start=gStairRoom.w;
+    if(gStairLayout>0. && beam.y>.045 && t>0. && t<14. && u<w-.12 && v>start && v<gStairRoom.y) {
+      float gap=abs(v-start-.24);
+      if(gStairLayout==1.) {
+        float radial=length(q)-min(w-.24,2.65);
+        gap=min(gap,min(abs(radial),abs(radial+.205)));
+      } else {
+        if(gStairLayout!=2.) gap=min(gap,abs(u-w+.22));
+        if(gStairLayout!=3.) gap=min(gap,u);
+      }
+      float blur=.047+roughnessFactor*t*.091;
+      float reflection=exp(-gap*gap/(blur*blur))/(1.+.35*t);
+      totalEmissiveRadiance+=vec3(.24,.235,.22)*reflection;
+    }
+  }
+#endif
 #ifdef G_PANES
-  gPane = .68*(1.-smoothstep(.15,.6,abs(gN.y)))*(1.-smoothstep(.01,.05,gPixel));
+  // The street panorama is only visible above the flight.
+  gPane = .68*(1.-smoothstep(.15,.6,abs(gN.y)))*(1.-smoothstep(.01,.05,gPixel))*step(vUv.x,.001);
   gPaneShine = .085;
   gPaneBlur = .09;
   gPaneTo = normalize(normal + mat3(viewMatrix)*gLean);

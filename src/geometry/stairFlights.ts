@@ -90,7 +90,7 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
   const lighting=(x:number,y:number,z:number):[number,number]=>{
     const [along,o]=last.local(x,z), d=along-last.length, h=y-floor;
     const walk=h+Math.min(0,d)*last.drop/last.length;
-    if (h<-.16 || d>length || Math.abs(o)>last.width/2+.01 || along<0) return outside();
+    if (h<-.16 || d>length+.015 || Math.abs(o)>last.width/2+.02 || along<0) return outside();
     if (s.t!=='ubahn' || y>=G-.01 || (d>=cover && h>ceiling+.01)) return [0,walk];
     // Only the cross light at the mouth sees the lower treads. Behind
     // the lintel the long tubes, cove and display windows light the bay.
@@ -508,9 +508,19 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
       solid.box(.065, .14, length, '#464949', px, floor+.078, pz, last.r);
     }
     // Flush joints between the transverse courses of floor slabs.
+    const course=length/(count*2);
+    for(let row=0;row<count*2;row++) {
+      // Half-bond 60 × 120 cm slabs, with the two cut ends against
+      // the skirtings. The bronze rings sit above the flush grout.
+      for(let o=(row%2?.6:0)-1.2*Math.floor(last.width/2.4);o<last.width/2-.155;o+=1.2){
+        if(o<=-last.width/2+.155) continue;
+        const [tx,tz]=last.point(last.length+(row+.5)*course,o);
+        solid.box(.007,.005,course-.008,'#635f59',tx,floor,tz,last.r);
+      }
+    }
     for (let i = 1; i < count * 2; i++) {
       const [tx,tz] = last.point(last.length + i*length/(count*2));
-      solid.box(last.width-.27, .009, .012, '#535452', tx, floor, tz, last.r);
+      solid.box(last.width-.27, .005, .007, '#635f59', tx, floor, tz, last.r);
     }
     if (s.name !== 'Minoritenplatz') for (let i = -2; i <= 2; i++) {
       const [tx,tz] = last.point(a, i*.063);

@@ -172,6 +172,11 @@ float visible(V p, V q, float radius) {
   }
   return tr;
 }
+// The concourse has long strip lamps. Stratify points on every
+// strip instead of randomly picking lamps and tracing high-variance paths
+// to the bright diffusers. A diffuse room term supplies reflected light.
+bool concourse = false;
+thread_local float stripSample;
 thread_local float depth;
 thread_local bool first;
 thread_local V guide, pigment;
@@ -201,6 +206,47 @@ Light trace(V o, V d, int bounce = 0, int step = 0) {
     depth = -p.z;
     guide = n;
     pigment = base;
+  }
+  if (concourse) {
+    p = p + n * .00024f;
+    if (m.clear > 0 && step < 3) {
+      // A single, thin display pane. Keep its depth for reprojection.
+      Light behind = trace(p - n * .00055f, d, bounce + 1, step + 1);
+      if (bounce) return behind;
+      // The glass itself is a uniform surface. Guide the denoiser by the
+      // goods behind it, so their edges survive the wider filter passes.
+      pigment = behind.lamp * 7;
+      Light mirror = trace(p, d - n * (2*dot(n,d)), 1, step + 1);
+      return {{}, behind.lamp * .72f + mirror.lamp * .08f};
+    }
+    float ao = visible(p, p + unit(n + randomDir()) * .31f, 0);
+    V e = V{.104,.101,.097} * (.48f+.52f*ao);
+    for (auto &lamp : lights) {
+      V t = lamp.pos + lamp.to * stripSample;
+      V dir = t - p;
+      float d2 = dot(dir,dir);
+      if (d2 > 64) continue;
+      float k = sat(dot(n,unit(dir))) * lamp.lm / (4*pi*730*(d2+.04f));
+      if (k > 0) e = e + lamp.color * (k * visible(p,t,1.5f*lamp.r+.01f));
+    }
+    // Near-field occlusion over the polished floor. Probe the actual
+    // feet, columns and cabinetry, including contacts below a lifted heel.
+    if (!bounce && p.y<.003f && n.y>.99f) {
+      float free = 0;
+      for (int k=0;k<6;k++) {
+        V tangent = radial(k*tau/6);
+        free += visible(p,p+Y*.16f+tangent*.089f,0);
+      }
+      e = e * (.22f + .78f*free/6);
+    }
+    V lit = e * base + m.glow;
+    if (!bounce && m.metal > 0) {
+      V reflected = unit(d - n * (2*dot(n,d)) + randomDir() * m.rough*m.rough);
+      V c = trace(p, reflected, 1).lamp;
+      // Limit the specular peaks from the luminous diffusers.
+      lit = lit * (1-m.metal) + V{min(.89f,c.x), min(.89f,c.y), min(.89f,c.z)} * m.metal;
+    }
+    return {{}, lit};
   }
   float f0 = powf((m.ior - 1) / (m.ior + 1), 2), f = f0 + (1 - f0) * powf(1 - sat(-dot(n, d)), 5);
   V refl = unit(d - n * (2 * dot(n, d)) + randomDir() * (m.rough * m.rough));
@@ -311,7 +357,7 @@ void render(int index, int width, int height, int spp, bool reference = false) {
     // The five rows cluster around the height of a walking eye. +Y is up.
     const float kx[] = {-1.5, -.5, 0, .5, 1.5}, ky[] = {-1.65, -.39, 0, .39, 1.65};
     int k = index - 4;
-    eye = {cx - kx[k % 5] * (x1 - x0), 1.68f - ky[k / 5] * (ay1 - ay0), D};
+    eye = {cx - kx[k % 5] * (x1 - x0), 1.68f - ky[k / 5] * (ay1 - ay0), concourse ? 10.f : D};
   }
 #pragma omp parallel for num_threads(6) schedule(dynamic, 2)
   for (int y = 0; y < height; y++)
@@ -321,6 +367,16 @@ void render(int index, int width, int height, int spp, bool reference = false) {
       auto &px = pixels[i];
       for (int k = 0; k < spp; k++) {
         float u = (x + (k ? rnd() : .5f)) / width, v = 1 - (y + (k ? rnd() : .5f)) / height;
+        if (concourse) {
+          stripSample = 2 * (k + .5f) / spp - 1;
+          if (spp == 2) {
+            u = (x + .25f + .5f*k) / width;
+            v = 1 - (y + .25f + .5f*(k ^ (x&1))) / height;
+          } else if (spp == 4) {
+            u = (x + (k % 2 + .5f) / 2) / width;
+            v = 1 - (y + (k / 2 + .5f) / 2) / height;
+          }
+        }
         V q{cx + (u - .5f) * spanX, cy + (v - .5f) * spanY, 0};
         if (close && (q.x<x0 || q.x>x1 || q.y<ay0 || q.y>ay1)) {
           px.z=D;
@@ -354,7 +410,7 @@ void render(int index, int width, int height, int spp, bool reference = false) {
       lamps[i * 3] = channel(b.x);
       lamps[i * 3 + 1] = channel(b.y);
       lamps[i * 3 + 2] = channel(b.z);
-      z[i] = clamp(int(255 * sqrtf(sat(p.z / D)) + .5), 1, 255);
+      z[i] = clamp(int(255 * (concourse ? 1.25f*p.z/(10.f+p.z) : sqrtf(sat(p.z / D))) + .5), 1, 255);
       rgb[i * 3] = channel(c.x);
       rgb[i * 3 + 1] = channel(c.y);
       rgb[i * 3 + 2] = channel(c.z);
@@ -381,7 +437,9 @@ int main(int argc, char **argv) {
   setup();
   if (argc > 1 && string(argv[1]) == "concourse") {
     // Five horizontal pinholes on each of the three walking-eye rows.
-    for (int i=9; i<=23; i++) render(i, 320, 176, getenv("SPP") ? atoi(getenv("SPP")) : 12);
+    concourse = true;
+    // Put the central view first so it can be inspected during a bake.
+    for (int i=0; i<15; i++) render(9+(7+i)%15, 1280, 704, getenv("SPP") ? atoi(getenv("SPP")) : 2);
     return 0;
   }
   if (argc > 1 && string(argv[1]) == "bake") {

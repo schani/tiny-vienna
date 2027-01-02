@@ -14,6 +14,7 @@ const root = process.cwd(), outfile = join(tmpdir(), 'entrances-' + process.pid 
 await build({ stdin: { resolveDir: join(root, 'src'), contents: `
   export { Group, MeshStandardMaterial } from 'three';
   export { buildStairwells, buildPavilions, setStreetscapeData, setStreetscapeSurfaces } from './geometry/streetscape';
+  export { passengers, concourseLayout } from './geometry/scenes/concourseLayout';
   export { stationAt } from './geometry/stairFlights';
   export { stairCells } from './geometry/stairInk';
   export { escalators } from './geometry/scenes/escalators';
@@ -47,7 +48,28 @@ if (process.argv.includes('--glyphs')) {
       throw Error('Bad stair ink bounds: '+key);
   }
   // The four concourse continuations are baked by interiors/ubahn/pack.py.
-  for (const text of ['U1 U2 U4 Ausgang','U1 U3 ↑ Ausgang','U2 ↑ Ausgang','U3 ↑ Ausgang']) checkDrawn('canvas',text);
+  for (const hall of ['oper','dom','u2','u3']) {
+    const webp=await readFile('public/data/ubahn/'+hall+'.webp');
+    // Extended WebP header. Depth and sign ink need lossless alpha.
+    if (webp.toString('ascii',12,16)!=='VP8X' || !(webp[20]&16) ||
+        webp.readUIntLE(24,3)+1!==3*1280 || webp.readUIntLE(27,3)+1!==5*704+128)
+      throw Error('Rebake concourse depth and sign atlas for '+hall);
+    // The eye-height pinhole must see both the far corridor (>35 m)
+    // and the passengers. A box with a painted back wall cannot pass.
+    const alpha=execFileSync('magick',['-limit','thread','1','public/data/ubahn/'+hall+'.webp',
+      '-crop','1280x704+1280+1408','+repage','-alpha','extract','-depth','8','gray:-']);
+    let far=0;
+    for(const a of alpha) if(a>=248) far++;
+    if(far<500) throw Error('Passage ends too soon at '+hall);
+    for(const [x,z] of M.passengers) {
+      const shift=M.concourseLayout[hall].shift;
+      const u=Math.round(640+200*(x+shift-6)/(1+z/10));
+      const v=Math.round(704*(1-(1.68-(1.68-1.14)/(1+z/10))/2.84));
+      const a=alpha[v*1280+u]/255;
+      if(Math.abs(10*a/(1.25-a)-z)>.45) throw Error('Missing passenger in '+hall+' at '+x);
+    }
+  }
+  for (const text of ['Fahrscheine','Tickets','U-Bahn    Innere Stadt','Linie U2 ↑','Linie U4 ↑','U1 U2 U4 ↑ Ausgang','U1 U3 ↑ Ausgang','U2 ↑ Ausgang','U3 ↑ Ausgang']) checkDrawn('canvas',text);
   reportGlyphs();
 }
 let bad = 0, walks = 0, rays = 0, probes = 0;
