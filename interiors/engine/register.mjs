@@ -29,9 +29,17 @@ const along = {
 // edges. Position each capture from the same endpoints as its builder.
 // [first vertex, last vertex, centre measured from first, depth of reveal]
 const fronts = {
+  'eis-greissler': [0, 4, 25.45, -0.05],
   pirker: [17, 18, null, 0.35],
   heiner: [21, 19, 18.19, 0.16],
 };
+// Match contextRecords in src/geometry/context.ts for outer blocks.
+const context = read('public/data/roads-detail.json').context;
+function outline(id) {
+  if (!id.startsWith('context-')) return buildings.find((b) => b.id === id).outer;
+  const rec = context[Number(id.slice(8))];
+  return Array.from({ length: (rec.length - 2) / 2 }, (_, k) => [rec[2 + k * 2], rec[3 + k * 2]]);
+}
 const table = [];
 for (const dir of readdirSync(base).sort()) {
   const file = 'interiors/registry/' + dir + '.json';
@@ -40,7 +48,7 @@ for (const dir of readdirSync(base).sort()) {
   if (slug === "diglas" && !bay) continue;
   const p = shops.find((p) => p.b === shop.building && p.name === shop.name);
   if (!p || dir !== slug) throw Error('Cannot match ' + file);
-  const ring = buildings.find((b) => b.id === shop.building).outer;
+  const ring = outline(shop.building);
   // The source outlines use both winding orders. The approach vector and
   // the sample of pavement elevation must always point into the street.
   const area = ring.reduce((sum, [x, z], i) => {

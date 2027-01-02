@@ -1,3 +1,4 @@
+import interiors from '../../interiors.json';
 import { spot, type FrontMember, type FrontPlan, type FrontRow, type Pieces } from '../plan';
 import { arcGable, bowl, grooved, hangers, hats, herms, ledges, lions, longBalcony, paneRoof, panes, parapets, penthouse, redPeak, ribbons, slats, stepGable, stoneArch, stoneDoor, vases, vault, whiteBand } from './rotenturmPieces';
 import { armsOver, before, frames, groundWall, letters, lunettes, ravenBalcony, ravenBay, ravenDeck, ravenGable, ravenGate, ravenHoods, ravenSlope, ravenStucco, ravenTower, ground12, shops, slabs, starGate, swans, swietenGate, swietenRoof, wings } from './rotenturmPieces';
@@ -277,12 +278,44 @@ pieces.rotenturmConsoles14 = slabs(X14, 0.92, 12.62, 12.92, 0.32, BRICKT);
 pieces.rotenturmLetters14 = letters('ALPENVEREINSHAUS', 10.6, 22.2, 8.72, 0.62, 0.46, 'metal#2f6b4c');
 const wall14 = groundWall(L14, 4.6, '#b9a08f', [14.7, 18.85, 0.14], [16.9, 1.1, 2.35]);
 pieces.rotenturmGate14 = before(0.14, starGate(1.1, 2.35, 4.75, 2.05, BRICKT, '#b9b2a4'));
-pieces.rotenturmShops14 = (p, at) => { wall14(p, at); shops14(p, at); };
+// Rotenturmstraße 14, Eis-Greissler. The narrow glazed doorway sits
+// between two fixed gingham panels. Keep the arch clear of a centre post.
+const eis14: typeof wall14 = (p) => {
+  const x = 25.45, white = 'sash#eceae4', enamel = '#143d4c', steel = 'metal#b0babb';
+  const model = 1 + interiors.findIndex((shop) => shop.slug === 'eis-greissler');
+  p.shop('sweets', x - 0.62, x + 0.62, 0.04, 3.01, 0.05, { model, door: true, frame: white, arch: 0.62 });
+  p.box(steel, x - 0.62, x + 0.62, 0, 0.04, 0, 0.16, true);
+  for (const side of [-1, 1]) {
+    const centre = x + side * 0.9, edge = x + side * 0.637;
+    p.box(white, centre - 0.25, centre + 0.25, 0, 3.12, 0, 0.116);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 23; j++) {
+      const a = centre - 0.25 + i * 0.125, y = 0.245 + j * 0.125;
+      const colour = ['#e2e7e3', '#b7d0d9', '#87b0c2'][(i % 2) + (j % 2)];
+      p.flat(colour, a, a + 0.125, y, y + 0.125, 0.118);
+    }
+    p.box(white, edge - 0.022, edge + 0.022, 0, 2.39, 0.045, 0.143);
+    p.box(white, centre - 0.247, centre + 0.247, 0.21, 0.245, 0.11, 0.142);
+    p.limb(steel, [edge, 0.54, 0.204], [edge, 2.03, 0.204], 0.011, 0.011, 8);
+    for (const y of [0.58, 1.98]) p.limb(steel, [edge, y, 0.138], [edge, y, 0.204], 0.01, 0.01);
+  }
+  // The springing and arch run back to the glass.
+  p.arc(white, x, 2.39, 0.62, 0.664, 0.046, 0.142, 0, Math.PI, 24);
+  for (let i = 0; i < 24; i++) {
+    const a = Math.PI * i / 24, b = Math.PI * (i + 1) / 24;
+    const l = x + 0.66 * Math.cos(b), r = x + 0.66 * Math.cos(a);
+    p.quad('#b7d0d9', [l, 2.39 + 0.66 * Math.sin(b), 0.115], [r, 2.39 + 0.66 * Math.sin(a), 0.115], [r, 3.12, 0.115], [l, 3.12, 0.115]);
+  }
+  p.box(white, x - 1.15, x + 1.15, 3.12, 4.05, 0, 0.126);
+  p.box(enamel, x - 1.15, x + 1.15, 3.12, 3.332, 0.125, 0.172);
+  p.arc(enamel, x - 0.554, 3.446, 0.001, 0.323, 0.17, 0.215, 0, 2 * Math.PI, 36);
+  p.text('#f8f3e6', 'eis', x - 0.554, 3.421, 0.191, 0.215, 0.014);
+  p.text('#f8f3e6', 'GREISSLER', x - 0.554, 3.318, 0.054, 0.215, 0.009);
+};
+pieces.rotenturmShops14 = (p, at) => { wall14(p, at); shops14(p, at); eis14(p, at); };
 const shops14 = shops([
   { x: [0.3, 8.6], kind: 'fashion', board: '#c9cac6', frame: 'sash#8f9290', s: 'TUREK', ink: '#2a2a2a', door: 4.4 },
   { x: [8.9, 14.4], kind: 'tobacco', board: '#33486a', frame: 'sash#a9aaa6', s: 'TABAK', ink: '#e8e6df', door: 12.6 },
   { x: [19.2, 24.0], kind: 'cafe', board: '#b6a88a', frame: 'sash#2d2826', s: 'Daniel Moser', ink: '#2b2624', door: 21.6, h: 0.44 },
-  { x: [24.3, 26.6], kind: 'sweets', board: '#7ea69a', frame: 'sash#a9c2b8', s: 'eis', ink: '#eef0ea', door: 25.45, h: 0.42 },
   { x: [26.9, 33.5], kind: 'fashion', board: '#d8d5cd', frame: 'sash#8a5a35', s: 'Bise', ink: '#8d8a83', door: 30.2, h: 0.42 },
 ], 3);
 
