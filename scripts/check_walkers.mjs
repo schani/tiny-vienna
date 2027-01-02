@@ -1,4 +1,5 @@
 // Steps the crowd's clock and measures everyone in five views: speed, acceleration, facing against motion, slip of planted feet.
+// node scripts/check_walkers.mjs 0 9000 13 opening
 // node scripts/check_walkers.mjs 60 4800 40 gait [summer | spring | autumn | winter]
 // node scripts/check_walkers.mjs [seconds] [people] [zoom | sweep] [below | arcades | steps]   (from the project folder); sweep zooms in and out all the time
 import { readFile, writeFile } from 'node:fs/promises';
@@ -15,7 +16,7 @@ const out = join(tmpdir(), `walkers-${process.pid}.mjs`);
 await build({
   stdin: {
     resolveDir: join(root, 'src'),
-    contents: `export { loadDogs } from './geometry/life/dogs'; export { loadCitizens } from './geometry/life/citizens'; export * from './geometry/life/people'; export { buildWalkMap } from './geometry/life/walkmap'; export { buildTraffic } from './geometry/life/traffic'; export { poseNow, soleInWorld, stepLength } from './geometry/life/gait';
+    contents: `export { loadDogs } from './geometry/life/dogs'; export { loadCitizens, beginCitizenFocus, noteCitizen, citizensNearReady, shapeCitizens } from './geometry/life/citizens'; export * from './geometry/life/people'; export { buildWalkMap } from './geometry/life/walkmap'; export { buildTraffic } from './geometry/life/traffic'; export { poseNow, soleInWorld, stepLength } from './geometry/life/gait';
       export { setLifeView, rng } from './geometry/life/kit'; export { bodyClock, G, GLIDES, POSE, P } from './geometry/life/bodyMesh'; export { SCENE_SPOTS } from './geometry/scenes/folk'; export { belowAt } from './geometry/below';${GROUND}`,
   },
   bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error', plugins: [await groundFiles(root)],
@@ -32,13 +33,22 @@ const grid = M.buildWalkMap(data, T, statues, ss, rd, Object.values(walks));
 const traffic = await M.buildTraffic(T, grid);
 traffic.fence(grid);
 for (const { x, z, r } of Object.values(M.SCENE_SPOTS).flat()) grid.stampCircle(x, z, r, 1);
-if (where === 'squares') {
+if (where === 'squares' || where === 'opening') {
   globalThis.createImageBitmap ??= async () => ({ close() {} });
   await M.loadDogs('data/');
 }
 if (where === 'gait' || where === 'squares') await M.loadCitizens('data/');
+if (where === 'opening') {
+  const { walkLink } = await import('./check_opening.mjs');
+  await walkLink(M);
+}
 const t0 = performance.now();
 const crowd = await M.buildCrowd(T, grid, +people, (o) => traffic.movers(o));
+if (where === 'opening') {
+  const { opening } = await import('./check_opening.mjs');
+  await opening(M, crowd);
+  process.exit(0);
+}
 console.log('built in', Math.round(performance.now() - t0), 'ms', JSON.stringify(crowd.counts()));
 // Sample the same day crowd used in the city for rank_sharpness.mjs.
 // Record each walker once a second, including outside the camera's view.

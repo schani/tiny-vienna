@@ -321,13 +321,17 @@ const gridOf = (data: Uint32Array): THREE.DataTexture => {
 const TABLE = 65536;
 /** the shapes of everybody, which only somebody on foot needs */
 let shapes: ((urgent: boolean) => Promise<void>) | null = null, coming: Promise<void> | undefined;
-export const shapeCitizens = (urgent = false): Promise<void> => (coming ??= shapes?.(urgent).catch((e) => console.error('nobody to be met', e)) ?? Promise.resolve());
+export const shapeCitizens = (urgent = false): Promise<void> => shapes ? (coming ??= shapes(urgent).catch((e) => console.error('nobody to be met', e))) : Promise.resolve();
 
 /** Who they are. To be called before the crowd is built; without the file everybody stays a plain figure. */
-export async function loadCitizens(base: string): Promise<void> {
+export async function loadCitizens(base: string, walking = false): Promise<void> {
   try {
-    // not kept: Chrome answers a later request for the whole file with the kept part alone, if the server packs it (everybody stayed a plain figure on GitHub Pages)
-    const url = `${base}people/people.bin`, first = await need(url, (r) => r.arrayBuffer(), { headers: { range: `bytes=0-${TABLE - 1}` }, cache: 'no-store' });
+    // Start a walking link with a single full request. The map only
+    // needs the cast list to assign outfits and proportions.
+    // Keep the range out of Chrome's HTTP cache on compressed hosts.
+    const url = `${base}people/people.bin`, first = await need(url, (r) => r.arrayBuffer(), walking
+      ? { priority: 'high' }
+      : { headers: { range: `bytes=0-${TABLE - 1}` }, cache: 'no-store' });
     const n = new Uint32Array(first, 0, 1)[0], table = JSON.parse(new TextDecoder().decode(new Uint8Array(first, 4, n))) as { corners: number; indices: number; people: Person[] };
     const head = table.people.length * HEAD, all = new Uint32Array(head * 4), real = new Float32Array(all.buffer), bytes = new Uint8Array(all.buffer);
     let hair = 0, skin = 0;
@@ -388,21 +392,23 @@ const arrived: number[] = [];
 export const arrival = (who: number, now: number) => Math.min(1, Math.max(0, (now - arrived[who - 1]) / 300));
 /** Screen height (px) of each cast member currently visible within 80 m (1-indexed by `who`). */
 const needPx = new Float32Array(128);
-let missingVisible = 0, seenVisible = 0, haveFocus = false, holdBackground = false;
+let missingNear = 0, missingVisible = 0, seenVisible = 0, haveFocus = false, holdBackground = false;
 const waiters: Array<() => void> = [];
 const wake = () => { while (waiters.length) waiters.pop()!(); };
 export function beginCitizenFocus(): void {
   needPx.fill(0);
-  missingVisible = 0;
+  missingNear = missingVisible = 0;
   seenVisible = 0;
   haveFocus = true;
 }
 export function noteCitizen(who: number, px: number, range: number): void {
   if (!who || who >= needPx.length || range > 80) return;
   seenVisible++;
+  if (range <= 15) px += 10000; // serve the opening foreground before distant adults
   const fresh = needPx[who] === 0;
   if (px > needPx[who]) needPx[who] = px;
   if (!here[who - 1]) {
+    if (range <= 15) missingNear++;
     missingVisible++;
     if (fresh) wake();
   }
@@ -411,11 +417,11 @@ export function holdBackgroundCitizens(hold: boolean): void {
   holdBackground = hold;
   if (!hold) wake();
 }
-export function citizensNearReady(): boolean {
+export function citizensNearReady(foregroundOnly = false): boolean {
   if (!people.length) return true;
   if (haveFocus && seenVisible === 0) return true;
   if (!triangles) return false;
-  return haveFocus && missingVisible === 0;
+  return haveFocus && (foregroundOnly ? missingNear : missingVisible) === 0;
 }
 /** Fetches how they look, a few at a time; `renderer` gets the pictures. */
 export function dressCitizens(renderer: THREE.WebGLRenderer, base: string, small = false): void {

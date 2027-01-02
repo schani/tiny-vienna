@@ -102,7 +102,8 @@ async function init() {
 
   const terrainP = loadTerrain();
   const viewsP = need('./data/statue-views.json', (r) => r.json() as Promise<Record<string, [number, number]>>);
-  const figures = Promise.all([loadDogs('./data/'), loadCitizens('./data/')]);
+  const params = new URLSearchParams(location.search);
+  const figures = Promise.all([loadDogs('./data/'), loadCitizens('./data/', params.has('walk'))]);
   // the workers read the files themselves: as text they need no copying
   const names: Record<FileName, string> = { city: 'innere-stadt.json', shops: 'shops.json', streetscape: 'streetscape.json', roads: __BUILD__ ? 'roads-detail.bin' : 'roads-detail.json', meta: 'context-meta.json', facades: 'facades.json', roofs: 'roofs.bin', ridges: 'ridges.json', cover: 'cover.bin', traffic: 'traffic.json', statues: 'statues.json' };
   let patches: ReturnType<typeof packCover> | null = null;
@@ -116,7 +117,7 @@ async function init() {
   const around = ['x', 'z', 'around'].map((k) => Number(new URLSearchParams(location.search).get(k)));
   const near = around[2] ? around : null;
   const cell = coarseness();
-  const mark = `${cell} ${near ?? ''}`, params = new URLSearchParams(location.search), baking = params.has('bake');
+  const mark = `${cell} ${near ?? ''}`, baking = params.has('bake');
   // after an earlier visit the workers find all (or some) of their work done, and need not re-download cached parts
   const [again, kept] = await Promise.all([fetchKept(`whole ${cell}`).then(Boolean), baking ? Promise.resolve(new Set<string>()) : keptParts(mark)]);
   if (kept.size) builders.haveCached(kept);
@@ -1439,7 +1440,10 @@ async function init() {
         : sections.stands() && statues.nearReady;
       nearDrawn = nearDone ? nearDrawn + 1 : 0;
       const now = performance.now();
-      if (nearDrawn >= 2 || now - holdStart > 10000 || now - initAt > 17000) {
+      // Let distant detail miss the usual deadline. Give foreground
+      // scans time to finish too, with a fail-safe for offline assets.
+      const late = now - holdStart > 10000 || now - initAt > 17000;
+      if (nearDrawn >= 2 || (late && (!walk.on || citizensNearReady(true))) || now - holdStart > 25000) {
         loading.open(clearAround(controller.state, sections.missing()));
         releaseBackground();
       }

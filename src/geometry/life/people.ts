@@ -566,7 +566,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     drop(lead, 4);
     lead.u = 0.5;
     const li = agents.length - 1;
-    const size = 8 + Math.floor(R() * 10), family = g % 2 === 1;
+    const size = 4 + Math.floor(R() * 4), family = g % 2 === 1;
     for (let k = 0; k < size; k++) {
       const back = 1.4 + Math.floor(k / 3) * 0.9, side = ((k % 3) - 1) * 0.8;
       const fx = Math.sin(lead.w.yaw), fz = Math.cos(lead.w.yaw);
@@ -888,32 +888,40 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
   // Reserve places before the first footfall, even if the clock is paused.
   // Fixed positions (benches, market tables) take precedence.
   const spaceStarts = () => {
-    const clear = (x: number, z: number, low: boolean) => {
+    const clear = (x: number, z: number, low: boolean, party: number, gap: number) => {
       const c = cellOf(x, z);
       if (c < 0) return true;
       for (let row = c - HW; row <= c + HW; row += HW)
         for (let col = row - 1; col <= row + 1; col++)
           for (let j = head[col]; j >= 0; j = next[j]) {
             const other = agents[j];
-            if (other.low === low && Math.hypot(other.w.x - x, other.w.z - z) < ELBOWS) return false;
+            if (other.low !== low) continue;
+            const same = j === party || other.leader === party;
+            if (Math.hypot(other.w.x - x, other.w.z - z) < (same ? ELBOWS : gap)) return false;
           }
       return true;
     };
-    for (const fixed of [true, false]) agents.forEach(({ w, mode, low, leader }, i) => {
-      if ((mode === 'stand') !== fixed) return;
-      if (!fixed && (!clear(w.x, w.z, low) || (leader >= 0 && !on(low).free(w.x, w.z, SOLID)))) {
-        const g = on(low);
-        const from = leader >= 0 ? agents[leader].w : w;
-        search: for (let d = ELBOWS + .01; d <= 4.6; d += ELBOWS)
-          for (let k = 0; k < 16; k++) {
-            const a = w.yaw + Math.PI * (k / 8 + 0.5);
-            const x = from.x + d * Math.sin(a), z = from.z + d * Math.cos(a);
-            if (!clear(x, z, low) || !g.free(x, z) || (low && !flat(w.x, w.z, x, z))) continue;
-            if (run(from.x, from.z, a, SOLID, d, g) < d) continue;
-            w.x = x;
-            w.z = z;
-            break search;
-          }
+    // First reserve immovable furniture, then the trip leaders, then
+    // their companions. Leave passing space between unrelated parties.
+    for (let pass = 0; pass < 3; pass++) agents.forEach(({ w, mode, low, leader, party, role }, i) => {
+      const fixed = w.seat || party || role === 'driver';
+      if ((fixed ? 0 : leader < 0 ? 1 : 2) !== pass) return;
+      const id = leader < 0 ? i : leader;
+      const g = on(low);
+      const gap = mode === 'stand' ? ELBOWS : 1.34;
+      if (!fixed && (!clear(w.x, w.z, low, id, gap) || (leader >= 0 && !g.free(w.x, w.z, SOLID)))) {
+        const from = agents[id].w;
+        search: for (const space of [gap, ELBOWS])
+          for (let d = space + .01; d <= 6; d += .55)
+            for (let k = 0; k < 16; k++) {
+              const a = w.yaw + Math.PI * (k / 8 + 0.5);
+              const x = from.x + d * Math.sin(a), z = from.z + d * Math.cos(a);
+              if (!clear(x, z, low, id, space) || !g.free(x, z) || (low && !flat(w.x, w.z, x, z))) continue;
+              if (run(from.x, from.z, a, SOLID, d, g) < d) continue;
+              w.x = x;
+              w.z = z;
+              break search;
+            }
       }
       const c = cellOf(w.x, w.z);
       if (c < 0) return;

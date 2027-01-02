@@ -766,7 +766,10 @@ export class BodyMesh {
       const range = eye ? Math.hypot(p[o] - eye.x, p[o + 2] - eye.z) : Infinity;
       if (eye && range < 0.8 && Math.abs(p[o + 1] - eye.y + 1.2) < 1.5) continue;
       const metres = tall * p[o + P.SCALE];
-      const px = !eye ? map * metres : camera && this.real ? bodyPixels(camera, height, p[o], p[o + 1], p[o + 2], metres) : REFERENCE_HEIGHT / range;
+      const projected = !eye ? map * metres : camera && this.real ? bodyPixels(camera, height, p[o], p[o + 1], p[o + 2], metres) : REFERENCE_HEIGHT / range;
+      // A short child on a low-resolution screen must still be wholly
+      // photographic nearby. Zero means outside the camera, shadow only.
+      const px = range <= 15 && projected > 0 ? Math.max(PHOTO_PIXELS[3] + 8, projected) : projected;
       const d = REFERENCE_HEIGHT / px;
       // At the 19–27 px handoff the smallest stand-in already resolves
       // the silhouette. Avoid drawing an entire mid-detail outfit beneath it.
