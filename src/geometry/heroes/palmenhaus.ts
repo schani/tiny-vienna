@@ -1,3 +1,4 @@
+import { INSIDE_IRON } from '../palmenhaus/finish';
 import * as THREE from 'three';
 import type { CityData, Pt2 } from '../../types';
 import { tagMesh } from '../cutaway';
@@ -1400,6 +1401,7 @@ function glazingBars(p: Part, g: Glass) {
 /** The frame is painted cream on the brasserie side (interior views 4,
  * 7 and 11). Split the finish by face normal, keeping one physical rib. */
 function enamel(p: Part) {
+  const paint = 'metal#' + INSIDE_IRON.toString(16).padStart(6, '0');
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
   const v = p.pos;
   for (let i = 0; i < p.tint.length; i++) {
@@ -1418,7 +1420,7 @@ function enamel(p: Part) {
     const outer = end ? n.x * x : leaf ? n.x * -x : n.z * z + n.y * up;
     // Keep the external maintenance walks, ridge railings and gutters green.
     if (!end && !leaf && (Math.hypot(z, up) > R + 0.28 && (Math.abs(z) > LANTERN + 0.1 || y > lanternTop(Math.min(Math.abs(z), LANTERN)) + 0.07))) continue;
-    if (outer < 0) p.tint[i] = 'metal#e5dfcc';
+    if (outer < 0) p.tint[i] = paint;
   }
 }
 
