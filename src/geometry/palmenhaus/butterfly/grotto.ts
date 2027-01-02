@@ -66,7 +66,7 @@ export async function grotto(group: THREE.Group, ctx: Context) {
       );
     shader.fragmentShader =
       'uniform mat3 grottoBasis;\n' +
-      projection +
+      projection + '\n' +
       shader.fragmentShader.replace(
         '#include <normal_fragment_maps>',
         `
