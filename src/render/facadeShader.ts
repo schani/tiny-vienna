@@ -390,20 +390,16 @@ void main() {
       float wear = grit( P, 9.0 ).r;
       float corner = 1.0 - smoothstep( 0.0, 0.045, max( l.in_.x, l.in_.y ) );
       float chip = smoothstep( 0.56, 0.76, wear - 0.17 * coarse.r + 0.17 * corner ) * ( 1.0 - smoothstep( 0.002, 0.008, wide ) );
-      // A few runs of pointing continue across perpends. Choose by
-      // the bed coordinate, never by all the edges of a single block.
+      // Only the older pier has broad mortar smears. Keep the cool
+      // west patch legible with a thin, low contrast joint.
       float lime = 0.0;
-      if ( ( greyBed || pier ) && l.way.y != 0.0 ) {
-        float bedY = q.y - l.way.y * l.joint;
-        float run = abs( q.x ) + 0.23 * ( patch_.g - 0.5 );
-        if ( greyBed ) {
-          if ( abs( bedY - 17.2 ) < 0.15 ) lime = 1.0 - smoothstep( 0.43, 0.81, abs( run - 5.45 ) );
-          if ( abs( bedY - 16.8 ) < 0.15 ) lime = 1.0 - smoothstep( 0.13, 0.56, abs( run - 4.28 ) );
-        } else lime = smoothstep( 0.70, 0.89, batch + 0.14 * ( patch_.g - 0.5 ) );
+      if ( pier && l.way.y != 0.0 ) {
+        lime = smoothstep( 0.70, 0.89, batch + 0.14 * ( patch_.g - 0.5 ) );
         lime *= smoothstep( 0.26, 0.64, cloud.r + 0.27 * coarse.r );
       }
-      float halfGap = 0.0011 + 0.006 * wear + lime * 0.023 + ( pier ? 0.008 : 0.004 ) * chip;
-      float dist = l.joint + 0.0016 * fine.r + ( pier ? 0.022 : greyBed ? 0.026 : 0.009 ) * coarse.r - halfGap;
+      float halfGap = greyBed ? 0.0065 + 0.0015 * ( patch_.r - 0.5 ) :
+        0.0011 + 0.006 * wear + lime * 0.023 + ( pier ? 0.008 : 0.004 ) * chip;
+      float dist = l.joint + 0.0016 * fine.r + ( pier ? 0.022 : greyBed ? 0.006 : 0.009 ) * coarse.r - halfGap;
       float soft = max( wide, 0.0006 );
       float gap = ( 1.0 - smoothstep( -soft, soft, dist ) ) * min( 1.0, 3.0 * halfGap / soft );
       float bevel = ( 1.0 - gap ) * ( 1.0 - smoothstep( 0.0, max( 0.005 + 0.012 * chip, soft ), dist ) ) * min( 1.0, 0.006 / soft );
@@ -411,7 +407,9 @@ void main() {
       vec2 e = l.way * bevel * ( 0.63 + 0.28 * coarse.r );
       s.slope += across * e.x + vec3( 0.0, e.y, 0.0 );
       vec3 mortar = mix( mix( s.base * 0.95, paint * vec3( 1.24, 1.15, 0.99 ), lime ), paint * vec3( 0.36, 0.33, 0.30 ), age );
-      s.base = mix( s.base * ( 1.0 - 0.15 * bevel ), mortar * ( 1.0 + ( wear - 0.5 ) * min( 1.0, 0.002 / soft ) ), gap );
+      if ( greyBed ) mortar = paint * vec3( 1.058, 0.995, 0.871 );
+      else mortar *= 1.0 + ( wear - 0.5 ) * min( 1.0, 0.002 / soft );
+      s.base = mix( s.base * ( 1.0 - 0.15 * bevel ), mortar, gap );
     }
     s.base = mix( vec3( dot( s.base, vec3( 0.3, 0.55, 0.15 ) ) ), s.base, 0.78 ) * vec3( 0.92, 0.915, 0.925 );
     // Rain runs down in long fingers and keeps clean what it washes; where none gets, coal smoke has made black crusts, thickest in the hollows

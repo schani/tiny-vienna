@@ -42,5 +42,7 @@ assert.deepEqual([...stone.matchAll(/\b(texture\w*|grit|rainFingers|texelFetch|r
 // conspicuous rectangular outlines around isolated replacement blocks.
 const pointing = part('float lime = 0.0;', 'float halfGap');
 assert.match(pointing,/l\.way\.y != 0\.0/);
-assert.match(pointing,/bedY = q\.y - l\.way\.y \* l\.joint/);
+assert.match(pointing,/if \( pier &&/);
+assert.doesNotMatch(pointing,/greyBed/);
+assert.match(stone,/if \( greyBed \) mortar = paint/);
 assert.match(wall,/centre = q \+ 0\.5 \* \( d\.yw - d\.xz \)/);
