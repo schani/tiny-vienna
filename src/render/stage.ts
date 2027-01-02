@@ -1910,7 +1910,12 @@ export class Stage {
   private readonly beyondVisible: THREE.Object3D[] = [];
   private readonly liveExtras: THREE.Object3D[] = [];
   private readonly steadyUniforms = (() => {
-    const { gTime: _t, gWind: _w, gAir: _air, gDrift: _drift, gClouds: _c, gVeil: _v, gClose: _n, gHaze: _h, gCloth: _cloth, gSwimming: _ducks, ...steady } = G;
+    const {
+      gTime: _t, gWind: _w, gAir: _air, gDrift: _drift, gClouds: _c, gVeil: _v,
+      gClose: _n, gHaze: _h, gCloth: _cloth, gSwimming: _ducks,
+      uHeapsHere: _heaps, gCoverSky: _coverSky, gBlades: _blades,
+      ...steady
+    } = G;
     return Object.values(steady);
   })();
 
