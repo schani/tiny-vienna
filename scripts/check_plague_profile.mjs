@@ -117,7 +117,7 @@ for (const [level, lod] of record.lods.entries()) {
     }
     const errors = [];
     for (const [row, left, right] of rows) {
-      let lo = Infinity, hi = -Infinity, zLo, zHi;
+      let lo = Infinity, hi = -Infinity, zLo, zHi, iLo, iHi;
       for (let i = 0; i < index.length; i += 3) {
         // Intersect both edges so that open boundaries also count.
         for (let j = 0; j < 3; j++) {
@@ -126,13 +126,18 @@ for (const [level, lod] of record.lods.entries()) {
           const t = (row - y[a]) / (y[b] - y[a]);
           const u = x[a] + t * (x[b] - x[a]);
           const depth = 1 / ((1 - t) / w[a] + t / w[b]);
-          if (u < lo) { lo = u; zLo = depth; }
-          if (u > hi) { hi = u; zHi = depth; }
+          if (u < lo) { lo = u; zLo = depth; iLo = a; }
+          if (u > hi) { hi = u; zHi = depth; iHi = a; }
         }
       }
       for (const [u, target, depth] of [[lo, left, zLo], [hi, right, zHi]]) {
         const scale = Math.hypot(...camera[0].slice(0, 3).map((v, k) => v - target * camera[2][k]));
         errors.push(100 * Math.abs(u - target) * depth / scale);
+        if (process.argv.includes("--rows")) {
+          const vertex = u === lo ? iLo : iHi;
+          const xyz = lod.c.map((v, k) => (v + lod.s * p[4 * vertex + k]).toFixed(3));
+          console.log(view, row, u === lo ? "left" : "right", ((u - target) * depth * 100 / scale).toFixed(1), "cm along image x, vertex", ...xyz);
+        }
       }
     }
     const mean = errors.reduce((a, b) => a + b, 0) / errors.length;

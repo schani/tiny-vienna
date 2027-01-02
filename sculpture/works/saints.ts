@@ -1583,7 +1583,23 @@ export default works(
               x + offset * (nx + mx) / divisor, Y0 + h + y, z + offset * (nz + mz) / divisor,
             ]);
           };
-          net(s, [section(i), section((i + 1) % bal.length)], { m, front: null, crease: 58 });
+          const left = section(i), right = section((i + 1) % bal.length);
+          const rows = [left];
+          // Two capstones between the square piers. Recess the shared
+          // bed by 5 mm over a 15 mm arris, keeping a continuous skin.
+          if (straight && h > 1.1) {
+            const half = .0075 / Math.hypot(bx - ax, bz - az);
+            for (const t of [.25, .75]) for (const u of [-half, 0, half]) {
+              const k = t + u;
+              rows.push(left.map(([x, y, z], j): V3 => {
+                const [xx, , zz] = right[j], inset = u === 0 ? .978 : 1;
+                const cx = ax + (bx - ax) * k, cz = az + (bz - az) * k;
+                return [cx + (x + (xx - x) * k - cx) * inset,
+                  Y0 + h + (y - Y0 - h) * (u === 0 ? .92 : 1), cz + (z + (zz - z) * k - cz) * inset];
+              }));
+            }
+          }
+          net(s, [...rows, right], { m, front: null, crease: 58 });
           s.farOnly(() => beam(s, [ax, Y0 + h, az], [bx, Y0 + h, bz], w, d, m));
         }
         if (straight) {
@@ -1880,7 +1896,11 @@ export default works(
         spoke(s, b, add(b, mul(d, 0.24)), 0.09, 0.006, 0.03, G);
       };
       const S = 1.12;
-      seraph(s, 300, 1.99, 7.36, 14, S, ST, { seated: true, flip: -1, handR: [-0.42, 1.06, 0.3], holdR: [-0.065, 1, -0.05], fineHands: true, gripRadius: 0.016, handL: [0.32, 0.72, 0.42], head: { yaw: -24, pitch: -8 }, props: (j) => lance(j.gripR, [-0.065, 1, -0.05], 0.8, 1.2) });
+      // The lower lance leans back towards the clouds in the Leopold
+      // view (C.Stadler/Bwag, reference/photos/pestsaeule/14.jpg).
+      // Rotate about the grip so the fingers remain wrapped around it.
+      const lean: V3 = [-0.065, 1, -0.35];
+      seraph(s, 300, 1.99, 7.36, 14, S, ST, { seated: true, flip: -1, handR: [-0.42, 1.06, 0.3], holdR: lean, fineHands: true, gripRadius: 0.016, handL: [0.32, 0.72, 0.42], head: { yaw: -24, pitch: -8 }, props: (j) => lance(j.gripR, lean, 0.8, 1.2) });
       seraph(s, 60, 1.99, 7.36, -14, S, ST, { seated: true, flip: 1, handL: [0.42, 1.12, 0.42], elbowL: [1, -0.3, 0], handR: [-0.08, 0.98, 0.34], head: { yaw: 22, pitch: -22 } });
       seraph(s, 180, 1.99, 7.36, 8, S, ST, { seated: true, flip: 1, handL: [0.14, 0.86, 0.44], handR: [-0.16, 0.84, 0.46], head: { pitch: 22 }, props: (j) => s.detail(() => { for (const f of [-1, 1]) s.slab(add(mid(j.handL, j.handR), [f * 0.12, 0.05, 0.06]), [0.24, 0.05, 0.3], 0.01, { m: ST, rx: 30, rz: f * 12, k: 0.01 }); }, 0.024) });
       seraph(s, 0, 1.1, 8.74, 6, S, ST, { bare: true, flip: 1, handR: [-0.34, 1.12, 0.3], handL: [0.12, 1.16, 0.32], head: { yaw: -14, pitch: 6 }, props: (j) => s.detail(() => { s.limb(add(j.handR, [0.0, 0.06, 0.03]), add(j.handR, [-0.22, 0.5, 0.0]), 0.02, 0.016, { m: G, k: 0.003 }); s.ball(add(j.handR, [0.02, 0.04, 0.05]), 0.055, { m: G, k: 0.003 }); s.limb(add(j.handR, [0, 0, 0.03]), add(j.handR, [0.3, -0.62, 0.12]), 0.022, 0.008, { m: G, k: 0.003 }); }, 0.02) });
