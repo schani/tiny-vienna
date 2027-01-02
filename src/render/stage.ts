@@ -1563,7 +1563,6 @@ export class Stage {
           for (const c of o.children) walkNear(c);
         };
         for (const r of this.parts.still) walkNear(r);
-        spotNear.sort((a, b) => a.d - b.d);
         detail.select({ zoom: 1, sharpness: 9, key: spotKey, inside: ALL, massesOnly: true, street: true, walk });
         const spotFar: typeof me.spotFar = [];
         const addFar = (m: THREE.Mesh, cx: number, cz: number, y: number, r: number, d: number) => {
@@ -1595,6 +1594,14 @@ export class Stage {
           for (const c of o.children) walkFar(c);
         };
         for (const r of this.parts.still) walkFar(r);
+        // Preserve front-to-back Early-Z across 16 m bands while batching shared GLSL programs within each band.
+        const progKey = (m: THREE.Mesh) => {
+          const mat = Array.isArray(m.material) ? m.material[0] : m.material;
+          if (!mat) return 0;
+          const p = (renderer.properties.get(mat) as { currentProgram?: { id: number } } | undefined)?.currentProgram;
+          return p ? p.id : (mat.id + 1_000_000);
+        };
+        spotNear.sort((a, b) => ((a.d >> 4) - (b.d >> 4)) || (progKey(a.m) - progKey(b.m)) || (a.d - b.d));
         // so that what is drawn next finds everything visible
         for (const s of spotNear) s.m.visible = true;
         me.spotNear = spotNear;
