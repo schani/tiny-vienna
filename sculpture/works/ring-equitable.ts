@@ -2,6 +2,7 @@ import { add, type V3 } from '../lib/math.ts';
 import { drape, hoop } from '../lib/drape.ts';
 import { putto } from '../lib/figure.ts';
 import type { Sculpt } from '../lib/sculpt.ts';
+import { cable, net, turned as wheel } from '../ornament.ts';
 import { works } from '../lib/work.ts';
 import { SIDES, curl, figure, lady, many, raptor, sitting, turned, type Side } from './ring-lib.ts';
 
@@ -66,23 +67,74 @@ const herme = (sg: Side) => (s: Sculpt) => {
   }, 0.045);
 };
 
-/** column with bands, 1.7 m, under the corner figures, and the turret over them; `y` = foot of the figure */
+/** The banded stone shaft sits on the projecting balcony course. The
+ * crocket fringe and lantern are metal (Palais Equitable, Ansicht 1/2). */
 function gehaeuse(s: Sculpt, y: number, h: number) {
-  const t = y + h;
-  s.piece(() => {
-    turned(s, [[0.42, 0], [0.42, 0.1], [0.36, 0.14], [0.31, 0.2], [0.34, 0.27], [0.32, 0.34], [0.27, 0.42], [0.25, y - 0.4], [0.32, y - 0.34], [0.32, y - 0.28], [0.27, y - 0.2], [0.34, y - 0.1], [0.38, y - 0.07], [0.38, y]]);
-    turned(s, [[0.3, t], [0.47, t + 0.07], [0.55, t + 0.15], [0.54, t + 0.22], [0.47, t + 0.29], [0.35, t + 0.35], [0.25, t + 0.42], [0.21, t + 0.52], [0.2, t + 0.72], [0.27, t + 0.76], [0.26, t + 0.81], [0.17, t + 0.88], [0.1, t + 0.98], [0.055, t + 1.14], [0.1, t + 1.21], [0.09, t + 1.28], [0.02, t + 1.42]]);
-  }, 0.034);
-  s.piece(() => {
-    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; s.tube([[Math.sin(a) * 0.5, t + 0.12, Math.cos(a) * 0.5], [Math.sin(a) * 0.54, t - 0.08, Math.cos(a) * 0.54]], [0.09, 0.03], { m: BRONZE, k: 0.01 }); }
-  }, 0.045);
-  s.tube([[0, y, -0.38], [0, y + h * 0.5, -0.42], [0, t + 0.1, -0.36]], 0.05, { m: BRONZE });
+  const t = y + h, stone = '#b8a99b', trim = '#c1b3a3';
+  const copper = '#536059', dark = '#373f3c';
+  const metal = { m: copper, front: null }, origin: V3 = [0, 0, 0];
+  const radial = (a: number, r: number, y: number): V3 => [r * Math.sin(a), y, r * Math.cos(a)];
+  // Cantilever and the two wall cramps. The corner returns are deeper
+  // than the face of a pier when seen along its bisector.
+  s.block([0, -0.021, -0.235], [0.83, 0.19, 1.3], stone);
+  s.block([0, -0.167, -0.295], [0.72, 0.11, 1.26], stone);
+  s.block([0, y - 0.1, -0.475], [0.48, 0.13, 0.84], stone);
+  s.block([0, t + 0.12, -0.49], [0.48, 0.14, 0.8], dark);
+  s.turned([
+    [0.40, 0.07, 0], [0.40, 0.132, 20], [0.36, 0.166, 52], [0.33, 0.2, 20],
+    [0.275, 0.31, 32], [0.25, 0.38, 0], [0.30, 0.401, -50], [0.31, 0.43, 0],
+    [0.30, 0.473, 23], [0.25, 0.51, 56], [0.229, 0.525, 0],
+  ], [[0.4, 0.07, 0], [0.38, 0.16, 35], [0.26, 0.37, 10], [0.29, 0.45, 0], [0.23, 0.53, 50]], stone, 24);
+  // Follow each flute along the helix, so the arrises stay continuous.
+  net(s, Array.from({ length: 13 }, (_, j) => Array.from({ length: 81 }, (_, i) => {
+    const u = j / 12, a = Math.PI * i / 40 + 1.98 * u;
+    const r = j === 0 || j === 12 ? 0.244 : 0.229 + 0.008 * Math.sin(Math.PI * u) + 0.0085 * Math.cos(i * Math.PI / 2);
+    return radial(a, r, 0.51 + (y - 0.91) * u);
+  })), { front: null, m: trim, crease: 77 });
+  s.farOnly(() => wheel(s, origin, [[0.232, 0.51], [0.233, y - 0.4]], 12, { front: null, far: true, m: trim }));
+  s.turned([
+    [0.23, y - 0.414, 0], [0.262, y - 0.397, -50], [0.268, y - 0.37, 0],
+    [0.25, y - 0.346, 38], [0.27, y - 0.26, -15], [0.349, y - 0.19, -40],
+    [0.382, y - 0.177, -56], [0.405, y - 0.146, -20], [0.414, y - 0.106, 0],
+    [0.4, y - 0.083, 45], [0.415, y - 0.07, -25], [0.413, y - 0.012, 0],
+    [0.392, y, 78], [0, y, 90],
+  ], [[0.24, y - 0.42, 0], [0.27, y - 0.28, -20], [0.41, y - 0.15, -25], [0.41, y, 0], [0, y, 90]], trim, 24);
+  const tau = Math.PI * 2;
+  for (let i = 0; i < 14; i++) {
+    const a = tau * i / 14;
+    for (const [base, r, dir] of [[0.38, 0.268, -1], [y - 0.35, 0.265, 1]]) {
+      cable(s, [radial(a, r - 0.022, base), radial(a, r + 0.032, base + dir * 0.072),
+        radial(a, r + 0.083, base + dir * 0.111), radial(a, r + 0.071, base + dir * 0.162)],
+      u => 0.016 + 0.044 * Math.sin(Math.PI * u), { ...metal, n: 5 });
+    }
+  }
+  // Shallow bell with a hollow soffit and a pierced lantern.
+  wheel(s, origin, [[0, t + 0.37], [0.27, t + 0.31], [0.47, t + 0.17], [0.49, t + 0.05],
+    [0.55, t + 0.05], [0.55, t + 0.14], [0.5, t + 0.16], [0.465, t + 0.248],
+    [0.37, t + 0.345], [0.19, t + 0.415], [0.18, t + 0.48], [0, t + 0.48]], 20, { ...metal, far: true });
+  wheel(s, origin, [[0, t + 0.735], [0.195, t + 0.735], [0.19, t + 0.79],
+    [0.083, t + 0.85], [0.045, t + 0.931], [0, t + 0.983]], 10, { ...metal, far: true });
+  for (let i = 0; i < 8; i++) {
+    const a = tau * i / 8;
+    cable(s, [radial(a, 0.14, t + 0.46), radial(a, 0.14, t + 0.76)], 0.03, { ...metal, n: 5, far: true });
+    cable(s, [radial(a, 0.16, t + 0.466), radial(a, 0.39, t + 0.35), radial(a, 0.5, t + 0.24),
+      radial(a, 0.535, t + 0.15), radial(a, 0.548, t - 0.141)], 0.024, { ...metal, n: 6 });
+    for (let j = 0; j < 4; j++) {
+      const b = a + j * tau / 32;
+      cable(s, Array.from({ length: 7 }, (_, k) => {
+        const u = (j + k / 6) / 4;
+        return radial(b + k * tau / 192, 0.53, t - 0.092 + 0.14 * Math.sin(Math.PI * u) + 0.038 * Math.sin(Math.PI * k / 6));
+      }), 0.013, { ...metal, n: 5 });
+    }
+    cable(s, Array.from({ length: 11 }, (_, j) => radial(a + tau * j / 80, 0.524,
+      t - 0.08 + 0.195 * Math.sin(Math.PI * j / 10))), 0.022, { ...metal, n: 5 });
+  }
 }
 /** young woman holding her mantle and a book */
 function eckfrau(s: Sculpt) {
   s.tone = BRONZE;
   s.nearTris = 30000;
-  s.farTris = 1100;
+  s.farTris = 2450;
   gehaeuse(s, 1.72, 2.72);
   s.at({ pos: [0, 1.72, 0.02], scale: 1.36 }, () => lady(s, 0.045, 1, { head: { yaw: -16, pitch: 12 }, handR: [0.02, 1.2, 0.24], elbowR: [-1, -0.5, 0], handL: [0.27, 0.94, 0.16], elbowL: [1, 0, -0.4] }, { seed: 7 }, () => s.slab([-0.02, 1.22, 0.28], [0.2, 0.26, 0.06], 0.01, { k: 0.006, rz: 14 })));
 }
@@ -90,7 +142,7 @@ function eckfrau(s: Sculpt) {
 function eckmann(s: Sculpt) {
   s.tone = BRONZE;
   s.nearTris = 30000;
-  s.farTris = 1100;
+  s.farTris = 2450;
   gehaeuse(s, 1.72, 2.72);
   s.at({ pos: [0, 1.72, 0.02], scale: 1.36 }, () => figure(s, 0.045, {
     dress: 'tunic', hem: 0.62, beard: 'full', hat: 'cap', headScale: 1.1, side: -5, head: { yaw: 18, pitch: 10 }, footR: [-0.12, 0.07, 0], footL: [0.17, 0.07, 0.14],

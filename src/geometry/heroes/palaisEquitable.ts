@@ -146,6 +146,31 @@ function drum(p: Part, x: number, z: number) {
   for (const y of [14.45, 14.8]) palmette(p, BRONZE, x, y, z, 0.42, 0.42, 0.08, 5);
 }
 
+/** Bronze tendrils fixed straight into the rose granite, with granite
+ * visible through the scrolls. The lower boss is a convex oval. */
+function cartouche(p: Part, x: number, side: number) {
+  const z = 0.159;
+  for (const y of [14.32, 15.94]) {
+    p.box(TRIM, x - 0.34, x + 0.34, y - 0.035, y + 0.035, 0, 0.24, true);
+    p.box(BRONZE, x - 0.31, x + 0.31, y + 0.035, y + 0.069, 0, 0.205);
+  }
+  mask(p, BRONZE, x, 15.63, z, 0.32, side < 0);
+  relief(p, BRONZE, x, 14.86, z, 0.335, 0.42, 12, 14, (u, v) => {
+    const r = Math.hypot(u, v);
+    return r < 1 ? 0.108 * Math.sqrt(1 - r * r) + 0.043 * Math.exp(-((r - 0.82) ** 2) * 180) : 0;
+  });
+  for (const d of [-1, 1]) {
+    const at = (u: number, v: number): Pt2 => [x + d * u, v];
+    stroke(p, BRONZE, [at(0, 14.47), at(0.18, 14.58), at(0.24, 14.82), at(0.14, 15.06),
+      at(0.07, 15.23), at(0.22, 15.43), at(0.19, 15.65), at(0.12, 15.69)], 0.036, z, 3);
+    for (const [a, b, y, h] of [[0.11, 0.26, 14.55, 0.14], [0.18, 0.3, 14.99, 0.14],
+      [0.08, 0.265, 15.2, 0.09], [0.15, 0.235, 15.4, 0.24], [0.09, 0, 15.25, 0.18]]) {
+      leaf(p, BRONZE, at(a, y), at(b, y + h), 0.44, z, 0.062, d * 0.028, true);
+    }
+  }
+  palmette(p, BRONZE, x, 14.46, z, 0.32, 0.2, 0.06, 5);
+}
+
 /** three storeys over the balcony */
 function upper(p: Part, len: number, bays: Bay[]) {
   const one = bays.map((b): Win => (b.pav ? { x: b.x, w: 1.3, lo: BALCONY + 0.02, hi: 15.75, arch: true } : { x: b.x, w: 1.2, lo: BALCONY + 0.02, hi: 15.3 }));
@@ -168,8 +193,7 @@ function upper(p: Part, len: number, bays: Bay[]) {
         const x = b.x + s * hw;
         p.box(TRIM, x - 0.42, x + 0.42, BALCONY, 14.3, 0, 0.3);
         p.box(GRANITE, x - 0.3, x + 0.3, 14.3, 20.2, 0, 0.16);
-        p.box(BRONZE, x - 0.2, x + 0.2, 14.5, 15.7, 0.16, 0.2);
-        drum(p, x, 0.2);
+        cartouche(p, x, s);
         p.box(BRONZE, x - 0.33, x + 0.33, 19.9, 20.32, 0, 0.2);
         for (const k of [-0.18, 0.18]) palmette(p, BRONZE, x + k, 19.9, 0.2, 0.34, 0.42, 0.08, 3);
         p.box(BRONZE, x - 0.38, x + 0.38, 20.32, 20.42, 0, 0.3);
