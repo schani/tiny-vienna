@@ -171,6 +171,8 @@ function pavilion(p: Part, g: Glass, butterflies: boolean) {
   const q = new Part();
   const h = new Glass();
   const zf = PAV;
+  const half = butterflies ? 1.8 : 1.94;
+  const transom = butterflies ? 3.55 : 3.86;
   sides(q, -PAV, PAV, -PAV, PAV, (f, l, side) => {
     const m = l / 2;
     if (butterflies && side === 1) {
@@ -181,7 +183,7 @@ function pavilion(p: Part, g: Glass, butterflies: boolean) {
       return;
     }
     if (side === 0) {
-      const door = { ...PAV_DOOR, x: m };
+      const door = { ...PAV_DOOR, x: m, w: half * 2, hi: 5.5 + half };
       archWall(f, STONE, 0, l, 0, 8.6, [door], 0, 0.7);
       archSurround(f, STONE, door, 0, 0.42, 0.14, 0);
       for (const s of [-1, 1]) f.box(STONE, m + s * 2.12 - 0.42, m + s * 2.12 + 0.42, 5.2, 5.55, 0, 0.26);
@@ -195,8 +197,8 @@ function pavilion(p: Part, g: Glass, butterflies: boolean) {
       festoon(f, ROUGH, m - 1.2, m + 1.2, 7.9, 0.35, 0.24, 0.24);
     }
     if (side !== 2) for (const x of [0, l - 0.85]) rustic(f, x, x + 0.85, 0.95, 8.4, 0.02);
-    f.box(STONE, side === 0 ? 0 : -0.1, side === 0 ? m - 1.8 : l + 0.1, 0, 0.95, 0, 0.16);
-    if (side === 0) f.box(STONE, m + 1.8, l, 0, 0.95, 0, 0.16);
+    f.box(STONE, side === 0 ? 0 : -0.1, side === 0 ? m - half : l + 0.1, 0, 0.95, 0, 0.16);
+    if (side === 0) f.box(STONE, m + half, l, 0, 0.95, 0, 0.16);
   });
 
   // door of iron and glass
@@ -207,24 +209,24 @@ function pavilion(p: Part, g: Glass, butterflies: boolean) {
       h.flat(x, x + 0.88, 0.75, 3.55, z, 3, 2);
       q.box(IRON, x, x + 0.88, 0, 0.75, z - 0.05, z + 0.06, true);
     }
-    h.flat(-1.8, 1.8, 3.55, 5.5, z, 8, 2);
-  } else h.flat(-1.8, 1.8, 0.75, 5.5, z, 8, 4);
+    h.flat(-half, half, 3.55, 5.5, z, 8, 2);
+  } else h.flat(-half, half, 0.75, 5.5, z, 8, 4);
   for (const i of range(12)) {
-    const [a, b] = [-1.8 * Math.cos(i * Math.PI / 12), -1.8 * Math.cos((i + 1) * Math.PI / 12)];
-    const top = (x: number) => 5.5 + Math.sqrt(Math.max(0, 1.8 ** 2 - x * x));
+    const [a, b] = [-half * Math.cos(i * Math.PI / 12), -half * Math.cos((i + 1) * Math.PI / 12)];
+    const top = (x: number) => 5.5 + Math.sqrt(Math.max(0, half ** 2 - x * x));
     h.quad([a, 5.5, z], [b, 5.5, z], [b, top(b), z], [a, top(a), z], i / 2, 0, (i + 1) / 2, 2);
   }
-  if (!butterflies) q.box(IRON, -1.8, 1.8, 0, 0.75, z - 0.05, z + 0.06);
+  if (!butterflies) q.box(IRON, -half, half, 0, 0.75, z - 0.05, z + 0.06);
   if (!butterflies) for (const s of [-1, 1]) q.arc(IRON_DARK, s * 0.45, 0.4, 0.2, 0.26, z + 0.06, z + 0.09, 0, 2 * Math.PI, 24);
-  for (const x of [-1.76, -0.92, 0, 0.92, 1.76]) q.box(IRON, x - 0.05, x + 0.05, butterflies && !x ? 3.55 : 0, x || butterflies ? 5.6 : 3.6, z, z + 0.12, true);
-  for (const y of [3.55, 4.7]) q.box(IRON, -1.8, 1.8, y - 0.06, y + 0.06, z, z + 0.14);
+  for (const x of [0.04 - half, -0.92, 0, 0.92, half - 0.04]) q.box(IRON, x - 0.05, x + 0.05, butterflies && !x ? 3.55 : 0, x || butterflies ? 5.6 : transom, z, z + 0.12, true);
+  for (const y of [transom, 4.7]) q.box(IRON, -half, half, y - 0.06, y + 0.06, z, z + 0.14);
   for (let i = -3; i <= 3; i++) {
     const x = i * 0.45;
-    q.box(IRON, x - 0.022, x + 0.022, 5.48, 5.5 + Math.sqrt(1.75 ** 2 - x ** 2), z - 0.03, z + 0.05, true);
+    q.box(IRON, x - 0.022, x + 0.022, 5.48, 5.5 + Math.sqrt((half - 0.05) ** 2 - x ** 2), z - 0.03, z + 0.05, true);
   }
   q.box(IRON, -1.54, 1.54, 6.27, 6.33, z - 0.03, z + 0.04, true);
-  q.arc(IRON, 0, 5.5, 1.68, 1.8, z, z + 0.12, 0, Math.PI, 24);
-  for (const i of range(4)) festoon(q, IRON, -1.8 + i * 0.9, -0.9 + i * 0.9, 4.66, 0.22, z + 0.16, 0.07);
+  q.arc(IRON, 0, 5.5, half - 0.12, half, z, z + 0.12, 0, Math.PI, 24);
+  for (const i of range(4)) festoon(q, IRON, half * (i / 2 - 1), half * (i / 2 - 0.5), 4.66, 0.22, z + 0.16, 0.07);
   if (butterflies) {
     q.flat('#26346f', -1.5, 1.5, 5.45, 6.5, z + 0.2);
     q.arc('#26346f', 0, 5.9, 0, 1.35, z + 0.14, z + 0.2, 0.3, Math.PI - 0.3, 24);
@@ -261,10 +263,10 @@ function pavilion(p: Part, g: Glass, butterflies: boolean) {
   q.volume(block(-PAV - 0.6, PAV + 0.6, -PAV - 0.6, PAV + 0.6), 9.3, 9.42, ROUGH, STONE);
   q.dentils(STONE, -PAV, PAV, 8.86, 9.04, zf + 0.1, zf + 0.42, 0.55);
   for (const s of [-1, 1]) {
-    const x = s * 2.95;
+    const x = s * (butterflies ? 2.95 : 3.04);
     q.box(STONE, x - 0.62, x + 0.62, 0, 0.98, zf, zf + 1.15);
-    ionic(q, x, zf + 0.55, 0.98, 8.0, 0.42);
-    q.box(STONE, x - 0.5, x + 0.5, 8.0, 8.6, zf, zf + 0.95);
+    ionic(q, x, zf + 0.55, 0.98, butterflies ? 8 : 7.85, 0.42);
+    q.box(STONE, x - 0.5, x + 0.5, butterflies ? 8 : 7.85, 8.6, zf, zf + 0.95);
     q.run([[x - 0.6, zf], [x - 0.6, zf + 0.95], [x + 0.6, zf + 0.95], [x + 0.6, zf]], mould, STONE);
     q.box(ROUGH, x - 1.1, x + 1.1, 9.38, 9.44, zf, zf + 1.6);
     q.box(STONE, s > 0 ? 2.45 : -4.1, s > 0 ? 4.1 : -2.45, 9.4, 11.8, zf - 1.7, zf + 0.25, true);
@@ -273,22 +275,23 @@ function pavilion(p: Part, g: Glass, butterflies: boolean) {
   }
   q.box(STONE, -2.45, 2.45, 9.4, 11.35, zf - 0.6, zf + 0.05);
   // The bowed copper panel hangs between the garland figures (032).
-  const edge = (x: number) => 0.16 * (1 - (x / 1.35) ** 2);
+  const plaque = butterflies ? 1.35 : 1.1;
+  const edge = (x: number) => 0.16 * (1 - (x / plaque) ** 2);
   for (const i of range(12)) {
-    const a = -1.35 + 0.225 * i, b = a + 0.225;
-    const point = (x: number, y: number, d: number): V3 => [x, y + edge(x), zf + d + edge(x) * 0.55];
+    const a = plaque * (i / 6 - 1), b = a + plaque / 6;
+    const point = (x: number, y: number, d: number): V3 => [x, y + edge(x) - (butterflies ? 0 : 0.12), zf + d + edge(x) * 0.55];
     q.quad('#8c9c84', point(a, 9.83, 0.11), point(b, 9.83, 0.11), point(b, 10.98, 0.11), point(a, 10.98, 0.11));
     for (const y of [9.83, 10.98]) q.limb(ROUGH, point(a, y, 0.13), point(b, y, 0.13), 0.053, 0.053, 5);
   }
   for (const s of [-1, 1]) {
-    const x = s * 1.47;
+    const x = s * (plaque + 0.12);
     q.lathe(ROUGH, [[0.1, 9.78], [0.14, 10.03], [0.07, 10.31], [0.14, 10.42], [0.09, 10.82], [0.13, 11.04]], x, zf + 0.16, 10);
   }
   lionHead(q, 0, 7.85, zf + 0.35, 0.42);
   carve(q, ROUGH, [-1, 1].flatMap((s) => range(4).map((i) => leaf([[s * 0.3, 7.7, zf + 0.12], [s * (0.8 - i * 0.05), 7.68 + i * 0.14, zf + 0.2], [s * (1.3 - i * 0.12), 7.5 + i * 0.27, zf + 0.1]], 0.12))));
 
   // clerestory of copper and glass, tent roof, crown of laurel
-  const [a, y0, y1] = [3.35, 9.4, 12.75];
+  const [a, y0, y1] = [butterflies ? 3.35 : 3.57, 9.4, 12.75];
   sides(q, -a, a, -a, a, (f, l) => {
     const w = (l - 1.1) / 3;
     const wins = range(3).map((i): Win => ({ x: 0.55 + w * (i + 0.5), w: w - 0.36, lo: 11.0, hi: 12.5 }));
@@ -296,8 +299,8 @@ function pavilion(p: Part, g: Glass, butterflies: boolean) {
     for (const o of wins) f.pane(o, -0.12, IRON, 3, 1, 0.06, '#46565c');
     for (const i of range(4)) f.box(COPPER_DARK, 0.4 + i * w, 0.7 + i * w, 10.8, 12.7, 0, 0.12);
   });
-  q.run(block(-a, a, -a, a), [[0, 12.6], [0.45, 12.75], [0.5, 12.95], [0.55, 13.05]], COPPER_DARK, true);
-  const tent: Pt2[] = [[a + 0.5, 13.05], [a - 0.1, 13.35], [2.1, 14.95], [0.9, 16.35], [0.42, 17.0]];
+  q.run(block(-a, a, -a, a), [[0, 12.6], [0.45, 12.75], [0.5, 12.95], [3.9 - a, 13.05]], COPPER_DARK, true);
+  const tent: Pt2[] = [[3.85, 13.05], [a - 0.1, 13.35], [2.1, 14.95], [0.9, 16.35], [0.42, 17.0]];
   for (let i = 0; i + 1 < tent.length; i++) {
     const [[r0, h0], [r1, h1]] = [tent[i], tent[i + 1]];
     for (const k of range(4)) q.on([0, 0], [Math.cos((k * Math.PI) / 2), Math.sin((k * Math.PI) / 2)], (f) => f.quad(COPPER, [-r0, h0, r0], [r0, h0, r0], [r1, h1, r1], [-r1, h1, r1]));
@@ -427,24 +430,8 @@ function wing(p: Part, g: Glass, lamp: Part, dir: 1 | -1) {
     }
   }
   const vx = X(-66.2);
-  p.box(STONE, vx - 0.8, vx + 0.8, 0, 0.4, 2.7, 4.3, true);
-  p.box(STONE, vx - 0.6, vx + 0.6, 0.4, 1.75, 2.9, 4.1, true);
-  p.box(STONE, vx - 0.72, vx + 0.72, 1.75, 1.95, 2.78, 4.22, true);
-  lionHead(p, vx, 1.12, 4.15, 0.34);
-  // The tall, spirally fluted urn has a narrower foot than the roof vases.
-  const bowl: Pt2[] = [[0.14, 2.23], [0.23, 2.29], [0.32, 2.41], [0.42, 2.65], [0.5, 2.94], [0.54, 3.22], [0.54, 3.4], [0.52, 3.49]];
-  p.lathe(ROUGH, [[0.31, 1.95], [0.31, 2.03], [0.24, 2.06], [0.22, 2.13], [0.13, 2.18], [0.14, 2.23]], vx, 3.5, 40);
-  const flute = (i: number, j: number): V3 => {
-    const [r, y] = bowl[j], a = i * Math.PI / 48 + (y - 2.23) * 0.47;
-    const radius = r - (j && j < bowl.length - 1 ? [0, 0.012, 0.029, 0.012][i % 4] : 0);
-    return [vx + radius * Math.sin(a), y, 3.5 + radius * Math.cos(a)];
-  };
-  p.curve(() => {
-    for (let i = 0; i < 96; i++) for (let j = 1; j < bowl.length; j++)
-      p.quad(STONE, flute(i, j - 1), flute(i + 1, j - 1), flute(i + 1, j), flute(i, j));
-  });
-  p.lathe(STONE, [[0.52, 3.49], [0.49, 3.54], [0.39, 3.59], [0.34, 3.66], [0.4, 3.69], [0.41, 3.73], [0.39, 3.76], [0.29, 3.78], [0.26, 3.87], [0.2, 3.94], [0.1, 3.99], [0, 4.01]], vx, 3.5, 48);
-  for (const s of [-1, 1]) p.arc(ROUGH, vx + s * 0.49, 3.59, 0.07, 0.14, 3.4, 3.6, 0, Math.PI * 2, 24);
+  if (dir < 0) eastUrn(p, vx);
+  else oldUrn(p, vx);
 
   // ridge: ventilators, walkway and railing; metal roof behind
   const [r0, r1] = span(pavilionEdge, HALL - HALL_END - 0.1);
@@ -486,6 +473,61 @@ function wing(p: Part, g: Glass, lamp: Part, dir: 1 | -1) {
   lamp.volume(block(w0, w1, BACK + 0.4, 2.5), 0.8, 0.9, '#8b8272', null);
   lamp.flat('#8b8d84', w0, w1, 0.9, 8.3, BACK + 0.45);
   for (const u of ribs.slice(0, 7)) palm(p, X(u + 2.1), 0.9, -3 + 1.1 * Math.sin(u * 2.3), 4.2 + 1.5 * Math.abs(Math.sin(u)), u);
+}
+
+/** Garden end of the double rib, measurements from Geolina163, Burggarten 8.
+ * The face of the die lies behind its two sunk side panels. */
+function eastUrn(p: Part, x: number) {
+  const z = 3.5;
+  p.box(ROUGH, x - 0.91, x + 0.91, 0, 0.2, 2.5, 4.42, true);
+  const ring = block(x - 0.59, x + 0.59, 2.9, 4.1);
+  p.run(ring, [[0.15, 0.19], [0.15, 0.32], [0.132, 0.33], [0.132, 0.36], [0.07, 0.41], [0.05, 0.45], [0.01, 0.47]], STONE, true);
+  p.box(STONE, x - 0.59, x + 0.59, 0.46, 1.67, 2.9, 4.1, true);
+  p.box(STONE, x - 0.45, x + 0.45, 0.47, 1.67, 4.1, 4.145);
+  for (const s of [-1, 1]) {
+    const c = x + s * 0.565;
+    p.box(STONE, c - 0.026, c + 0.026, 0.47, 1.67, 4.1, 4.145);
+    for (const y of [0.47, 1.58]) p.box(STONE, c - 0.12, c + 0.12, y, y + 0.09, 4.1, 4.146);
+  }
+  p.box(ROUGH, x - 0.56, x + 0.56, 1.67, 1.84, 2.94, 4.06, true);
+  p.run(block(x - 0.31, x + 0.31, z - 0.31, z + 0.31),
+    [[0.18, 1.84], [0.18, 1.88], [0.105, 1.89], [0.05, 1.92], [0.02, 1.96], [0.012, 2], [-0.31, 2]], STONE, true);
+  p.lathe(STONE, [[0.24, 1.99], [0.24, 2.09], [0.2, 2.1], [0.15, 2.15], [0.14, 2.18]], x, z, 32);
+  // Gadroons twist up from the foot and end in individual round-headed cuts.
+  const bowl: Pt2[] = [[0.14, 2.18], [0.215, 2.23], [0.29, 2.33], [0.39, 2.55], [0.46, 2.8], [0.505, 3.04], [0.515, 3.22], [0.512, 3.3], [0.51, 3.33], [0.495, 3.38], [0.45, 3.46], [0.34, 3.54]];
+  const point = (i: number, j: number): V3 => {
+    const [r, y] = bowl[j], a = i * Math.PI / 72 + 0.47 * Math.min(0, y - 3.16);
+    const t = (i % 6 - 3) / 2.6;
+    const cut = Math.sqrt(Math.max(0, 1 - t * t));
+    const radius = r - cut * Math.min(0.039, (y - 2.18) * 0.25) * (j >= 8 ? 0 : 1);
+    return [x + radius * Math.sin(a), y + (j === 7 || j === 8 ? 0.053 * cut : 0), z + radius * Math.cos(a)];
+  };
+  p.curve(() => {
+    for (let i = 0; i < 144; i++) for (let j = 1; j < bowl.length; j++)
+      p.quad(STONE, point(i, j - 1), point(i + 1, j - 1), point(i + 1, j), point(i, j));
+  });
+  p.lathe(STONE, [[0.34, 3.54], [0.29, 3.57], [0.3, 3.61], [0.32, 3.68], [0.32, 3.71], [0.29, 3.72], [0.22, 3.77], [0.12, 3.79], [0, 3.79]], x, z, 36);
+}
+
+function oldUrn(p: Part, vx: number) {
+  p.box(STONE, vx - 0.8, vx + 0.8, 0, 0.4, 2.7, 4.3, true);
+  p.box(STONE, vx - 0.6, vx + 0.6, 0.4, 1.75, 2.9, 4.1, true);
+  p.box(STONE, vx - 0.72, vx + 0.72, 1.75, 1.95, 2.78, 4.22, true);
+  lionHead(p, vx, 1.12, 4.15, 0.34);
+  // The tall, spirally fluted urn has a narrower foot than the roof vases.
+  const bowl: Pt2[] = [[0.14, 2.23], [0.23, 2.29], [0.32, 2.41], [0.42, 2.65], [0.5, 2.94], [0.54, 3.22], [0.54, 3.4], [0.52, 3.49]];
+  p.lathe(ROUGH, [[0.31, 1.95], [0.31, 2.03], [0.24, 2.06], [0.22, 2.13], [0.13, 2.18], [0.14, 2.23]], vx, 3.5, 40);
+  const flute = (i: number, j: number): V3 => {
+    const [r, y] = bowl[j], a = i * Math.PI / 48 + (y - 2.23) * 0.47;
+    const radius = r - (j && j < bowl.length - 1 ? [0, 0.012, 0.029, 0.012][i % 4] : 0);
+    return [vx + radius * Math.sin(a), y, 3.5 + radius * Math.cos(a)];
+  };
+  p.curve(() => {
+    for (let i = 0; i < 96; i++) for (let j = 1; j < bowl.length; j++)
+      p.quad(STONE, flute(i, j - 1), flute(i + 1, j - 1), flute(i + 1, j), flute(i, j));
+  });
+  p.lathe(STONE, [[0.52, 3.49], [0.49, 3.54], [0.39, 3.59], [0.34, 3.66], [0.4, 3.69], [0.41, 3.73], [0.39, 3.76], [0.29, 3.78], [0.26, 3.87], [0.2, 3.94], [0.1, 3.99], [0, 4.01]], vx, 3.5, 48);
+  for (const s of [-1, 1]) p.arc(ROUGH, vx + s * 0.49, 3.59, 0.07, 0.14, 3.4, 3.6, 0, Math.PI * 2, 24);
 }
 
 // ---------------------------------------------------------------- plants
