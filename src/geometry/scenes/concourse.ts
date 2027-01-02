@@ -26,6 +26,8 @@ function concourseMaterial({map,index,tiles}: Awaited<ReturnType<typeof hallText
     uniforms: {
       captured:{value:map}, depthIndex:{value:index}, depthTiles:{value:tiles},
       actors:{value:actors},
+      stairScreen:{value:key==='u3'?12.44:0},
+      bluePanels:{value:key==='museumsquartier'},
       paving:{value:new THREE.Vector3(key==='museumsquartier'?.31:.60,key==='museumsquartier'?.39:1.20,
                                       oper?.92:key==='stubentor'?-2.22:.38)},
       supports:{value:new THREE.Vector4(column-6,first,pitch,round?radius:0)},
@@ -51,7 +53,8 @@ function concourseMaterial({map,index,tiles}: Awaited<ReturnType<typeof hallText
       uniform vec2 actors[6];
       uniform vec3 paving; // tile dimensions and guidance strip offset in metres
       uniform float boardWidth, boardCentre;
-      uniform bool opernpassage;
+      uniform bool opernpassage, bluePanels;
+      uniform float stairScreen;
       uniform highp sampler2D depthIndex, depthTiles;
       // Each RG8 entry selects one 4x4 patch, stored as sixteen
       // consecutive R8 texels. The first 128 rows hold the sign SDF.
@@ -83,6 +86,13 @@ function concourseMaterial({map,index,tiles}: Awaited<ReturnType<typeof hallText
             float a=1.+slope.x*slope.x, disc=supports.w*supports.w*a-dx*dx;
             if(disc>0.) return min(back,z-(dx*slope.x+sqrt(disc))/a);
           } else if(abs(dx-.335*slope.x)<.285) return min(back,z-.335);
+        }
+        // At Herrengasse the thin bars around the stair are nearer than
+        // the wall. Start the depth search on the screen between its ends.
+        if(stairScreen>0.) {
+          float z=(stairScreen+point.x*section.w)/max(.01,section.z-slope.x*section.w);
+          float x=section.z*point.x+dxdt*z;
+          if(x>.89 && x<3.51) back=min(back,z);
         }
         return back;
       }
@@ -197,6 +207,12 @@ function concourseMaterial({map,index,tiles}: Awaited<ReturnType<typeof hallText
           }
         }
         vec3 c=hit.rgb;
+        // Recover the cobalt of the dark enamel through the smoked
+        // door glass. Leave the neutral joints and light strips alone.
+        if(bluePanels) {
+          float blue=smoothstep(.001,.008,c.b-max(c.r,c.g))*(1.-smoothstep(.024,.078,c.b));
+          c+=blue*vec3(0.,.003,.031);
+        }
         // Restore the bright cores of the diffusers after the LDR bake.
         c+=smoothstep(vec3(.81),vec3(.995),c)*2.1;
         // Integrate the 7 mm grout over the footprint of a screen pixel.
