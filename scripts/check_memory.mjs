@@ -215,9 +215,11 @@ async function checkParts(dist) {
   // The MAK and the neighbour of the Franziskanerkirche moved from the
   // houses to the landmarks in version 102 (41 MB of fine data, 5 MB decoded),
   // so the houses' limit went down by as much as the landmarks' went up.
+  // Street furniture holds the underground stairs: the furnished halls of 102
+  // added 14 MB of fine data, of which 5 at the Oper, fetched only close by.
   const budgets = {
     houses: [280, 1729, 46], landmark: [125, 841, 50], ground: [38, 84, 10],
-    shops: [3, 5, 2], furniture: [19, 23, 3], walk: [60, 0, 0],
+    shops: [3, 5, 2], furniture: [20, 36, 7], walk: [60, 0, 0],
   };
   for (const [kind, limits] of Object.entries(budgets)) {
     assert.ok(totals[kind], 'missing ' + kind);
