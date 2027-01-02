@@ -210,6 +210,7 @@ export function room() {
             else if (k % 4 !== 1) ringBox(j + k);
             else at(0, 0, 0, 0, () => bust(k + 5, 0.242), 0, 0, 0.59);
           });
+          rand(); // Preserve the stock layout after removing the sign.
         }
       }
       for (const z of [0.316, -0.267]) f.tube(0, 2.422, z, w - 0.121, w * 299);

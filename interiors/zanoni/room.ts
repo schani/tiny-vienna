@@ -192,6 +192,7 @@ export function room(): Interior {
   for (let i = 0; i < 4; i++) {
     const x = -3.97 + i * 0.266;
     for (let k = 0; k < 4; k++) for (let j = 0; j < 1 + k + (i % 2); j++) gift(x, 0.999 + j * 0.268, -1.212 - k * 0.258, (i + k) % 3);
+    rand(); // Preserve the stock layout after removing the sign.
   }
   // A short run of clear bins holds the spare cones on the staff side.
   at(4.58, 0, -3.093, -Math.PI / 2, () => {

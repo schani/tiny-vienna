@@ -227,6 +227,7 @@ export function room() {
         });
       }
       if (hero || rand() > 0.47) at(0.165, 0.785, 0.081, jitter(0.446), cake);
+      rand(); // Preserve the stock layout after removing the sign.
     });
   }
   at(-1.558, 0.012, -0.746, Math.PI / 2, () => bench(1.229));

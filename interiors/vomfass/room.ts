@@ -242,6 +242,7 @@ export function room() {
   at(-0.485, 0.55, -0.169, 0.151, () => hamper(1));
   for (let i = 0; i < 3; i++) {
     at(-0.237 + i * 0.117, 0.55, -0.139 + jitter(0.031), jitter(0.28), () => bottle(i + 4, i === 2));
+    rand(); // Preserve the stock layout after removing the sign.
   }
   at(-0.215, 0.55, -0.337, -0.066, () => {
     for (const a of [-1, 1]) box(oak, a * 0.189, 0.127, 0, 0.017, 0.254, 0.152);
@@ -254,6 +255,7 @@ export function room() {
     for (let i = 0; i < 2; i++) {
       const b = [3, 6, 2, 5, 1, 0][2 * j + i];
       at(-0.392 + i * 0.307, y + 0.011, -0.694, jitter(0.071), () => jug(b));
+      rand(); // Preserve the stock layout after removing the sign.
     }
     f.tube(-0.233, y + 0.367, -0.495, 0.631, 98);
   }

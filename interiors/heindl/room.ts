@@ -105,6 +105,7 @@ export function room() {
     box(custard, 0, 2.51, 0.02, 1.49, 0.35, 0.36);
     for (const y of [2.346, 2.672]) box(brass, 0, y, 0.204, 1.486, 0.012, 0.006);
     for (let j = -2; j <= 2; j++) box(cocoa, j * 0.287, 0.234, 0.206, 0.281, 0.399, 0.016);
+    rand(); // Preserve the stock layout after removing the sign.
     for (const side of [-1, 1]) box(cocoa, side * 0.735, 1.4, 0.02, 0.02, 1.86, 0.36);
     for (let k = 0; k < 6; k++) {
       const y = 0.49 + k * 0.303;

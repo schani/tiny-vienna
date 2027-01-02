@@ -198,6 +198,7 @@ export function room(): Interior {
     round(0x582722, x - 0.062, 0.845, z + 0.202, 0.081, 0.083);
     for (let n = 0; n < 9; n++)
       oval(cream, x - 0.062 + 0.058 * Math.sin(n * 0.699), 0.889, z + 0.202 + 0.057 * Math.cos(n * 0.699), 0.014, 0.019, 0.014);
+    rand(); // Preserve the stock layout after removing the sign.
   }
   wall(-3.335, -4.239, 8.341, Math.PI / 2, 1.294);
   // Lit string valance above the tables, reflected in the opposite back bar.
