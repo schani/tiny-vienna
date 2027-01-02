@@ -50,7 +50,7 @@ export function printed(mat: THREE.MeshStandardMaterial, station=false) {
   mat.customProgramCacheKey = () => 'press';
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uType, uPoster });
-    s.fragmentShader = POSTER_GLSL + s.fragmentShader;
+    s.fragmentShader = POSTER_GLSL + '\n' + s.fragmentShader;
     let code = 'vec3 ink = texture2D(map, vMapUv).rgb;';
     for (const [i, { map, rect, fade, poster }] of slots.entries()) {
       Object.assign(s.uniforms, { ['proof' + i]: map, ['cell' + i]: rect, ['fade' + i]: fade, ['poster' + i]: poster });

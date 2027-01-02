@@ -107,7 +107,7 @@ export class DomMarble {
       Object.assign(shader.uniforms,{ uMarble: this.map, uMarbleBay: this.bay, uCarving: this.amount });
       shader.vertexShader = 'varying vec3 vCarving;\n' + shader.vertexShader.replace('#include <begin_vertex>',
         '#include <begin_vertex>\n vCarving = position;');
-      shader.fragmentShader = 'varying vec3 vCarving;\n' + MARBLE + shader.fragmentShader.replace('#include <color_fragment>', `
+      shader.fragmentShader = 'varying vec3 vCarving;\n' + MARBLE + '\n' + shader.fragmentShader.replace('#include <color_fragment>', `
         #include <color_fragment>
         vec4 cut = engraving(vCarving,dFdx(vCarving),dFdy(vCarving)) * uCarving;
         diffuseColor.rgb *= (1. + cut.z) * (1. + cut.z) * (1. - .48 * cut.w);
