@@ -75,7 +75,7 @@ def motion(folder, inputs, room, light, slats):
                 raise ValueError(f'Missing slat edges at {dist} m in {light}')
 
 
-def render(folder, room, light):
+def captures(folder, room, light):
     w,h = room['w'],room['h']
     sill=room['sill']
     path=root/'public/data/interiors'/room['slug']
@@ -94,6 +94,13 @@ def render(folder, room, light):
             f.write(unpack(detail/f'{light}{k}.ktx2').tobytes())
         f.write(np.array([w,h,room['d'],(1.68-sill)/h,*room['bounds'],1,int(room.get('cards',False)),sill,room['top']-sill],dtype='f4').tobytes())
         f.write(cards[:1152])
+    return inputs
+
+
+def render(folder, room, light):
+    inputs = captures(folder, room, light)
+    w, sill = room['w'], room['sill']
+
     def screen(d):
         if room['slug'] != 'feldapotheke':
             return ''
@@ -134,13 +141,14 @@ def render(folder, room, light):
           round(np.percentile(delta,95),3),round(delta.mean(),3),delta.size,sep='\t',flush=True)
 
 
-with tempfile.TemporaryDirectory() as temp:
-    folder=Path(temp)
-    subprocess.run(['cc',root/'scripts/room_probe.c','-o',folder/'probe','-lEGL','-lGLESv2'],check=True)
-    os.environ.update(EGL_PLATFORM='surfaceless',LIBGL_ALWAYS_SOFTWARE='1',LP_NUM_THREADS='2')
-    slugs=[s for s in sys.argv[2:] if s!='--motion']
-    print('shop\tlight\tdistance\tmean acceleration\tp99' if '--motion' in sys.argv else 'shop\tlight\tmedian shift\tp95 blocks\tmean blocks\tblocks')
-    for room in json.loads((root/'src/geometry/interiors.json').read_text()):
-        if not slugs or room['slug'] in slugs:
-            for light in ('day','lamp'):
-                render(folder,room,light)
+if __name__ == '__main__':
+    with tempfile.TemporaryDirectory() as temp:
+        folder=Path(temp)
+        subprocess.run(['cc',root/'scripts/room_probe.c','-o',folder/'probe','-lEGL','-lGLESv2'],check=True)
+        os.environ.update(EGL_PLATFORM='surfaceless',LIBGL_ALWAYS_SOFTWARE='1',LP_NUM_THREADS='2')
+        slugs=[s for s in sys.argv[2:] if s!='--motion']
+        print('shop\tlight\tdistance\tmean acceleration\tp99' if '--motion' in sys.argv else 'shop\tlight\tmedian shift\tp95 blocks\tmean blocks\tblocks')
+        for room in json.loads((root/'src/geometry/interiors.json').read_text()):
+            if not slugs or room['slug'] in slugs:
+                for light in ('day','lamp'):
+                    render(folder,room,light)
