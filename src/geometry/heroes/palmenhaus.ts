@@ -227,7 +227,7 @@ function doors(p: Part, g: Glass, x: number, z: number, y: number, width: number
  * terminating at the hip rolls. Burggarten 033, above the plaque. */
 function copperTent(p: Part) {
   const pitch: Pt2[] = [[3.87, 13.04], [3.53, 13.31], [2.77, 14.1], [2, 14.98], [1.24, 15.91], [0.48, 16.91]];
-  const colors = ['#79a592', '#83aa96', '#739b8b', '#91ad98', '#749e88'];
+  const colors = ['#9cc3b2', '#a6c5ad', '#91b6ab', '#adbfad', '#98bbb0'];
   const seam = 'metal#597b6e';
   for (const j of range(4)) {
     const f = new Part();
@@ -262,8 +262,8 @@ function copperTent(p: Part) {
       f.limb(seam, [-r, y, r], [r, y, r], 0.015, 0.015, 5);
       f.limb(seam, [r, y, r], [s, h, s], 0.036, 0.036, 7);
       if (i > 1) for (const x of [-0.086, 0.033, 0.125]) {
-        const w = 0.013 * i;
-        f.quad('#a69073', [x - w, y, r + 0.004], [x + w, y, r + 0.004],
+        const w = 0.003 * i + 0.006 * Math.sin(i + x * 24);
+        f.quad('#9e9d82', [x - w, y, r + 0.004], [x + w, y, r + 0.004],
           [x + w, h, s + 0.004], [x - w, h, s + 0.004], 0.83);
       }
     }
@@ -571,19 +571,32 @@ function butterflyCove(p: Part, g: Glass, a: number, b: number, ribs: number[]) 
 
 /** The long edges overlap on the outside of the roof. Put the edge 4 mm
  * clear of the course below and lap by 32 mm. The bars carry the ends. */
-function lappedLights(p: Part, g: Glass, a: number, b: number) {
-  const cols = Math.round((b - a) / 0.54);
-  for (let i = 2; i + 1 < WING.length; i++) {
-    const [z, y] = WING[i], [v, h] = WING[i + 1];
+function lappedLights(p: Part, g: Glass, a: number, b: number, section: Pt2[], cols: number) {
+  for (let i = 0; i + 1 < section.length; i++) {
+    const [z, y] = section[i], [v, h] = section[i + 1];
     const d = Math.hypot(v - z, h - y);
-    const lip = (x: number): V3 => [x, y - (0.032 * (h - y) + 0.004 * (v - z)) / d,
-      z + (0.004 * (h - y) - 0.032 * (v - z)) / d];
     for (let j = 0; j < cols; j++) {
       const x = a + (b - a) * j / cols, u = a + (b - a) * (j + 1) / cols;
-      g.quad(lip(x), lip(u), [u, h, v], [x, h, v], 0, 0, 0, 0);
+      const seed = Math.sin(x * 51 + i * 7);
+      // The lower edge bows down between the bars. Both sides use the
+      // same transparent triangles, including the overlapping strip.
+      const lip = (t: number): V3 => {
+        const fall = 0.029 + (0.014 + 0.006 * seed) * 4 * t * (1 - t);
+        const depth = 0.006 + 0.003 * seed;
+        return [x + t * (u - x), y - (fall * (h - y) + depth * (v - z)) / d,
+          z + (depth * (h - y) - fall * (v - z)) / d];
+      };
+      const mid = (x + u) / 2, left = lip(0), low = lip(0.5), right = lip(1);
+      // Negative UV identifies both halves of one pane for the lime wash.
+      g.quad(left, low, [mid, h, v], [x, h, v], seed, -1, seed, -1);
+      g.quad(low, right, [u, h, v], [mid, h, v], seed, -1, seed, -1);
       if (j) p.limb(IRON, [x, y, z], [x, h, v], 0.028, 0.028, 4);
+      const edge = (pt: V3): V3 => [pt[0], pt[1] + 0.009 * (h - y) / d, pt[2] + 0.009 * (v - z) / d];
+      p.detail(0.009, () => {
+        p.quad('#bac4bf', left, low, edge(low), edge(left));
+        p.quad('#bac4bf', low, right, edge(right), edge(low));
+      });
     }
-    p.detail(0.012, () => p.limb('house#b3b8ad', lip(a), lip(b), 0.006, 0.006, 4));
   }
 }
 
@@ -605,8 +618,7 @@ function wing(p: Part, g: Glass, lamp: Part, dir: 1 | -1) {
       g.sheet(x0, x1, WING.slice(0, 2), Math.round(w / 0.7), 0.7);
       g.sheet(x0, x1, WING.slice(1, 3), Math.round(w / 0.36), 0.9);
     }
-    if (dir > 0) lappedLights(p, g, x0, x1);
-    else g.sheet(x0, x1, WING.slice(2), Math.round(w / 0.54), 0.62);
+    lappedLights(p, g, x0, x1, WING.slice(2), Math.round(w / 0.54));
     for (const y of porch ? [3.2] : [1.02, 2.3, 3.2]) p.box(IRON, x0, x1, y - 0.07, y + 0.07, 2.6, 2.74);
     if (!porch) for (const i of range(3)) festoon(p, IRON, x0 + (w * i) / 3, x0 + (w * (i + 1)) / 3, 3.1, 0.24, 2.72, 0.09);
   }
@@ -834,7 +846,8 @@ function eastUrn(p: Part, x: number) {
   };
   p.curve(() => {
     for (let i = 0; i < 144; i++) for (let j = 1; j < bowl.length; j++)
-      p.quad(STONE, point(i, j - 1), point(i + 1, j - 1), point(i + 1, j), point(i, j));
+      p.quad(j < 8 && (i % 6 === 2 || i % 6 === 3) ? '#d4cdb9' : STONE,
+        point(i, j - 1), point(i + 1, j - 1), point(i + 1, j), point(i, j), j < 4 ? 0.89 : 1);
   });
   p.lathe(STONE, [[0.34, 3.54], [0.29, 3.57], [0.3, 3.61], [0.32, 3.68], [0.32, 3.71], [0.29, 3.72], [0.22, 3.77], [0.12, 3.79], [0, 3.79]], x, z, 36);
 }
@@ -958,7 +971,9 @@ function hall(p: Part, g: Glass) {
     const b = RIBS[i + 1];
     const cols = Math.max(2, Math.round((b - a) / 0.55));
     const end = i === 0 || i === RIBS.length - 2;
-    g.sheet(X(a), X(b), vault(end ? 0.95 : roof), cols, 0.62);
+    const front = vault(end ? 0.95 : roof);
+    if (end) g.sheet(X(a), X(b), front.slice(0, 2), cols, 0.62);
+    lappedLights(p, g, X(a), X(b), front.slice(end ? 1 : 0), cols);
     g.sheet(X(a), X(b), flip(vault(SPRING)), cols, 0.62);
     g.sheet(X(a), X(b), LANTERN_SECTION, cols, 0.75);
   });
@@ -1765,20 +1780,21 @@ export function buildPalmenhaus(data: CityData, emissiveMaterials: THREE.MeshSta
   // The fixative in the summer lime wash diffuses more light. Share the
   // reflection shader with the clear panes and keep a single glass mesh.
   const tones = new Float32Array(g.pos.length / 3 * 4);
-  const clear = new THREE.Color('#809199'), lime = new THREE.Color('#d2d4c5');
+  const clear = new THREE.Color('#809199'), lime = new THREE.Color('#d2d4c5'), sky = new THREE.Color('#b2c6d0');
   for (let i = 0; i < g.pos.length; i += 18) {
     const x = g.pos[i], y = g.pos[i + 1], z = g.pos[i + 2];
     const tropical = x >= -66.6 && x < HALL - HALL_END && z > RIDGE[0];
-    const lap = tropical && y > 3.15 && g.uv[i / 3 * 2 + 2] === 0;
-    const washed = (tropical || (x > 27.8 && x < 32.15)) && y === 2.3 && z === 2.6;
-    const rgb = washed || lap ? lime : clear;
-    const k = 0.96 + 0.04 * Math.sin(23 * x + 7 * y);
+    const lap = g.uv[i / 3 * 2 + 1] === -1;
+    const seed = g.uv[i / 3 * 2];
+    const washed = (tropical || (x > -1.1 && x < 32.15)) && y === 2.3 && z === 2.6;
+    const rgb = lap ? sky : washed ? lime : clear;
+    const k = lap ? 0.94 + 0.06 * seed : 0.96 + 0.04 * Math.sin(23 * x + 7 * y);
     for (let j = 0; j < 6; j++) {
       const t = (i / 3 + j) * 4;
       tones[t] = rgb.r * k;
       tones[t + 1] = rgb.g * k;
       tones[t + 2] = rgb.b * k;
-      tones[t + 3] = washed ? 0.62 : lap ? 0.43 + 0.115 * Math.cos(x * 31 + y * 7) : 0.32;
+      tones[t + 3] = washed ? 0.62 : lap ? 0.51 + 0.087 * seed : 0.32;
     }
   }
   geo.setAttribute('color', new THREE.BufferAttribute(tones, 4));
