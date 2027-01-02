@@ -1846,7 +1846,7 @@ swap('shadowmap_vertex', 'shadowWorldNormal * directionalLightShadows[ i ].shado
 // before comparing (Castaño, Shadow Mapping Summary, bias and filtering).
 swap('shadowmap_pars_fragment', 'float getShadow( sampler2D shadowMap', `
 bool gSkipShadow = false;
-#if defined( SHADOWMAP_TYPE_PCF_SOFT ) && !defined( G_PANES )
+#if defined( SHADOWMAP_TYPE_PCF_SOFT ) && !defined( G_PANES ) && !defined( G_ROSE ) && !defined( G_SPRIG )
 vec4 gCubicWeights( float f ) {
   float a = 1.0 - f;
   return vec4( a*a*a, 4.0 - 6.0*f*f + 3.0*f*f*f, 4.0 - 6.0*a*a + 3.0*a*a*a, f*f*f ) / 6.0;
@@ -1854,7 +1854,7 @@ vec4 gCubicWeights( float f ) {
 #endif
 float getShadow( sampler2D shadowMap`);
 swap('shadowmap_pars_fragment', 'shadowCoord.z += shadowBias;', `
-#if defined( SHADOWMAP_TYPE_PCF_SOFT ) && !defined( G_PANES )
+#if defined( SHADOWMAP_TYPE_PCF_SOFT ) && !defined( G_PANES ) && !defined( G_ROSE ) && !defined( G_SPRIG )
   // Differentiate outside the frustum and back-face branches. A one-texel move
   // on the orthographic projection covers shadowRadius metres in either axis.
   vec3 plane = cross( dFdx( shadowCoord.xyz ), dFdy( shadowCoord.xyz ) );
@@ -1862,7 +1862,22 @@ swap('shadowmap_pars_fragment', 'shadowCoord.z += shadowBias;', `
   if ( gSkipShadow ) return 0.0;
   shadowCoord.z += shadowBias;`);
 swap('shadowmap_pars_fragment', 'uv -= f * texelSize;', `uv -= f * texelSize;
-#ifndef G_PANES
+#if defined( G_ROSE ) || defined( G_SPRIG )
+  // Like tree leaves (flora/materials.ts), tiny leaflets and grass blades are
+  // much smaller than a shadow texel; a 4-tap bilinear fetch matches them without
+  // the 16-tap architectural cubic filter or receiver-plane derivatives.
+  if ( shadowRadius < 1.0 ) {
+    vec2 dot_ = shadowCoord.xy * shadowMapSize - 0.5, part = fract( dot_ );
+    ivec2 o = clamp( ivec2( floor( dot_ ) ), ivec2( 0 ), ivec2( shadowMapSize ) - 2 );
+    vec4 z = vec4( texelFetch( shadowMap, o, 0 ).r,
+                   texelFetch( shadowMap, o + ivec2( 1, 0 ), 0 ).r,
+                   texelFetch( shadowMap, o + ivec2( 0, 1 ), 0 ).r,
+                   texelFetch( shadowMap, o + ivec2( 1, 1 ), 0 ).r );
+    vec4 free = step( vec4( shadowCoord.z ), z );
+    float lit = mix( mix( free.x, free.y, part.x ), mix( free.z, free.w, part.x ), part.y );
+    return mix( 1.0, lit, shadowIntensity );
+  }
+#elif !defined( G_PANES )
   if ( shadowRadius < 1.0 ) {
     // 1400 m far minus 50 m near. Bound the slope where the receiver
     // turns edge-on. A D16 depth step is 20.6 mm over this range.
