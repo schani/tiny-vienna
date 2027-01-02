@@ -1,3 +1,4 @@
+import { CloudBeam } from './cloudBeam';
 import { drift } from './breeze';
 import * as THREE from 'three';
 import { need } from '../need';
@@ -32,7 +33,7 @@ const DENSITY = /* glsl */ `float density( vec3 p ) {
 `;
 
 /** Along a point source's own ray, independent of the resolution, jitter
- * and history of the sky painting. Shared with the street's light probe. */
+ * and history of the sky painting. See cloudBeam.ts for the street equivalent. */
 export const CLOUD_RAY = /* glsl */ `
 uniform highp sampler3D field, fine, gaps;
 uniform vec2 uCloudOrigin;
@@ -77,19 +78,6 @@ float cloudRay( vec3 d, vec2 originXZ ) {
   return cloudTransmission( tau );
 }
 `;
-
-const PROBE = /* glsl */ `precision highp float;
-uniform vec2 gDrift;
-uniform vec3 uBeam;
-out vec4 light;
-${CLOUD_RAY}
-void main() {
-  float high = 1.0 - 0.85 * cirrus( uBeam );
-  vec2 dx = vec2( ${(160 * PER_METRE).toFixed(2)}, 0.0 );
-  vec2 slope = vec2( cloudRay( uBeam, uCloudOrigin + dx ) - cloudRay( uBeam, uCloudOrigin - dx ),
-                     cloudRay( uBeam, uCloudOrigin + dx.yx ) - cloudRay( uBeam, uCloudOrigin - dx.yx ) );
-  light = vec4( high * cloudRay( uBeam, uCloudOrigin ), ( vec2( 128.0 ) + 127.0 * high * slope ) / 255.0, 1.0 );
-}`;
 
 const COMMON = /* glsl */ `precision highp float;
 precision highp sampler3D;
@@ -224,7 +212,7 @@ export const veil = new THREE.Vector3(1, 0, 0);
 /** bytes in one frame: 19 MB at once would hold up the page for a tenth of a second */
 const SLAB = 1.5e6;
 /** Takes a volume to the graphics card slab by slab; three only binds it afterwards. */
-async function pour(renderer: THREE.WebGLRenderer, t: THREE.Data3DTexture, data: Uint8Array): Promise<void> {
+async function pour(renderer: THREE.WebGLRenderer, t: THREE.Data3DTexture, data: Uint8Array, beam?: CloudBeam): Promise<void> {
   const gl = renderer.getContext() as WebGL2RenderingContext, { width: w, height: h, depth: d } = t.image, four = t.format === THREE.RGBAFormat;
   const volume = gl.createTexture()!, layer = data.length / d, layers = Math.max(1, Math.floor(SLAB / layer)), way = (v: THREE.Wrapping) => (v === THREE.RepeatWrapping ? gl.REPEAT : gl.CLAMP_TO_EDGE);
   const bind = () => {
@@ -241,6 +229,16 @@ async function pour(renderer: THREE.WebGLRenderer, t: THREE.Data3DTexture, data:
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, z, w, h, n, four ? gl.RGBA : gl.RED, gl.UNSIGNED_BYTE, data.subarray(z * layer, (z + n) * layer));
+    if (beam) {
+      let start = performance.now();
+      for (let i = z; i < z + n; i++) {
+        beam.pack(data, i);
+        if (performance.now() - start >= 1.5) {
+          await new Promise(r => requestAnimationFrame(r));
+          start = performance.now();
+        }
+      }
+    }
     await new Promise((r) => requestAnimationFrame(r));
   }
   (t.image as unknown as { data: Uint8Array | null }).data = null;
@@ -258,11 +256,7 @@ export class Cumulus {
   private readonly uniforms = Object.fromEntries(
     ['field', 'fine', 'gaps', 'shape', 'sunVolume', 'sunBlur', 'filterSource', 'before'].map((k) => [k, { value: null as THREE.Texture | null }]),
   ) as Record<string, THREE.IUniform>;
-  private readonly probe = this.material(PROBE);
-  private readonly beam = new THREE.Vector3();
-  private readonly sample = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
-  private readonly pixel = new Uint8Array(4);
-  private waiting = false;
+  private readonly beam = new CloudBeam();
   private elapsed = 0;
   private readonly direct = new THREE.Vector3(1, 0, 0);
   private readonly sun = this.material(SUN);
@@ -287,8 +281,8 @@ export class Cumulus {
   constructor(private readonly renderer: THREE.WebGLRenderer, private readonly base: string) {
     this.quad.frustumCulled = false;
     this.scene.add(this.quad);
-    Object.assign(this.uniforms, { ...cumulus, gDrift: drift, uBeam: { value: this.beam }, sun: { value: this.towards }, altitude: { value: 0 }, slice: { value: 0 }, axis: { value: 0 }, gone: { value: new THREE.Vector2() }, since: { value: new THREE.Vector2() }, side: { value: SIDE }, jitter: { value: 0 }, reuse: { value: 0 } });
-    for (const m of [this.sun, this.blur, this.paint, this.probe]) m.uniforms = this.uniforms;
+    Object.assign(this.uniforms, { ...cumulus, sun: { value: this.towards }, altitude: { value: 0 }, slice: { value: 0 }, axis: { value: 0 }, gone: { value: new THREE.Vector2() }, since: { value: new THREE.Vector2() }, side: { value: SIDE }, jitter: { value: 0 }, reuse: { value: 0 } });
+    for (const m of [this.sun, this.blur, this.paint]) m.uniforms = this.uniforms;
   }
 
   private material(fragmentShader: string): THREE.RawShaderMaterial {
@@ -315,7 +309,8 @@ export class Cumulus {
         t.wrapS = t.wrapR = THREE.RepeatWrapping;
         t.wrapT = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
         t.unpackAlignment = 1;
-        await pour(this.renderer, t, data);
+        if (name === 'fine') this.beam.fine = data;
+        await pour(this.renderer, t, data, name === 'field' ? this.beam : undefined);
         this.uniforms[name].value = t;
       };
       await next('field', 384, 128, 384, 1);
@@ -331,7 +326,7 @@ export class Cumulus {
 
   /** what it draws with, for having the programs made beforehand */
   get pass(): Pass {
-    return [this.scene, this.quad, this.camera, [this.sun, this.blur, this.paint, this.probe], this.deep as unknown as THREE.WebGLRenderTarget];
+    return [this.scene, this.quad, this.camera, [this.sun, this.blur, this.paint], this.deep as unknown as THREE.WebGLRenderTarget];
   }
 
   private draw(m: THREE.RawShaderMaterial, target: THREE.WebGLRenderTarget | THREE.WebGL3DRenderTarget, layer = 0): void {
@@ -420,26 +415,13 @@ export class Cumulus {
     return this.flat.set(sun.x, Math.max(sun.y, 0.09), sun.z).normalize();
   }
 
-  /** One async pixel for the whole street. Keep it out of the steady
-   * lighting uniforms that invalidate baked rooms and the map. */
+  /** The cloud base moves about a metre between samples. Interpolate
+   * the direct beam and its slope every frame, including clock changes. */
   private shade(sun: THREE.Vector3, dt: number): void {
     this.elapsed += dt;
-    if (sun.y > 0 && !this.waiting && this.elapsed >= 0.10) {
+    if (sun.y > 0 && this.elapsed >= 0.1) {
       this.elapsed = 0;
-      this.beam.copy(sun);
-      this.draw(this.probe, this.sample);
-      this.waiting = true;
-      void this.renderer.readRenderTargetPixelsAsync(this.sample, 0, 0, 1, 1, this.pixel)
-        .then(() => {
-          const [mid, east, south] = this.pixel;
-          this.direct.set(mid / 255, (east - 128) / (127 * 320), (south - 128) / (127 * 320));
-        })
-        .finally(() => { this.waiting = false; });
-      // Three leaves the pack buffer bound across its fence wait, which
-      // prevents depth picking into a typed array. It rebinds the buffer
-      // itself before getBufferSubData.
-      const gl = this.renderer.getContext() as WebGL2RenderingContext;
-      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      this.beam.follow(sun, cumulus.uCloudOrigin.value, drift.value, EYE, PER_METRE, this.direct);
     }
     if (sun.y <= 0) this.direct.set(1, 0, 0);
     veil.lerp(this.direct, 1 - Math.exp(-Math.min(dt, 0.1) / 0.8));

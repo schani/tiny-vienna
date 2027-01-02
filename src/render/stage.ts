@@ -956,8 +956,8 @@ export class Stage {
     request(renderer, this.cover, this.coverCamera, room[4]);
     request(renderer, room[0], room[2], room[4]);
     const [scene, quad, camera, materials] = clouds;
-    // Sun and blur write two channels, the sky picture and beam probe write four.
-    const targets = [volume, volume, picture, picture];
+    // Sun and blur write two channels, the sky picture writes four.
+    const targets = [volume, volume, picture];
     for (const [i, m] of materials.entries()) {
       quad.material = m;
       request(renderer, scene, camera, targets[i]);
