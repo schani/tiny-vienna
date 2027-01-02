@@ -1,4 +1,4 @@
-import {husk} from './reeds';
+import { husk } from './reeds';
 import * as T from 'three';
 import { Batch, V, pi, tau, offset, random, type Point, pigment } from './kit';
 import { leaf } from './blade';
@@ -17,7 +17,20 @@ export function canopy(b: Batch, m: Surface, site: Site) {
     for (let i = 1; i <= 23; i++) {
       const t = i / 23,
         p = offset(o.clone().addScaledVector(trunk, t), 1.8, 0.09 * Math.sin(pi * t), 0);
-      if(b.bark){const axis=p.clone().sub(prev);const radius=.124-.043*t; b.put("ringed palm",husk,b.bark,prev.clone().lerp(p,.5),new V(radius,axis.length()*1.066,radius),new T.Quaternion().setFromUnitVectors(new V(0,1,0),axis.normalize()),i>18?0x87924b:0xab9164,.87+R()*.25)}else b.rod(prev, p, 0.124 - 0.043 * t, i > 18 ? 0x7c894d : 0x907958, 1);
+      if (b.bark) {
+        const axis = p.clone().sub(prev);
+        const radius = 0.124 - 0.043 * t;
+        b.put(
+          'ringed palm',
+          husk,
+          b.bark,
+          prev.clone().lerp(p, 0.5),
+          new V(radius, axis.length() * 1.066, radius),
+          new T.Quaternion().setFromUnitVectors(new V(0, 1, 0), axis.normalize()),
+          i > 18 ? 0x87924b : 0xab9164,
+          0.87 + R() * 0.25,
+        );
+      } else b.rod(prev, p, 0.124 - 0.043 * t, i > 18 ? 0x7c894d : 0x907958, 1);
       b.rod(p, p.clone().add(new V(0, 0.022, 0)), 0.13 - 0.043 * t, 0x615342, 1);
       prev = p;
     }

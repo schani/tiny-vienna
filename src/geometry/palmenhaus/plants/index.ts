@@ -1,4 +1,4 @@
-import {palmBark} from './reeds';
+import { palmBark } from './reeds';
 import { ivy } from './ivy';
 import { understory } from './understory';
 import { layers } from './outside';
@@ -69,7 +69,7 @@ export async function build(ctx: { checkpoint: () => Promise<void> }) {
   }
   const thin = await understory(jungle, ctx.checkpoint);
   const dining = new Batch();
-  dining.bark=await palmBark();
+  dining.bark = await palmBark();
   await foliage(dining, trees);
   for (const m of dining.meshes()) {
     if (m.geometry.userData.far) restaurantRoom.add(detail.split(m, m.geometry.userData.far));
@@ -259,7 +259,7 @@ export function garden() {
     if (i % 3) sites.push({ kind: 'orchid', x, y: 0.837, z: -5.13, yaw: pi - 0.4, h: 0.71 + R() * 0.31 });
     sites.push({ kind: 'bromeliad', x, y: 1.36, z: -5.51, h: 0.25 + 0.23 * R() });
   }
-  sites.push({kind:'papaya',x:-48.42,z:-1.27,y:.88,h:4.64})
-  for(let i=0;i<7;i++)sites.push({kind:'croton',x:-53.76+.51*i,z:-7.26,y:3.71,h:.82+.69*R()})
+  sites.push({ kind: 'papaya', x: -48.42, z: -1.27, y: 0.88, h: 4.64 });
+  for (let i = 0; i < 7; i++) sites.push({ kind: 'croton', x: -53.76 + 0.51 * i, z: -7.26, y: 3.71, h: 0.82 + 0.69 * R() });
   return sites;
 }

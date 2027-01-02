@@ -52,7 +52,11 @@ function count(x, y, z, inside = true, yaw = undefined) {
   g.traverseVisible((m) => {
     if (!m.isMesh || (yaw !== undefined && !frustum.intersectsObject(m))) return;
     if (['fig', 'calathea', 'caryota', 'dracaena'].includes(m.name)) {
-      assert(!m.castShadow && (m.name==='fig'?m.material.alphaTest===.4:m.material.alphaTest===0) && m.material.transparent === false);
+      assert(
+        !m.castShadow &&
+          (m.name === 'fig' ? m.material.alphaTest === 0.4 : m.material.alphaTest === 0) &&
+          m.material.transparent === false,
+      );
     }
     triangles += (m.geometry.index.count / 3) * m.count;
     instances += m.count;

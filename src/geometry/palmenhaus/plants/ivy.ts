@@ -1,7 +1,7 @@
-import {screens} from './reeds';
+import { screens } from './reeds';
 import * as T from 'three';
 import { Batch, V, offset, random } from './kit';
-import {sprig} from './sprig';
+import { sprig } from './sprig';
 import { shoot } from './understory';
 
 // Local positions include the restaurant's -16.95 m offset. Shoots cover
@@ -30,7 +30,7 @@ export async function ivy(group: T.Group) {
         );
         b.put(
           'creeping fig',
-          () => shoot('fig',7),
+          () => shoot('fig', 7),
           mat,
           v,
           new V(scale, scale, tree ? scale : scale * 0.53),
@@ -41,9 +41,9 @@ export async function ivy(group: T.Group) {
       }
     }
   }
-  await screens(b,mat)
+  await screens(b, mat);
   for (const mesh of b.meshes()) {
-    if(mesh.name.startsWith("lance"))mesh.geometry=mesh.geometry.userData.far;
+    if (mesh.name.startsWith('lance')) mesh.geometry = mesh.geometry.userData.far;
     mesh.castShadow = false;
     group.add(mesh);
   }
