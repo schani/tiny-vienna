@@ -140,6 +140,44 @@ vec3 flooded( vec3 even, vec3 n ) {
   return sum;
 }
 
+// Cathedral axes in metres. x/y are course height and mean stretcher length,
+// z is the strength of the iron tint. See scripts/check_dom_masonry.mjs.
+vec3 quarry( vec3 p ) {
+  float side = abs( p.z - 0.8 );
+  if ( p.x < -18.0 && p.y >= 19.5 ) return vec3( 0.47, 0.91, 0.42 ); // Heidentürme
+  if ( p.x < -31.45 && side < 13.7 ) return vec3( 0.38, 0.83, 0.72 ); // west
+  if ( p.x < -31.45 && side < 20.0 ) return vec3( 0.31, 0.68, 0.84 ); // rose chapels
+  if ( p.x > 14.0 && p.x < 37.0 && side > 16.0 ) return vec3( 0.49, 0.94, 0.76 ); // crossing towers
+  if ( p.x < -18.6 && ( side > 21.51 || ( side > 19.9 && p.x < -32.1 ) ) ) return vec3( 0.55, 0.96, 0.96 ); // projecting buttresses
+  return vec3( 0.43, 0.81, 0.78 ); // nave and choir
+}
+
+// Vary bed heights independently of perpend spacing. Measure the edge
+// distances in metres so that a larger stone still gets a fine joint.
+float bedLine( float r ) { return r + 0.61 * ( hash( vec2( r, 3.7 ) ) - 0.5 ); }
+float perpend( float c, float r ) { return c + 0.66 * ( hash( vec2( c, r ) ) - 0.5 ); }
+Laid outsideCourse( vec2 q, vec2 size, float face, out float batch, out vec2 centre ) {
+  float y = q.y / size.x, r = floor( y );
+  if ( y < bedLine( r ) ) r -= 1.0; else if ( y >= bedLine( r + 1.0 ) ) r += 1.0;
+  vec2 ends = vec2( y - bedLine( r ), bedLine( r + 1.0 ) - y ) * size.x;
+  // Same beds around a corner, different lengths on the return.
+  r += face;
+  float len = size.y * mix( 0.73, 1.33, hash( vec2( r, 11.0 ) ) );
+  float x = q.x / len + 7.31 * hash( vec2( r, 5.0 ) ), c = floor( x );
+  if ( x < perpend( c, r ) ) c -= 1.0; else if ( x >= perpend( c + 1.0, r ) ) c += 1.0;
+  vec4 d = vec4( ( x - perpend( c, r ) ) * len, ( perpend( c + 1.0, r ) - x ) * len, ends );
+  Laid l;
+  l.joint = min( min( d.x, d.y ), min( d.z, d.w ) );
+  l.stone = hash3( vec2( c, r + 57.0 ) );
+  // Deliveries from one bed last a few metres. The next course starts
+  // with a different offset, like the stagger of the perpends.
+  batch = hash( vec2( floor( c / ( 3.0 + 7.0 * hash( vec2( r, 7.3 ) ) ) ), r ) );
+  centre = q + 0.5 * ( d.yw - d.xz );
+  l.in_ = d.xz;
+  l.way = l.joint == d.x ? vec2( 1.0, 0.0 ) : l.joint == d.y ? vec2( -1.0, 0.0 ) : vec2( 0.0, d.z < d.w ? 1.0 : -1.0 );
+  return l;
+}
+
 /** how far centuries of coal smoke have blackened the stone: the north tower was never cleaned, the west front has been */
 float sooted( vec3 p ) {
   float s = p.z < 0.0 ? 0.40 : 0.36;
@@ -217,14 +255,23 @@ void main() {
   float above = P.y - 0.2, open = clamp( sky.y * 4.0, 0.0, 1.0 );
   vec4 cloud = grit( P, 0.055 ), patch_ = grit( P + 3.1, 0.31 );
 
+  // In the north-west photo the dark bay stops at the projecting
+  // corner pier. The cleaned west face turns the corner on that pier.
+  bool sideBay = P.x > -31.45 && P.x < -18.6 && P.y < 21.4;
+  bool northBay = sideBay && P.z < -19.8 && P.z > -20.71;
+  bool southBay = sideBay && P.z > 21.4 && P.z < 22.31;
+  float age = northBay ? 1.0 : southBay ? 0.64 : P.x < -18.6 ? 0.0 : 0.38;
   bool stone = stuff == STONE || stuff == BLOCK;
   float glassy = 0.0;
   if ( stone ) {
     if ( ! scan ) {
       // A shaft has its own tall drums with no vertical joints.
+      vec3 mixStone = quarry( P );
       Laid l;
+      float batch = 0.5;
+      vec2 centre = q;
       if ( stuff == BLOCK ) {
-        l = laid( q );
+        l = outsideCourse( q, mixStone.xy, even.x > 0.7 ? 51.0 : even.x < -0.7 ? 147.0 : even.z > 0.0 ? 263.0 : 367.0, batch, centre );
       } else {
         float row = floor( q.y / 0.8 );
         if ( q.y < row * 0.8 + 0.2 * hash( vec2( row, 9.0 ) ) ) row -= 1.0;
@@ -236,7 +283,68 @@ void main() {
         l.in_ = vec2( 0.0, bottom );
       }
       vec3 tone = mix( vec3( 0.94, 0.97, 1.0 ), vec3( 1.06, 1.0, 0.90 ), l.stone.y );
-      s.base *= tone * mix( 0.80, 1.14, l.stone.x ) * ( 1.0 + 0.17 * ( patch_.r - 0.5 ) );
+      float iron = mixStone.z * ( stuff == BLOCK ? 1.0 : 0.68 );
+      s.base *= mix( vec3( 1.0 ), vec3( 1.24, 1.035, 0.765 ), iron );
+      bool pier = P.z > 20.7 && P.x < -18.6;
+      bool rose = mixStone.z > 0.8 && !pier;
+      bool west = P.x < -31.45 && abs( P.z - 0.8 ) < 7.4 && even.x < -0.7;
+      bool greyBed = false;
+      if ( stuff == BLOCK ) {
+        float old = 1.0 - smoothstep( 0.0, 0.046, l.stone.x );
+        float cut = smoothstep( 0.94, 1.0, l.stone.x );
+
+        // Older south pier has broad grey-brown runs interrupted by
+        // a few light replacements and deep old stones.
+        float remnant = 1.0 - smoothstep( 0.005, 0.105, l.stone.z );
+        float variation = pier ? ( batch - 0.5 ) * 0.32 + ( l.stone.y - 0.5 ) * 0.88 - 0.47 * remnant + 0.95 * cut :
+          rose ? ( l.stone.x - 0.5 ) * 0.179 + ( batch - 0.5 ) * 0.225 - 0.405 * old :
+          ( l.stone.x - 0.5 ) * 0.161 + ( batch - 0.5 ) * 0.32 - 0.095 * old + 0.105 * cut;
+        // The replacement work at either shoulder steps by whole
+        // blocks. The survey uses the cornice and window axis as datums.
+        if ( west ) {
+          float span = abs( -centre.x - 0.8 );
+          float height = centre.y;
+          float edge = height > 16.8 ? 3.55 : 3.22;
+          float outer = height > 17.8 ? 6.45 : height > 16.1 ? 5.88 : 5.25;
+          bool ochre = ( height > 15.97 && height < 16.4 && span > 3.25 && span < 3.97 )
+            || ( height > 17.9 && height < 18.3 && span > 4.44 && span < 4.93 );
+          greyBed = height > 12.8 && height < 18.65 && span > edge + 0.84 * ( l.stone.x - 0.5 )
+            && span < outer + 0.81 * ( l.stone.y - 0.5 ) && !ochre;
+          tone = greyBed ? vec3( 0.839, 0.873, 0.872 ) : mix( vec3( 1.045, 1.053, 0.994 ), vec3( 1.143, 1.09, 0.841 ), l.stone.z );
+          if ( ochre ) tone = vec3( 1.089, 1.024, 0.783 );
+          variation = 0.146 * ( l.stone.x - 0.5 ) + 0.108 * ( batch - 0.5 );
+        } else if ( rose ) {
+          tone = mix( vec3( 0.936, 0.995, 1.01 ), vec3( 1.112, 1.025, 0.762 ), l.stone.y );
+        } else if ( pier ) {
+          tone = mix( vec3( 1.18, 1.093, 0.53 + 0.645 * l.stone.y ), vec3( 1.247, 1.013, 0.49 ), remnant );
+        }
+        float blend = smoothstep( 0.0, pier ? 0.009 : 0.007, l.joint );
+        if ( pier ) {
+          // On the older pier a run can reach one end of a stone,
+          // scour the lower bed, or break away at one corner.
+          vec2 end = l.in_ + 2.0 * ( centre - q );
+          float side = l.stone.y < 0.5 ? l.in_.x : end.x;
+          float kind = fract( 5.7 * l.stone.x + l.stone.z );
+          float reach = kind < 0.28 ? side : kind < 0.49 ? l.in_.y :
+            kind < 0.75 ? side + 0.78 * ( l.stone.z < 0.4 ? end.y : l.in_.y ) : 1.0;
+          float weather = 1.0 - smoothstep( 0.087, 0.106 + 0.023 * l.stone.z,
+            reach + 0.33 * ( patch_.r - 0.5 ) + 0.52 * ( cloud.r - 0.5 ) );
+          float replacement = smoothstep( 0.89, 0.965, l.stone.z );
+          variation += 0.88 * replacement - 0.11 * ( 1.0 - replacement );
+          tone = mix( tone, vec3( 1.015, 1.07, 1.135 ), replacement );
+          tone *= 1.0 + weather * ( 0.66 + 0.56 * remnant - 0.91 * replacement );
+        }
+        s.base *= mix( vec3( 1.0 ), tone, blend ) * ( max( 0.22, 1.0 + variation * ( pier ? 1.0 : 1.0 + age ) * blend ) );
+      } else s.base *= tone * mix( 0.88, 1.11, l.stone.x );
+      // Broad washes cross joints. The two drip courses are at 3.7
+      // and 13.7 m on the flanks, the upper one continues around the west.
+      float fall = max( 0.0, 13.25 - P.y );
+      float drip = ( 1.0 - smoothstep( 0.5, 4.5, fall ) ) * step( P.y, 13.25 );
+      if ( sideBay ) drip += ( 1.0 - smoothstep( 0.3, 2.5, 3.24 - P.y ) ) * step( P.y, 3.24 );
+      float wash = ( cloud.r - 0.5 ) * 0.38 + ( patch_.r - 0.5 ) * 0.26;
+      if ( P.x < -18.6 ) s.base *= 1.0 + drip * ( 0.08 + 0.26 * wash );
+      else s.base *= 1.0 + wash * age;
+      if ( northBay ) s.base *= vec3( 0.43, 0.45, 0.49 );
       vec2 uv = onto( P ) + l.stone.xy, dx = onto( stepX ), dy = onto( stepY );
       mat2 turn_ = mat2( 0.8, 0.6, -0.6, 0.8 );
       vec4 fine = textureGrad( uGrain, vec3( uv / 0.512, 2.0 ), dx / 0.512, dy / 0.512 ) * 2.0 - 1.0;
@@ -250,6 +358,18 @@ void main() {
       coarse *= 1.0 - 0.9 * limb;
       float bed = grit( P + l.stone, 2.3 ).r;
       float porous = clamp( 0.55 + 0.55 * l.stone.z + 1.5 * ( bed - 0.5 ), 0.25, 1.2 );
+      porous *= pier ? 0.64 : mix( 0.42, 1.0, age );
+      // Fine bedding on the cool west stones, filtered at a distance.
+      if ( greyBed ) {
+        float x = l.in_.x, y = l.in_.y;
+        float warp = sin( 13.0 * x + 31.0 * y + 9.0 * l.stone.z );
+        float layer = y * ( 18.0 + 14.0 * l.stone.x ) + 0.09 * warp + 0.18 * coarse.r;
+        float vein = hash( vec2( floor( layer ), l.stone.x * 81.0 ) );
+        float width = 0.055 + 0.14 * vein;
+        float line = 1.0 - smoothstep( 0.0, width + 0.105, abs( fract( layer ) - 0.28 - 0.43 * vein ) );
+        float strength = smoothstep( 0.38, 0.76, vein + 0.21 * warp ) * smoothstep( 0.29, 0.88, l.stone.z );
+        s.base *= 1.0 + 0.206 * line * strength * ( 1.0 - smoothstep( 0.005, 0.012, wide ) );
+      }
       // Lime plugs in the face of an occasional repaired stone.
       if ( stuff == BLOCK && l.stone.z < 0.021 ) {
         float radius = 0.015 + 0.049 * l.stone.y;
@@ -259,20 +379,39 @@ void main() {
         porous *= 1.0 - 0.54 * plug;
       }
       s.slope += back( fine.gb + 0.52 * ( coarse.gb * turn_ ) ) * porous;
-      s.base *= max( 0.16, 1.0 + porous * ( 0.90 * fine.a + 0.53 * coarse.a ) + 0.27 * ( bed - 0.5 ) );
+      s.base *= max( 0.16, 1.0 + porous * ( 0.90 * fine.a + 0.53 * coarse.a ) + ( pier ? 0.152 : 0.142 ) * ( bed - 0.5 ) );
+      // Warm inclusions in the limestone are exposed in patches
+      // where the softer matrix has eroded.
+      float deposit = coarse.r + 0.45 * fine.r;
+      s.base *= max( vec3( 0.63 ), vec3( 1.0 ) + deposit * ( pier ? vec3( 0.13, 0.21, 0.385 ) : vec3( 0.108, 0.064, 0.281 ) ) );
+      s.base *= 1.0 + ( bed - 0.5 ) * ( pier ? vec3( 0.06, 0.08, 0.13 ) : vec3( 0.012, -0.028, 0.143 ) );
       // Mortar sits below the face. A chipped arris falls towards the joint,
       // so its height gradient points *into* the block, away from the gap.
       float wear = grit( P, 9.0 ).r;
       float corner = 1.0 - smoothstep( 0.0, 0.045, max( l.in_.x, l.in_.y ) );
       float chip = smoothstep( 0.56, 0.76, wear - 0.17 * coarse.r + 0.17 * corner ) * ( 1.0 - smoothstep( 0.002, 0.008, wide ) );
-      float halfGap = 0.0015 + 0.0008 * l.stone.z + 0.004 * chip;
-      float dist = l.joint + 0.001 * fine.r + 0.002 * coarse.r - halfGap;
+      // A few runs of pointing continue across perpends. Choose by
+      // the bed coordinate, never by all the edges of a single block.
+      float lime = 0.0;
+      if ( ( greyBed || pier ) && l.way.y != 0.0 ) {
+        float bedY = q.y - l.way.y * l.joint;
+        float run = abs( q.x ) + 0.23 * ( patch_.g - 0.5 );
+        if ( greyBed ) {
+          if ( abs( bedY - 17.2 ) < 0.15 ) lime = 1.0 - smoothstep( 0.43, 0.81, abs( run - 5.45 ) );
+          if ( abs( bedY - 16.8 ) < 0.15 ) lime = 1.0 - smoothstep( 0.13, 0.56, abs( run - 4.28 ) );
+        } else lime = smoothstep( 0.70, 0.89, batch + 0.14 * ( patch_.g - 0.5 ) );
+        lime *= smoothstep( 0.26, 0.64, cloud.r + 0.27 * coarse.r );
+      }
+      float halfGap = 0.0011 + 0.006 * wear + lime * 0.023 + ( pier ? 0.008 : 0.004 ) * chip;
+      float dist = l.joint + 0.0016 * fine.r + ( pier ? 0.022 : greyBed ? 0.026 : 0.009 ) * coarse.r - halfGap;
       float soft = max( wide, 0.0006 );
       float gap = ( 1.0 - smoothstep( -soft, soft, dist ) ) * min( 1.0, 3.0 * halfGap / soft );
       float bevel = ( 1.0 - gap ) * ( 1.0 - smoothstep( 0.0, max( 0.005 + 0.012 * chip, soft ), dist ) ) * min( 1.0, 0.006 / soft );
+      bevel *= mix( 0.32, 1.0, age ) * smoothstep( 0.18, 0.58, wear );
       vec2 e = l.way * bevel * ( 0.63 + 0.28 * coarse.r );
       s.slope += across * e.x + vec3( 0.0, e.y, 0.0 );
-      s.base = mix( s.base * ( 1.0 - 0.15 * bevel ), paint * vec3( 0.44, 0.42, 0.40 ) * ( 1.03 + ( wear - 0.5 ) * min( 1.0, 0.002 / soft ) ), gap );
+      vec3 mortar = mix( mix( s.base * 0.95, paint * vec3( 1.24, 1.15, 0.99 ), lime ), paint * vec3( 0.36, 0.33, 0.30 ), age );
+      s.base = mix( s.base * ( 1.0 - 0.15 * bevel ), mortar * ( 1.0 + ( wear - 0.5 ) * min( 1.0, 0.002 / soft ) ), gap );
     }
     s.base = mix( vec3( dot( s.base, vec3( 0.3, 0.55, 0.15 ) ) ), s.base, 0.78 ) * vec3( 0.92, 0.915, 0.925 );
     // Rain runs down in long fingers and keeps clean what it washes; where none gets, coal smoke has made black crusts, thickest in the hollows
@@ -281,13 +420,19 @@ void main() {
     float wet_ = clamp( 0.35 + 0.65 * even.y, 0.0, 1.0 ) * ( 0.4 + 0.6 * open );
     float crust = smoothstep( 0.30, 1.0, hollow * 0.95 + 0.55 * soot - 0.55 * wet_ + 1.5 * finger + 0.55 * ( cloud.r - 0.5 ) + 0.25 * ( patch_.g - 0.5 ) + 0.34 * smoothstep( - 0.25, - 0.8, even.y ) );
     // cleaned, and light from the square's bright paving finds its way in
+    // A black crust needs shelter. The existing bent normal and occlusion
+    // distinguish the underside of a drip from the exposed wall below it.
+    float shelter = smoothstep( 0.08, 0.46, hollow + max( 0.0, -even.y ) + 0.2 * max( 0.0, -bent.y ) );
+    if ( ! scan ) crust *= shelter;
     bool portal = P.x < - 24.0 && abs( P.z - 0.8 ) < 5.0 && P.y < 12.0;
     if ( portal ) { crust *= 0.3; ao = 0.45 + 0.55 * ao; s.glow += s.base * ao * uSkyLight * 0.16 * smoothstep( - 30.6, - 28.0, P.x ); }
     float grey = dot( s.base, vec3( 0.3, 0.55, 0.15 ) );
-    float trail = smoothstep( 0.03, 0.19, finger );
+    // Cleaned fields show long runs mostly below the drip mouldings.
+    float runoff = scan ? 1.0 : mix( 0.08, 1.0, max( age, shelter ) );
+    float trail = smoothstep( 0.03, 0.19, finger ) * runoff;
     s.base *= mix( vec3( 1.0 ), vec3( 0.60, 0.565, 0.52 ), trail * ( 0.35 + 0.6 * soot ) );
     s.base = mix( s.base, vec3( grey ) * vec3( 0.30, 0.275, 0.245 ), crust * ( 0.40 + 0.6 * soot ) );
-    s.base *= 1.0 + 0.24 * smoothstep( - 0.02, - 0.2, finger ) * wet_ * ( 1.0 - crust );
+    s.base *= 1.0 + 0.38 * runoff * ( 1.0 - smoothstep( -0.18, -0.015, finger ) ) * wet_ * ( 1.0 - crust );
     if ( scan ) s.base *= mix( vec3( 0.95 ), vec3( 0.46, 0.43, 0.39 ), clamp( - crest.x * 0.55 - crest.y * 0.45, 0.0, 1.0 ) ) * ( 1.0 + 0.22 * clamp( crest.x * 0.6 + crest.y * 0.3, 0.0, 1.0 ) );
     // the street splashes knee-high, hands and shoulders polish; lichen where it stays damp
     s.base *= mix( 0.66, 1.0, smoothstep( 0.0, 1.5, above + 0.9 * ( patch_.r - 0.5 ) + 1.2 * finger ) );
@@ -298,7 +443,7 @@ void main() {
     if ( scan ) endless( s, 0.22, 0.42, 0.4 );
     // worn places as large as a hand, where the skin of the stone has come off
     float scaled = smoothstep( 0.60, 0.68, grit( P + 5.7, 0.73 ).r * 0.6 + patch_.g * 0.4 );
-    s.base *= 1.0 + 0.16 * scaled;
+    s.base *= 1.0 + 0.16 * scaled * ( scan ? 1.0 : mix( 0.12, 1.0, age ) );
   } else if ( stuff == GLASS ) {
     // paint tells how a window is leaded, see OutKit.pane
     float code = base_.r / max( 0.01, base_.g );
