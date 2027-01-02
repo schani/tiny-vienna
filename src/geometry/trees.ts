@@ -293,8 +293,16 @@ const leafPicture = (base: string): Promise<void> => (picture ??= (async () => {
   c.height = ROWS * CELL;
   c.getContext('2d', { willReadFrequently: true })!.drawImage(map, 0, 0);
   map.close();
+  const prev = t.image as HTMLCanvasElement, prevMips = t.mipmaps as HTMLCanvasElement[];
+  for (const m of prevMips) m.width = m.height = 0;
+  prev.width = prev.height = 0;
+  const mips = denseMips(c);
   t.image = c;
-  t.mipmaps = denseMips(c);
+  t.mipmaps = mips;
+  t.onUpdate = () => {
+    for (const m of mips) m.width = m.height = 0;
+    c.width = c.height = 0;
+  };
   t.needsUpdate = true;
 })());
 

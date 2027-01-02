@@ -16,6 +16,7 @@ export async function prepareStairInk() {
   canvas.getContext('2d')!.drawImage(image,0,0);
   image.close();
   stairMap=new THREE.CanvasTexture(canvas);
+  stairMap.onUpdate=()=>{ canvas.width=canvas.height=0; };
 }
 
 export function stairInk(mat:THREE.MeshStandardMaterial) {

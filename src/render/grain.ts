@@ -1,13 +1,18 @@
 import * as THREE from 'three';
+import { free } from './free';
 import { GRAIN_N, grainPixels, ROUGHNESS_M, roughnessPixels } from './grainData';
 
-function tiling<T extends THREE.Texture>(t: T): T {
+function tiling<T extends THREE.DataTexture | THREE.DataArrayTexture>(t: T): T {
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.magFilter = THREE.LinearFilter;
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.generateMipmaps = true;
   t.anisotropy = 4;
   t.needsUpdate = true;
+  t.onUpdate = () => {
+    free(t.image.data as THREE.TypedArray | null);
+    (t.image as { data: unknown }).data = null;
+  };
   return t;
 }
 

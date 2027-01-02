@@ -30,6 +30,7 @@ export class Canvases {
     const { properties } = this.renderer;
     for (const [source, users] of this.waiting) {
       if ([...users].some((t) => (properties.get(t) as { __version?: number }).__version !== t.version)) continue;
+      if (typeof HTMLCanvasElement !== 'undefined' && source.data instanceof HTMLCanvasElement) source.data.width = source.data.height = 0;
       source.data = null;
       this.waiting.delete(source);
     }

@@ -299,6 +299,8 @@ export function concourses(data: StreetscapeData | null, renderer: THREE.WebGLRe
       map.colorSpace = THREE.SRGBColorSpace;
       map.generateMipmaps = false;
       map.minFilter = THREE.LinearFilter;
+      map.onUpdate = () => image.close();
+      map.addEventListener('dispose', () => image.close());
       map.needsUpdate = true;
       return map;
     });

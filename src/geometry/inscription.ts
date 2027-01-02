@@ -60,6 +60,8 @@ export function typeSheet() {
     // Anisotropy can resample the distances across neighbouring glyphs
     // even with explicit gradients. Use only bounded glyph-local filters.
     t.anisotropy = 1;
+    t.onUpdate = () => bitmap.close();
+    t.addEventListener('dispose', () => bitmap.close());
     t.needsUpdate = true;
     return t;
   }));
