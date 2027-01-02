@@ -35,6 +35,10 @@ def main():
     roofs = STRtree([f[1] for f in faces])
     out, moved = [], 0
     for x, z, w, d, a, colour, *more in seen["umbrellas"]:
+        # These two survey rectangles cover the Palmenhaus terrace. The
+        # building supplies its own canvas, tables, seats and walker map.
+        if (x, z) in {(-259.28, 99.52), (-253.45, 106.99)}:
+            continue
         roof = more[0] if more and more[0] != "diamonds" else None
         if roof:
             on = roofs.query(Point(x, z), predicate="within")
