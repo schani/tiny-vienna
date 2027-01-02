@@ -26,4 +26,24 @@ try {
       console.log(width, height, looking, 'clear');
     }
   }
+  const statues = JSON.parse(readFileSync('public/data/statues.json'));
+  const sample = statues.find(r => r.id === 'weinheber');
+  await page.evaluate(r => {
+    document.body.className = '';
+    for (const id of ['minimap', 'walk-bar']) document.getElementById(id).hidden = true;
+    for (const id of ['inspector', 'insp-photo', 'tour-nav']) document.getElementById(id).hidden = false;
+    document.getElementById('insp-kicker').textContent = r.place;
+    document.getElementById('insp-title').textContent = r.name;
+    document.getElementById('insp-desc').textContent = r.about;
+    document.querySelector('#insp-photo a').textContent = r.credit.artist;
+    document.getElementById('tour-count').textContent = '1 / 100';
+    document.getElementById('insp-meta').textContent = r.artist + ' · ' + r.year;
+  }, sample);
+  for (const [width, height] of [[1280, 560], [1024, 600], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    const [card, badge, controls] = await Promise.all(['#inspector', '.badge', '.controls'].map(s => page.locator(s).boundingBox()));
+    console.log(width, height, card, badge, controls);
+    assert(card.x + card.width <= badge.x || badge.y + badge.height <= card.y);
+    assert(badge.x + badge.width <= controls.x);
+  }
 } finally { await browser.close(); }

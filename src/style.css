@@ -734,6 +734,15 @@ body {
   overflow-y: auto;
 }
 
+/* A tall statue card can cover every control in the title badge. On a
+   desktop keep the camera buttons in their own 54 px strip on the right. */
+@media (min-width: 901px) {
+  body:not(.on-foot) .badge:has(~ .inspector:not([hidden])) {
+    left: auto;
+    right: 70px;
+  }
+}
+
 .inspector-photo {
   margin: 10px 0 0;
 }

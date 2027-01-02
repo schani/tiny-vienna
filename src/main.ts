@@ -664,10 +664,12 @@ async function init() {
     cutaway.focus = { x: r.x, z: r.z, half: e.width / 2, bottom: e.midY - e.height / 2, top: e.midY + e.height / 2, keep: wallOf.get(r)! };
     const card = inspectorEl.getBoundingClientRect();
     const beside = window.innerWidth > 900;
-    controller.covered.left = beside ? card.right : 0;
+    // Centre the monument in the space between the inspector and the badge.
+    const right = beside ? window.innerWidth - document.querySelector('.badge')!.getBoundingClientRect().left : 0;
+    controller.covered.left = beside ? card.right - right : 0;
     controller.covered.bottom = beside ? 0 : window.innerHeight - card.top;
     if (fly) {
-      const free = { w: window.innerWidth - controller.covered.left, h: window.innerHeight - controller.covered.bottom };
+      const free = { w: window.innerWidth - (beside ? card.right + right : 0), h: window.innerHeight - controller.covered.bottom };
       const zoom = r.close ? 660 / r.close[1] : Math.min(80, 330 / (Math.max(e.height, e.width * 0.75) * 0.72 + 1), (560 * Math.min(free.w / (e.width + 1), free.h / (e.height + 1))) / window.innerHeight);
       const [azimuth, elevation] = views[r.id] ?? Object.values(bestView(r, raisedBuildings, STATUE_TILT));
       controller.flyTo(r.x, r.z, zoom, azimuth, e.midY, elevation);
