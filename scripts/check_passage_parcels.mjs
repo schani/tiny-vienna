@@ -16,7 +16,8 @@ try {
     stdin: {
       resolveDir: join(process.cwd(), 'src/geometry'),
       contents: `
-        export { Group } from 'three';
+        export { Part } from './heroes/iconicKit';
+        export { Group, Vector3 } from 'three';
         export { ways } from './throughWays';
         export { throughHall } from './throughHalls';
         export { frontMeshes } from './fronts/build';
@@ -47,9 +48,31 @@ try {
   const M = await import(join(dir, 'test.mjs'));
   assert.equal(M.ways.length, rows.length);
   let materials = 0, meshes = 0;
+  // Check before the side openings clip and retriangulate the wall.
+  // A twisted quad gives the shared diagonal two different weathering frames.
+  const quad = M.Part.prototype.quad, faults = new Map();
+  let row, panels = 0;
+  const inspected = new Set();
+  M.Part.prototype.quad = function (m, a, b, c, d, light) {
+    if (/^(dado|slab|plaster|limestone|terrazzo)#/.test(m) && a[1] < .73 && c[1] > .32 && c[1] - a[1] > .04 &&
+        Math.abs(a[1] - b[1]) < .03 && Math.abs(c[1] - d[1]) < .03 &&
+        Math.hypot(a[0] - b[0], a[2] - b[2]) > .4 &&
+        Math.hypot(a[0] - d[0], a[2] - d[2]) < .06) {
+      const [ab, ac, ad] = [b, c, d].map(v => new M.Vector3(...v).sub(new M.Vector3(...a)));
+      const angle = ab.cross(ac).angleTo(ac.cross(ad)) * 180 / Math.PI;
+      panels++;
+      inspected.add(row);
+      if (angle > .1) {
+        const fault = faults.get(row) ?? { count: 0, worst: 0 };
+        faults.set(row, { count: fault.count + 1, worst: Math.max(angle, fault.worst) });
+      }
+    }
+    quad.call(this, m, a, b, c, d, light);
+  };
   const seen = new Set();
   for (const [i, way] of M.ways.entries()) {
     try {
+      row = i;
       const group = new M.Group(), part = M.throughHall(way);
       if (way.finish === 'orderCourt') group.add(...M.courtIvy(part, 0, way));
       if (way.osm === M.blutEntry) group.add(...M.lanePlants(0, way));
@@ -67,7 +90,7 @@ try {
         const { materials: restored } = M.unpack({ ...parcel, materials: lights, geometries: [], meshes: [], textures: [] });
         for (const m of restored) {
           assert(m.customProgramCacheKey(), 'lost shader when unpacking');
-          const kind = ['TEA_VAULT', 'TEA_STOCK', 'TEA_GLASS', 'PASSAGE_LIGHT'].find(key => key in m.defines);
+          const kind = ['DADO', 'TEA_VAULT', 'TEA_STOCK', 'TEA_GLASS', 'PASSAGE_LIGHT'].find(key => key in m.defines);
           seen.add(kind === 'PASSAGE_LIGHT' ? way.finish : kind ?? 'floor');
         }
       }
@@ -75,8 +98,12 @@ try {
       throw new Error('Cannot pack row ' + i + ', OSM ' + way.osm + ' (' + way.houses.join(', ') + ')', { cause });
     }
   }
-  assert.deepEqual([...seen].sort(), ['TEA_GLASS', 'TEA_STOCK', 'TEA_VAULT', 'domherren', 'floor', 'orderGate', 'singer']);
-  console.log(rows.length, 'passages,', meshes, 'meshes,', materials, 'packed materials, seven lighting variants');
+  console.log(panels, 'wall panels inspected across', inspected.size, 'passages', faults);
+  // The freestanding Gonzagagasse grating has no walls.
+  assert.deepEqual(rows.filter((w, i) => !inspected.has(i)).map(w => w.barrier), ['grating']);
+  assert.equal(faults.size, 0, 'nonplanar wall panels');
+  assert.deepEqual([...seen].sort(), ['DADO', 'TEA_GLASS', 'TEA_STOCK', 'TEA_VAULT', 'domherren', 'floor', 'orderGate', 'singer']);
+  console.log(rows.length, 'passages,', meshes, 'meshes,', materials, 'packed materials, eight finish variants');
 } finally {
   await stop();
   rmSync(dir, { recursive: true, force: true });

@@ -57,29 +57,10 @@ export function orderSetts(p: Part, r: number, length: number, margin = 0.32) {
   }
 }
 
-// Dressing continuous with the mitred sides at the bend on Stephansplatz.
-// Damp and splashes darken the bottom courses. The worn strip follows the
-// hand and hip height of a walker squeezing round each corner.
-export function orderWall(p: Part, at: (t: number, y: number) => V3, length: number, spring: number, seed: number) {
-  const n = Math.ceil(length / 0.71);
-  const heights = [0.21, 0.33, 0.65, 0.72, 1.01, 1.36, spring];
-  const light = [0.59, 0.8, 0.91, 0.8, 0.87, 0.82];
-  const samples = (i: number, j: number): V3 => {
-    const t = i / n, y = heights[j];
-    const point = at(t, y);
-    if (j === 0 || j === heights.length - 1 || !i || i === n) return point;
-    const a = at(0, y), b = at(1, y);
-    const d = (0.007 * Math.sin(2.1 * i + seed + j * 1.7) + (j === 2 ? 0.019 : 0)) / length;
-    return [point[0] - (b[2] - a[2]) * d, y + 0.009 * Math.sin(seed + i * 1.19), point[2] + (b[0] - a[0]) * d];
-  };
-  for (let j = 0; j < heights.length - 1; j++) {
-    for (let i = 0; i < n; i++) {
-      const corner = i === 0 || i === n - 1;
-      const m = j < 2 ? 'limestone#aba18e' : j === 2 ? 'limestone#bfb29e' : 'plaster#e2dbce';
-      const brightness = light[j] + (j === 4 && corner ? 0.055 : 0) + 0.016 * Math.sin(i + seed);
-      p.quad(m, samples(i, j), samples(i + 1, j), samples(i + 1, j + 1), samples(i, j + 1), brightness);
-    }
-  }
+// Keep each run planar right up to its mitres. The painted edge belongs
+// to the finish, since a raised, warped strip splits the weathering normals.
+export function orderWall(p: Part, a: V3, b: V3, spring: number) {
+  p.quad('dado#e2dbce', a, b, [b[0], spring, b[2]], [a[0], spring, a[2]], 0.82);
 }
 
 export function orderReveal(p: Part, r: number, spring: number, rise: number, projection: number) {

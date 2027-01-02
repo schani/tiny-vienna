@@ -183,7 +183,11 @@ pendant and the continuous dark timber cornice. The street lettering
 runs up the jambs. The radius, pendant drops and display depths are
 estimated from the image. The cabinets use the [Schönbichler shop
 bake](../../../interiors/schoenbichler/sources.md) and foreground
-caddies. The polished floor uses an analytic reflection of the pendant
+caddies. The dark lacquer, narrow gold bands and pale labels follow the
+shop’s [counter](https://schoenbichler.at/cdn/shop/files/IMG_5527.jpg)
+and [green tins](https://schoenbichler.at/cdn/shop/files/IMG_5574.jpg).
+The arrangement of tea varieties on the shelves is inferred.
+The polished floor uses an analytic reflection of the pendant
 and window positions. It does not render a second view of the street.
 
 ### Deutschordenshaus, rows 12–14

@@ -9,6 +9,8 @@ import { offset } from './rings';
 export interface ThroughWay {
   /** Only after comparing both mouths and the interior with photographs. */
   approved?: boolean;
+  reviewed?: string;
+  pictures?: string[];
   finish?: 'tea' | 'singer' | 'orderGate' | 'orderCourt' | 'zwettl' | 'domherren';
   osm: string;
   houses: string[];

@@ -139,9 +139,7 @@ export function throughHall(way: ThroughWay, house?: BuildingRecord) {
     for (const side of way.arcade ? [0] : [0, 1]) {
       const [a, b] = side ? [k, i] : [i, k];
       if (way.finish === 'singer' || way.finish === 'orderCourt' || way.finish === 'orderGate' || way.finish === 'zwettl' || osm === blutEntry) {
-        const from = at(a, side, 0), to = at(b, side, 0);
-        orderWall(p, (t, y) => [from[0] + t * (to[0] - from[0]), y, from[2] + t * (to[2] - from[2])],
-          Math.hypot(to[0] - from[0], to[2] - from[2]), spring, from[0]);
+        orderWall(p, at(a, side, 0.21), at(b, side, 0.21), spring);
         continue;
       }
       p.quad(stone, at(a, side, 0.21), at(b, side, 0.21), at(b, side, 0.68), at(a, side, 0.68));
@@ -320,6 +318,7 @@ export function throughHall(way: ThroughWay, house?: BuildingRecord) {
   if (way.finish === 'domherren' || way.finish === 'singer' || way.finish === 'orderGate') {
     for (const [i, mat] of p.tint.entries()) {
       if (mat.startsWith('lamp#')) p.tint[i] = mat.replace('lamp#', 'pendant#');
+      else if (mat.startsWith('dado#')) p.tint[i] = 'dado-' + osm + mat.slice(4);
       else if (/^(plaster|slab|limestone)?#/.test(mat)) p.tint[i] = 'passage-' + osm + mat.slice(mat.indexOf('#'));
     }
   }

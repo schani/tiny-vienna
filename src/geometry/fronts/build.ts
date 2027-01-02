@@ -544,6 +544,7 @@ function dress(kind: string, usual: () => THREE.MeshStandardMaterial): THREE.Mes
   let m = skins.get(kind);
   if (m) return m;
   if (kind === '') mark((m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 })), 'G_PLASTER');
+  else if (kind === 'dado' || kind.startsWith('dado-')) m = passageSurface(kind.slice(5), true);
   else if (kind.startsWith('passage-')) m = passageSurface(kind.slice(8));
   else if (kind === 'pendant') {
     m = new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#ffdd9e', emissiveIntensity: 1.35, roughness: 0.42 });
@@ -573,7 +574,7 @@ export function frontMeshes(parts: Array<{ part: Part; index: number }>): { list
   for (const { part, index } of parts) {
     for (const mesh of meshes(part, none, '', dress, { greens, index, front: true, paint: frontPaint })) {
       const g = mesh.geometry, fine = (mesh.userData.fine as number | undefined) ?? 0, mat = mesh.material as THREE.Material;
-      if (mat.defines?.PASSAGE_LIGHT !== undefined || mat.defines?.TEA_GLASS !== undefined || mat.defines?.TEA_STOCK !== undefined) {
+      if (mat.defines?.DADO !== undefined || mat.defines?.PASSAGE_LIGHT !== undefined || mat.defines?.TEA_GLASS !== undefined || mat.defines?.TEA_STOCK !== undefined) {
         const pos = g.getAttribute('position'), uv = new Float32Array(pos.count * 2);
         for (let i = 0; i < pos.count; i++) uv[2 * i + 1] = pos.getY(i);
         g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));

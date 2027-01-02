@@ -1,5 +1,5 @@
 import interiors from './interiors.json';
-import { Part, type Mat } from './heroes/iconicKit';
+import { Part, textWidth, type Mat } from './heroes/iconicKit';
 
 // Wollzeile 4. From the street towards the Dom Museum, after
 // Commons:20230420.Ansichten von Wien.-031.jpg. Distances along the
@@ -8,27 +8,41 @@ const red = 'marble#824838', brass = 'metal#b39153', wood = 'sash#552d20', dark 
 const ivory = '#ead9b7', stucco = '#ddc8a2', bronze = 'metal#45352a';
 const room = 1 + interiors.findIndex((entry) => entry.slug === 'schoenbichler');
 
-// The photograph resolves the illuminated casework but not individual
-// products. Alternate groups of caddies and wrapped packets on the decks.
+// Schönbichler’s scale and green caddies, schoenbichler.at/cdn/shop/files/
+// IMG_5527.jpg and IMG_5574.jpg. The assortment in each case is estimated.
+const teas = ['ASSAM', 'EARL GREY', 'DARJEELING', 'JASMIN', 'SENCHA', 'ROOIBOS', 'CEYLON', 'LAPSANG SOUCHONG'];
+const enamel = ['#172720', '#293d32', '#252423', '#24352d', '#76502b'];
 function stock(bay: number, p: Part, a: number, b: number) {
-  const paint = ['#7d3229', '#245149', '#ad793c', '#4b372d', '#465762', '#b99761'];
   p.flat('teastock#613423', a, b, 0.91, 2.42, 0.016);
   for (let j = 0; j < 3; j++) {
     const y = 1.226 + j * 0.396, count = 5 + (bay * 5 + j) % 4;
     p.box(wood, a, b, y - 0.035, y, 0.017, 0.136, true);
     p.box(brass, a, b, y - 0.019, y - 0.009, 0.136, 0.139);
     for (let k = 0; k < count; k++) {
-      const pick = bay * 7 + j * 3 + Math.floor(k / 3);
+      const pick = bay * 7 + j * 3 + Math.floor(k / 2);
       const x = a + 0.11 + (k + 0.5) * (b - a - 0.22) / count;
-      const top = y + 0.193 + (pick % 5) * 0.028;
-      const tin = 'teastock' + paint[pick % paint.length];
-      if (pick % 3) {
-        p.lathe(tin, [[0.052, y], [0.052, top]], x, 0.075, 10);
-        p.lathe(brass, [[0.055, top], [0.055, top + 0.014], [0, top + 0.014]], x, 0.075, 10);
+      const top = y + 0.185 + (pick % 5) * 0.029;
+      const packet = pick % 4 === 2;
+      const tin = 'teastock' + enamel[pick % enamel.length];
+      const r = 0.047 + (pick % 3) * 0.005;
+      const z = packet ? 0.119 : 0.078 + r;
+      if (!packet) {
+        p.lathe(tin, [[r, y], [r, top - 0.021], [r * 0.82, top]], x, 0.075, 12);
+        p.lathe(brass, [[r * 0.86, top], [r * 0.86, top + 0.012], [0, top + 0.012]], x, 0.075, 12);
+        for (const h of [y + 0.014, top - 0.036]) p.lathe(brass, [[r + 0.001, h], [r + 0.001, h + 0.004]], x, 0.075, 12);
       } else {
-        p.box(tin, x - 0.067, x + 0.067, y, top, 0.034, 0.117, true);
-        p.box('teastock#d1ad72', x - 0.068, x + 0.068, top - 0.027, top, 0.117, 0.12);
+        const w = r + 0.011;
+        p.box(pick % 8 === 2 ? 'teastock#956432' : 'teastock#75392c', x - w, x + w, y, top, 0.034, 0.117, true);
+        p.box('teastock#d1ad72', x - w, x + w, top - 0.027, top, 0.117, 0.12);
       }
+      const cy = (y + top) / 2, half = packet ? 0.049 : r * 0.85;
+      p.box('teastock#e6d4ad', x - half, x + half, cy - 0.034, cy + 0.034, packet ? 0.117 : 0.075 + r * 0.45, z, true);
+      const tea = teas[(pick + j + k) % teas.length];
+      const lines = tea.length > 10 ? tea.split(' ') : [tea];
+      lines.forEach((line, i) => {
+        const h = Math.min(0.017, 1.83 * half / textWidth(line, 1, 6.1));
+        p.text('teastock#25170f', line, x, cy - h / 2 + ((lines.length - 1) / 2 - i) * 0.021, h, z + 0.001, 0, 6.1);
+      });
     }
   }
 }
