@@ -68,6 +68,10 @@ export function passageLight(mat: THREE.MeshStandardMaterial, points: number[][]
       vec3 hallPoint = cameraPosition - vViewPosition * mat3(viewMatrix);
       hallPoint.y = vUv.y;
       vec3 hallN = normal * mat3(viewMatrix);
+      // The height grid samples above the roof inside a deep building.
+      // Daylight can enter this covered section only through its portals.
+      float hallDay = smoothstep(0.,.20,gSolar.y);
+      outgoingLight *= 1. - hallDay;
       vec3 hallFill = vec3(0.);
       for (int i=0; i<5; ++i) {
         vec3 toLight = passageSources[i] - hallPoint;
@@ -75,9 +79,9 @@ export function passageLight(mat: THREE.MeshStandardMaterial, points: number[][]
         float incidence = max(0.,dot(hallN,toLight)*inversesqrt(max(.01,d2)));
         // Broad window of daylight at either end. The diffuse return off
         // the opposing plaster also reaches faces turned away from it.
-        if (i<2) hallFill += (.09 + .18*incidence) * (hallHorizon + hallZenith) * hallSkyPower
+        if (i<2) hallFill += mix(1.,.06,hallDay) * (.09 + .18*incidence) * (hallHorizon + hallZenith) * hallSkyPower
                           / (1. + d2/(2.2*passageWidth));
-        else hallFill += vec3(.29,.18,.085) * (.28+.72*incidence) / (.85+d2);
+        else hallFill += mix(1.,.036,hallDay) * vec3(.29,.18,.085) * (.28+.72*incidence) / (.85+d2);
       }
       outgoingLight += diffuseColor.rgb * hallFill;
       #include <opaque_fragment>

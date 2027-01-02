@@ -213,18 +213,20 @@ float gSeen( vec4 sky, vec3 n ) {
  * Light thrown back by walls and paving, on a surface facing n: each grid has the light itself in its lower half and the way it comes from in the upper one.
  * How it goes round is after Geomerics' formula: all of it arrives, and none is less than nothing.
  */
-vec3 gBounced( highp sampler3D grid, vec3 c, vec3 n, out float canopy ) {
+vec3 gBounced( highp sampler3D grid, vec3 c, vec3 n, out float canopy, out float buried ) {
   float z = clamp( c.z, 0.03125, 0.96875 ) * 0.5;
   vec4 sampleLight = textureLod( grid, vec3( c.xy, z ), 0.0 );
   canopy = sampleLight.a;
-  vec3 light = sampleLight.rgb, way = textureLod( grid, vec3( c.xy, z + 0.5 ), 0.0 ).rgb * 2.0 - 1.0;
+  vec4 direction = textureLod( grid, vec3( c.xy, z + 0.5 ), 0.0 );
+  buried = direction.a;
+  vec3 light = sampleLight.rgb, way = direction.rgb * 2.0 - 1.0;
   float side = min( length( way ), 0.95 ), a = ( 1.0 - side ) / ( 1.0 + side ), p = 1.0 + 2.0 * side;
   float q = 0.5 + 0.5 * dot( n, way ) / max( side, 0.01 );
   return light * light * ( a + ( 1.0 - a ) * ( p + 1.0 ) * pow( clamp( q, 0.0, 1.0 ), p ) );
 }
 vec3 gBounced( highp sampler3D grid, vec3 c, vec3 n ) {
-  float unused;
-  return gBounced( grid, c, n, unused );
+  float unused, buried;
+  return gBounced( grid, c, n, unused, buried );
 }
 #if defined( G_PAVED ) || defined( G_TIMBER )
 vec3 gLocalLight = vec3( 0.0 ), gLocalDir = vec3( 0.0 );
@@ -266,8 +268,8 @@ vec3 gIndirect( vec3 w, vec3 n, vec4 sky, vec3 skyColor, vec3 groundColor, float
     if ( gSunMix > 0.0 ) warm = mix( warm, gBounced( gSunBounceB, c, n ), gSunMix );
   }
   // The grid already uses corrected paints and discounts window area at the source.
-  float canopy;
-  vec3 cool = gBounced( gSkyBounce, c, n, canopy );
+  float canopy, buried;
+  vec3 cool = gBounced( gSkyBounce, c, n, canopy, buried );
   seen *= 1.0 - leaves * canopy;
 #ifdef G_PANES
   // Keep the illumination of captured rooms at its bake calibration.
@@ -277,6 +279,22 @@ vec3 gIndirect( vec3 w, vec3 n, vec4 sky, vec3 skyColor, vec3 groundColor, float
   // 1 where the sky is seen down to the horizon, 0 where only the zenith is
   float wide = clamp( 2.0 - 2.0 * sky.y / max( sky.w, 0.02 ), 0.0, 1.0 );
   vec3 e = skyColor * seen * mix( gDome.y, 1.0, wide ) * mix( gDome.x, 1.0, clamp( n.y, 0.0, 1.0 ) ) + cool * skyColor + warm * ${SUN_MOST.toFixed(2)} * beam;
+#if !defined( G_PANES ) && !defined( G_CROWN ) && !defined( G_SPRIG ) && !defined( G_LAWN ) && !defined( G_ROSE ) && !defined( G_CUPOLA )
+  // In a deep court the 24 rays of the first bounce can all miss the
+  // narrow strip of upper wall in sun. Estimate its view factor from
+  // the elevation of the skyline. Add only the missing diffuse return.
+  float opening = clamp( 4.0 * sky.y, 0.0, 1.0 );
+  float court = ( 1.0 - smoothstep( 0.07, 0.33, opening ) ) * smoothstep( 0.0, 0.20, gSolar.y );
+  if ( court > 0.0 ) {
+    float band = min( 0.32, sqrt( opening ) );
+    vec3 incident = skyColor + beam * ( max( 0.0, gSolar.y ) * gCloud( w.xz ) );
+    vec3 returnLight = incident * vec3( 0.36, 0.32, 0.27 ) * ( 0.024 + 0.36 * band );
+    e += court * max( vec3( 0.0 ), returnLight * ( 1.0 + 0.28 * n.y ) - e );
+  }
+  // Cells moved to the roof see the entire sky. Inside the covered
+  // part only a small diffuse return comes round the corners.
+  e = mix( e, skyColor * 0.009, buried * smoothstep( 0.0, 0.20, gSolar.y ) );
+#endif
   if ( gLampOn > 0.0 ) {
     c = gCell( w + n * 0.9 );
     vec3 l = texture( gLamps, c ).rgb;

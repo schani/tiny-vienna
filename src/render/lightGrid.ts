@@ -159,7 +159,9 @@ void main() {
   }
   // deep in a house the light is that above its roof: a passage gets as much through its gates, but not the colour of the copper or tiles
   if ( buried ) sum = vec3( dot( sum, vec3( 0.3, 0.6, 0.1 ) ) );
-  ways = vec4( way / max( weight, 1e-4 ) * 0.5 + 0.5, 1.0 );
+  // The upper half stores only direction in RGB. Remember where
+  // outside() had to move a cell to the roof, for covered passages.
+  ways = vec4( way / max( weight, 1e-4 ) * 0.5 + 0.5, buried ? 1.0 : 0.0 );
   // Carry the canopy in the unused sky-bounce alpha, fading above tree level.
   float canopy = uFromSun || uRough ? 0.0 : ( 1.0 - textureLod( tWall, vUv, 0.0 ).a ) * ( 1.0 - smoothstep( 3.0, 14.0, p.y - street( p.xz ) ) );
   result = vec4( sqrt( min( sum / float( N ) / ( uFromSun ? ${SUN_MOST.toFixed(2)} : 1.0 ), 1.0 ) ), canopy );

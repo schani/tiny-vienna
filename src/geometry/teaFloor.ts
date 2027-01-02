@@ -44,6 +44,14 @@ export function teaLight(material: THREE.MeshStandardMaterial, x: number, z: num
       float offsetTea = floorTea.y - 0.68;
       float nearTea = clamp(floor(offsetTea / pitchTea), 0., 3.);
       vec2 deltaTea = vec2(floorTea.x, offsetTea - (nearTea + 0.5) * pitchTea);
+      // The street grid sees the roof above this enclosed gallery.
+      // Replace that daylight with the solid angle of its two portals.
+      float teaDay = smoothstep(0.,.20,gSolar.y);
+      float casePower = mix(1.,.024,teaDay), pendantPower = mix(1.,.045,teaDay);
+      vec2 toDoor = vec2(floorTea.y, teaRoom.y - floorTea.y);
+      vec2 aperture = 1. / (1. + toDoor * toDoor / (4.4 * teaRoom.x));
+      vec3 daylight = (gHorizon + gZenith) * gSkyPower * .012 * (aperture.x + aperture.y);
+      outgoingLight = mix(outgoingLight, diffuseColor.rgb * daylight, teaDay);
       #if defined(TEA_GLASS)
       // Reflect into the covered hall. First intersect the opposite case
       // plane, then test the upper barrel and the pendant row on the way.
@@ -71,11 +79,11 @@ export function teaLight(material: THREE.MeshStandardMaterial, x: number, z: num
           seenTea += vec3(2.,1.65,1.2)*exp(-dot(off,off)*38.);
         }
       }
-      outgoingLight = seenTea;
+      outgoingLight = seenTea * casePower;
       diffuseColor.a = .04+.22*pow(1.-min(1.,crossTea),5.);
       #elif defined(TEA_STOCK)
       // Shielded strip just below the case cornice.
-      outgoingLight += diffuseColor.rgb * vec3(.96,.69,.39) / (1.+.75*pow(2.42-vUv.y,2.));
+      outgoingLight += casePower * diffuseColor.rgb * vec3(.96,.69,.39) / (1.+.75*pow(2.42-vUv.y,2.));
       #elif defined(TEA_VAULT)
       // Distance to the globe below the crown. Derive the vertical
       // offset from the barrel itself, independent of the terrain datum.
@@ -84,7 +92,7 @@ export function teaLight(material: THREE.MeshStandardMaterial, x: number, z: num
       float dropTea = hTea - rTea + 0.852;
       float dTea = dot(deltaTea, deltaTea) + dropTea * dropTea;
       float cosineTea = (floorTea.x * floorTea.x + hTea * dropTea) / (rTea * sqrt(max(0.01, dTea)));
-      outgoingLight += vec3(0.18,0.093,0.026) * max(0.,cosineTea) / (0.45 + dTea);
+      outgoingLight += pendantPower * vec3(0.18,0.093,0.026) * max(0.,cosineTea) / (0.45 + dTea);
       #else
       vec2 rayTea = -vec2(dot(eyeTea.xz, acrossTea), dot(eyeTea.xz, forwardTea)) / max(0.04, eyeTea.y);
       float toCase = (teaRoom.x - sign(rayTea.x) * floorTea.x) / max(0.001, abs(rayTea.x));
@@ -101,13 +109,13 @@ export function teaLight(material: THREE.MeshStandardMaterial, x: number, z: num
       // The same four pendants illuminate the stone directly. Their
       // pool of light stays fixed while the reflection moves with the eye.
       float poolTea = pow(1. + dot(deltaTea, deltaTea) / (teaRoom.z * teaRoom.z), -1.5);
-      outgoingLight += vec3(0.044,0.025,0.011) * poolTea;
+      outgoingLight += pendantPower * vec3(0.044,0.025,0.011) * poolTea;
       float shineTea = 0.05 + 0.16 * pow(1. - max(0., normalize(eyeTea).y), 3.);
       vec2 grainsTea = floorTea * 210.;
       float chipTea = fract(52.982 * fract(dot(floor(grainsTea), vec2(0.06711,0.00584))));
       float fineTea = 1. - smoothstep(0.28,1.1,length(fwidth(grainsTea)));
       outgoingLight *= 1. + fineTea * (step(0.87,chipTea) * 0.48 - step(chipTea,0.12) * 0.43);
-      outgoingLight += vec3(1.,0.72,0.39) * shineTea * (paneTea * 0.67 + haloTea * 1.75);
+      outgoingLight += vec3(1.,0.72,0.39) * shineTea * (paneTea * 0.67 * casePower + haloTea * 1.75 * pendantPower);
       // Centre expansion joint and transverse joints across the bay ends.
       vec2 seamTea = abs(vec2(floorTea.x, fract(offsetTea / pitchTea + 0.5) - 0.5));
       seamTea.y *= pitchTea;
