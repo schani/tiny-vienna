@@ -141,6 +141,9 @@ interface Piece { key: string; section: Section; note: PieceNote; x: number; z: 
 /** whether a view shows the fine shapes of a piece */
 const needs = (v: View, p: Piece): boolean => {
   if (!v.near || v.pixel > p.note.upTo || v.skip?.(p.section)) return false;
+  // The walking cone is the first view used for cold-start requests.
+  // Include the stair head even while looking across it or turning.
+  if (v.ahead && p.key.startsWith('hall ') && Math.hypot(p.x-v.x,p.z-v.z)-p.r < 40) return true;
   if (v.radius === undefined) return p.spots.some((s) => v.area(...s));
   // On foot the entire prefetch area is a disc. Test the closest point of
   // the actual bounds, avoiding the extra lobes around long, narrow parts.
@@ -436,7 +439,9 @@ export class Sections {
   /** before all parts that are still to be built; those the view has left meanwhile after them */
   private rank(p: Piece): number {
     const views = this.host.views(), k = views.findIndex((v) => needs(v, p));
-    return (k < 0 ? 15 : k) * 1000 - 5000 + Math.hypot(p.x - views[0].x, p.z - views[0].z) - p.r;
+    const distance = Math.hypot(p.x - views[0].x, p.z - views[0].z) - p.r;
+    const approaching = k === 0 && views[0].ahead && p.key.startsWith('hall ') && distance < 40;
+    return (k < 0 ? 15 : k) * 1000 - 5000 + distance - (approaching ? 1000 : 0);
   }
 
   private async fetch(p: Piece, direct?: Fine): Promise<void> {

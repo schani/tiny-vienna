@@ -991,18 +991,24 @@ function buildUtilities(group: THREE.Group, data: StreetscapeData, isClear: (x: 
 
   // Würstelstand: stand-up tables in front of the counter, glowing counter strip
   const tables: Xf[] = [];
+  buildKiosks(group, data, glow);
+  kioskExtras(data.kiosks, isClear, () => {}, (x, z, yaw) => tables.push([x, gy(x, z), z, yaw]));
+  instanced(group, new Kit().turn([[0.24, 0], [0.24, 0.015], [0.06, 0.05], [0.04, 0.1], [0.052, 1.01], [0.19, 1.047]], C.steelDark)
+    .turn([[0.34, 1.045], [0.37, 1.06], [0.375, 1.075], [0.37, 1.09], [0.347, 1.091]], '#63584b')
+    .turn([[0.347, 1.09], [0.34, 1.094], [0.001, 1.094]], '#756a5b'), bodyMat, tables, true, 'stehtisch');
+}
+
+export function buildKiosks(group: THREE.Group, data: StreetscapeData, glow: THREE.MeshStandardMaterial) {
+  const start = group.children.length;
   const counters = new Part();
   for (const [x, z, yaw, , name] of data.kiosks) {
     const q = streetKiosk(x, name);
     if (q) counters.add(q, x, gy(x, z), z, yaw);
   }
   // Bodies are anchored on the OSM centre, only the tables use the outer offset.
-  kioskExtras(data.kiosks, isClear, () => {}, (x, z, yaw) => tables.push([x, gy(x, z), z, yaw]));
-  instanced(group, new Kit().turn([[0.24, 0], [0.24, 0.015], [0.06, 0.05], [0.04, 0.1], [0.052, 1.01], [0.19, 1.047]], C.steelDark)
-    .turn([[0.34, 1.045], [0.37, 1.06], [0.375, 1.075], [0.37, 1.09], [0.347, 1.091]], '#63584b')
-    .turn([[0.347, 1.09], [0.34, 1.094], [0.001, 1.094]], '#756a5b'), bodyMat, tables, true, 'stehtisch');
   if (counters.tint.length) group.add(...meshes(counters, { buildings: [] }, '', (kind, usual) =>
     kind === 'lamp' ? glow : counterSkin(kind, usual)));
+  for (const m of group.children.slice(start)) m.userData.enclosure = 'kiosk';
 
 }
 
@@ -1015,15 +1021,24 @@ const paneMat = new THREE.MeshStandardMaterial({ color: '#cfe3ea', transparent: 
 mark(paneMat, 'G_GLAZING');
 
 export function buildStairwells(group: THREE.Group, data: StreetscapeData, glow: THREE.MeshStandardMaterial) {
-  if (!data.stairwells.length) return;
+  // Each flight streams independently. A 256 m street tile can include
+  // several other stations and all the tables and displays along the way.
+  for (const s of data.stairwells) {
+    const start = group.children.length;
+    buildEntrance(group, data, s, glow);
+    for (const m of group.children.slice(start)) m.userData.enclosure = `hall ${s.x} ${s.z}`;
+  }
+}
+
+function buildEntrance(group: THREE.Group, data: StreetscapeData, s: Entrance, glow: THREE.MeshStandardMaterial) {
   const solid = new Kit();
   const glass = new Kit();
   const polished = new Kit(), steel = new Kit();
-  const display = { wares: new Kit(), panes: new Kit() };
+  const display = { group, wares: new Kit(), panes: new Kit() };
   const lit = new Kit();
   const letters = new Kit();
   const scrolls: THREE.Matrix4[] = [];
-  for (const s of data.stairwells) {
+  {
     const { at: W, roofed, w } = stairwell(s, data.pavilions);
     const G = gy(...W(-0.12));
     const loos = s.t === 'loos';
@@ -1105,10 +1120,9 @@ export function buildStairwells(group: THREE.Group, data: StreetscapeData, glow:
       // slotted chimney
       solid.turn([[0.16, 3.93], [0.13, 4.0], [0.09, 4.04], [0.09, 4.3], [0.11, 4.31], [0.11, 4.35], [0.07, 4.4], [0.001, 4.43]], LG, lx, G, lz);
       for (let i = 0; i < 10; i++) solid.box(0.02, 0.18, 0.02, '#4a4e50', lx + Math.sin(i * 0.628) * 0.085, G + 4.17, lz + Math.cos(i * 0.628) * 0.085, i * 0.628);
-    } else if (s.t === 'ubahn') {
+    } else if (s.t === 'ubahn' && Math.hypot(s.x-1.14,s.z-391.58)>=.1 && Math.hypot(s.x+20.59,s.z-455.5)>=.1) {
       // The two side doors in the Oper block carry lintel signs. The
       // freestanding column would run through the shop ceiling here.
-      if (Math.hypot(s.x-1.14,s.z-391.58)<.1 || Math.hypot(s.x+20.59,s.z-455.5)<.1) continue;
       // Four illuminated faces, as on Minoritenplatz (Commons:
       // Wien - Okt. 2018 - U-Bahn-Station Herrengasse).
       const [lx, lz] = W(-.55, w / 2 + .48);
@@ -1199,8 +1213,9 @@ export function shelterRoof(solid: Kit, granite: boolean, L: number, dep: number
   }
 }
 
-function buildTransit(group: THREE.Group, data: StreetscapeData, isClear: (x: number, z: number) => boolean, glow: THREE.MeshStandardMaterial) {
+export function buildTransit(group: THREE.Group, data: StreetscapeData, isClear: (x: number, z: number) => boolean, glow: THREE.MeshStandardMaterial) {
   if (!data.shelters.length) return;
+  const start = group.children.length;
   const solid = new Kit();
   const glass = new Kit();
   const lit = new Kit();
@@ -1283,6 +1298,7 @@ function buildTransit(group: THREE.Group, data: StreetscapeData, isClear: (x: nu
   still(group, solid, bodyMat);
   still(group, glass, paneMat, false);
   still(group, lit, glow, false);
+  for (const m of group.children.slice(start)) m.userData.enclosure = 'shelter';
 }
 
 // -----------------------------------------------------------------------------
@@ -1304,6 +1320,7 @@ function slab(k: Kit, pts: [number, number][], d: number, y0: number, y1: number
 
 export function buildPavilions(group: THREE.Group, data: StreetscapeData, glow: THREE.MeshStandardMaterial) {
   if (!data.pavilions?.length) return;
+  const start = group.children.length;
   const solid = new Kit();
   const glass = new Kit();
   const lit = new Kit();
@@ -1436,8 +1453,9 @@ export function buildPavilions(group: THREE.Group, data: StreetscapeData, glow: 
   still(group, solid, bodyMat);
   const glazing = new THREE.MeshStandardMaterial({ color: '#b9d2d2', transparent: true, opacity: 0.38, roughness: 0.1, side: THREE.DoubleSide, depthWrite: false });
   mark(glazing, 'G_GLAZING');
-  group.add(new THREE.Mesh(glass.shape(), glazing));
+  if (!glass.empty) group.add(new THREE.Mesh(glass.shape(), glazing));
   still(group, lit, glow, false);
+  for (const m of group.children.slice(start)) m.userData.enclosure = 'pavilion';
 }
 
 // -----------------------------------------------------------------------------

@@ -62,7 +62,7 @@ function tread(solid: Kit, polished: Kit, width: number, run: number, rise: numb
 }
 
 /** Open stairwell, lower return and the first bay inside the passage. */
-export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | undefined, G: number, solid: Kit, lit: Kit, letters: Kit, polished: Kit, steel: Kit, display: {wares: Kit; panes: Kit}) {
+export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | undefined, G: number, solid: Kit, lit: Kit, letters: Kit, polished: Kit, steel: Kit, display: {group: THREE.Group; wares: Kit; panes: Kit}) {
   const plan = approach(s, roofs);
   const { top, last, opening, end, bottom, lanes } = plan;
   const station = stationAt(s);
@@ -470,7 +470,7 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
       for (const d of [-2.18,0,2.18]) block(steel,d,1.28,.139,.046,2.53,.065,'#c6ac77');
       for (const d of [-1.1,1.1]) block(display.panes,d,1.26,.127,2.15,1.58,.014,'#e2d4b6');
       const [gx,gz]=at(0,0);
-      operDisplay(cafe,display.wares,letters,gx,floor,gz,last.r-sign*Math.PI/2);
+      operDisplay(display.group,cafe,display.wares,letters,gx,floor,gz,last.r-sign*Math.PI/2);
       block(solid,0,2.25,.105,4.39,.412,.134,cafe?'#71272d':'#eee5d0');
       const [sx,sz]=at(0,.179);
       letters.print(cafe?'operCafe':'operKangal',cafe?2.43:1.95,.325,sx,floor+2.25,sz,last.r-sign*Math.PI/2);

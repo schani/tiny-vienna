@@ -408,6 +408,8 @@ export class Workshop {
     group.updateMatrixWorld(true);
     await drape(group, (m) => {
       colourLawn(m);
+      const room = m.userData.enclosure;
+      if (room?.startsWith('hall ')) return put(m, room, fine, this.site.cell, 'sole');
       quarter(m, tile).forEach((q) => put(q, `${name} ${squareOf(q, tile)}`, fine, this.site.cell, 'sole'));
     }, things);
     group.updateMatrixWorld(true);

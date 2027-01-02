@@ -59,7 +59,7 @@ export function taskFor(mesh: THREE.Mesh, id: number, cell: number, rights: Righ
     index: (corners ? g.index!.array.slice(g.drawRange.start, g.drawRange.start + g.drawRange.count) : g.index?.array.slice() ?? null) as Task['index'],
     parts,
     near: rights === 'keep' ? null : { tile: lod ? Infinity : TILE },
-    coarse: lod?.upTo || (authored && rights !== 'keep') ? null : { cell: cell / mesh.matrixWorld.getMaxScaleOnAxis(), tile: TILE * 2 },
+    coarse: lod?.upTo || (authored && rights !== 'keep') ? null : { cell: cell / mesh.matrixWorld.getMaxScaleOnAxis(), tile: TILE * 2, enclosure: !!mesh.userData.enclosure },
   };
 }
 

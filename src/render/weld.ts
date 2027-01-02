@@ -22,7 +22,7 @@ export interface Task {
   /** the shape itself, in tiles of so many metres; null if only the twin is wanted */
   near: { tile: number } | null;
   /** its coarse twin: metres it may leave out, and side of its tiles */
-  coarse: { cell: number; tile: number; walls?: boolean } | null;
+  coarse: { cell: number; tile: number; walls?: boolean; enclosure?: boolean } | null;
 }
 /** Triangles around one place, with corners of their own: numbers in the index count from `corner`. */
 export interface Chunk {
@@ -501,7 +501,25 @@ export function shape({ id, index, parts: [first, ...rest], near, coarse }: Task
   ];
   const result: Result = { id, layout, constants, near: null, coarse: null };
   if (near) result.near = weld(position, buffers, index, near.tile);
-  if (coarse?.walls && parts.some(p => p.name === 'aShop')) {
+  if (coarse?.enclosure) {
+    // The walls, ceiling, doors and floor belong to different materials.
+    // Keep their vertices exactly registered. Grid snapping each material
+    // independently can open a skylight even on a perfectly flat slab.
+    const pos = new Float32Array(position.length), source = new Uint32Array(position.length / 3);
+    let n = 0;
+    for (let i = 0; i < position.length; i += 9) {
+      let span = 0;
+      for (let j = i; j < i + 3; j++) {
+        const a = position[j], b = position[j + 3], c = position[j + 6];
+        span = Math.max(span, Math.max(a, b, c) - Math.min(a, b, c));
+      }
+      if (span < 0.16) continue;
+      pos.set(position.subarray(i, i + 9), n * 3);
+      for (let j = i / 3; j < i / 3 + 3; j++) source[n++] = index ? index[j] : j;
+    }
+    result.coarse = weld(pos.subarray(0, n * 3), buffers, source.subarray(0, n), coarse.tile);
+    result.error = 0.16;
+  } else if (coarse?.walls && parts.some(p => p.name === 'aShop')) {
     // Glazing consists of individual sheets with independent room
     // coordinates. Clustering across their borders trades a pair of
     // rectangles for a triangle. Keep the borders for meshoptimizer:

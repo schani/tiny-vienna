@@ -15,7 +15,7 @@ export async function thin({ parcel }: Built, kind: Work['kind']): Promise<void>
   const seen = new Map<Result, number>();
   for (const m of parcel.meshes) {
     const shape = m.userData.shape as Result | undefined, e = m.matrix;
-    if (!shape?.coarse || m.instances) continue;
+    if (!shape?.coarse || m.instances || m.userData.enclosure) continue;
     seen.set(shape, Math.max(seen.get(shape) ?? 1e-6, Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])));
   }
   const copies = new Set(parcel.meshes.filter((m) => m.instances).map((m) => m.userData.shape));
