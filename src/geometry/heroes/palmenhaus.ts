@@ -5,7 +5,7 @@ import { BANK, BANK_FOOT, CORNER, EAST, GOETHE, LANDING, LEVEL, ORIGIN, PALMENHA
 import { archPane, archSurround, archWall } from './hofburgArches';
 import { carve, fruit, garland, leaf, letter, lion, scroll, swag } from './hofburgOrnament';
 import { meshes, Part, type Mat, type V3, type Win } from './iconicKit';
-import { lamps, masts, tables, tubs, umbrellas } from '../palmenhaus/exterior/layout';
+import { hallAxis as HALL, lamps, masts, steps, tables, tubs, umbrellas } from '../palmenhaus/exterior/layout';
 import { mark } from '../../render/shading';
 
 /**
@@ -27,8 +27,7 @@ const COPPER_DARK = '#5d8f7c';
 const SHEET = 'seam#5b6364';
 const BLACK = '#2c302e';
 
-/** middle of the hall and of the two pavilions, and the pavilions' depth */
-const HALL = -16.95;
+/** centres and half-depth of the two pavilions */
 const NORTH = -73.3;
 const SOUTH = 39.5;
 const PAV_Z = -2.1;
@@ -682,7 +681,7 @@ function hall(p: Part, g: Glass) {
   });
   // entrance: sign and steps
   letter(p, 'glow#e23a34', 'PALMENHAUS', X(0), 5.42, 0.32, zw + 0.12, 2.7);
-  for (const i of range(5)) p.box(STONE, X(-2.1 - i * 0.12), X(2.1 + i * 0.12), 0, 0.95 - i * (0.95 - PAVING) / 5, zf, zf + 0.5 + i * 0.36);
+  for (const { half, y, front } of steps) p.box(STONE, X(-half), X(half), 0, y, zf, front);
 
   // glazed boxes in the corners between pylon and wing
   for (const s of [-1, 1]) {

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { PAVING } from '../../terrace';
-import { lamps, masts, tables, tubs, umbrellas } from './layout';
+import { hallAxis, lamps, masts, steps, tables, tubs, umbrellas } from './layout';
 
 export const seats = tables.flatMap(({ chairs }) => chairs.map(({ x, z, a }) => ({
   x, y: PAVING + 0.46, z, az: a + Math.PI, kind: 'chair',
@@ -19,13 +19,19 @@ const obstacles = [
 ];
 
 export function free(x: number, z: number) {
-  if (x < -52 || x > 34 || z < 5.9 || z > 17.3) return true;
+  if (x < -52 || x > 34 || z < 5.09 || z > 17.3) return true;
+  // Inside the café override the street grid no longer protects the
+  // portico, its raised side bays and the feet of the Ionic columns.
+  const u = Math.abs(x - hallAxis);
+  if (u < 1.39 && z <= 6.7) return 0.95;
+  if ((u < 11.85 && z <= 6.7) || (u < 15.95 && z <= 6.2)) return false;
+  if (u <= 2.58) for (const step of steps) if (u <= step.half && z <= step.front) return step.y;
   for (const o of obstacles) if ((x - o.x) ** 2 + (z - o.z) ** 2 < o.r ** 2) return false;
   return true;
 }
 
 // Close-up tableware only. The furniture stays in the main building mesh.
-export async function build(ctx: { checkpoint(): Promise<void> }) {
+export async function build(ctx: { quality: 'low' | 'high'; checkpoint(): Promise<void> }) {
   const group = new THREE.Group();
   group.name = 'palmenhaus-terrace';
   const settings = tables.flatMap(({ x, z, chairs, k }) => chairs.slice(0, 1 + k % chairs.length).map(({ a }) => ({
@@ -33,7 +39,7 @@ export async function build(ctx: { checkpoint(): Promise<void> }) {
   })));
   const matrix = new THREE.Matrix4();
   const ceramic = (profile: [number, number][], color: string, offset = 0) => {
-    const geometry = new THREE.LatheGeometry(profile.map(([r, h]) => new THREE.Vector2(r, h)), 16);
+    const geometry = new THREE.LatheGeometry(profile.map(([r, h]) => new THREE.Vector2(r, h)), ctx.quality === 'low' ? 8 : 12);
     const material = new THREE.MeshStandardMaterial({ color, roughness: 0.28 });
     const mesh = new THREE.InstancedMesh(geometry, material, settings.length);
     settings.forEach(({ x, z, a }, i) => {
