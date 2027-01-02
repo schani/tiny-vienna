@@ -51,8 +51,9 @@ export class Courier {
     // some drivers say that they are ready and compile them when they are first asked for something
     this.mark();
     await this.across(0);
-    while (own.some(p => !p.isReady())) await new Promise(resolve => setTimeout(resolve, 4));
-    own.forEach((p) => p.getUniforms());
+    const kept = () => own.filter((p) => (renderer.info.programs as unknown as typeof own).includes(p));
+    while (kept().some((p) => !p.isReady())) await new Promise(resolve => setTimeout(resolve, 4));
+    kept().forEach((p) => p.getUniforms());
   }
 
   /** another size of a picture, see render/pictures.ts */

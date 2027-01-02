@@ -186,6 +186,8 @@ export async function compiled(renderer: THREE.WebGLRenderer): Promise<void> {
   const open = new Set(renderer.info.programs as unknown as Program[]);
   while (looking || open.size) {
     for (const p of open) {
+      // one that was thrown away in the meantime never says that it is ready: whoever waited for it waited for ever
+      if (!(renderer.info.programs as unknown as Program[]).includes(p)) { open.delete(p); continue; }
       if (!p.isReady()) continue;
       open.delete(p);
       p.getUniforms();
