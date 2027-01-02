@@ -5,6 +5,7 @@ import type { Figure, Flame, Light } from '../geometry/dom/insideKit';
 import type { Solid } from '../geometry/dom/insideKit';
 import { stands } from '../geometry/dom/statues';
 import type { Hall } from './hall';
+import { BookMesh } from './bookShape';
 import { Nave, type Moment } from './nave';
 
 /** seconds the leaves of a door take */
@@ -101,19 +102,20 @@ interface Scene { lights: Light[]; figures: Figure[]; flames: Flame[]; solids: S
 export async function furnishNave(nave: Nave, base: string, target: () => THREE.WebGLRenderTarget, wanted: () => boolean): Promise<Solid[] | null> {
   const { hall } = nave, { shapes: dir } = hall.files, shape = (name: string) => nave.clusters.load(`${base}${dir}${name}.twg`);
   const paint = hall.paint && nave.paper(base);
-  const [scene, light, sheet, stone, panes, door, shell, ...more] = await Promise.all([
+  const booksPromise = hall.paint ? BookMesh.load(nave.gl, `${base}${dir}books.bin`) : Promise.resolve(null);
+  const [scene, light, sheet, stone, panes, door, shell, books, ...more] = await Promise.all([
     need(`${base}${dir}scene.${__BUILD__ ? 'bin' : 'json'}`, async (r) =>
-      JSON.parse(new TextDecoder().decode(await maybeGunzip(await r.arrayBuffer()))) as Scene), loadLight(base, hall), loadPictures(base, hall), shape('stone'), shape('panes'), shape('door'), shape('shell'), ...(hall.files.more ?? []).map(({ name }) => shape(name)),
+      JSON.parse(new TextDecoder().decode(await maybeGunzip(await r.arrayBuffer()))) as Scene), loadLight(base, hall), loadPictures(base, hall), shape('stone'), shape('panes'), shape('door'), shape('shell'), booksPromise, ...(hall.files.more ?? []).map(({ name }) => shape(name)),
   ]);
-  if (!wanted()) { sheet.dispose(); return null; }
+  if (!wanted()) { sheet.dispose(); books?.dispose(); return null; }
   const extraPieces = scene.pieces ?? [];
   const pieceShapes = extraPieces.length ? await Promise.all(extraPieces.map((p) => shape(p.name))) : [];
-  if (!wanted()) { sheet.dispose(); return null; }
+  if (!wanted()) { sheet.dispose(); books?.dispose(); return null; }
   const instanced = extraPieces.flatMap((p, i) => p.places.map((m) => ({ shape: pieceShapes[i], place: new THREE.Matrix4().fromArray(m) })));
   const turned = (hall.files.more ?? []).flatMap(({ turns }, i) => turns.map(([x, z]) => ({ shape: more[i], place: new THREE.Matrix4().makeScale(x, 1, z) })));
   const pictures = scene.indices ? Float32Array.from({ length: scene.indices.length * 10 }, (_, i) =>
     scene.pictures[scene.indices![Math.floor(i / 10)] * 10 + i % 10]) : new Float32Array(scene.pictures);
-  nave.furnish({ stone: [{ shape: stone }, ...turned, ...instanced], panes, door, shell }, scene.lights, scene.flames, pictures, sheet);
+  nave.furnish({ stone: [{ shape: stone }, ...turned, ...instanced], panes, door, shell, books }, scene.lights, scene.flames, pictures, sheet);
   const who = stands(scene.figures), shapes = new Map(await Promise.all([...new Set(who.map((s) => s.scan))].map(async (n) => [n, await nave.clusters.load(`${base}scans/${n}.twg`)] as const)));
   for (const s of who) nave.stand(shapes.get(s.scan)!, s.place, s.tint, s.cut);
   nave.light(light);

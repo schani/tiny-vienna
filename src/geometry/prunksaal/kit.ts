@@ -26,8 +26,14 @@ export const LIME: Tint = 'plaster:#d9cfbb';
 
 type Map3 = (p: V3) => V3;
 
+export type BookBoard =
+  | { type: 0; ox: number; oy: number; oz: number; ux: number; uy: number; uz: number; vx: number; vy: number; vz: number; dx: number; dy: number; dz: number; long: number; high: number; deep: number }
+  | { type: 1; bs0: number; bsU: number; by0: number; bz0: number; bsx: number; bsy: number; bsz: number; bFloor: number; long: number; high: number; deep: number };
+
 export class HallKit extends FineKit {
   readonly books: Books;
+  /** When set, `shelf()` records compact board descriptors for worker book generation instead of emitting book triangles. */
+  boards: BookBoard[] | null = null;
   /** The hall is the same to all four sides, but for its books and the numbers of its cases. So one draws either what repeats, or only what does not. */
   only: 'all' | 'frame' | 'own' = 'all';
   private within = false;
@@ -38,6 +44,7 @@ export class HallKit extends FineKit {
     this.books = new Books(seed);
   }
   private bends: Array<{ map: Map3; step: number; m: number[]; flip: boolean }> = [];
+  protected override get inBend(): boolean { return this.bends.length > 0; }
 
   /** round to a millimetre and a half: a library has more small carving than a church, and most of it hangs higher */
   round(r: number, least = 6) {
@@ -109,6 +116,37 @@ export class HallKit extends FineKit {
     if (this.only === 'frame') return;
     // in a mirrored frame books are set from the other end, or their titles would read backward
     const back = this.mirrored, at = (u: number, v: number, d: number): V3 => this.out([back ? x1 - u : x0 + u, y + v, z - d]);
+    if (this.boards) {
+      if (only) throw new Error('HallKit.boards does not support filtered shelves');
+      const long = x1 - x0;
+      if (this.bends.length === 0) {
+        const o = at(0, 0, 0), pU = at(1, 0, 0), pV = at(0, 1, 0), pD = at(0, 0, 1);
+        const ux = pU[0] - o[0], uy = pU[1] - o[1], uz = pU[2] - o[2];
+        const vx = pV[0] - o[0], vy = pV[1] - o[1], vz = pV[2] - o[2];
+        const dx = pD[0] - o[0], dy = pD[1] - o[1], dz = pD[2] - o[2];
+        const chk = at(long, high, deep);
+        if (Math.hypot(o[0] + ux * long + vx * high + dx * deep - chk[0], o[1] + uy * long + vy * high + dy * deep - chk[1], o[2] + uz * long + vz * high + dz * deep - chk[2]) > 1e-5) {
+          throw new Error('non-affine flat shelf');
+        }
+        this.boards.push({ type: 0, ox: o[0], oy: o[1], oz: o[2], ux, uy, uz, vx, vy, vz, dx, dy, dz, long, high, deep });
+      } else if (this.bends.length === 1) {
+        const { m } = this.bends[0], inv = invert(m);
+        if (Math.abs(m[1]) > 1e-6 || Math.abs(m[2]) > 1e-6 || Math.abs(m[4]) > 1e-6 || Math.abs(m[6]) > 1e-6 || Math.abs(m[8]) > 1e-6 || Math.abs(m[9]) > 1e-6 || Math.abs(m[12]) > 1e-6 || Math.abs(m[14]) > 1e-6) {
+          throw new Error('unsupported bend frame for procedural books');
+        }
+        const p0 = apply(inv, this.place([back ? x1 : x0, y, z]));
+        const p1 = apply(inv, this.place([back ? x1 - 1 : x0 + 1, y, z]));
+        const py = apply(inv, this.place([back ? x1 : x0, y + 1, z]));
+        const pd = apply(inv, this.place([back ? x1 : x0, y, z - 1]));
+        if (Math.abs(p1[1] - p0[1]) > 1e-5 || Math.abs(p1[2] - p0[2]) > 1e-5 || Math.abs(py[0] - p0[0]) > 1e-5 || Math.abs(py[1] - p0[1] - 1) > 1e-5 || Math.abs(py[2] - p0[2]) > 1e-5 || Math.abs(pd[0] - p0[0]) > 1e-5 || Math.abs(pd[1] - p0[1]) > 1e-5 || Math.abs(pd[2] - p0[2] + 1) > 1e-5) {
+          throw new Error('unsupported shelf orientation inside bend');
+        }
+        this.boards.push({ type: 1, bs0: p0[0], bsU: p1[0] - p0[0], by0: p0[1], bz0: p0[2], bsx: m[0], bsy: m[5], bsz: m[10], bFloor: m[13], long, high, deep });
+      } else {
+        throw new Error('nested bends unsupported for procedural books');
+      }
+      return;
+    }
     const board: Board = {
       long: x1 - x0, high, deep, at,
       turn: (u, a, b, c) => { const p = at(u, 0.1, 0.1), q = at(u + a * 0.01, 0.1 + b * 0.01, 0.1 - c * 0.01); return unit(sub(q, p)); },

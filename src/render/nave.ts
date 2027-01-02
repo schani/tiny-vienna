@@ -9,6 +9,7 @@ import { citizensReady } from '../geometry/life/citizens';
 import { Guests } from './guests';
 import type { Hall } from './hall';
 import { DomDetail } from './domDetail';
+import type { BookMesh } from './bookShape';
 import { paper } from './paper';
 import { ATLAS, DEPTH_FRAGMENT, glass, GLASS_VERTEX, light, PICTURE_FRAGMENT, PICTURE_VERTEX, SHAPE_FRAGMENT, SHAPE_VERTEX, through, withBooks } from './naveShader';
 import { AO, BLUR, BRIGHT, dust, FLAME_FRAGMENT, FLAME_VERTEX, GATHER, HAND, MOTE_FRAGMENT, moteVertex, SETTLE, SPREAD, WHOLE_VERTEX, WRAP } from './navePasses';
@@ -104,11 +105,13 @@ export class Nave {
   /** the outer face of walls and vaults, which only the sun meets */
   private readonly shell: Setup[] = [];
   private readonly cuts = new Map<Setup, number>();
+  private books: BookMesh | null = null;
+  private bookCount = { triangles: 0, draws: 0 };
   private lamps: Lamps | null = null;
   private waiting: Glimpse[] = [];
   private rough: Glimpse[] = [];
   private tries = 0;
-  private readonly gl: WebGL2RenderingContext;
+  readonly gl: WebGL2RenderingContext;
   private readonly programs: Record<'shape' | 'cut' | 'depth' | 'glass' | 'picture' | 'through', Program>;
   private readonly eye = new THREE.PerspectiveCamera();
   private readonly quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
@@ -240,8 +243,9 @@ export class Nave {
   // ------------------------------------------------------------ what stands in it
 
   /** `room`: all that never moves; `door`: leaves of the door, which the city draws by itself for somebody outside */
-  furnish(room: { stone: Array<{ shape: Shape; place?: THREE.Matrix4 }>; panes: Shape; door: Shape; shell: Shape }, lights: Light[], flames: Flame[], pictures: Float32Array, sheet: THREE.Texture): void {
+  furnish(room: { stone: Array<{ shape: Shape; place?: THREE.Matrix4 }>; panes: Shape; door: Shape; shell: Shape; books?: BookMesh | null }, lights: Light[], flames: Flame[], pictures: Float32Array, sheet: THREE.Texture): void {
     this.setups.push(...room.stone.map((s) => setup(s.shape, s.place)));
+    this.books = room.books ?? null;
     this.panes.push(setup(room.panes));
     this.leaves.push(setup(room.door));
     this.shell.push(setup(room.shell));
@@ -393,6 +397,8 @@ export class Nave {
       gl.uniform4f(p.of('uTint'), s.tint.x, s.tint.y, s.tint.z, s.tint.w);
       if (p === P.cut) gl.uniform1f(p.of('uCut'), cut);
     });
+    if (this.books) this.bookCount = this.books.draw(floor > -1e9 ? P.cut : P.shape, clip, floor);
+    else this.bookCount = { triangles: 0, draws: 0 };
     this.hang(P.picture, clip);
     this.count.draws++;
   }
@@ -415,6 +421,7 @@ export class Nave {
     gl.useProgram(p.program);
     p.matrix('uClip', clip);
     this.clusters.draw(list, (s) => p.matrix('uPlace', s.place));
+    this.books?.drawDepth(p, clip);
   }
   private wipe(): void {
     const { gl } = this;
@@ -599,6 +606,7 @@ export class Nave {
     this.guests?.dispose();
     this.release();
     this.detail?.dispose();
+    this.books?.dispose();
     this.clusters.dispose();
     this.lamps?.dispose();
     const { gl } = this;
@@ -681,8 +689,8 @@ export class Nave {
     this.begin();
     this.wipe();
     this.shapes(this.list, clip);
-    this.count.triangles = this.list.triangles;
-    this.count.draws = this.list.n;
+    this.count.triangles = this.list.triangles + this.bookCount.triangles;
+    this.count.draws = this.list.n + this.bookCount.draws;
     renderer.resetState();
     if (this.guests) { renderer.setRenderTarget(m.g); this.guests.draw(renderer, this.eye, clip, eye); renderer.resetState(); }
 

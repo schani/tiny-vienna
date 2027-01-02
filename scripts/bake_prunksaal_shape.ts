@@ -5,13 +5,15 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { InKit } from '../src/geometry/dom/insideKit';
 import { OPEN, portal } from '../src/geometry/prunksaal/doors';
 import { DRAW, layout } from '../src/geometry/prunksaal/inside';
-import { FLOOR, HallKit, STUFF } from '../src/geometry/prunksaal/kit';
+import { type BookBoard, FLOOR, HallKit, STUFF } from '../src/geometry/prunksaal/kit';
 import { GALLERY, NICHES, OUTER } from '../src/geometry/prunksaal/plan';
 import { outline, type V2, type V3 } from '../src/geometry/heroes/churchKit';
 import { HALL, PIECES } from '../src/geometry/prunksaal/hall';
+import { BOOKS_MARK, buildBooksFromBin } from '../src/render/booksGen';
 import { clusters as give, type Parts } from './clusters/give';
 
 const out = join(process.env.ROOT!, 'public/data', HALL.files.shapes);
@@ -69,10 +71,52 @@ function hull(): Parts {
   });
   return k.all().filter((p) => p.pos.length);
 }
+function packBoards(boards: BookBoard[], seed: number): Uint8Array {
+  let bytes = 20;
+  for (const b of boards) bytes += b.type === 0 ? 4 + 15 * 8 : 4 + 11 * 8;
+  const buf = new ArrayBuffer(bytes);
+  const dv = new DataView(buf);
+  let at = 0;
+  const u32 = (v: number) => { dv.setUint32(at, v >>> 0, true); at += 4; };
+  const f64 = (v: number) => { dv.setFloat64(at, v, true); at += 8; };
+  u32(BOOKS_MARK);
+  u32(2);
+  u32(seed);
+  u32(boards.length);
+  u32(80000); // placeholder for book count, filled after dry-run
+  for (const b of boards) {
+    u32(b.type);
+    if (b.type === 0) {
+      f64(b.ox); f64(b.oy); f64(b.oz);
+      f64(b.ux); f64(b.uy); f64(b.uz);
+      f64(b.vx); f64(b.vy); f64(b.vz);
+      f64(b.dx); f64(b.dy); f64(b.dz);
+      f64(b.long); f64(b.high); f64(b.deep);
+    } else {
+      f64(b.bs0); f64(b.bsU); f64(b.by0); f64(b.bz0);
+      f64(b.bsx); f64(b.bsy); f64(b.bsz); f64(b.bFloor);
+      f64(b.long); f64(b.high); f64(b.deep);
+    }
+  }
+  const built = buildBooksFromBin(buf);
+  dv.setUint32(16, built.bookCount, true);
+  console.log(`books.bin: ${boards.length} boards -> ${built.bookCount} books, ${built.triangleCount} tris`);
+  return gzipSync(new Uint8Array(buf), { level: 9 });
+}
+
 if (wants('scene') || wants('stone')) {
-  const own = drawn('own', (k) => layout(k)), parts = own.all(); // which can be had only once
-  console.log(`books and numbers: ${many(parts)} triangles, ${own.books.count} books, ${own.lights.length} lamps`);
-  if (wants('stone')) clusters('stone', parts.filter((p) => p.pos.length));
+  const own = new HallKit(7);
+  own.only = 'own';
+  own.boards = [];
+  own.at(0, FLOOR, 0, 0, () => layout(own));
+  const parts = own.all(); // numbers & unique own details (books go into books.bin)
+  console.log(`numbers (without books): ${many(parts)} triangles, ${own.boards.length} boards, ${own.lights.length} lamps`);
+  if (wants('stone')) {
+    const gz = packBoards(own.boards, 7);
+    writeFileSync(join(out, 'books.bin'), gz);
+    console.log(`wrote books.bin (${(gz.byteLength / 1024).toFixed(1)} KB gz)`);
+    clusters('stone', parts.filter((p) => p.pos.length));
+  }
   if (wants('scene')) {
     shell.push(...hull());
     clusters('shell', shell);
