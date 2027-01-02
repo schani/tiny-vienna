@@ -1585,15 +1585,16 @@ function backside(p: Part) {
 /** The five linked shades along the portico hang from cantilever arms.
  * Smaller free-standing umbrellas continue along both wings. The canvas
  * dips between ribs and the doubled hem follows the dip down each edge. */
-function canvas(p: Part, x: number, z: number, w: number, d: number, eave: number) {
+function canvas(p: Part, x: number, z: number, w: number, d: number, eave: number, rake = 0) {
   const fabric = 'cotton#e6d8bc', seam = 'cotton#c9b896', arm = 'metal#756e60';
-  const peak: V3 = [x, eave + 0.54, z];
+  const peak: V3 = [x, eave + 0.54 + rake * .5, z];
   const corners: Pt2[] = [[-w, d], [w, d], [w, -d], [-w, -d]];
   for (let i = 0; i < 4; i++) {
     const [a, b] = corners[i], [c, f] = corners[(i + 1) % 4];
     const edge = (t: number, drop = 0): V3 => {
       const fold = Math.sin(Math.PI * 2 * t) ** 2;
-      return [x + (a + (c - a) * t) / 2, eave - 0.061 * fold - drop, z + (b + (f - b) * t) / 2];
+      const v = (b + (f - b) * t) / 2;
+      return [x + (a + (c - a) * t) / 2, eave + rake * (.5 - v / d) - 0.061 * fold - drop, z + v];
     };
     for (let j = 0; j < 12; j++) {
       const u = j / 12, v = (j + 1) / 12;
@@ -1641,21 +1642,22 @@ function cafe(p: Part) {
     }
   }
   for (const { x, z } of umbrellas) {
-    canvas(furniture, x, z, 4.9, 3.55, 2.45);
+    canvas(furniture, x, z, 4.7, 3.55, 2.45);
     furniture.limb(steel, [x, 0, z], [x, 2.95, z], 0.037, 0.033, 10);
   }
   for (const [i, { x, z }] of masts.entries()) {
     const finish = 'metal#625f57';
+    const front = 12.85, centre = (front + z) / 2;
     furniture.lathe(finish, [[0.094, 0], [0.094, 0.027], [0.065, 0.04], [0.06, 0.21],
-      [0.044, 0.23], [0.04, 2.68], [0.052, 2.7], [0.052, 2.79], [0, 2.8]], x, z, 12);
-    furniture.limb(finish, [x, 2.73, z], [x, 2.58, 11.6], 0.036, 0.028, 10);
-    furniture.limb(finish, [x, 2.24, z], [x, 2.69, z + 0.93], 0.019, 0.019, 8);
+      [0.044, 0.23], [0.04, 3.06], [0.052, 3.08], [0.052, 3.17], [0, 3.18]], x, z, 12);
+    furniture.limb(finish, [x, 3.09, z], [x, 2.52, front], 0.036, 0.028, 10);
+    furniture.limb(finish, [x, 2.38, z], [x, 2.97, z + 1.24], 0.019, 0.019, 8);
     const next = masts[i + 1];
     if (!next) continue;
     const mid = (x + next.x) / 2;
-    furniture.limb(finish, [x, 2.67, 9.35], [next.x, 2.67, 9.35], 0.029, 0.029, 8);
-    furniture.limb(finish, [mid, 2.67, 9.35], [mid, 3.3, 9.35], 0.033, 0.03, 8);
-    canvas(furniture, mid, 9.35, next.x - x - 0.07, 4.5, 2.79);
+    furniture.limb(finish, [x, 2.805, centre], [next.x, 2.805, centre], 0.029, 0.029, 8);
+    furniture.limb(finish, [mid, 2.805, centre], [mid, 3.37, centre], 0.033, 0.03, 8);
+    canvas(furniture, mid, centre, next.x - x - 0.11, front - z, 2.59, 0.57);
   }
   tubs.forEach(({ x, z }, i) => tubPalm(furniture, x, z, i * 1.9));
   p.add(furniture, 0, PAVING, 0);

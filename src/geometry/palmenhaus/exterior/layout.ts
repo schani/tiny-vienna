@@ -8,7 +8,9 @@ export const steps = Array.from({ length: 5 }, (_, i) => ({
 }));
 export const lamps = [-50.8, -35, 0.7, 16.9, 32.7].map((x) => ({ x, z: 16.85 }));
 export const tubs = [-37.5, -31, -20.35, -13.55, -3.4, 2.4].map((x, i) => ({ x, z: i === 2 || i === 3 ? 7.6 : 6.6 }));
-export const masts = Array.from({ length: 6 }, (_, i) => ({ x: -31.55 + i * 5.84, z: 7.1 }));
+// The five spans in the overhead Brasserie photograph cover two Ionic
+// bays each. The uprights align with the piers on either side of the hall.
+export const masts = Array.from({ length: 6 }, (_, i) => ({ x: hallAxis + (i - 2.5) * 7.46, z: 6.9 }));
 export const umbrellas = [-44.225, -39.125, 4.225, 9.325, 14.425].map((x) => ({ x, z: 9.2 }));
 
 function setting(x: number, z: number, k: number) {
