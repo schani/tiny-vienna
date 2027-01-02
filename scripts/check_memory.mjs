@@ -274,6 +274,26 @@ async function check() {
       assert.equal(g.get(g.ox + (i + 0.5) * g.res, g.oz + (j + 0.5) * g.res), ref.get(g.ox + (i + 0.5) * g.res, g.oz + (j + 0.5) * g.res));
     }
   }
+  // Handful caches must be swept and dropped cleanly when leaving street areas.
+  {
+    const { handful, sweepHandfuls, dropHandfuls } = await load('src/render/handful.ts');
+    const inst = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial(), 16);
+    const m = new THREE.Matrix4();
+    for (let i = 0; i < 16; i++) inst.setMatrixAt(i, m.makeTranslation(i * 2, 0, 0));
+    const sub = handful(inst, (x) => x < 10);
+    assert.ok(sub && sub !== inst && sub.count === 5);
+    let disposed = 0;
+    sub.addEventListener('dispose', () => disposed++);
+    sweepHandfuls(60_000);
+    assert.equal(disposed, 0, 'active handful must survive sweep within maxAge');
+    sweepHandfuls(-1);
+    assert.equal(disposed, 1, 'stale handful must be disposed on sweep');
+    const sub2 = handful(inst, (x) => x < 10);
+    let dropped = 0;
+    sub2.addEventListener('dispose', () => dropped++);
+    dropHandfuls();
+    assert.equal(dropped, 1, 'dropHandfuls must dispose all cached handfuls');
+  }
 }
 
 // Optional production build argument. Read each shipped section once. The headers

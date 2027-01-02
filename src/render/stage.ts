@@ -15,7 +15,7 @@ import type { Facade } from './facade';
 import { groundHeight } from '../geometry/terrain';
 import type { Horizon } from './horizon';
 import type { Indoors } from './indoors';
-import { handful } from './handful';
+import { dropHandfuls, handful, sweepHandfuls } from './handful';
 import { partOf } from './nave';
 import type { Picture } from './pictures';
 import type { Welded } from './weld';
@@ -1033,6 +1033,7 @@ export class Stage {
   /** Paints the map anew after a walk. */
   leaveStreet(): void {
     this.tiles.drop();
+    dropHandfuls();
     this.water.drop();
     this.onFoot.water = [];
     this.mirror.drop();
@@ -1416,6 +1417,7 @@ export class Stage {
       }
       grove.select({ zoom: 5, sharpness: 9, key: `${key} far`, inside: nearby(38, false) });
       grove.shades.select({ zoom: 20, sharpness: 60, key: `${key} near`, inside: nearby(38, true) });
+      if (spotChanged) sweepHandfuls();
     }
 
     this.tiles.ahead(eye.x, eye.z, step);

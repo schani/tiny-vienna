@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { bufferOf, strideOf } from './compact';
+import { free } from './free';
 import { isConstant } from './programs';
 
 type Area = (x: number, z: number, r: number, top?: number) => boolean;
@@ -81,6 +82,10 @@ class Handful {
     g.dispose();
     if (m.instanceColor && !own.has(m.instanceColor)) m.instanceColor = null;
     m.dispose();
+    free(this.spots);
+    this.spots = new Float32Array(0);
+    for (const [, to] of this.pairs) free(to.array);
+    this.pairs.length = 0;
   }
 
   take(area: Area): Many {
@@ -112,18 +117,38 @@ const arrayOf = (a: Each): THREE.TypedArray => bufferOf(a).array;
 const at = new THREE.Matrix4(), ball = new THREE.Sphere();
 const stampOf = (m: Many) => `${m.count} ${bufferOf(m.instanceMatrix).version} ${m.instanceColor && bufferOf(m.instanceColor).version} ${m.geometry.id}`;
 
-const hands = new WeakMap<Many, Handful>();
+const hands = new Map<Many, { h: Handful; last: number }>();
+
+/** Disposes cached walking instance subsets not used for `maxAgeMs` ms. */
+export function sweepHandfuls(maxAgeMs = 30_000): void {
+  const cutoff = performance.now() - maxAgeMs;
+  for (const [mesh, entry] of hands) {
+    if (entry.last >= cutoff) continue;
+    entry.h.dispose();
+    hands.delete(mesh);
+  }
+}
+
+/** Disposes every cached walking instance subset (e.g. when returning to the map). */
+export function dropHandfuls(): void {
+  for (const entry of hands.values()) entry.h.dispose();
+  hands.clear();
+}
 
 /** Those of the instances whose circle on the plan lies in `area`; the mesh itself where it is not worth it, null if none. */
 export function handful(all: Many, area: Area): Many | null {
   const g = all.geometry;
   if (all.morphTexture || all.count < 8 || Object.values(g.attributes).some((a) => !isEach(a) && (a as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute)) return all;
   if (all.instanceMatrix.array.length < all.count * 16) return all;
-  let h = hands.get(all);
-  if (!h || !h.fits(all)) {
-    h?.dispose();
-    hands.set(all, (h = new Handful(all, h ? Math.max(all.count, Math.ceil(all.count * 1.5)) : all.count)));
-  } else if (h.stamp !== stampOf(all)) h.follow(all);
-  const some = h.take(area);
+  let entry = hands.get(all);
+  if (!entry || !entry.h.fits(all)) {
+    entry?.h.dispose();
+    const prev = entry?.h;
+    hands.set(all, (entry = { h: new Handful(all, prev ? Math.max(all.count, Math.ceil(all.count * 1.5)) : all.count), last: performance.now() }));
+  } else {
+    entry.last = performance.now();
+    if (entry.h.stamp !== stampOf(all)) entry.h.follow(all);
+  }
+  const some = entry.h.take(area);
   return some.count ? some : null;
 }
