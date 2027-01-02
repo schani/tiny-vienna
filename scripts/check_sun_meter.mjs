@@ -7,7 +7,6 @@ const source = readFileSync(new URL('../src/postprocess/pipeline.ts', import.met
 const numbers = re => source.match(re).slice(1).map(Number);
 const [small, broad, start, end] = numbers(/float limit = mix\( ([.\d]+), ([.\d]+), smoothstep\( ([.\d]+), ([.\d]+), fraction/);
 const [maximum, first, full] = numbers(/clamp\( limit, 1.0, ([.\d]+) \) \), day \* smoothstep\( ([.\d]+), ([.\d]+), fraction/);
-const [knee] = numbers(/float excess = max\(0.0, 1.0 - ([.\d]+) \* vMid/);
 function smooth(a, b, x) {
   const t = Math.min(1, Math.max(0, (x-a)/(b-a)));
   return t*t*(3-2*t);
@@ -28,16 +27,8 @@ for (const [name, old, area, lit, low, high] of [
   assert.ok(value >= low && value <= high, name + ' aperture ' + value);
   console.log(name,value.toFixed(3));
 }
-for (const open of [1,1.5,2,3,5,9,16,32]) for (const ground of [0,1]) {
-  let previous = 0;
-  const mid = .175-.012*ground, k = .25+.025*Math.max(0,Math.min(open,24)-1.5);
-  const floor = .535887-.100612*ground*(1-smooth(2.6,6,open))+.29*Math.max(0,1-9/open);
-  for (let i=1;i<=4000;i++) {
-    const y=i/1000, bright=.86*y, gain=open*(bright+k)/(k+open*bright);
-    const weight=Math.max(0,1-knee*mid/y)**2;
-    if (y <= .32) assert.equal(weight,0);
-    const result = y*(gain+weight*(Math.max(.565, floor*gain)-gain));
-    assert.ok(result >= previous && result <= y*gain, 'highlight reversal at ' + y);
-    previous = result;
-  }
-}
+// The trial changes exposure only. A separate shoulder made bright paving
+// brighter even when both meters chose exactly the same aperture.
+const tone = source.slice(source.indexOf('vec3 tonemapColor('), source.indexOf('struct Pixel {'));
+assert.match(tone, /float weight = y3 \/ \(y3 \+ vMid3\);/);
+assert.doesNotMatch(tone, /SUN_METER/);

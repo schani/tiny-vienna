@@ -575,15 +575,8 @@ export class Pipeline {
             // Blend the two exposures in scene light before the camera
             // response. Keep the long exposure in shade. Limit the short
             // one to 0.9 EV below it, up to 1.2 EV for a sunlit road.
-#ifdef SUN_METER
-            // Compress only the part above the knee. Below it the long
-            // exposure is exact, even when bright paving fills the view.
-            float excess = max(0.0, 1.0 - 2.0 * vMid / max(luminance, 1e-5));
-            float weight = excess * excess;
-#else
             float y3 = luminance * luminance * luminance;
             float weight = y3 / (y3 + vMid3);
-#endif
             gain = mix(gain, clamp(vShort, vLimit * gain, gain), highlights * weight);
           }
           gain += shade * max(0.0, wide - gain);
@@ -1149,7 +1142,7 @@ ${NOOK_AT}
 
   /** A/B trial on the same scene target. Off by default. */
   setSunMeter(enabled: boolean) {
-    for (const material of [this.eyesSampleMat, this.eyesMat, this.postMat]) {
+    for (const material of [this.eyesSampleMat, this.eyesMat]) {
       if (enabled === ('SUN_METER' in material.defines)) continue;
       if (enabled) material.defines.SUN_METER = 1;
       else delete material.defines.SUN_METER;
