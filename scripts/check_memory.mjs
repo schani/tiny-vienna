@@ -1,4 +1,5 @@
-// node scripts/check_memory.mjs [dist]
+// node scripts/check_memory.mjs [dist [--baseline]]
+// --baseline measures the old 102 layout before station files were split.
 // Pass a baked site to check all shipped parts and the fine meshes they describe.
 // Exercise the same raw GL allocations as the renderer without creating a WebGL context.
 import { deflateRawSync, gunzipSync } from 'node:zlib';
@@ -219,7 +220,7 @@ async function check() {
 
 // Optional production build argument. Read each shipped section once. The headers
 // include the decoded byte counts of fine shapes built later on the visitor's machine.
-async function checkParts(dist) {
+async function checkParts(dist, baseline) {
   const { readFile } = await import('node:fs/promises');
   const { join } = await import('node:path');
   const { unload } = await load('src/geometry/shipped.ts');
@@ -238,7 +239,8 @@ async function checkParts(dist) {
     const row = totals[kind] ??= { sections: 0, decoded: 0, fine: 0, largest: 0 };
     row.sections++;
     for (const note of notes) row.decoded += note.length * globalThis[note.$].BYTES_PER_ELEMENT;
-    if (id === 'furniture') {
+    if (id === 'furniture') assert.equal(!!files, !baseline, 'use --baseline only for the old station layout');
+    if (id === 'furniture' && !baseline) {
       for (const m of parcel.meshes) if (m.userData.enclosure?.startsWith('hall ')) {
         const { shape, piece, enclosure } = m.userData;
         assert.ok(shape && !shape.near && !shape.coarse && !m.instances && m.geometry < 0 && piece?.[0] === enclosure,
@@ -247,7 +249,7 @@ async function checkParts(dist) {
       for (const t of parcel.textures) if (t.whole) assert.ok(files['picture ' + t.mark], 'missing large picture');
     }
     for (const p of pieces) {
-      if (id === 'furniture') {
+      if (id === 'furniture' && !baseline) {
         const bytes = await read(files[p.key]);
         const [notes, text] = JSON.parse(bytes.subarray(8, 8 + bytes.readUInt32LE(0)));
         assert.equal(JSON.parse(text).length, p.count, p.key);
@@ -265,47 +267,63 @@ async function checkParts(dist) {
     }
   }
   console.table(totals);
-  const street = join(dist, 'data', 'streetscape.json');
-  const stairs = JSON.parse(await readFile(street).catch(async () => gunzipSync(await readFile(street + '.gz')))).stairwells;
-  assert.deepEqual(halls.flatMap(h => h.entrances).sort(), stairs.map(s => [s.x, s.z]).sort(), 'station exits');
-  console.table(halls.map(({ key, bytes, entrances }) => ({ station: key, decoded: bytes, exits: entrances.length })));
-  const resident = (x, z, near) => halls.reduce((sum,h) => sum + (nearEntrance({ x,z,near }, h.entrances) ? h.bytes : 0), 0);
+  if (!baseline) {
+    const street = join(dist, 'data', 'streetscape.json');
+    const stairs = JSON.parse(await readFile(street).catch(async () => gunzipSync(await readFile(street + '.gz')))).stairwells;
+    assert.deepEqual(halls.flatMap(h => h.entrances).sort(), stairs.map(s => [s.x, s.z]).sort(), 'station exits');
+    console.table(halls.map(({ key, bytes, entrances }) => ({ station: key, decoded: bytes, exits: entrances.length })));
+  }
+  const resident = (x, z, near) => halls.reduce((sum, h) => sum + (nearEntrance({ x, z, near }, h.entrances) ? h.bytes : 0), 0);
   assert.equal(resident(60, -45, false), 0, 'distant station geometry');
-  console.log('Station bytes at Oper', resident(-41.49, 376.65, true));
-  // Decimal MB. First column includes all arrays decoded with the base
-  // part. The second bounds its fine data on disk after unpacking, summed
-  // across the city. The last bounds the largest individual fetch.
-  // The MAK and the neighbour of the Franziskanerkirche moved from the
-  // houses to the landmarks in version 102 (41 MB of fine data, 5 MB decoded),
-  // so the houses' limit went down by as much as the landmarks' went up.
-  // Station interiors have separate files and a per-station limit above.
-  const budgets = {
-    houses: [280, 1729, 46], landmark: [125, 841, 50], ground: [38, 84, 10],
-    shops: [3, 5, 2], furniture: [20, 36, 7], walk: [60, 0, 0],
-  };
-  for (const [kind, limits] of Object.entries(budgets)) {
+  if (!baseline) console.log('Station bytes at Oper', resident(-41.49, 376.65, true));
+  const outline = await load('src/outline.ts');
+  const base = Object.values(totals).reduce((sum, row) => sum + row.decoded, 0);
+  const peak = walkingSet(outline, base, fine, resident);
+  if (baseline) return;
+  // Version 102 measured with --baseline. The sum over every fine mesh
+  // depends on which sections fit the shipping budget, not on the camera.
+  assert.ok(peak <= 1_193_811_950 * 1.05, 'walking set exceeds version 102 by more than 5%');
+  // Keep individual uploads bounded (decimal MB) and the separate street
+  // furniture budget, excluding independently streamed stations.
+  for (const [kind, limit] of Object.entries({ houses: 46, landmark: 50, ground: 10, shops: 2, furniture: 7, walk: 0 })) {
     assert.ok(totals[kind], 'missing ' + kind);
-    for (const [i, key] of ['decoded', 'fine', 'largest'].entries()) {
-      assert.ok(totals[kind][key] <= limits[i] * 1e6, kind + ' ' + key + ' exceeds ' + limits[i] + ' MB');
+    assert.ok(totals[kind].largest <= limit * 1e6, kind + ' largest exceeds ' + limit + ' MB');
+  }
+  assert.ok(totals.furniture.decoded <= 20e6 && totals.furniture.fine <= 36e6, 'street furniture exceeds 20/36 MB');
+}
+
+// Working set for a single walk position, independent of route and eviction
+// history. Like main.ts views() and Sections.needs, use distance to the box,
+// the two walking discs and the replacement cathedral. Includes the base
+// arrays of every shipped section. Excludes browser, textures, GPU copies,
+// unshipped worker builds and anything retained from a previous view.
+function walkingSet({ OUTLINE_BOX: { x0, x1, z0, z1 }, edgeDepth }, base, fine, resident) {
+  const grid = [], step = 50;
+  for (let x = Math.ceil(x0 / step) * step; x <= x1; x += step) {
+    for (let z = Math.ceil(z0 / step) * step; z <= z1; z += step) {
+      if (edgeDepth(x, z) < 0) continue;
+      let bytes = base + resident(x, z, true);
+      const nearDom = Math.hypot(x - 205, z + 285) < 210;
+      for (const { box: [l, t, r, b], bytes: size, upTo, id } of fine) {
+        if (nearDom && id.startsWith('stephansdom/')) continue;
+        const distance = Math.hypot(Math.max(l - x, x - r, 0), Math.max(t - z, z - b, 0));
+        if (distance < (upTo < 0.1 ? 145 : 220)) bytes += size;
+      }
+      grid.push({ x, z, bytes });
     }
   }
-  // Only the shipped subset is available offline. Night and day use the
-  // same geometry. Keep the budgets independent of the order of visits.
-  const samples = [[131.67, -229.15], [313.9, -439.6], [281.8, -464.8], [168.4, -275.8], [-263, 203], [-290.98, 308.67]];
-  for (const [x, z] of samples) {
-    const bytes = fine.reduce((sum, { box: [l, t, r, b], bytes, upTo, id }) => {
-      if (id.startsWith('stephansdom/') && Math.hypot(x - 205, z + 285) < 210) return sum;
-      const distance = Math.hypot(Math.max(l - x, x - r, 0), Math.max(t - z, z - b, 0));
-      return sum + (distance < (upTo < 0.1 ? 145 : 220) ? bytes : 0);
-    }, resident(x, z, true));
-    console.log(x, z, bytes);
-    assert.ok(bytes <= 550e6, 'fine geometry budget at ' + [x, z]);
-  }
+  grid.sort((a, b) => a.bytes - b.bytes);
+  const percentile = q => grid[Math.ceil(q * grid.length) - 1];
+  console.log('Walking geometry (decoded bytes), 50 m grid', {
+    samples: grid.length, base,
+    median: percentile(0.5), p95: percentile(0.95), maximum: grid.at(-1),
+  });
+  return grid.at(-1).bytes;
 }
 
 try {
   await check();
-  if (process.argv[2]) await checkParts(process.argv[2]);
+  if (process.argv[2]) await checkParts(process.argv[2], process.argv[3] === '--baseline');
 } finally {
   await stop();
 }

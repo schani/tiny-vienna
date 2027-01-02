@@ -468,10 +468,12 @@ function put(m: THREE.Mesh, piece: string, fine: Pieces, cell: number, rights: R
   if (!local && recipesOf(mat).some(([name]) => name === 'letters' || name === 'engraved')) return;
   const upTo = lod?.upTo ?? Infinity, key = lod?.upTo ? `${m.userData.steps} ${upTo}` : piece;
   const own = fine.get(key) ?? { list: [], error: 0, upTo, around: new THREE.Box3(), entrances: undefined };
+  // Store the same square-root paint that detail.ts would pack on arrival.
+  // The iron scrolls have many corners but only a few dark metal shades.
+  if ((entrance || m.name === 'window-grilles') && (mat as THREE.MeshStandardMaterial).isMeshStandardMaterial && !bounds) {
+    packPaint(result.near, result.layout);
+  }
   if (entrance) {
-    // Send the same square-root paint the renderer would otherwise pack
-    // after decoding. This also leaves more room for the Oper displays.
-    if ((mat as THREE.MeshStandardMaterial).isMeshStandardMaterial && !bounds) packPaint(result.near, result.layout);
     const gates = own.entrances ??= [];
     if (!gates.some(([x, z]) => x === entrance[0] && z === entrance[1])) gates.push(entrance);
     delete m.userData.entrance;
