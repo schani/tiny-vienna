@@ -67,7 +67,7 @@ console.log('At '+height+' CSS pixels high, DPR '+dpr+', '+fov+'° vertical, foc
 console.log('| Surface | Fade (m) | Source cm/texel | End cm/px | Scope |\n|---|---:|---:|---:|---|');
 for (const row of rows) console.log('| '+row.join(' | ')+' |');
 console.log('\nPixel-footprint fades in the shared surface shader. Distances are face-on equivalents only.');
-const labels = ['Statue edge weathering','Statue veins','Statue patina','Limewash pores','Masonry joint','Facade grain','Stonework veining','Mineral detail','Roof grain','Roof grit','Garden stone pores','Garden stone flecks','Step stone','Glass reflection','Dark pane reflection','Gilding grain','Statue and gilt reflection','Casement reflection'];
+const labels = ['Statue edge weathering','Statue veins','Statue patina','Limewash pores','Masonry joint','Facade grain','Stonework veining','Mineral detail','Roof grain','Roof grit','Burggarten gravel grains','Garden stone pores','Garden stone flecks','Step stone','Glass reflection','Dark pane reflection','Gilding grain','Statue and gilt reflection','Casement reflection'];
 let index=0;
 console.log('| Surface | Source line | Start–end (m) | Start–end cm/px |\n|---|---|---:|---:|');
 const source = shader('shading');
