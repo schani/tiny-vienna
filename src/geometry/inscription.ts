@@ -3,7 +3,7 @@ import atlas from './inscription.json';
 import { note } from '../render/recipes';
 import { need } from '../need';
 
-export type Hand = 'roman' | 'old' | 'italic' | 'textura' | 'fraktur' | 'sans';
+export type Hand = 'roman' | 'old' | 'italic' | 'textura' | 'fraktur' | 'sans' | 'enamel' | 'cast';
 export interface Glyph {
   x: number;
   y: number;
@@ -17,10 +17,12 @@ export interface Glyph {
 
 const cells: Record<string, number[]> = atlas.cells;
 export function typeRun(text: string, face: Hand) {
-  const chars = Array.from(text.replaceAll('•', '·'), (c) =>
+  const symbols = face === 'enamel' ? text.match(/st|ti|./gu) ?? [] : Array.from(text.replaceAll('•', '·'));
+  const chars = symbols.map((c) =>
     /\s/.test(c) ? null : (cells[face + c] ?? cells['old' + c] ?? cells['old?']),
   );
-  const advance = (c: number[] | null) => (c ? c[6] + 1 : atlas.em * 0.28);
+  const spacing = face === 'enamel' || face === 'cast' ? 0 : 1;
+  const advance = (c: number[] | null) => (c ? c[6] + spacing : atlas.em * (face === 'enamel' ? .16 : .28));
   const span = chars.reduce((n, c) => n + advance(c), 0);
   return { chars, advance, span, em: atlas.em };
 }
@@ -130,6 +132,15 @@ export function engraved(m: THREE.MeshStandardMaterial) {
         vec2 chipAt = vec2(dot(worldType.xz,vec2(.87,.58)),worldType.y);
         vec4 gritType = texture2D(gGrain,chipAt*3.17);
         float weatherType = smoothstep(.73,.98,gritType.g) * max(0., -vType.z);
+        if (vType.z > 1.5) {
+          // A short downward wash of oxide from the raised metal, inside
+          // the distance field's guard band. Fade it below pixel scale.
+          float px = length(fwidth(vType.xy));
+          vec2 uv = (vType.xy+vec2(0.,1.6+gritType.g))/vec2(textureSize(uType,0));
+          float stain = smoothstep(.12,.62,depthType(uv))*(1.-smoothstep(.65,1.8,px));
+          diffuseColor.rgb = mix(vec3(.105,.061,.03),diffuseColor.rgb,glyph.x);
+          glyph.x += (1.-glyph.x)*stain*(.28+.35*gritType.b);
+        }
         diffuseColor.a *= glyph.x * (1.-.26*weatherType);
         diffuseColor.rgb *= 1. + .17*(gritType.g-.5) - (.22+.23*gritType.r) * max(0.,-vType.z) * glyph.x;
         if (diffuseColor.a < .001) discard;`,

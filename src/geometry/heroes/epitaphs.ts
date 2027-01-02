@@ -229,7 +229,8 @@ export function lettering(list: Written[]) {
           uv.push(g.u + i * g.w, g.v + j * g.h);
           col.push(ink.r, ink.g, ink.b);
           cell.push(g.u,g.v,g.mip);
-          chisel.push(e.relief === 'paint' ? 0 : e.relief === 'raised' ? 1 : -1, +gilded, 0.0003 / g.size);
+          // Cast sign letters also stain the enamel just below their feet.
+          chisel.push(face === 'cast' ? 2 : e.relief === 'paint' ? 0 : e.relief === 'raised' ? 1 : -1, +gilded, 0.0003 / g.size);
         }
         index.push(start, start + 1, start + 2, start, start + 2, start + 3);
       });

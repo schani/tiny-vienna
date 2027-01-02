@@ -1,10 +1,11 @@
 """Run from the project root with the path of George Williams's TexturaModern.ttf.
-Needs fontTools[woff], numpy and Pillow. RGB signed distances with corner
+Needs fontTools[woff], numpy, Pillow and Shapely 2. RGB signed distances with corner
 pseudo-distances (Chlumský, Improved Corners in Vector Field Textures).
 Alpha is *area*, independently integrated for minification, not distance.
 """
 import base64
 import json
+import runpy
 import sys
 import numpy as np
 from PIL import Image
@@ -134,32 +135,47 @@ for face, name in FACES.items():
 
 sheet = np.zeros((4096,WIDTH,4),np.uint8)
 metrics = {}
-x=y=row=0
-for key,cell,m in sorted(cells,key=lambda c:-len(c[1])):
-    h,w = cell.shape[:2]
-    if x+w > WIDTH:
-        x,y,row=0,y+row,0
-    sheet[y:y+h,x:x+w]=cell
-    metrics[key]=[x,y,w,h,*m]
-    x += w
-    row=max(row,h)
-# One black texel all round each reduced glyph. Pack its 4x, 8x, 16x
-# and 32x area averages into the four channels of the same small rectangle.
-# The sampler never uses the GPU's whole-sheet mip chain for those scales.
-x,y,row=0,y+row+2,0
-for key,cell,_ in sorted(cells,key=lambda c:-len(c[1])):
-    h,w=cell.shape[:2]
-    rw,rh=(w+3)//4+2,(h+3)//4+2
-    if x+rw > WIDTH:
-        x,y,row=0,y+row,0
-    metrics[key].append((y+1)*WIDTH+x+1)
-    for k,f in enumerate((4,8,16,32)):
-        a=np.pad(cell[:,:,3],((0,(-h)%f),(0,(-w)%f)))
-        avg=np.rint(a.reshape(a.shape[0]//f,f,-1,f).mean((1,3)))
-        sheet[y+1:y+1+len(avg),x+1:x+1+avg.shape[1],k]=avg
-    x+=rw
-    row=max(row,rh)
-height = (y+row+1)//2*2
+def pack(cells,y):
+    x=row=0
+    for key,cell,m in sorted(cells,key=lambda c:-len(c[1])):
+        h,w = cell.shape[:2]
+        if x+w > WIDTH:
+            x,y,row=0,y+row,0
+        sheet[y:y+h,x:x+w]=cell
+        metrics[key]=[x,y,w,h,*m]
+        x += w
+        row=max(row,h)
+    # One black texel all round each reduced glyph. Pack its 4x, 8x, 16x
+    # and 32x area averages into the four channels of the same small rectangle.
+    # The sampler never uses the GPU's whole-sheet mip chain for those scales.
+    x,y,row=0,y+row+2,0
+    for key,cell,_ in sorted(cells,key=lambda c:-len(c[1])):
+        h,w=cell.shape[:2]
+        rw,rh=(w+3)//4+2,(h+3)//4+2
+        if x+rw > WIDTH:
+            x,y,row=0,y+row,0
+        metrics[key].append((y+1)*WIDTH+x+1)
+        for k,f in enumerate((4,8,16,32)):
+            a=np.pad(cell[:,:,3],((0,(-h)%f),(0,(-w)%f)))
+            avg=np.rint(a.reshape(a.shape[0]//f,f,-1,f).mean((1,3)))
+            sheet[y+1:y+1+len(avg),x+1:x+1+avg.shape[1],k]=avg
+        x+=rw
+        row=max(row,rh)
+    return (y+row+1)//2*2
+
+# Keep all previous addresses (including the sub-pixel poster contours).
+height = pack(cells,0)
+def street_letters(height):
+    out = []
+    for key, paths, advance in runpy.run_path('scripts/street_alphabets.py')['outlines']():
+        scale = EM/135
+        rings = [np.asarray(r)*scale for r in paths]
+        points = np.concatenate(rings)
+        lo = np.floor(points.min(0)).astype(int)-PAD
+        w,h = np.ceil(points.max(0)).astype(int)+PAD-lo
+        out.append((key,field([r-lo for r in rings],w,h),[*lo, round(advance*scale,2)]))
+    return pack(out,height+2)
+height = street_letters(height)
 with open('src/geometry/posterContours.json','w') as f:
     json.dump({metrics[k][7]:v for k,v in contours.items()},f,separators=(',',':'))
 # Lossless PNG, since transparent pixels also carry distances.

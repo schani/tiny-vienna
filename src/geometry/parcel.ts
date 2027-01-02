@@ -1,3 +1,4 @@
+import { enamel } from './streetPlate';
 import { masonry } from './masonry';
 import * as THREE from 'three';
 import { release } from '../render/compact';
@@ -52,7 +53,7 @@ const TEXTURE_PROPS = ['name', 'mapping', 'channel', 'wrapS', 'wrapT', 'magFilte
 /** what tells two pictures of the same pixels apart on the graphics card */
 const ON_CARD = ['wrapS', 'wrapT', 'magFilter', 'minFilter', 'anisotropy', 'colorSpace', 'flipY', 'generateMipmaps', 'premultiplyAlpha', 'format', 'type'] as const;
 const COOKS: Record<RecipeName, (m: THREE.MeshStandardMaterial, ...args: any[]) => unknown> = {
-  masonry, signalLens, tabletStone, engraved, press: printed, laid: laidByHand, strewn, covered, letters: lettered, rooms: furnished, ownGlow, flap: flapping, paved: laidWith, dirty, gravel: gravelly,
+  enamel, masonry, signalLens, tabletStone, engraved, press: printed, laid: laidByHand, strewn, covered, letters: lettered, rooms: furnished, ownGlow, flap: flapping, paved: laidWith, dirty, gravel: gravelly,
   facade: (m, of: Glazing) => glazed(m, of),
 };
 /** set by the constructor or by three while drawing */

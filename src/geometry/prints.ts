@@ -1,3 +1,4 @@
+import { enamel } from './streetPlate';
 import * as THREE from 'three';
 import { smooth } from './streetTextures';
 
@@ -565,44 +566,6 @@ export function printSheet(): THREE.CanvasTexture {
   return (sheet = smooth(c, false));
 }
 
-const PW = 340, PH = 112;
-/**
- * Enamel of the street name plates of the 1st district: dark blue with a notched white line and four screws
- * (reference/streets/items/street-sign/furn-1.jpg). All share it, the names stand on it as letters of their own.
- */
 export function plateEnamel(): THREE.MeshStandardMaterial {
-  const c = document.createElement('canvas');
-  c.width = PW * 3;
-  c.height = PH * 3;
-  const x = c.getContext('2d')!;
-  x.scale(3, 3);
-  fill(x, '#1b2348', PW, PH);
-  x.strokeStyle = '#f4f3ee';
-  x.lineWidth = 3;
-  const a = 9, n = 13;
-  x.beginPath();
-  x.moveTo(a + n, a);
-  x.lineTo(PW - a - n, a);
-  x.arc(PW - a, a, n, Math.PI, Math.PI / 2, true);
-  x.lineTo(PW - a, PH - a - n);
-  x.arc(PW - a, PH - a, n, -Math.PI / 2, Math.PI, true);
-  x.lineTo(a + n, PH - a);
-  x.arc(a, PH - a, n, 0, -Math.PI / 2, true);
-  x.lineTo(a, a + n);
-  x.arc(a, a, n, Math.PI / 2, 0, true);
-  x.closePath();
-  x.stroke();
-  for (const px of [7, PW - 7]) for (const py of [7, PH - 7]) {
-    x.fillStyle = '#c9ccd0';
-    x.beginPath();
-    x.arc(px, py, 2.6, 0, 7);
-    x.fill();
-    x.strokeStyle = '#6d7076';
-    x.lineWidth = 0.7;
-    x.beginPath();
-    x.moveTo(px - 1.7, py - 0.9);
-    x.lineTo(px + 1.7, py + 0.9);
-    x.stroke();
-  }
-  return new THREE.MeshStandardMaterial({ map: smooth(c, false), roughness: 0.3 });
+  return enamel(new THREE.MeshStandardMaterial({ roughness: .21 }));
 }

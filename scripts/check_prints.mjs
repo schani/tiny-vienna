@@ -17,6 +17,7 @@ try {
     stdin: {
       contents: `
     import './src/render/shading';
+    export { historic, plateHistory, plateShape, castLines, blueRows, blueLines } from './src/geometry/streetPlate';
     export { cellOf, SHEET } from './src/geometry/prints';
     export { posterId, posterLayout } from './src/geometry/posterType';
     export { scaleOf, panels } from './src/geometry/press';
@@ -38,6 +39,37 @@ try {
     bundle: true,
   });
   const { Kit, buildFlights, approach, stairCells, cellOf, SHEET, posterId, posterLayout, scaleOf, panels, bins, Group, Raycaster, Vector3, Mesh, PlaneGeometry, MeshStandardMaterial, lettered, patch, unify } = await import(pathToFileURL(outfile));
+  const { historic, plateHistory, plateShape, castLines, blueRows, blueLines } = await import(pathToFileURL(outfile));
+  const { signs } = JSON.parse(readFileSync('public/data/streetscape.json'));
+  // The normal fallback to old-style type would hide a missing plate glyph.
+  const { cells: glyphs } = JSON.parse(readFileSync('src/geometry/inscription.json'));
+  for (const [x, z, , name] of signs) {
+    const plate = plateHistory(x, z, name);
+    const at = new Group().matrix;
+    const rows = plate ? castLines(plate, at) : blueLines(blueRows(x, z, name), at);
+    for (const row of rows) {
+      assert(row.at.elements.every(Number.isFinite));
+      for (const c of row.lines[0]) if (c.trim()) assert(glyphs[row.face + c], name + ' ' + c);
+    }
+  }
+  assert(glyphs.enamelst && glyphs.enamelti);
+  for (const plate of historic) {
+    assert.equal(signs.filter(([x, z, , name]) => plateHistory(x, z, name) === plate).length, 1, plate.source);
+    assert.deepEqual(
+      castLines(plate, new Group().matrix).flatMap((row) => row.lines),
+      plate.rows,
+    );
+  }
+  for (const variant of [...historic.keys(), 7, 8, 9]) {
+    const style = historic[variant] ? (historic[variant].red ? 2 : 1) : 0;
+    for (const distant of style ? [false] : [false, true]) {
+      const g = plateShape(style, variant, distant);
+      assert(g.attributes.position.array.every(Number.isFinite));
+      const uv = g.attributes.uv;
+      for (let i = 0; i < uv.count; i++) assert.equal(Math.floor(uv.getX(i) / 12), variant);
+      g.dispose();
+    }
+  }
   const ad = [1.293, 2.5],
     band = [0.687, 0.103, 0.95],
     toilet = [0.5, 0.42, 3.47],

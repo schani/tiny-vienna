@@ -1,3 +1,6 @@
+import { joined } from './joined';
+import { blueLines, blueRows, blueVariant, castLines, historic, plateHistory, plateShape } from './streetPlate';
+import { lettering, type Written } from './heroes/epitaphs';
 import { prepareStairInk, stairMap, stairCells } from './stairInk';
 import { landmarkLamp, spanMasts } from './lampFeet';
 import { rimSeat } from './michaelerplatzPlan';
@@ -19,7 +22,6 @@ import { signalLens } from './signalLens';
 import { printed } from './press';
 import { preparePrints, plateEnamel, printSheet, type Print } from './prints';
 import { buildRailings, RUNS } from './railings';
-import { createLetterAtlas, letterMaterial, measure, type Setting } from './shopLetters';
 import { streetKiosk } from './kiosk';
 import { Part, meshes } from './heroes/iconicKit';
 import { counterSkin } from './heroes/counter';
@@ -1858,33 +1860,45 @@ function buildFences(group: THREE.Group, glow: THREE.MeshStandardMaterial) {
 function buildNamePlates(group: THREE.Group, data: StreetscapeData) {
   const signs = data.signs ?? [];
   if (!signs.length) return;
-  const Y = 3.3, W = 0.92, H = 0.303;
-  const xfs = signs.map(([x, z, yaw, , more = 0]): Xf => [x + Math.sin(yaw) * 0.09, gy(x + Math.sin(yaw), z + Math.cos(yaw)) + Y + more, z + Math.cos(yaw) * 0.09, yaw]);
-  instanced(group, new Kit().pad(W + 0.01, H + 0.01, 0.03, 0.006, '#161c3c'), bodyMat, xfs, true, 'name-plates');
-  const faces = signs.map(([, , yaw], i) => new THREE.PlaneGeometry(W, H).translate(0, 0, 0.017).rotateY(yaw).translate(...xfs[i].slice(0, 3) as P3));
-  const mesh = new THREE.Mesh(mergeGeometries(faces), plateEnamel());
-  mesh.name = 'name-plates';
-  mesh.receiveShadow = true;
-  group.add(mesh);
-  // the names: white Clarendon, set narrow
-  const setting: Setting = { face: 'clarendon' }, SIZE = 0.13, white = new THREE.Color('#f8f7f2');
-  const text = (name: string) => `1., ${name}`;
-  const atlas = createLetterAtlas(signs.map((s) => ({ text: text(s[3]), setting })));
-  const quads: THREE.BufferGeometry[] = [];
-  signs.forEach(([, , yaw, name], i) => {
-    const m = measure(text(name), setting);
-    const narrow = SIZE * Math.min(0.66, 0.79 / SIZE / (m.left + m.right)), from = -((m.right - m.left) / 2) * narrow;
-    for (const { rect, x0, x1, y0, y1 } of atlas.letters(text(name), setting)) {
-      const g = new THREE.PlaneGeometry((x1 - x0) * narrow, (y1 - y0) * SIZE);
-      const uv = g.getAttribute('uv');
-      for (let k = 0; k < 4; k++) uv.setXY(k, uv.getX(k) ? rect.u1 : rect.u0, uv.getY(k) ? rect.v1 : rect.v0);
-      g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(12).map((_, k) => white.toArray()[k % 3]), 3));
-      quads.push(g.translate(from + ((x0 + x1) / 2) * narrow, -0.046 + ((y0 + y1) / 2) * SIZE, 0.0185).rotateY(yaw).translate(...xfs[i].slice(0, 3) as P3));
+  const Y = 3.3;
+  const xfs = signs.map(([x, z, yaw, , more = 0]): Xf => [
+    x + Math.sin(yaw) * 0.09,
+    gy(x + Math.sin(yaw), z + Math.cos(yaw)) + Y + more,
+    z + Math.cos(yaw) * 0.09,
+    yaw,
+  ]);
+  const old = signs.map(([x, z, , name]) => plateHistory(x, z, name));
+  const plates = plateEnamel(),
+    lines: Written[] = [];
+  const rows = signs.map(([x, z, , name]) => blueRows(x, z, name));
+  const variants = signs.map(([x, z, , name], i) => blueVariant(x, z, name, rows[i]));
+  for (const variant of [7, 8, 9]) {
+    const positions = xfs.filter((_, i) => !old[i] && variants[i] === variant);
+    if (!positions.length) continue;
+    const near = joined(plateShape(0, variant)),
+      far = plateShape(0, variant, true);
+    const batch = instanced(group, near, plates, positions, true, 'name-plates')!;
+    setShapes(batch, near, far, CLOSE, far, far, 24);
+  }
+  const shells: THREE.BufferGeometry[] = [];
+  old.forEach((history, i) => {
+    const [x, y, z, yaw] = xfs[i],
+      at = new THREE.Matrix4().makeRotationY(yaw).setPosition(x, y, z);
+    if (!history) {
+      lines.push(...blueLines(rows[i], at));
+      return;
     }
+    shells.push(plateShape(history.red ? 2 : 1, historic.indexOf(history)).applyMatrix4(at));
+    lines.push(...castLines(history, at));
   });
-  const names = new THREE.Mesh(mergeGeometries(quads), letterMaterial(atlas.texture, '#000000', 0.05));
+  if (shells.length) {
+    const mesh = new THREE.Mesh(mergeGeometries(shells), plates);
+    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.name = 'historic-name-plates';
+    group.add(mesh);
+  }
+  const names = lettering(lines);
   names.name = 'name-plate-letters';
-  names.receiveShadow = true;
   group.add(names);
 }
 

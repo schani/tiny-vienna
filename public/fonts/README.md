@@ -15,3 +15,13 @@ The six texts set in the interior of St Stephen’s come from Franz Tschischka,
 is in `src/geometry/dom/slabs.json`. Line breaks and punctuation have been
 adapted to the panels. The locations and repeated uses of these six panels in
 the model are approximate.
+
+The `enamel` and `cast` alphabets in that same atlas are original vector
+drawings in `scripts/street_alphabets.py`. They use Shapely 2 to unite the
+strokes before measuring the outlines. No font file is needed for either.
+The reference photographs are listed in `src/geometry/streetPlate.ts`.
+The blue set draws the shared features of the notched first-district plates,
+including joined st and ti. Letters absent from the photographs are inferred
+from the same proportions. The six cast inscriptions use a separate set with
+an upright Roman district numeral and long s. Shapes, wear and placement
+at the surveyed corners are approximations.

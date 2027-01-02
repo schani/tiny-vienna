@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync, writeFileSync, rmSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { Ray, Vector3 } from 'three';
+import { Box3, Ray, Triangle, Vector3 } from 'three';
 import { build } from 'esbuild';
 import { GROUND, layGround, groundFiles } from './relief.mjs';
 
@@ -23,6 +23,9 @@ const json = (name) => JSON.parse(readFileSync('public/data/' + name + '.json'))
 // --review file.json takes a subset of the current sign tuples for a second
 // pass with pedestrian sight lines and a wider search along the wall.
 const all = JSON.parse(raw).signs;
+// --fit searches for another position on the same front without dropping
+// duplicates or trying the separate eight-metre sight-line test.
+const fit = process.argv.includes('--fit');
 const review = process.argv.includes('--review');
 const selected = review ? new Set(JSON.parse(readFileSync(process.argv[process.argv.indexOf('--review') + 1])).map((s) => JSON.stringify(s))) : null;
 const signs = review ? all.filter((s) => selected.has(JSON.stringify(s))) : all;
@@ -72,9 +75,11 @@ async function geometry() {
     export { painted } from './palette';
     export { tagMesh } from './geometry/cutaway';
     export { recipesOf } from './render/recipes';
-    export { setStreetscapeSurfaces, gy } from './geometry/streetscape';
+    export { setStreetscapeSurfaces, gy, buildLamps } from './geometry/streetscape';
+    export { furnitureSpace } from './geometry/ground';
+    export { plateHistory } from './geometry/streetPlate';
     export { buildHero } from './geometry/heroWorks';
-    export { Matrix4 } from 'three';
+    export { Group, Matrix4, MeshBasicMaterial, MeshStandardMaterial } from 'three';
     export { PLACES } from 'sign-check:places';
   `;
   const mods = readdirSync('src/geometry/landmarks')
@@ -126,7 +131,7 @@ async function geometry() {
               .replace('const nor = normals(p)', pictures ? 'const nor = normals(p)' : 'const nor = new Float32Array(p.pos.length)')
               .replace('p.tint.forEach((m, i) => {', 'p.tint.forEach((m, i) => { if (Math.min(pos[i*9+1],pos[i*9+4],pos[i*9+7]) > 7) return;'),
           }));
-          b.onLoad({ filter: /\/streetscape\.ts$/ }, ({ path }) => ({ loader: 'ts', contents: readFileSync(path, 'utf8') + '\nexport {gy};' }));
+          b.onLoad({ filter: /\/streetscape\.ts$/ }, ({ path }) => ({ loader: 'ts', contents: readFileSync(path, 'utf8') + '\nexport {gy, buildLamps};' }));
         },
       },
     ],
@@ -159,7 +164,19 @@ async function geometry() {
     console.log(stands, 'stands checked against their letter atlas');
     if (stands < 21) throw Error('Incomplete stand coverage');
   }
-  if (!glyphs && !pictures) prepare(M);
+  if (!glyphs && !pictures) {
+    prepare(M);
+    const lamps = new M.Group();
+    const clearings = json('statues').filter(s => s.clear).map(({x,z,clear}) => ({x,z,r:clear}));
+    const clear = M.furnitureSpace((x,z) => footprints.at(x,z).some(i => buildings[i].h >= 1), clearings);
+    M.buildLamps(lamps, JSON.parse(raw), clear, new M.MeshStandardMaterial(), new M.MeshBasicMaterial({transparent:true}));
+    lamps.updateMatrixWorld(true);
+    lamps.traverse(o => {
+      if (o.name === 'lamps-wall') M.tagMesh(o, (x,z) => footprints.nearest(x,z,2));
+    });
+    await M.drape(lamps, undefined, true);
+    scan(lamps, M, true);
+  }
   const replaced = new Set([...JSON.parse(readFileSync('src/geometry/replaced.json')), ...files.flatMap(([, f]) => f.replaces)]);
   // Keep the lower rows of drawn fronts. Retain global building indices for
   // the terrain lift even though only twelve houses are live at a time.
@@ -244,7 +261,13 @@ function prepare(M) {
       nx = Math.sin(a),
       nz = Math.cos(a);
     const floor = (x, z) => M.groundHeight(x + 0.09 * nx, z + 0.09 * nz) + M.gy(x + nx, z + nz);
+    const old = !!M.plateHistory(x, z, s[3]);
+    const halfW = old ? .342 : .462, halfH = old ? .208 : .1535, lift = s[4] ?? 0;
     const p = {
+      old, halfW, halfH,
+      clear: new Box3(new Vector3(-halfW, lift-halfH, .076), new Vector3(halfW, lift+halfH, 1.6)),
+      blocked: new Set(),
+      lamps: [],
       triangles: [],
       pavement: (x, z) => M.groundHeight(x, z) + M.gy(x, z),
       s,
@@ -276,28 +299,43 @@ function glazing(sheet, t, h, k) {
   const [l, b, r, a] = sheet.openings[row];
   return y < 190 && u - Math.floor(u) >= l && u - Math.floor(u) <= r && v - y >= b && v - y <= a;
 }
-function project(p, t, kind, sheet) {
+const triangle = new Triangle();
+function project(p, t, kind, sheet, lamp) {
   const { x, z, nx, nz, grid } = p;
   const a = (t[0] - x) * nz - (t[2] - z) * nx,
     b = (t[3] - x) * nz - (t[5] - z) * nx,
     c = (t[6] - x) * nz - (t[8] - z) * nx;
-  if (review && Math.min(a, b, c) <= 0.5 && Math.max(a, b, c) >= -0.5) {
+  if (review && !fit && Math.min(a, b, c) <= 0.5 && Math.max(a, b, c) >= -0.5) {
     const depth = (j) => (t[j] - x) * nx + (t[j + 2] - z) * nz;
     if (Math.max(depth(0), depth(3), depth(6)) > 0.105 && Math.min(depth(0), depth(3), depth(6)) <= 8.1) p.triangles.push(t.slice(0, 9));
   }
   const l = Math.max(0, Math.ceil(mid + 25 * Math.min(a, b, c))),
     r = Math.min(W - 1, Math.floor(mid + 25 * Math.max(a, b, c)));
-  if (l > r) return;
   const u = t[1] - p.y,
     v = t[4] - p.y,
     w = t[7] - p.y;
   const bottom = Math.max(0, Math.ceil(37 + Math.min(u, v, w) / 0.03)),
     top = Math.min(H - 1, Math.floor(37 + Math.max(u, v, w) / 0.03));
-  if (bottom > top) return;
   const d = (t[0] - x) * nx + (t[2] - z) * nz,
     e = (t[3] - x) * nx + (t[5] - z) * nz,
     f = (t[6] - x) * nx + (t[8] - z) * nz;
   if (Math.max(d, e, f) < -1.8 || Math.min(d, e, f) > 1.6) return;
+  // A pipe or an awning seen edge on can fall between all grid samples.
+  // Check the complete plate and the space immediately in front of it.
+  if (Math.max(d,e,f) >= .076 && Math.min(a,b,c) <= p.halfW && Math.max(a,b,c) >= -p.halfW) {
+    triangle.a.set(a,u,d);
+    triangle.b.set(b,v,e);
+    triangle.c.set(c,w,f);
+    if (p.clear.intersectsTriangle(triangle)) p.blocked.add(lamp ? 'lamp' : 'front');
+  }
+  if (lamp) {
+    // Re-check potential replacement positions. A lamp can block a sign
+    // but its mast must never become a candidate mounting surface.
+    if (Math.min(u,v,w) < 2 && Math.max(u,v,w) > -1.1 && Math.max(d,e,f) >= -1.7 && l <= r)
+      p.lamps.push(new Triangle(new Vector3(a,u,d), new Vector3(b,v,e), new Vector3(c,w,f)));
+    return;
+  }
+  if (bottom > top || l > r) return;
   const det = (b - a) * (w - u) - (c - a) * (v - u);
   if (Math.abs(det) < 1e-9) return;
   // A slanting return or the side of a pier cannot carry a plate in this plane.
@@ -316,7 +354,7 @@ function project(p, t, kind, sheet) {
     }
   }
 }
-function scan(group, M) {
+function scan(group, M, lamp = false) {
   if (pictures) return pictures.inspect(group);
   group.updateMatrixWorld(true);
   const t = new Float64Array(15),
@@ -373,7 +411,7 @@ function scan(group, M) {
                   p.z >= b - reach &&
                   p.z <= f + reach
                 )
-                  project(p, t, kind, sheet);
+                  project(p, t, kind, sheet, lamp);
           }
       }
     }
@@ -391,8 +429,9 @@ function inspect(p, i, j) {
     missing = 0,
     corner = 0,
     letter = 0;
-  for (let y = j - 5; y <= j + 5; y++)
-    for (let x = i - 11; x <= i + 11; x++) {
+  const dx = p.old ? 8 : 11, dy = p.old ? 7 : 5;
+  for (let y = j - dy; y <= j + dy; y++)
+    for (let x = i - dx; x <= i + dx; x++) {
       const a = g[y * W + x],
         d = a >> 2;
       if (d >= 107 && d <= 707) hidden++;
@@ -400,7 +439,7 @@ function inspect(p, i, j) {
       if ((a & 3) === 2) opening++;
       if ((a & 3) === 3) letter++;
       if (d < -25) missing++;
-      if ((x === i - 11 || x === i + 11) && d < -180) corner++;
+      if ((x === i - dx || x === i + dx) && d < -180) corner++;
     }
   return { hidden, letter, opening, sunk, float: missing > 25 ? missing : 0, corner: corner >= 6 && missing < 245 ? corner : 0 };
 }
@@ -438,8 +477,8 @@ function choose(p) {
       let hi = depth,
         lo = depth;
       let clear = true;
-      const span = tight ? 12 : 13,
-        rise = tight ? 6 : 8;
+      const span = (p.old ? 9 : 12) + (tight ? 0 : 1),
+        rise = (p.old ? 8 : 6) + (tight ? 0 : 2);
       check: for (let y = l - rise; y <= l + rise; y++)
         for (let x = k - span; x <= k + span; x++) {
           const v = grid[y * W + x];
@@ -459,8 +498,16 @@ function choose(p) {
       const a = round(x + i * 0.04 * nz + off * nx - 0.073 * Math.sin(angle)),
         b = round(z - i * 0.04 * nx + off * nz - 0.073 * Math.cos(angle));
       const more = round(p.y + j * 0.03 - p.floor(a, b) - 3.3);
-      if (review && (Math.abs(off) > 0.45 || Math.hypot(a - x, b - z) > 6 || Math.abs(angle - yaw) > 0.08)) continue;
+      if (review && !fit && (Math.abs(off) > 0.45 || Math.hypot(a - x, b - z) > 6 || Math.abs(angle - yaw) > 0.08)) continue;
+      if (fit && Math.hypot(a-x,b-z,more-(p.s[4]??0)) < .022) continue;
       if (more < -0.8 || more > 1.7) continue;
+      if (p.lamps.length) {
+        const box = new Box3(
+          new Vector3(.04*i-p.halfW, .03*j-p.halfH, off),
+          new Vector3(.04*i+p.halfW, .03*j+p.halfH, off+1.53),
+        );
+        if (p.lamps.some(t => box.intersectsTriangle(t))) continue;
+      }
       if (
         (review && all.some((q) => q !== p.s && Math.hypot(q[0] - a, q[1] - b) < 1.12)) ||
         plates.some((q) => q !== p && q.s && Math.hypot(q.s[0] - a, q.s[1] - b) < 1.12)
@@ -490,11 +537,11 @@ function sight(p, more) {
       ez = z + d * nz;
     const eye = new Vector3(ex, p.pavement(ex, ez) + 1.68, ez);
     return [
-      [-0.46, -0.1515],
-      [0.46, -0.1515],
+      [-p.halfW, -p.halfH],
+      [p.halfW, -p.halfH],
       [0, 0],
-      [-0.46, 0.1515],
-      [0.46, 0.1515],
+      [-p.halfW, p.halfH],
+      [p.halfW, p.halfH],
     ]
       .map(([u, v]) => {
         ray.origin.set(x + 0.107 * nx + u * nz, y + more + v, z + 0.107 * nz - u * nx);
@@ -542,9 +589,14 @@ function report() {
   for (const p of plates) {
     const f = inspect(p, mid, 37 + Math.round((p.s[4] ?? 0) / 0.03));
     const flags = Object.keys(f).filter((k) => f[k]);
+    for (const obstacle of p.blocked) {
+      console.log('obstruction', obstacle, JSON.stringify(p.s));
+      f[obstacle] = 1;
+      flags.push(obstacle);
+    }
     if (3.3 + (p.s[4] ?? 0) > 5 || 3.3 + (p.s[4] ?? 0) < 2.5) flags.push('height');
     if (!flags.length) {
-      if (!review) continue;
+      if (!review || fit) continue;
       const next = lift(p);
       if (next) {
         p.s = next;
@@ -554,7 +606,7 @@ function report() {
     }
     bad++;
     for (const k of flags) counts[k] = (counts[k] ?? 0) + 1;
-    if (review && (f.hidden || f.letter)) {
+    if (review && !fit && (f.hidden || f.letter)) {
       const other = all.find((q) => q !== p.s && q[3] === p.s[3] && Math.hypot(q[0] - p.x, q[1] - p.z) <= 60 && !signs.includes(q));
       if (other) {
         console.log('drop', p.s, 'near', other);
