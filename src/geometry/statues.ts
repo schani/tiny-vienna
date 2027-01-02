@@ -424,7 +424,7 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
     },
     setNight: (glow) => void (statueGlow.value = glow),
     pick: (ray) => {
-      const shown = slots.filter((slot) => slot.g.visible && !slot.r.fixed).map((slot) => (slot.near?.visible ? slot.near : slot.far)).filter((m) => !!m?.visible);
+      const shown = slots.filter((slot) => slot.g.visible && !slot.r.fixed).map((slot) => (slot.near?.visible ? slot.near : slot.far)).filter((m): m is NonNullable<typeof m> => !!m?.visible);
       const hit = ray.intersectObjects(shown, false)[0];
       return hit ? { record: hit.object.userData.record as StatueRecord, distance: hit.distance } : null;
     },
