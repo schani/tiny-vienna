@@ -12,6 +12,15 @@ export async function roomData(response: Response, length: number): Promise<Uint
   return new Uint8Array(data);
 }
 
+async function completeWebp(response: Response): Promise<Blob> {
+  const blob = await response.blob();
+  if (blob.size < 12) throw Error('Incomplete room data');
+  const head = new DataView(await blob.slice(0, 12).arrayBuffer());
+  if (head.getUint32(0) !== 0x52494646 || head.getUint32(8) !== 0x57454250 || head.getUint32(4, true) + 8 !== blob.size)
+    throw Error('Incomplete room data');
+  return blob;
+}
+
 const slots = Math.min(8, list.length);
 const width = 1920,
   height = 1200;
@@ -95,7 +104,6 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
   }
   const bitmapOpts: ImageBitmapOptions = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' };
   const rangeBytes = (data: Response) => roomData(data, width * (height + 96));
-  const rangeImage = (data: Response) => data.blob().then((b) => createImageBitmap(b, bitmapOpts));
   const isDepthWebp = (shop: (typeof list)[number]) => Boolean((shop as { depthWebp?: boolean }).depthWebp);
   async function load(id: number, slot: number, k: number, priority: RequestPriority) {
     active.set(slot, id);
@@ -104,7 +112,12 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
     const webp = isDepthWebp(shop);
     const replace = residents[slot] !== id;
     const dir = new URL('../interiors/' + shop.slug + (close ? '/close/' : '/'), base).href;
-    let rangeBitmap: ImageBitmap | undefined;
+    let rangeBitmap: ImageBitmap | undefined, aborted = false;
+    const rangeImage = (data: Response) => completeWebp(data).then((b) => createImageBitmap(b, bitmapOpts)).then((bmp) => {
+      if (aborted) { bmp.close(); return bmp; }
+      rangeBitmap = bmp;
+      return bmp;
+    });
     try {
       decoder();
       const [depthData, images] = await Promise.all([
@@ -116,8 +129,7 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
         need(dir + (k ? 'lamp.ktx2' : 'day.ktx2'), (r) => r.arrayBuffer(), { priority }).then((b) => decode(b, levels)),
       ]);
       if (depthData && !(depthData instanceof Uint8Array)) {
-        rangeBitmap = depthData;
-        if (rangeBitmap.width !== width || rangeBitmap.height !== height + 96) throw Error('Incomplete room data');
+        if (depthData.width !== width || depthData.height !== height + 96) throw Error('Incomplete room data');
       }
       const block = astc ? 6 : 4;
       for (let l = 0; l < levels; l++)
@@ -176,6 +188,7 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
       retry.set(close ? -id - 1 : id, performance.now() + 30000);
       console.warn('Interior unavailable', shop.slug, e);
     } finally {
+      aborted = true;
       rangeBitmap?.close();
       active.delete(slot);
       dirty = true;
@@ -206,7 +219,7 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
       const ranges = () =>
         replace && wanted === id
           ? webp
-            ? Promise.all([0, 1, 2, 3].map((n) => need(dir + 'range' + n + '.webp', (r) => r.blob(), { priority: 'high' })))
+            ? Promise.all([0, 1, 2, 3].map((n) => need(dir + 'range' + n + '.webp', completeWebp, { priority: 'high' })))
             : read('range.gz', width * height * 4)
           : undefined;
       const tags = () => replace && wanted === id && list[id].cards ? read('cards.gz', width * 96 + 1152) : undefined;

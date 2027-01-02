@@ -119,7 +119,14 @@ export async function hallTextures(key:Concourse,gl:WebGL2RenderingContext) {
   const path='./data/ubahn/'+key;
   const [map,{indices,masks}]=await Promise.all([
     colour(path+'.ktx2',gl),
-    need(path+'.depth.webp',r=>r.blob()).then(unpackDepth)
+    need(path+'.depth.webp',async r=>{
+      const blob=await r.blob();
+      if(blob.size<12) throw Error('Incomplete hall depth');
+      const head=new DataView(await blob.slice(0,12).arrayBuffer());
+      if(head.getUint32(0)!==0x52494646 || head.getUint32(8)!==0x57454250 || head.getUint32(4,true)+8!==blob.size)
+        throw Error('Incomplete hall depth');
+      return blob;
+    }).then(unpackDepth)
   ]);
   const index=new THREE.DataTexture(indices,960,880,THREE.RGFormat);
   const tiles=new THREE.DataTexture(masks,1536,masks.length/1536,THREE.RedFormat);
