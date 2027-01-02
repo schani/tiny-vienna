@@ -367,8 +367,8 @@ vec3 gGlassSky( vec3 r ) {
     float thick = gNoise( q ) * 0.5 + gNoise( mat2( 0.8, 0.6, -0.6, 0.8 ) * q * 2.07 + 3.1 ) * 0.25 + 0.12;
 #ifdef G_CONSERVATORY
     // The fallback dome has pale heaps even before the volume is ready.
-    vec3 pale = gHorizon * .83 * gSkyPower + .15 * gSunLight;
-    float body = smoothstep( edge, edge + .17, thick ) * smoothstep( .015, .14, r.y );
+    vec3 pale = gHorizon * 1.25 * gSkyPower + .29 * gSunLight;
+    float body = smoothstep( edge - .08, edge + .08, thick ) * smoothstep( .015, .14, r.y );
     sky = mix( sky, pale, ( 1. - fair ) * body * .84 * ( 1. - smoothstep( .6, 1., gCoverSky ) ) );
 #else
     sky *= 1. + ( 1. - fair ) * smoothstep( edge, edge + 0.17, thick ) * ( thick - 0.52 ) * 0.36;
@@ -1582,12 +1582,13 @@ ${WATER_SURFACE}
   vec2 bed = housePoint( gW );
   float track = abs( bed.x - 34.22 - .14 * sin( bed.y * 1.6 ) );
   float loose = smoothstep( .12, .38, track + .12 * ( gNoise( bed * 9. ) - .5 ) );
-  vec2 point = bed * 49.;
+  // The four nearest centres suffice when the jitter is bounded.
+  vec2 point = bed * 49. - .5;
   vec2 cell = floor( point ), at = fract( point );
   float nearest = 1., colour = 0.;
-  for ( int j = -1; j <= 1; j++ ) for ( int i = -1; i <= 1; i++ ) {
+  for ( int j = 0; j <= 1; j++ ) for ( int i = 0; i <= 1; i++ ) {
     vec2 d = vec2( float(i), float(j) ), id = cell + d;
-    vec2 delta = at - d - vec2( gHash( id ), gHash( id + .38 ) );
+    vec2 delta = at - d - .54 * ( vec2( gHash( id ), gHash( id + .38 ) ) - .5 );
     float dist = dot( delta, delta );
     if ( dist < nearest ) {
       nearest = dist;
@@ -2182,8 +2183,8 @@ ${WATER_LIGHT}
       tone = gHash( address + 4.2 ) - .5;
       vec2 warp = .018 * ( fract( vUv ) - .5 ) + .024 * vec2( tone, gHash( address + .14 ) - .5 );
       n = normalize( n + warp.x * acrossPane + warp.y * alongPane );
-      silver = .69 + .16 * tone;
-      diffuseColor.a = .57 + .14 * tone;
+      silver = .84 + .14 * tone;
+      diffuseColor.a = .71 + .16 * tone;
     }
 #endif
 #ifndef OPAQUE
@@ -2242,7 +2243,15 @@ ${WATER_LIGHT}
     vec3 image = vec3(0.014,0.017,0.018) + vec3(1.,0.70,0.37) *
       (0.18 + 1.9*gLampOn) * (lantern + 0.09*exp(-16.*radius));
 #else
+#ifdef G_CONSERVATORY
+    // No roof crosses the open garden above the tree line. March only
+    // towards the wings and the paving, where hard reflections matter.
+    float outwards = dot( ray.xz, garden );
+    vec3 image = ( outwards > .15 && ray.y > .075 ) || ray.y > .64
+      ? gGlassSky( ray ) : gAcross( gW, ray, n, 7. );
+#else
     vec3 image = gAcross( gW, ray, n, 12. );
+#endif
 #endif
 #endif
 #ifdef G_CONSERVATORY
@@ -2250,7 +2259,6 @@ ${WATER_LIGHT}
       // Parallax from the two rows of trees beyond the balustrade. Preserve
       // the reflected city between the branches and above the crowns.
       vec2 place = housePoint( gW );
-      float outwards = dot( ray.xz, garden );
       if ( outwards > .15 && ray.y < .83 ) {
         vec2 slope = vec2( dot( ray.xz, vec2( garden.y, -garden.x ) ), ray.y ) / outwards;
         vec2 origin = vec2( place.x + 102.4, gW.y );
