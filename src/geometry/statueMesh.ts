@@ -167,7 +167,7 @@ function rainShadow(pos: Int16Array, rgb: Uint8Array, l: StatueLod, fresh: boole
 }
 
 /** Wrap one shape (statueBytes) without copying it; `sink`: metres from the water, drawn by scenes/fountains.ts, down to the floor. */
-export function statueMesh(bin: ArrayBuffer, l: StatueLod, sink = 0.08, finish: '' | 'zinc' | 'clean' | 'bookmatched' | 'planter' | 'grotto' = '', near = true): THREE.Mesh {
+export function statueMesh(bin: ArrayBuffer, l: StatueLod, sink = 0.08, finish: '' | 'zinc' | 'clean' | 'bookmatched' | 'planter' | 'grotto' | 'porch' = '', near = true): THREE.Mesh {
   const g = new THREE.BufferGeometry();
   const inter = (arr: Int16Array | Int8Array | Uint8Array, normalized: boolean) =>
     new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(arr, 4), 3, 0, normalized);
@@ -212,6 +212,16 @@ export function statueMesh(bin: ArrayBuffer, l: StatueLod, sink = 0.08, finish: 
       lin[i] *= factor;
       lin[i + 1] *= factor;
       lin[i + 2] *= factor;
+    }
+    // The exterior corbels and beasts are carved from the same warm
+    // limestone as the Riesentor. Retain the baked modelling and soot
+    // in both meshes, without assigning a bronze surface to the shadows.
+    if (finish === 'porch') {
+      lin[i] *= .92;
+      lin[i + 1] *= .80;
+      lin[i + 2] *= .63;
+      lin[i + 3] = 0;
+      continue;
     }
     if (finish === 'grotto') {
       const x = Math.abs(l.c[0] + pos[i] * l.s), y = l.c[1] + pos[i + 1] * l.s, z = l.c[2] + pos[i + 2] * l.s;
