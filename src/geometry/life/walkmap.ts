@@ -19,7 +19,7 @@ import { BALCONY, CAFE, GATE_FLOOR, meetsWall, TERRACE_WALLS, terraceWay } from 
 import { BLOCK, GARDEN, GRASS, MARKET, PARKED, ROAD, TRACK, WATER, WalkGrid } from './grid';
 import type { TrafficData } from './types';
 import { HUTS, TABLES, UMBRELLAS } from '../christmas/sites';
-import { gardenTables, kioskExtras, roundTable, underUmbrella } from '../cafeLayout';
+import { gardenTables, kioskExtras, roundTable, streetUmbrellas, underUmbrella } from '../cafeLayout';
 import type { StreetscapeData } from '../streetscape';
 import solids from './solids.json';
 import feet from './statueFeet.json';
@@ -324,7 +324,7 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
     }
     const chair = (x: number, z: number) => grid.stampCircle(x, z, 0.43, GARDEN);
     const table = (x: number, z: number) => grid.stampCircle(x, z, 0.54, GARDEN);
-    for (const umbrella of ss.umbrellas ?? []) if (!umbrella.on) {
+    for (const umbrella of streetUmbrellas(ss)) {
       grid.stampCircle(umbrella.x, umbrella.z, 0.38, GARDEN);
       underUmbrella(umbrella, clear, table, chair);
     }

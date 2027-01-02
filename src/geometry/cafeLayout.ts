@@ -1,3 +1,4 @@
+import { stairwell } from './stairwell';
 import type { StreetscapeData } from './streetscape';
 
 type Clear = (x: number, z: number) => boolean;
@@ -6,6 +7,20 @@ type Furniture = (x: number, z: number, yaw: number) => void;
 export function hash(x: number, z: number): number {
   const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;
   return s - Math.floor(s);
+}
+
+/** A canopy picked out in the orthophoto above a stair opening cannot
+ * have a parasol pole and seating on the street below it. */
+export function streetUmbrellas(data: Pick<StreetscapeData, 'umbrellas' | 'pavilions'> & {
+  stairwells?: Parameters<typeof stairwell>[0][];
+}) {
+  const plans = (data.stairwells ?? []).map(s => ({
+    ...stairwell(s, data.pavilions), x: s.x, z: s.z, u: Math.sin(s.r), v: Math.cos(s.r),
+  }));
+  return (data.umbrellas ?? []).filter(({ x, z, on }) => !on && !plans.some(({ x: px, z: pz, u, v, len, w }) => {
+    const a = (x - px) * u + (z - pz) * v, o = (x - px) * v - (z - pz) * u;
+    return a >= -.75 && a <= len + .8 && Math.abs(o) <= w / 2;
+  }));
 }
 
 /** Measured umbrellas replace the old estimated café polygons marked seen. */

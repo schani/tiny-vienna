@@ -17,13 +17,15 @@ await build({
   export { buildBuildings } from './geometry/buildings';
   export { openRoofs } from './geometry/houseWorks';
   export { painted } from './palette';
+  export { setDefaultPieces } from './geometry/fronts/build';
+  export { clockClearing } from './geometry/scenes/flowerClock';
   export { FRONTS } from './geometry/fronts';
   export { PIECES } from './geometry/fronts/pieces';
   export { Group, Mesh, MeshStandardMaterial } from 'three';
   export { buildStreets } from './geometry/streets';
   export { buildGround, buildFurniture } from './geometry/ground';
   export { buildStairwells, setStreetscapeData, setStreetscapeSurfaces } from './geometry/streetscape';
-  export { createCutaway } from './geometry/cutaway';
+  export { createCutaway, tagMesh } from './geometry/cutaway';
   export { concourses } from './geometry/scenes/concourse';
   export { taskFor, shapesOf } from './render/shapes';
   export { shape } from './render/weld';
@@ -44,6 +46,15 @@ await build({
 });
 await stop();
 mockCanvas();
+globalThis.Path2D = class {};
+// Front geometry also needs finite text metrics when it lays out shop names.
+const ctx = new Proxy({
+  createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+  getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+  measureText: t => ({ width: t.length * 50, actualBoundingBoxLeft: 0, actualBoundingBoxRight: t.length * 50,
+    actualBoundingBoxAscent: 70, actualBoundingBoxDescent: 20 }),
+}, { get: (o, k) => o[k] ?? (() => ctx) });
+globalThis.document.createElement = () => ({ getContext: () => ctx });
 globalThis.window = { innerWidth: 1000, innerHeight: 700 };
 globalThis.fetch = async (u) => new Response(await readFile(join(root, 'public', u)));
 const M = await import(outfile);
@@ -51,6 +62,7 @@ await unlink(outfile);
 const { footprints, buildings } = await layGround(M, root);
 const json = async (n) => JSON.parse(await readFile('public/data/' + n + '.json'));
 const [ss, rd, city] = await Promise.all(['streetscape', 'roads-detail', 'innere-stadt'].map(json));
+M.setDefaultPieces(M.PIECES);
 M.correct(city, rd);
 M.setStreetscapeData(ss, rd);
 M.setStreetscapeSurfaces(rd, city.parks);
@@ -110,6 +122,8 @@ const xyz = (x, z, h) => new Vector3(x, M.groundHeight(x, z) + h, z);
 async function collect(group, kind, things = false) {
   group.updateMatrixWorld(true);
   const add = (m, g = m.geometry) => {
+    // cityLamps removes the light placement markers before packing.
+    if (m.name === 'shop-glow') return;
     if (m.material.transparent || m.userData.lod?.over) return;
     // Furniture is welded and packed after drape. Follow the same route
     // for the fine station meshes, including the shader's 1/2048 m grid.
@@ -196,7 +210,9 @@ if (process.env.STAIRS_ONLY) {
   M.buildStairwells(group, ss, new M.MeshStandardMaterial());
   await collect(group, 'stairs', true);
 } else {
-  const furniture = await M.buildFurniture(city, (x, z) => footprints.at(x, z).some((i) => buildings[i].h >= 1), []);
+  const clearings = (await json('statues')).filter(r => r.clear).map(({x,z,clear}) => ({x,z,r:clear}));
+  clearings.push(M.clockClearing);
+  const furniture = await M.buildFurniture(city, (x, z) => footprints.at(x, z).some((i) => buildings[i].h >= 1), clearings);
   await collect(furniture.group, 'furniture', true);
   const bin = await readFile('public/data/roofs.bin');
   const roofs = M.openRoofs(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength), await json('ridges'));
@@ -222,6 +238,11 @@ if (process.env.STAIRS_ONLY) {
     fronts: M.FRONTS,
     pieces: M.PIECES,
     brought: new Set(),
+  });
+  const own = new Set(records.flatMap((r, i) => skip(r) ? [] : [i]));
+  houses.group.updateMatrixWorld(true);
+  houses.group.traverse(m => {
+    if (m.isMesh) M.tagMesh(m, (x,z) => footprints.nearest(x,z,6,own));
   });
   await collect(houses.group, 'house');
   await collect(await M.buildGround(city, rd), 'base');
@@ -296,6 +317,9 @@ for (const { i, p, s, walk, triangles, signs, fail, errors, plane } of sites) {
             );
             if (!tread || Math.abs(tread.point.y - y) > 0.01) fail('walking height', j, pt, q, y, tread?.point);
           }
+          const body = cast(new Vector3(pt[0], y + 1.9, pt[1]), new Vector3(pt[0], y + 0.03, pt[1]),
+            t => t.name.startsWith('furniture/') || t.name.startsWith('house/'));
+          if (body) fail('headroom ' + body.name, j, body);
           if (covered) continue;
           const h = cast(xyz(...pt, G + 0.5), new Vector3(pt[0], y + 0.03, pt[1]), ground);
           if (h) fail('step ' + h.name, j, h);
@@ -320,14 +344,37 @@ for (const { i, p, s, walk, triangles, signs, fail, errors, plane } of sites) {
     }
   const eye = xyz(...last.point(last.length + 0.2), floor + 1.68);
   const eyes = [...lanes.map((l) => xyz(...top.point(-0.2, l.mid), G + 1.68))];
+  const street = new Set(eyes);
+  for (const lane of lanes) {
+    const pt = top.point(top.length * .55, lane.mid);
+    const y = walk.level(...pt, M.groundHeight(...pt) + G)?.y;
+    if (y !== undefined) eyes.push(new Vector3(pt[0], y + 1.68, pt[1]));
+  }
   if (top !== last) eyes.push(xyz(...last.point(-0.1), G - top.drop + 1.68));
   eyes.push(eye);
   const inside = (t) => t.name.startsWith('stairs/');
-  // A turned flight or a lintel legitimately hides the far hall. For
-  // these views only test up to the first piece of the station itself.
+  // Cast even from the street, but a sightline round a corner or over
+  // the lintel passes through the roof by design. Check headroom on
+  // those flights independently of the rays down the passage.
+  const height = Math.min(2.72, bottom - 0.25);
   function sight(from, target, kind, required = false) {
     const h = cast(from, target);
-    if (h && (required || !inside(h))) fail(kind + ' ' + h.name, target, h);
+    if (!h) return;
+    if (!required) {
+      if (inside(h)) return;
+      const [a] = last.local(from.x, from.z), [b] = last.local(target.x, target.z);
+      if (top.r !== last.r && from !== eye && (street.has(from) || top.local(from.x, from.z)[0] < top.length)) return;
+      if (top !== last && a < p.coveredFrom && b > p.coveredFrom) {
+        const v = from.clone().lerp(target, (p.coveredFrom - a) / (b - a));
+        if (v.y >= M.groundHeight(v.x,v.z) + G - .265) return;
+      }
+      const lintel = last.length + (top === last ? .8 : 0);
+      if (a < lintel && b > lintel) {
+        const v = from.clone().lerp(target, (lintel - a) / (b - a));
+        if (v.y >= M.groundHeight(v.x,v.z) + floor + height) return;
+      }
+    }
+    fail(kind + ' ' + h.name, target, h, from, M.groundHeight(h.point.x,h.point.z) + G);
   }
   if (s.t === 'ubahn' && !signs.length) fail('missing ink');
   for (const tri of signs) {
@@ -353,7 +400,6 @@ for (const { i, p, s, walk, triangles, signs, fail, errors, plane } of sites) {
       sight(face, target, 'ink', true);
     }
   }
-  const height = Math.min(2.72, bottom - 0.25);
   for (const q of [-0.31, -0.14, 0.14, 0.31])
     for (const y of [0.5, 1.45, height - 0.64]) {
       const target = plane

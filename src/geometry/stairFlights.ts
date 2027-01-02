@@ -705,7 +705,11 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
       // opal glass, rolled surrounds and letters, so they stay flush.
       const span=last.width-.3, radius=4*span, half=Math.asin(span/(2*radius));
       const centre=last.point(pos+radius-.31);
-      const facing=last.r+Math.PI, y=floor+ceiling+.326;
+      // Under a second flight the house plinth projects in front of
+      // the lintel. Suspend the band one riser lower to keep both ends
+      // readable from the head, still above the door frame.
+      const inset = last === top ? 0 : last.drop / last.steps;
+      const facing=last.r+Math.PI, y=floor+ceiling+.326-inset;
       const band=(kit:Kit,r:number,h:number,dy:number,color:string)=>{
         const g=new THREE.CylinderGeometry(r,r,h,36,1,true,facing-half,2*half);
         kit.add(g,color,centre[0],y+dy,centre[1]);

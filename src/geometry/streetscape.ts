@@ -7,7 +7,7 @@ import { rimSeat } from './michaelerplatzPlan';
 import { hands, handCorner, fitHands } from './clockHands';
 import { guideposts } from './guideposts';
 import { bins } from './litterBin';
-import { gardenTables, hash, kioskExtras, roundTable, underUmbrella } from './cafeLayout';
+import { gardenTables, hash, kioskExtras, roundTable, streetUmbrellas, underUmbrella } from './cafeLayout';
 import { buildFlights, stationAt } from './stairFlights';
 import { stairwell, warningFields, type Entrance } from './stairwell';
 import { rememberEntrances } from './entranceWalk';
@@ -1809,9 +1809,8 @@ function buildSchanigarten(group: THREE.Group, data: StreetscapeData, isClear: (
   const q = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
 
-  for (const umbrella of data.umbrellas ?? []) {
-    const { x, z, w, d, r, col, k, on } = umbrella;
-    if (on) continue;
+  for (const umbrella of streetUmbrellas(data)) {
+    const { x, z, w, d, r, col, k } = umbrella;
     q.setFromAxisAngle(up, r);
     const y = gy(x, z);
     // each stands a little higher or lower than the next, and none quite level
