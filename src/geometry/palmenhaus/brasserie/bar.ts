@@ -70,7 +70,7 @@ export async function counter(k: Kit, checkpoint: () => Promise<void>) {
     k.rod('metal', steel, x - 0.43, 1.536, -6.35, x + 0.43, 1.536, -6.35, 0.041);
     for (let j = -2; j <= 2; j++) {
       k.rod('metal', steel, x + j * 0.175, 1.53, -6.34, x + j * 0.175, 1.411, -6.453, 0.021);
-      k.cyl('oak', 0x281914, x + j * 0.175, 1.593, -6.35, 0.018, 0.107);
+      k.cyl('oak', 0x281914, x + j * 0.175, 1.606, -6.35, 0.018, 0.14);
     }
   }
   if (typeof document !== 'undefined') tapBadges(k.group);
@@ -163,7 +163,7 @@ function tapBadges(group: T.Group) {
     for (const x of [-5.8, 2.3])
       for (let j = -2; j <= 2; j++) if ((j + 2 + (x < 0 ? 0 : 1)) % 3 === i) positions.push(x + j * 0.175);
     const mesh = new T.InstancedMesh(new T.CircleGeometry(0.067, 24), m, positions.length);
-    positions.forEach((x, j) => mesh.setMatrixAt(j, new T.Matrix4().makeTranslation(x, 1.605, -6.328)));
+    positions.forEach((x, j) => mesh.setMatrixAt(j, new T.Matrix4().makeTranslation(x, 1.648, -6.328)));
     group.add(mesh);
   }
 }

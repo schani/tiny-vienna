@@ -1,10 +1,19 @@
 import { Kit } from './kit';
-import { returnBench, benches, trees, centre, floor, type Spot, tables } from './plan';
+import { returnBench, troughs, benches, trees, centre, floor, type Spot, tables } from './plan';
 
 const brass = 0xd0a05e,
   walnut = 0x71432a,
   wine = (k: Kit) => [0x8f2433, 0x922737, 0xa32d39, 0x812030, 0x9d2135][Math.floor(k.random() * 5)];
 export function room(k: Kit) {
+  for (const [world, z] of troughs) {
+    const x = world - centre;
+    k.box('stone', 0xb69c79, x, 0.145, z, 0.35, 0.29, 0.3, 0.012);
+    k.box('stone', 0x38291c, x, 0.289, z, 0.315, 0.011, 0.271);
+    for (const d of [-1, 1]) {
+      k.box('stone', 0xc4ae8d, x, 0.296, z + d * 0.142, 0.35, 0.029, 0.018, 0.005);
+      k.box('stone', 0xc4ae8d, x + d * 0.166, 0.296, z, 0.018, 0.029, 0.267, 0.005);
+    }
+  }
   for (const [x, z] of trees) {
     k.cyl('oak', walnut, x, 0.406, z, 0.435, 0.812, 1.3, 32);
     for (const y of [0.06, 0.7, 0.815]) k.hoop(brass, x, y, z, 0.44 + y * 0.16);

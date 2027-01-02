@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { barFinish, barRim, reflected, oakGrain, patina, upholstery } from './finish';
-import { centre, floor } from './plan';
+import { centre, floor, loft, stair } from './plan';
 
 type Finish = 'oak' | 'leather' | 'metal' | 'lacquer' | 'stone' | 'light' | 'glass' | 'opal' | 'linen' | 'top';
 const surface: Record<Finish, [number, number]> = {
@@ -85,17 +85,28 @@ export class Kit {
         float pool = 1./(1.+.75*dot(lamp,lamp)+.12*pow(abs(q.y-2.7),2.));
         // Light reflected from limestone in the sun, then local fittings at dusk.
         float brBounce=.017*(1.-brDusk)*smoothstep(-8.,3.,q.z);
-        float brWarm=(.09+brDusk)*(.415*bar+.25*shelf+.19*pool);
+        float brWarm=(.09+brDusk)*(.47*bar+.20*shelf+.19*pool);
         outgoingLight+=diffuseColor.rgb*(vec3(1.,.81,.58)*brBounce+
           vec3(1.,.72,.52)*brWarm*(1.-.62*metalnessFactor));
         ${f === 'linen' ? 'outgoingLight+=diffuseColor.rgb*vec3(.37,.33,.26)*(1.-brDusk);' : ''}
-        ${f === 'light' ? 'outgoingLight=diffuseColor.rgb*mix(.47,1.1,brDusk)*mix(1.,.159,step(8.3,-q.z));' : ''}
+        ${f === 'light' ? 'outgoingLight=diffuseColor.rgb*mix(.47,1.1,brDusk)*mix(1.,.117,step(8.3,-q.z));' : ''}
         ${f === 'oak' ? oakGrain : f === 'stone' ? patina : f === 'top' ? reflected : f === 'leather' ? upholstery : ''}
         ${f === 'oak' || f === 'lacquer' ? barFinish : ''}
         ${f === 'metal' || f === 'glass' ? barRim : ''}
-        ${f === 'lacquer' ? 'if(q.z < -7.97 && q.y>1.12 && q.y<2.5) outgoingLight+=diffuseColor.rgb*vec3(1.38,1.24,.87)*(.12+brDusk);' : ''}
+        ${f === 'lacquer' ? 'if(q.z < -7.97 && q.y>1.12 && q.y<2.5) outgoingLight+=diffuseColor.rgb*vec3(.77,.68,.49)*(.12+brDusk);' : ''}
         ${f === 'oak' ? 'if(q.z < -8.18 && q.y>2.6 && abs(q.x)<8.52) outgoingLight+=diffuseColor.rgb*vec3(.16,.127,.078)*brDusk;' : ''}
-        ${ground ? 'if(abs(q.y)<.007||abs(q.y-2.89)<.003) outgoingLight*=texture2D(brContact,(q.xz+vec2(16.,10.))/vec2(32.,16.)).r;' : ''}
+        ${
+          ground
+            ? `
+          // The closed space beneath the mezzanine sees the deck's broad
+          // shadow only. Furniture contact belongs on its top surface.
+          if(abs(q.y)<.007 || abs(q.y-${loft})<.024){
+            float brAO=texture2D(brContact,(q.xz+vec2(16.,10.))/vec2(32.,16.)).r;
+            float brDeck=smoothstep(${stair.left - 0.28},${stair.left + 0.09},q.x)*smoothstep(${stair.end - 0.28},${stair.end + 0.09},q.z);
+            outgoingLight*=mix(brAO,.36,brDeck*step(q.y,.007));
+          }`
+            : ''
+        }
         #include <opaque_fragment>`,
         );
     };

@@ -5,7 +5,7 @@ const { outputFiles } = await build({
   stdin: {
     contents: `export * from './src/geometry/palmenhaus/brasserie/index';
     export {place} from './src/geometry/palmenhaus/brasserie/dining';
-    export {centre,floor,tables,trees,level,loft} from './src/geometry/palmenhaus/brasserie/plan';`,
+    export {centre,floor,tables,trees,level,loft,troughs} from './src/geometry/palmenhaus/brasserie/plan';`,
     resolveDir: process.cwd(),
   },
   bundle: true,
@@ -16,6 +16,7 @@ const { outputFiles } = await build({
 const room = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
 const { centre, floor, seats, free, tables, trees, posts } = room;
 assert.equal(seats.length, 150);
+for (const [x, z] of room.troughs) assert.equal(free(x, z), false, 'bamboo container blocks the route');
 const arrangements = tables.map(({ x, z }) => room.place(x, z));
 assert.equal(new Set(arrangements).size, 7);
 assert.ok(arrangements.filter((s) => s === 0).length >= 4, 'keep some tables clear');

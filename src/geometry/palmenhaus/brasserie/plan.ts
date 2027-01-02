@@ -51,6 +51,20 @@ function row(x: number, z: number, w: number, side: number, count: number, loung
     seat(u, z + 1.36 * side, -side);
   }
 }
+// Terrace coordinates of the bamboo stools in plants/reeds.ts. Keep
+// their narrow troughs within the clearance behind the banquettes.
+export const troughs = [
+  [-29.45, 4.48],
+  [-26.58, 4.15],
+  [-23.35, 4.69],
+  [-20.41, 4.69],
+  [-13.76, 4.69],
+  [-9.76, 4.69],
+  [-7.26, 4.15],
+  [-32.24, -0.63],
+  [-29, -1.46],
+];
+for (const [x, z] of troughs) block(x - centre, z, 0.35, 0.3);
 for (const [x, z] of trees) block(x, z, 1.17, 1.17);
 for (const s of [-1, 1]) {
   row(s * 3.35, 4.13, 3.18, -1, 4);

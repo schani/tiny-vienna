@@ -87,6 +87,6 @@ export const barRim = `
     float brRim=pow(1.-brN,3.);
     float brStrip=pow(max(0.,1.-abs(brN-.79)),22.);
     float brTube=smoothstep(1.87,2.28,q.y)*step(-6.2,q.z);
-    outgoingLight+=vec3(1.,.78,.48)*brDusk*(.039+.32*brRim+.46*brStrip+brTube*.39);
+    outgoingLight+=vec3(1.,.78,.48)*brDusk*smoothstep(-8.42,-7.38,q.z)*(.031+.29*brRim+.33*brStrip+brTube*.39);
   }
 `;
