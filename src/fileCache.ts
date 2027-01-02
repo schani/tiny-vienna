@@ -160,10 +160,156 @@ function touchCachedFile(abs: string): void {
   });
 }
 
+interface PendingPut {
+  abs: string;
+  blob: Blob;
+  contentType?: string | null;
+  pinned: boolean;
+  done: () => void;
+}
+const pendingPuts: PendingPut[] = [];
+const inFlightPuts = new Map<string, PendingPut>();
+let flushTimer: ReturnType<typeof setTimeout> | null = null;
+let flushing: Promise<void> | null = null;
+
+function flushPuts(): Promise<void> {
+  if (flushing) return flushing;
+  flushing = withLock(async () => {
+    while (pendingPuts.length) {
+      const raw = pendingPuts.splice(0, pendingPuts.length);
+      if (!fileCacheEnabled()) {
+        for (const item of raw) item.done();
+        continue;
+      }
+      const cache = await openCache();
+      if (!cache) {
+        for (const item of raw) item.done();
+        continue;
+      }
+      // Keep the latest blob if the same URL was queued twice in one burst.
+      const dedup = new Map<string, PendingPut>();
+      for (const item of raw) {
+        const prev = dedup.get(item.abs);
+        if (prev) prev.done();
+        dedup.set(item.abs, item);
+      }
+      const batch = [...dedup.values()];
+      for (const item of batch) inFlightPuts.set(item.abs, item);
+      let index: Record<string, [number, number, 0 | 1]>;
+      try {
+        index = await loadIndex(cache);
+      } catch (e) {
+        for (const item of batch) { inFlightPuts.delete(item.abs); item.done(); }
+        throw e;
+      }
+      let indexTotal = 0;
+      let total = 0;
+      let pinnedTotal = 0;
+      for (const [, [sz, , p]] of Object.entries(index)) {
+        indexTotal += sz;
+        total += sz;
+        if (p === 1) pinnedTotal += sz;
+      }
+      const cap = await budget(indexTotal);
+      let indexDirty = false;
+      for (const { abs, blob, contentType, pinned, done } of batch) {
+        try {
+          if (!fileCacheEnabled()) continue;
+          const prev = index[abs];
+          const prevSize = prev ? prev[0] : 0;
+          const prevPinned = prev ? prev[2] === 1 : false;
+          const baseTotal = total - prevSize;
+          const basePinned = pinnedTotal - (prevPinned ? prevSize : 0);
+          // Pinned files never get evicted to make room for on-foot files; if even pinned + this file exceeds cap, skip writing.
+          if (basePinned + blob.size > cap) continue;
+
+          let curTotal = baseTotal;
+          const evictable = Object.entries(index)
+            .filter(([k, [, , p]]) => k !== abs && p === 0)
+            .sort((a, b) => a[1][1] - b[1][1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+
+          while (curTotal + blob.size > cap && evictable.length) {
+            const [k, [sz]] = evictable.shift()!;
+            await cache.delete(k).catch(() => {});
+            delete index[k];
+            curTotal -= sz;
+            indexDirty = true;
+          }
+          if (curTotal + blob.size > cap) continue;
+
+          const at = nextAt();
+          const headers: Record<string, string> = { 'content-length': String(blob.size), 'x-tw-at': String(at) };
+          if (contentType) headers['content-type'] = contentType;
+          const write = () => cache.put(abs, new Response(blob, { status: 200, headers }));
+          let wrote = false;
+          try {
+            await write();
+            wrote = true;
+          } catch {
+            // Sudden quota pressure: for startup files, try freeing any remaining evictable entries once before disabling.
+            if (pinned && evictable.length) {
+              while (evictable.length) {
+                const [k, [sz]] = evictable.shift()!;
+                await cache.delete(k).catch(() => {});
+                delete index[k];
+                curTotal -= sz;
+                indexDirty = true;
+              }
+              try {
+                await write();
+                wrote = true;
+              } catch {
+                disabled = true;
+              }
+            } else {
+              disabled = true;
+            }
+          }
+          if (wrote) {
+            index[abs] = [blob.size, at, pinned ? 1 : 0];
+            total = curTotal + blob.size;
+            pinnedTotal = basePinned + (pinned ? blob.size : 0);
+            indexDirty = true;
+          }
+        } finally {
+          inFlightPuts.delete(abs);
+          done();
+        }
+      }
+      if (indexDirty) {
+        try {
+          await saveIndex(cache, index);
+        } catch {
+          disabled = true;
+        }
+      }
+    }
+  }).finally(() => {
+    flushing = null;
+    if (pendingPuts.length && !flushTimer) {
+      flushTimer = setTimeout(() => {
+        flushTimer = null;
+        void flushPuts();
+      }, 50);
+    }
+  });
+  return flushing;
+}
+
 export async function getCachedFile(url: string): Promise<Response | null> {
   if (!fileCacheEnabled()) return null;
   const abs = absUrl(url);
   if (abs === INDEX_URL) return null;
+  for (let i = pendingPuts.length - 1; i >= 0; i--) {
+    if (pendingPuts[i].abs === abs) {
+      const { blob, contentType } = pendingPuts[i];
+      return new Response(blob, { status: 200, headers: contentType ? { 'content-type': contentType } : undefined });
+    }
+  }
+  const active = inFlightPuts.get(abs);
+  if (active) {
+    return new Response(active.blob, { status: 200, headers: active.contentType ? { 'content-type': active.contentType } : undefined });
+  }
   try {
     const cache = await openCache();
     const hit = await cache?.match(abs);
@@ -174,79 +320,17 @@ export async function getCachedFile(url: string): Promise<Response | null> {
   }
 }
 
-export async function putCachedFile(url: string, blob: Blob, contentType?: string | null): Promise<void> {
-  if (!fileCacheEnabled() || !blob.size || blob.size > MAX_CACHED_FILE) return;
+export function putCachedFile(url: string, blob: Blob, contentType?: string | null): Promise<void> {
+  if (!fileCacheEnabled() || !blob.size || blob.size > MAX_CACHED_FILE) return Promise.resolve();
   const abs = absUrl(url);
-  if (abs === INDEX_URL) return;
-  const pinned = isPinnedUrl(abs);
-  await withLock(async () => {
-    if (!fileCacheEnabled()) return;
-    const cache = await openCache();
-    if (!cache) return;
-    const index = await loadIndex(cache);
-    let indexTotal = 0;
-    let total = 0;
-    let pinnedTotal = 0;
-    for (const [k, [sz, , p]] of Object.entries(index)) {
-      indexTotal += sz;
-      if (k === abs) continue;
-      total += sz;
-      if (p === 1) pinnedTotal += sz;
-    }
-    const cap = await budget(indexTotal);
-    // Pinned files never get evicted to make room for on-foot files; if even pinned + this file exceeds cap, skip writing.
-    if (pinnedTotal + blob.size > cap) return;
-
-    let dirty = false;
-    const evictable = Object.entries(index)
-      .filter(([k, [, , p]]) => k !== abs && p === 0)
-      .sort((a, b) => a[1][1] - b[1][1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
-
-    while (total + blob.size > cap && evictable.length) {
-      const [k, [sz]] = evictable.shift()!;
-      await cache.delete(k).catch(() => {});
-      delete index[k];
-      total -= sz;
-      dirty = true;
-    }
-    if (total + blob.size > cap) {
-      if (dirty) await saveIndex(cache, index).catch(() => {});
-      return;
-    }
-
-    const at = nextAt();
-    const headers: Record<string, string> = { 'content-length': String(blob.size), 'x-tw-at': String(at) };
-    if (contentType) headers['content-type'] = contentType;
-    const write = () => cache.put(abs, new Response(blob, { status: 200, headers }));
-    try {
-      await write();
-    } catch {
-      // Sudden quota pressure: for startup files, try freeing any remaining evictable entries once before disabling.
-      if (pinned && evictable.length) {
-        while (evictable.length) {
-          const [k] = evictable.shift()!;
-          await cache.delete(k).catch(() => {});
-          delete index[k];
-          dirty = true;
-        }
-        try {
-          await write();
-        } catch {
-          disabled = true;
-          if (dirty) await saveIndex(cache, index).catch(() => {});
-          return;
-        }
-      } else {
-        disabled = true;
-        if (dirty) await saveIndex(cache, index).catch(() => {});
-        return;
-      }
-    }
-    index[abs] = [blob.size, at, pinned ? 1 : 0];
-    try {
-      await saveIndex(cache, index);
-    } catch {
-      disabled = true;
+  if (abs === INDEX_URL) return Promise.resolve();
+  return new Promise<void>((done) => {
+    pendingPuts.push({ abs, blob, contentType, pinned: isPinnedUrl(abs), done });
+    if (!flushing && !flushTimer) {
+      flushTimer = setTimeout(() => {
+        flushTimer = null;
+        void flushPuts();
+      }, 50);
     }
   });
 }
@@ -254,6 +338,10 @@ export async function putCachedFile(url: string, blob: Blob, contentType?: strin
 export async function dropCachedFile(url: string): Promise<void> {
   if (!fileCacheEnabled()) return;
   const abs = absUrl(url);
+  for (let i = pendingPuts.length - 1; i >= 0; i--) {
+    if (pendingPuts[i].abs === abs) pendingPuts.splice(i, 1)[0].done();
+  }
+  if (flushing) await flushing;
   await withLock(async () => {
     const cache = await openCache();
     if (!cache) return;
@@ -271,6 +359,11 @@ export async function dropCachedFile(url: string): Promise<void> {
 /** Once all built crates are stored in tiny-wien-<build>, remove redundant shipped /parts/ files from the file cache. */
 export async function dropCachedParts(retain?: ReadonlySet<string>): Promise<void> {
   if (!fileCacheEnabled()) return;
+  if (flushTimer) {
+    clearTimeout(flushTimer);
+    flushTimer = null;
+  }
+  if (pendingPuts.length || flushing) await flushPuts();
   await withLock(async () => {
     const cache = await openCache();
     if (!cache) return;
