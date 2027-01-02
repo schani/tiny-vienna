@@ -62,7 +62,7 @@ async function district() {
   city.correct(data, roads);
   const roofs = city.openRoofs(Uint8Array.from(readFileSync('public/data/roofs.bin')).buffer, json('ridges'));
   const { records } = city.recordsOf(data, roads.context, json('context-meta'), roofs);
-  const replaced = new Set([...JSON.parse(read('src/geometry/replaced.json')), ...files.flatMap(([, f]) => f.replaces)]);
+  const replaced = new Set([...Object.values(JSON.parse(read('src/geometry/replaced.json'))).flat(), ...files.flatMap(([, f]) => f.replaces)]);
   const facades = city.painted(json('facades'));
   const fronts = { fronts: city.FRONTS, pieces: city.PIECES, brought: new Set([...city.FRONTS.values()].flatMap(f => f.parts ?? [])) };
   // Dark metal beside glazing can look like granite. Count the two

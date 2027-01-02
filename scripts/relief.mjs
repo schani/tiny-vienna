@@ -22,7 +22,7 @@ export async function layGround(M, root) {
   M.correct(city, roads);
   const { buildings } = M.recordsOf(city, roads.context, meta, null), footprints = M.indexFootprints(buildings), groupOf = M.groupBuildings(buildings, footprints.at);
   await M.loadTerrain();
-  M.trueGroundUnder(M.groundedModels(files, JSON.parse(await readFile(join(root, 'src/geometry/replaced.json'), 'utf8')), buildings, groupOf));
+  M.trueGroundUnder(M.groundedModels(files, Object.values(JSON.parse(await readFile(join(root, 'src/geometry/replaced.json'), 'utf8'))).flat(), buildings, groupOf));
   M.levelUnder(statues.filter((r) => !r.fixed && !r.wall && (r.y ?? 0) < 2).map((r) => ({ x: r.x, z: r.z, r: M.statueExtent(r).width / 2 })));
   await M.layFoundations(buildings, footprints, groupOf);
   return { buildings, footprints, groupOf, files };

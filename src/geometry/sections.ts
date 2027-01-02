@@ -590,12 +590,14 @@ export function blocks(list: number[], buildings: BuildingRecord[], colors: Colo
   return g;
 }
 
-/** the part of a landmark's houses for each of them that is still to come: the nearest landmark takes a house that none names */
+/** A block supplies both walls and shadows until the section that builds
+ * that house arrives. A river's bounding disc can cover the whole city. */
 export function share(landmarks: Section[], records: BuildingRecord[], replaced: number[]): void {
   const named = new Map(landmarks.flatMap((s) => (s.work.kind === 'landmark' ? s.work.replaces.map((id) => [id, s] as const) : [])));
   for (const i of replaced) {
-    const [x, z] = middle(records[i]);
-    const own = named.get(records[i].id) ?? landmarks.reduce((a, b) => (Math.hypot(b.x - x, b.z - z) - b.reach < Math.hypot(a.x - x, a.z - z) - a.reach ? b : a));
+    const record = records[i];
+    const own = named.get(record.id);
+    if (!own) throw Error(`Missing landmark for stand-in ${record.id}`);
     own.records.push(i);
   }
   for (const s of landmarks) if (s.records.length || s.spots) s.spots = [...(s.spots ?? []), ...s.records.map((i) => spotAt(records[i], 15))];

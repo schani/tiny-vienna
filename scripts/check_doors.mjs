@@ -159,7 +159,7 @@ const probe={name:'entrances',setup(build) {
 }};
 const {raw,load,city,tmp}=await openModels(root,[probe]);
 const lm='src/geometry/landmarks/', files=readdirSync(lm).filter(f=>f.endsWith('.json'));
-const skip = new Set([...json('src/geometry/replaced.json'),...files.flatMap(f=>json(lm+f).replaces??[])]);
+const skip = new Set([...Object.values(json('src/geometry/replaced.json')).flat(),...files.flatMap(f=>json(lm+f).replaces??[])]);
 const heroes=read('src/geometry/heroes.ts').match(/const PLACES[^]*?\n};/)[0];
 const keys=[...files.map(f=>f.slice(0,-5)),...[...heroes.matchAll(/^ {2}'?([^':]+)'?: \[/gm)].map(m=>m[1]).filter(k=>!k.startsWith('stephansdom'))];
 if (wanted('house')) {

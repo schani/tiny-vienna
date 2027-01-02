@@ -3,6 +3,8 @@ import type { Walks } from './life/walkmap';
 import replaced from './replaced.json';
 import heroWalks from './heroes/walks.json';
 
+const owners: Record<string, string[]> = replaced;
+
 /**
  * Where the landmarks stand. The modules in heroes/ are listed here, `x, z, radius`; those in landmarks/ bring a file with their place,
  * see "Adding a landmark" in the README. After the slash: which of its buildings a module makes, each loaded on its own.
@@ -97,9 +99,9 @@ export const LANDMARK_FILES: Array<[key: string, file: LandmarkFile]> = Object.e
 export const WALKS = [...Object.values(heroWalks), ...LANDMARK_FILES.flatMap(([, f]) => f.walks ?? [])] as Walks[];
 
 /** all records that a landmark replaces */
-export const REPLACED: string[] = [...replaced, ...LANDMARK_FILES.flatMap(([, f]) => f.replaces)];
+export const REPLACED: string[] = [...Object.values(owners).flat().sort(), ...LANDMARK_FILES.flatMap(([, f]) => f.replaces)];
 
 export const landmarkSections = (): Section[] => [
-  ...Object.entries(PLACES).map(([id, [x, z, reach]]): Section => ({ work: { kind: 'landmark', id, replaces: [] }, x, z, reach, records: [] })),
+  ...Object.entries(PLACES).map(([id, [x, z, reach]]): Section => ({ work: { kind: 'landmark', id, replaces: owners[id] ?? [] }, x, z, reach, records: [] })),
   ...LANDMARK_FILES.map(([key, { at: [x, z], reach, replaces, cuts }]): Section => ({ work: { kind: 'landmark', id: `landmarks/${key}`, replaces }, x, z, reach, records: [], spots: cuts && along(cuts) })),
 ];

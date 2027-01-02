@@ -207,7 +207,7 @@ export async function drawnModels({ audit, want, start, full = false, batchSize 
       audit(group, name);
     }
     if (want('houses')) {
-      const skip = new Set([...JSON.parse(read('src/geometry/replaced.json')), ...M.LANDMARK_FILES.flatMap(([, f]) => f.replaces)]);
+      const skip = new Set([...Object.values(JSON.parse(read('src/geometry/replaced.json'))).flat(), ...M.LANDMARK_FILES.flatMap(([, f]) => f.replaces)]);
       const houses = all.filter((b) => (!houseIds || houseIds.has(b.id)) && !skip.has(b.id) && !b.name.startsWith('Stephansdom'));
       const shops = json('shops'),
         facades = M.painted(json('facades'));

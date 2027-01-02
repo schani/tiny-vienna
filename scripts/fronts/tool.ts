@@ -18,7 +18,7 @@ import type { CityData } from '../../src/types';
 type P = [number, number];
 const json = (f: string) => JSON.parse(fs.readFileSync(f, 'utf8'));
 const city = json('public/data/innere-stadt.json') as CityData, shops = json('public/data/shops.json'), facades = json('public/data/facades.json');
-const replaced = new Set<string>([...json('src/geometry/replaced.json'), ...fs.readdirSync('src/geometry/landmarks').filter((f) => f.endsWith('.json')).flatMap((f) => json(`src/geometry/landmarks/${f}`).replaces ?? [])]);
+const replaced = new Set<string>([...Object.values(json('src/geometry/replaced.json')).flat(), ...fs.readdirSync('src/geometry/landmarks').filter((f) => f.endsWith('.json')).flatMap((f) => json(`src/geometry/landmarks/${f}`).replaces ?? [])]);
 const bin = fs.readFileSync('public/data/roofs.bin');
 const roofs = parseRoofs(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length) as ArrayBuffer);
 // the houses further out lie in a file of their own

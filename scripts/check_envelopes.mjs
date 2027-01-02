@@ -200,7 +200,7 @@ function check(key, group, probes) {
   console.error(key, rays.length, 'rays', rays.filter((r) => !isFinite(r.hit)).length, 'miss', rays.filter((r) => r.back && !isFinite(r.front)).length, 'back', rays.filter((r) => r.back && isFinite(r.front)).length, 'backed', rays.filter((r) => r.exit && !isFinite(r.hit)).length, 'through');
 }
 if (houseMode) {
-  const skip = new Set(await json('src/geometry/replaced.json'));
+  const skip = new Set(Object.values(await json('src/geometry/replaced.json')).flat());
   for (const f of await readdir('src/geometry/landmarks')) if (f.endsWith('.json')) {
     for (const id of (await json('src/geometry/landmarks/' + f)).replaces ?? []) skip.add(id);
   }

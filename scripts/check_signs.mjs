@@ -185,7 +185,7 @@ async function geometry() {
     await M.drape(lamps, undefined, true);
     scan(lamps, M, true);
   }
-  const replaced = new Set([...JSON.parse(readFileSync('src/geometry/replaced.json')), ...files.flatMap(([, f]) => f.replaces)]);
+  const replaced = new Set([...Object.values(JSON.parse(readFileSync('src/geometry/replaced.json'))).flat(), ...files.flatMap(([, f]) => f.replaces)]);
   // Keep the lower rows of drawn fronts. Retain global building indices for
   // the terrain lift even though only twelve houses are live at a time.
   const low = new Map(

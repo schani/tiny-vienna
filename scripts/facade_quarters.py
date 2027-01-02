@@ -41,7 +41,7 @@ def quarter(x, z):
 
 def main():
     detail, notes, meta = load("public/data/roads-detail.json"), load("public/data/facades.json"), load("public/data/context-meta.json")
-    taken = set(json.dumps(load("src/geometry/replaced.json")).replace('"', " ").replace(",", " ").split())
+    taken = {i for ids in load("src/geometry/replaced.json").values() for i in ids}
     for f in glob.glob(os.path.join(ROOT, "src/geometry/landmarks/*.json")):
         taken |= set(load(f)["replaces"])
     roads = [(r["name"], LineString(r["pts"])) for r in load("public/data/innere-stadt.json")["roads"] if r.get("name") and len(r["pts"]) > 1]

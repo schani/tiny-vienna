@@ -48,7 +48,7 @@ import { Builders } from './geometry/builders';
 import { grounds, placesOf, Sections, share, squares, type Host, type Section, type View } from './geometry/sections';
 import { fetchKept, keep, keptParts, tidy } from './geometry/store';
 import type { Built, FileName, Files, Work } from './geometry/works';
-import replaced from './geometry/replaced.json';
+import heroRecords from './geometry/replaced.json';
 import { buildScenes } from './geometry/scenes';
 import { isYew } from './geometry/elisabethPlan';
 import { clockClearing } from './geometry/scenes/flowerClock';
@@ -1344,6 +1344,7 @@ async function init() {
       grid.renew();
       grid.setLamps(shining());
     }
+    const replaced = Object.values(heroRecords).flat();
     const known = new Set(replaced);
     const missing = [...skipped].filter((id) => !known.has(id) && !LANDMARK_FILES.some(([, f]) => f.replaces.includes(id))), idle = replaced.filter((id) => !skipped.has(id));
     if (missing.length || idle.length) console.error('src/geometry/replaced.json is out of date: it needs', JSON.stringify(missing.sort()), 'and no longer', JSON.stringify(idle));
