@@ -39,7 +39,10 @@ export function veins(kind: string) {
       lateral = Math.abs(phase - Math.round(phase));
     const patches =
       Math.sin(87 * t + 9 * s) + Math.sin(143 * t + 14 * s) + Math.sin(32 * t + 13 * s) + Math.sin(21 * t - 3 * s);
-    const gold = marble ? Math.max(0, Math.min(1, (patches + n - 0.91) * 0.68)) : 0;
+    // Branching creamy streaks interspersed with isolated flecks.
+    const warp=.026*Math.sin(s*11+v*9)+.009*Math.sin(s*49+v*37)+.002*n;
+    const streak=Math.sin(41*(t+warp)+2*s)+.37*Math.sin(122*t+71*warp)+.57*Math.sin(9*s-15*v);
+    const gold=marble?Math.min(1,Math.max(0,(streak+.29*n+.26*Math.cos(313*t+389*warp)-1.09)*2.7)):0;
     if (kind === 'fern' && x < 0.026 * (1 - v * 0.88)) return [93, 52, 45];
     if (kind === 'banana' && x < 0.044 * (1 - v * 0.87)) return [255, 255, 213];
     const b =
@@ -50,7 +53,7 @@ export function veins(kind: string) {
       rib * 54 +
       patches * 3 +
       12 * n;
-    return [b + gold * 184 + rib * 48, b + gold * 19, b - gold * 79 - rib * 48];
+    return [b + gold * 238 + rib * 48, b + gold * 66, b + gold * 27 - rib * 48];
   });
 }
 
@@ -71,6 +74,10 @@ export function scales(morpho: boolean, back: boolean) {
       vein = Math.abs(f - Math.round(f)),
       edge = 1 - r;
     const glint = 11 * n + 5 * Math.sin(364 * r) + 6 * Math.cos(55 * t);
+    const blend=(d:number,a:number[],b:number[])=>{
+      const k=T.MathUtils.smoothstep(d,-.002,.002);
+      return [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k];
+    };
     const dark = [28 + glint, 23 + glint, 32 + glint];
     if (morpho) {
       if (back) {
@@ -87,24 +94,22 @@ export function scales(morpho: boolean, back: boolean) {
           (Math.abs(band - 0.485) < 0.035 || Math.abs(band - 0.87) < 0.016 ? 64 : 0) +
           19 * Math.sin(band * 56) +
           glint * 1.8;
-        return [c, c * 0.71, c * 0.49];
+        return [c, c * 0.77, c * 0.61];
       }
       if (edge < 0.175 + 0.028 * Math.sin(10 * t) + 0.034 * vein) {
-        if (
-          Math.hypot((edge - 0.06) * 63, Math.sin(65 * t) * 2.8) < 1 ||
-          Math.hypot((edge - 0.127) * 48, Math.cos(65 * t) * 2.2) < 1
-        )
-          return [237, 223, 181];
-        return [55 + glint, 35 + glint, 43 + glint];
+        const dots=Math.min(Math.hypot(edge-.06,.044*Math.sin(65*t))-.011-.008*Math.sin(t*124),
+         Math.hypot(edge-.116,.052*Math.cos(65*t))-.012-.009*Math.cos(t*47));
+        return blend(dots,[237,223,181],[55+glint,35+glint,43+glint]);
       }
-      const l = Math.min(1, Math.sin(r * pi) * (0.61 + 0.39 * Math.sin(t * pi)) + 0.07 * n) * (vein < 0.026 ? 0.59 : 1);
+      const l = Math.min(1, Math.sin(r * pi) * (0.61 + 0.39 * Math.sin(t * pi)) + 0.07 * n) * (.72+.28*T.MathUtils.smoothstep(vein,0,.026));
       return [30 + glint + l ** 5 * 174, 22 + glint + l ** 2 * 171, 66 + glint + l * 171];
     }
     const hind = t > 0.524;
-    if (!hind && r > 0.5 && Math.hypot((r - 0.664 + 0.105 * Math.sin(f * 1.4)) * 12, vein * 3.4) < 1 && t < 0.45)
-      return [245, 240, 222];
-    if ((hind ? vein > 0.46 : vein < 0.027) || edge < 0.045) return dark;
-    const red = hind ? r < 0.94 - 3.21 * vein : r < 0.592 - 0.42 * t - 0.095 * vein;
-    return red ? [back ? 173 : 235, 51 + glint, 23 + glint] : dark;
+    if(!hind&&r>.51&&t<.435){
+      const dot=Math.hypot(r-.647+.067*Math.sin(f*1.4),vein*.32)-.069+.007*Math.sin(f*19);
+      return blend(dot,[246,240,222],dark);
+    }
+    const boundary=hind?Math.max(r-.945,(vein-.358*(1-r))*.24):Math.max(r-.564+.39*t+.073*vein,(.021-vein)*.21);
+    return blend(boundary,[back?173:235,51+glint,23+glint],dark);
   });
 }

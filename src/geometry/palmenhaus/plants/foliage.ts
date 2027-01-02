@@ -1,6 +1,7 @@
 import { Batch, V, offset, random, pi, pigment } from './kit';
 import { leaf, type Blade } from './blade';
 import { veins } from './pattern';
+import {canopy,undergrowth} from './canopy';
 export type Site = {
   kind:
     | 'banana'
@@ -27,7 +28,7 @@ export type Site = {
 export async function foliage(b: Batch, sites: Site[]) {
   const maps = new Map<string, ReturnType<typeof pigment>>();
   let time = performance.now();
-  for (const { kind, x, y, z, h, r, yaw = 0 } of sites) {
+  for (const site of sites) {const { kind, x, y, z, h, r, yaw = 0 } = site;
     const R = random(71296 + Math.floor(x * 3491 + y * 122 + z * 63)),
       o = new V(x, y, z);
     const paint = async (kind: Blade) => {
@@ -62,6 +63,14 @@ export async function foliage(b: Batch, sites: Site[]) {
             j % 3 ? 0x9d9958 : 0x80603c,
           );
         }
+      for(let j=0;j<23;j++){
+ const a=j*2.4,t=.03+R()*.23;
+ const shoulder=offset(o,a,h*.046,h*t);
+ b.rod(offset(o,a,h*.047,0),shoulder,.012*h,j%2?0x967748:0xb49957);
+ const flap=offset(shoulder,a,.025*h,-t*h*.24);
+ b.rod(shoulder,flap,.01*h,0x8f6c39);
+ b.rod(flap,offset(flap,a+.4,.015*h,-t*h*.56),.0028*h,0x775132);
+ }
       }
       for (let i = 0; i < n; i++) {
         const t = i / n,
@@ -69,7 +78,7 @@ export async function foliage(b: Batch, sites: Site[]) {
           e = (musa ? 0.29 : 0.49) + t * 1.13,
           reach = (r ?? h * (musa ? 0.65 : 0.98)) * (musa ? 1 - 0.32 * t : 0.62 + 0.42 * R());
         const start = offset(top, a, musa ? reach * 0.24 : h * 0.035, musa ? (t * 0.14 - 0.065) * h : 0.03 * h);
-        if (musa) b.rod(offset(top, a, 0, -h * 0.12), start, h * 0.012, 0x829443);
+        if (musa) b.rod(offset(top, a, 0, -h * 0.12), start, h * 0.012, 0x829443);else b.rod(o,start,h*.013,0x65862a);
         leaf(
           b,
           m,
@@ -80,20 +89,20 @@ export async function foliage(b: Batch, sites: Site[]) {
           e,
           (R() - 0.5) * 0.79,
           reach * (musa ? 0.94 + 0.31 * t : 1 + 0.51 * t),
-          reach * (musa ? 0.302 : 0.237),
+          reach * (musa ? 0.351 : 0.237),
           t > 0.81 ? 0xa1c751 : musa ? 0x4f8a55 : 0x9cc550,
           0.72 + R() * 0.48,
         );
       }
     } else if (kind === 'pothos') {
       const m = await paint(kind),
-        n = Math.ceil(h / 0.062);
+        n = Math.ceil(h / 0.084);
       let a = o;
       for (let i = 1; i <= n; i++) {
         const t = i / n,
           d = yaw + Math.sin(t * 9) * 0.51,
           angle = d + (i % 2 ? 1 : -1) * (0.73 + 0.85 * R()),
-          p = offset(o, d, 0.056, h * t);
+          p = offset(o,d,y<1.2?.047-.205*Math.min(1,t*h/1.96):.05,h*t);
         const l = (r ?? 0.34) * (0.48 + R() * 0.39 + 0.22 * t),
           tip = offset(p, angle, l * 0.28, l * 0.19);
         b.rod(a, p, 0.009, 0x64763a);
@@ -113,11 +122,12 @@ export async function foliage(b: Batch, sites: Site[]) {
           (R() - 0.5) * 1.18,
           l,
           l * 0.84,
-          0x74a338,
+          0x57a437,
           0.63 + R() * 0.61,
         );
       }
-    }
+    }else if(kind==='ficus'||kind==='palm')canopy(b,await paint('oval'),site);
+    else undergrowth(b,await paint('oval'),site);
     if (performance.now() - time > 4) {
       await new Promise((r) => setTimeout(r, 0));
       time = performance.now();

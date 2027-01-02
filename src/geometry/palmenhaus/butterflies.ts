@@ -23,10 +23,10 @@ function wing(morpho: boolean, back: boolean, side: number) {
       ]
     : [
         [0.19, 0.17],
-        [0.52, 0.318],
-        [0.79, 0.38],
-        [0.965, 0.31],
-        [1, 0.21],
+        [0.52, 0.30],
+        [0.84, 0.35],
+        [1.01, 0.28],
+        [1.04, 0.21],
         [0.94, 0.072],
         [0.84, -0.02],
         [0.71, -0.066],
@@ -61,8 +61,8 @@ function wing(morpho: boolean, back: boolean, side: number) {
   for (const hind of [false, true]) {
     const edge = new T.CatmullRomCurve3((hind ? lower : contour).map(([x, z]) => new V(x, 0, z)));
     const start = pos.length / 3;
-    for (let j = 0; j <= 72; j++) {
-      const t = j / 72,
+    for (let j = 0; j <= 48; j++) {
+      const t = j / 48,
         p = edge.getPoint(t);
       for (let i = 0; i <= 8; i++) {
         const r = i / 8,
@@ -119,6 +119,7 @@ export async function insects(count: number) {
   b.ball(new V(), 0.054, 0.052, 0.11, 0x211b1f);
   b.ball(new V(0, 0, 0.119), 0.052, 0.045, 0.049, 0x231e1d);
   for (const s of [-1, 1]) {
+    b.rod(new V(s*.037,0,-.06),new V(s*.029,0,-.269),.005,0xdaaf83);
     b.ball(new V(s * 0.038, 0.012, 0.137), 0.021, 0.024, 0.023, 0x403026);
     const tip = new V(s * 0.15, 0.12, 0.49);
     b.rod(new V(s * 0.02, 0.02, 0.14), tip, 0.005, 0x332626);

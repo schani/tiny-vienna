@@ -14,10 +14,10 @@ export function blade(kind: Blade, variant: number) {
     fern = kind === 'fern',
     heart = kind === 'pothos',
     long = kind === 'palm';
-  const n = banana ? 60 : fern ? 42 : heart ? 26 : long ? 7 : 6,
-    w = banana ? 6 : fern ? 4 : heart ? 6 : long ? 1 : 2;
+  const n = banana ? 52 : fern ? 34 : heart ? 15 : long ? 5 : 4,
+    w = banana ? 5 : fern ? 4 : heart ? 4 : 1;
   const R = random(6161 * variant + 43461),
-    curl = (banana ? 0.34 : fern ? 0.43 : long ? 0.26 : 0.16) * (0.7 + R() * 0.62),
+    curl = (banana ? 0.47 : fern ? 0.43 : long ? 0.26 : 0.16) * (0.7 + R() * 0.62),
     twist = R() - 0.5;
   const freq = R() * 11 + 25,
     phase = R() * 6,
@@ -60,7 +60,7 @@ export function blade(kind: Blade, variant: number) {
             edge * (fern ? 0.015 : 0.006) * wave -
             drop * f * f * width;
           pos.push(x + skew * 0.14 * t * t, y, z);
-          uv.push((1 + u) / 2, t);
+          uv.push((1 + u) / 2, heart ? .58*t+variant*.133 : t);
           const light = (0.63 + 0.37 * Math.sin(t * 2.1)) * (j === 0 ? 1.14 : 1);
           if (dry) rgb.push(1.34, 0.61, 0.18);
           else rgb.push(light, light, light);

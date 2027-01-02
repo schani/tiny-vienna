@@ -40,8 +40,8 @@ export class Batch {
       l = axis.length();
     if (l < 0.00001) return;
     this.put(
-      'stem' + taper,
-      () => new T.CylinderGeometry(taper, 1, 1, 7),
+      'stem' + taper + (r < .021 ? 'twig' : ''),
+      () => new T.CylinderGeometry(taper, 1, 1, r < .021 ? 4 : 8),
       this.solid,
       a.clone().lerp(b, 0.5),
       new V(r, l * 1.015, r),
@@ -50,7 +50,7 @@ export class Batch {
     );
   }
   ball(a: Point, x: number, y: number, z: number, c: number, q = new T.Quaternion()) {
-    this.put('round', () => new T.SphereGeometry(1, 9, 6), this.solid, a, new V(x, y, z), q, c);
+    this.put('round', () => new T.SphereGeometry(1, 5, 3), this.solid, a, new V(x, y, z), q, c);
   }
   solid = pigment();
   *meshes() {
