@@ -397,6 +397,14 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
       posts.push([x - dx * 0.331 - dz * w, z - dz * 0.331 + dx * w, 0.41]);
     }
   }
+  // Planters and wheel guards at the turn into Blutgasse 3.
+  for (const way of ways) if (way.osm === '137878462') {
+    const [[x, z], [u, v]] = way.path, l = Math.hypot(u - x, v - z);
+    const dx = (u - x) / l, dz = (v - z) / l;
+    const posts = grid.parts.posts ??= [];
+    for (const [w, d, r] of [[1.111, 0.112, 0.236], [-1.111, 0.112, 0.236], [1.93, 0.36, 0.222], [2.371, 0.36, 0.135], [-1.454, 0.36, 0.123]])
+      posts.push([x - dx * d - dz * w, z - dz * d + dx * w, r]);
+  }
   for (const line of driveGates) grid.stampLine(line, 0.8, BLOCK);
   // pedestals, balustrades and garden walls of the landmarks
   if (!bare) for (let k = 0; k < solids.length; k += 3) for (let i = 0; i < solids[k + 2]; i++) grid.cells[solids[k] * grid.w + solids[k + 1] + i] |= BLOCK;

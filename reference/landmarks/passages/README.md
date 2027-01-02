@@ -222,3 +222,17 @@ and matching spines. The museum lists Johanna Schwanberg as editor of
 (2018) and [In aller Freundschaft](https://dommuseum.at/freundschaft_publikation)
 (2024). Stock and placement are inferred. The cases and notices do not
 reproduce the cover illustrations.
+
+### Blutgasse 3, row 3
+
+The rear wall between (337.32, −160.78) and (338.57, −162.81)
+measures 2.384 m. The former 2.50 m opening ran out of wall on both
+sides. The 2.02 m passage is centred between those corners with room
+for its stone returns. The portal survey checks the width at the wall,
+including the angle of the walk.
+
+The [lane photograph](https://commons.wikimedia.org/wiki/File:Wien_Blutgasse_-_Durchgang.jpg)
+and [permission plaque](https://commons.wikimedia.org/wiki/File:Wien_Blutgasse_-_Durchgang_Schild.jpg)
+inform the wheel guards, pots, vine and lettering. The photograph shows
+a straight passage. It does not establish the exact placement of the
+plaque, door, lamps or pots on this turning route.

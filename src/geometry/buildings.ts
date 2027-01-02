@@ -35,6 +35,7 @@ import { PLINTH } from './terrain';
 import { BLUT_HOUSE, drawBlutYard } from './blutYard';
 import { Part } from './heroes/iconicKit';
 import { hallsByHouse, portalFixtures, openings as passageCuts } from './throughWays';
+import { blutEntry, lanePlants } from './blutEntry';
 import { courtIvy } from './orderCourt';
 import { openFront, throughHall } from './throughHalls';
 import { holesOf, inHole, pierce, stretches } from './openings';
@@ -2118,6 +2119,7 @@ export function buildBuildings(
     gaps = holesOf(b.id);
     for (const way of hallsByHouse.get(b.id) ?? []) {
       fronts.push({ part: throughHall(way, b), index: idx });
+      if (way.osm === blutEntry) climbers.push(...lanePlants(idx, way));
       if (way.finish === 'orderCourt') {
         const stems = new Part();
         climbers.push(...courtIvy(stems, idx, way));

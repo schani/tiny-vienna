@@ -1,3 +1,4 @@
+import { blutEntry, laneLamps } from './blutEntry';
 import { museumCases, museumCourt, museumDoors, museumSlabs } from './museumPassage';
 import { domherrenWalk } from './domherrenWalk';
 import { teaPassage } from './teaPassage';
@@ -137,7 +138,7 @@ export function throughHall(way: ThroughWay, house?: BuildingRecord) {
     p.quad(stone, floor(i, 0), floor(i, 1), floor(k, 1), floor(k, 0));
     for (const side of way.arcade ? [0] : [0, 1]) {
       const [a, b] = side ? [k, i] : [i, k];
-      if (way.finish === 'singer' || way.finish === 'orderCourt' || way.finish === 'orderGate' || way.finish === 'zwettl') {
+      if (way.finish === 'singer' || way.finish === 'orderCourt' || way.finish === 'orderGate' || way.finish === 'zwettl' || osm === blutEntry) {
         const from = at(a, side, 0), to = at(b, side, 0);
         orderWall(p, (t, y) => [from[0] + t * (to[0] - from[0]), y, from[2] + t * (to[2] - from[2])],
           Math.hypot(to[0] - from[0], to[2] - from[2]), spring, from[0]);
@@ -204,13 +205,18 @@ export function throughHall(way: ThroughWay, house?: BuildingRecord) {
       }
       p.add(gate, x + (1.47 * (u - x)) / L, 0, z + (1.47 * (v - z)) / L, yaw);
     }
-    if (way.finish === 'orderGate') {
+    if (way.finish === 'orderGate' || osm === blutEntry) {
       // The little arched doorway on Stephansplatz has no headroom for
       // suspended pendants. Its existing glazing frame forms the reveal.
       const q = new Part();
       const floor = new Part();
       orderSetts(floor, r, L, 0);
       lay(floor);
+      if (osm === blutEntry) {
+        laneLamps(q, L, r, spring, i === 0);
+        p.add(q, x, 0, z, yaw);
+        continue;
+      }
       if (i === 0) orderReveal(q, r, spring, r, 0.165);
       if (k === path.length - 1) {
         const reveal = new Part();
@@ -320,7 +326,7 @@ export function throughHall(way: ThroughWay, house?: BuildingRecord) {
       main.flatMap((w) => cutsOf.get(w)!),
     );
   }
-  if (way.arcade || way.finish) return p;
+  if (way.arcade || way.finish || osm === blutEntry) return p;
   for (const i of [0, path.length - 1]) {
     const q = new Part(),
       [x, z] = path[i],

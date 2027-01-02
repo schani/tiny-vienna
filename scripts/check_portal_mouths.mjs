@@ -99,6 +99,9 @@ if (bad || blocked.length) process.exitCode = 1;
 // give distances from the left corner as seen from the street. Test both
 // jambs where the lining actually crosses the face, including oblique ways.
 const portals = [
+  // The rear wall at the bend at Blutgasse 3 is only 2.384 m across.
+  // Leave 15 cm at each return for the stone jamb and its foot.
+  ['r2253272', [337.32, -160.78], [338.57, -162.81], 2.384, [1.192], 1.042, 3.31],
   // stephansplatz.ts N6, arcade() in stephansplatzPieces.ts. Under the
   // panelled transom the clear opening is rectangular, 2.50 x 3.10 m.
   ['r1541661', [275.7, -298.27], [326.52, -275.11], 55.9, [27.7, 38.35], 1.25, 3.10],
