@@ -583,7 +583,7 @@ export class OutKit extends FineKit {
       y = 19.2;
     } else {
       this.cap(r, depth, y1, rr * 0.86, d * 0.72, 0.26);
-      if (o.saint) this.standing(r * 0.98, depth, y1, 2.1);
+      if (o.saint) this.lowNiche(r * 0.98, depth, y1, 2.1);
       [rr, d] = [rr * 0.86, d * 0.72];
       this.trunk(WALL, rr, d, y1 + 0.26, 13.4);
       reeds(rr, d, y1 + 0.35, o.saint ? 12.6 : 10.8, [0.4, 0]);
@@ -603,6 +603,55 @@ export class OutKit extends FineKit {
     this.pinnacle(TRIM, 0, y + 1.6, d * 0.45, top - 1.6, Math.min(0.72, rr * 1.15), 0, 6, 0.5);
     this.needle(0, y + 0.2, d * 0.92, top * 0.62, 0.3);
     for (const s of [-1, 1]) this.needle(s * rr * 0.86, y - 0.4, d * 0.72, top * 0.5, 0.2);
+  }
+  /** Low niches on the west buttresses. See Jorge Franganillo, Vienna
+   * Stephansplatz, 23 May 2019, Commons 49579657281. The tracery stands
+   * free in front of the vault. The face of the next lift of masonry is
+   * at 0.86 × 0.72 of the pier depth, even on the short west returns. */
+  private lowNiche(r: number, d: number, y: number, h: number) {
+    const stone: Tint = '#c6b28d', shade: Tint = '#a38d6e';
+    const w = r * 1.72, back = d * 0.86 * 0.72 + 0.02, z = back + 0.405, front = back + 0.69;
+    const foot = y + 0.37, spring = foot + h + 0.03;
+    this.niches.push({ of: this.now, place: this.m.clone().multiply(new THREE.Matrix4().makeTranslation(0, foot, z)), h });
+    this.box(stone, -r * 0.73, r * 0.73, y + 0.14, y + 0.3, back - 0.22, z);
+    this.lathe(stone, [[0, y - 0.065], [r * 0.61, y - 0.065], [r * 0.7, y + 0.005],
+      [r * 0.74, y + 0.035], [r * 0.73, y + 0.07], [r * 0.81, y + 0.19],
+      [r * 0.94, y + 0.226], [r * 0.96, y + 0.262], [r * 0.91, y + 0.285],
+      [r * 0.94, y + 0.305], [r * 0.94, foot - 0.02], [r * 0.9, foot], [0, foot]],
+    0, z, 24, [1, 0.77]);
+    for (let i = -6; i <= 6; i++) {
+      const a = i * Math.PI / 12;
+      this.at(Math.sin(a) * r * 0.78, y + 0.061, z + Math.cos(a) * r * 0.6, a,
+        () => this.bud(stone, 0, 0, 0, 0.155));
+    }
+    this.box(shade, -w * 0.46, w * 0.46, foot, spring + 0.52, back - 0.09, back);
+    const hood = (width: number) => {
+      const b = new Tracery(width * 0.042);
+      for (const s of [-1, 1]) {
+        b.line([[s * 0.46 * width, 0], [s * 0.32 * width, 0.255], [0, 0.84]], 1.05);
+        b.line(Array.from({ length: 13 }, (_, i): V2 => {
+          const a = Math.PI * i / 12;
+          return [s * width * (0.222 + 0.222 * Math.cos(a)), 0.19 * Math.sin(a)];
+        }), 0.95);
+      }
+      b.foiled(0, 0.331, width * 0.156, 3, HALF, 0.76);
+      this.bars(stone, b.bars, 0, 0, 0, 1.15);
+      this.finial(stone, 0, 0.797, 0, 0.29);
+      this.lathe(stone, [[0, -0.087], [0.054, -0.066], [0.027, -0.043], [0.042, 0.019], [0, 0.027]], 0, 0, 8);
+    };
+    const mid = (back + front) / 2;
+    this.at(0, spring, front, 0, () => hood(w));
+    for (const s of [-1, 1]) {
+      const x = s * w * 0.45;
+      this.at(x, spring, mid, s * HALF, () => hood(front - back));
+      this.reed(x, front, foot - 0.05, spring, 0.045);
+      this.reed(x, back, foot - 0.06, spring, 0.038);
+      this.needle(x, spring - 0.04, front, 1.63, 0.112);
+      this.needle(x, spring - 0.04, back + 0.01, 2.02, 0.125);
+    }
+    this.lathe(shade, [[0, spring + 0.17], [w * 0.48, spring + 0.39],
+      [w * 0.36, spring + 0.49], [0, spring + 0.51]], 0, mid, 8, [1, 0.72]);
+    this.needle(0, spring + 0.425, mid, 2.35, w * 0.24);
   }
   /** saint and tabernacle on the cap of a pier: r half as wide, d deep, the cap at y */
   private standing(r: number, d: number, y: number, h: number) {

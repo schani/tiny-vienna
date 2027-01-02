@@ -7,9 +7,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const root = process.cwd(), outfile = join(await mkdtemp(join(tmpdir(), 'saints-')), 'a.mjs');
-await build({ stdin: { resolveDir: join(root, 'src'), contents: `export { domStone, ORIGIN, TURN } from './geometry/stephansdom'; export { DomKit } from './geometry/heroes/domKit'; export { Matrix4, Vector3 } from 'three';` },
+await build({ stdin: { resolveDir: join(root, 'src'), contents: `export { saints } from './geometry/dom/saints'; export { HALF } from './geometry/dom/scans'; export { domStone, ORIGIN, TURN } from './geometry/stephansdom'; export { DomKit } from './geometry/heroes/domKit'; export { Matrix4, Vector3 } from 'three';` },
   bundle: true, format: 'esm', platform: 'node', outfile, logLevel: 'error', define: { 'import.meta.env': '{}' }, loader: { '.json': 'json' } });
-const { domStone, DomKit, ORIGIN, TURN, Matrix4, Vector3 } = await import(outfile);
+const { saints, HALF, domStone, DomKit, ORIGIN, TURN, Matrix4, Vector3 } = await import(outfile);
 const json = async (n) => JSON.parse(await readFile(join(root, 'public/data', n), 'utf8'));
 const city = await json('innere-stadt.json'), statues = await json('statues.json');
 const world = new Matrix4().makeRotationY(TURN).setPosition(ORIGIN.x, 0, ORIGIN.z), brackets = [];
@@ -37,4 +37,27 @@ for (const b of brackets) {
 const lost = stand.filter((s) => !s.used && s.id.startsWith('dom-heilige-'));
 for (const s of lost) console.log(`NO BRACKET under ${s.id} at ${s.x}, ${s.y}, ${s.z}`);
 console.log(`${brackets.length} brackets, ${bad} without a saint on them, ${lost.length} saints without a bracket`);
+// Walking uses separate, clustered buttresses. A bracket can be clear on
+// the map and still sink a face into the upper pier at walking distance.
+// Use the actual assignments in facade order and the measured scan depths.
+const parts = ['foot', 'front', 'nave', 'choir', 'south', 'north', 'west', 'ridge'];
+const niches = (await Promise.all(parts.map((part) => json('dom-out/' + part + '.json')))).flatMap((part) => part.niches);
+const figures = saints(niches, 0);
+let low = 0, blocked = 0;
+for (const { scan, place } of figures) {
+  const v = place.elements, x = v[12], y = v[13], z = v[14];
+  if (y < 9 || y > 9.4) continue;
+  const front = Math.abs(v[8]) > Math.abs(v[10]);
+  // West wall and double chapels, domWest.ts and domBody.ts.
+  const projection = front ? -32 - x : z > 0 ? z - 22.2 : -20.6 - z;
+  const back = (front ? 1 : 1.5) * 0.86 * 0.72 + 0.02;
+  const gap = projection - back - HALF[scan][1] * Math.hypot(v[8], v[10]);
+  low++;
+  if (gap < 0) {
+    console.error(scan, 'inside the pier by', (-gap).toFixed(3), 'm at', x, z);
+    blocked++;
+  }
+}
+console.log(figures.length, 'walking figures,', low, 'low buttress niches,', blocked, 'inside stone');
+if (low !== 8 || blocked) bad++;
 process.exit(bad || lost.length || !brackets.length ? 1 : 0);

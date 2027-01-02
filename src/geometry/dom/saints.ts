@@ -24,7 +24,10 @@ export function saints(niches: Array<{ place: number[]; h: number }>, stuff: num
     n++;
     // as wide as the niche allows
     const s = Math.min(h * 0.97, (h * 0.235) / HALF[scan][0]);
-    const c = new THREE.Color(n % 3 ? '#7d766c' : '#847d72');
+    // Cleaned stone at the western corners. Median Lab b* of the knight
+    // and the book bearer is +17 and +19 (Franganillo, 23 May 2019).
+    const cleaned = x < -31 && y > 9 && y < 9.4;
+    const c = new THREE.Color(cleaned ? '#d3b789' : n % 3 ? '#7d766c' : '#847d72');
     return [{ scan, place: m.multiply(new THREE.Matrix4().makeScale(s, s, s)), tint: new THREE.Vector4(c.r, c.g, c.b, stuff) }];
   });
 }
