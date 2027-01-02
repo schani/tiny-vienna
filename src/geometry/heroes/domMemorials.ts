@@ -45,6 +45,7 @@ export const bays = [
   { file: 'dom-marble.ktx2', sheet: [4080, 2184] },
   { file: 'dom-north-pair.ktx2', sheet: [2880, 2880] },
   { file: 'dom-eligius.ktx2', sheet: [4080, 2184] },
+  { file: 'dom-lackner.ktx2', sheet: [2688, 2940] },
 ];
 export type Stone = typeof stones[number];
 /** In the walking bake each carved slab has its own cluster hierarchy. */

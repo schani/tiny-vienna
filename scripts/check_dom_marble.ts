@@ -4,6 +4,7 @@ import { Matrix4, ShaderLib, Vector3, type WebGLRenderer } from 'three';
 import { DomMarble } from '../src/render/domMarble';
 import { AXIS } from '../src/geometry/heroes/domRoof';
 import { bays, stones } from '../src/geometry/heroes/domMemorials';
+import { lackner } from '../src/geometry/heroes/domLackner';
 
 const requests: Decode[] = [];
 class Decode {
@@ -59,11 +60,18 @@ for(let i=0;i<30;i++) {
 }
 assert.equal(marble.bay.value,2);
 marble.map.value!.addEventListener('dispose',()=>disposed++);
+const choir = new Vector3(lackner.x,lackner.y,lackner.z+3);
+marble.near(renderer,choir,new Matrix4());
+requests[3].finish();
+for(let i=0;i<30;i++) marble.near(renderer,choir,new Matrix4());
+assert.equal(marble.bay.value,3);
+assert.equal(marble.preview,undefined);
+marble.map.value!.addEventListener('dispose',()=>disposed++);
 move(0);
 move(0,40);
-requests[3].finish();
-assert.ok(requests[3].stopped);
-assert.equal(disposed,2);
+requests[4].finish();
+assert.ok(requests[4].stopped);
+assert.equal(disposed,3);
 assert.equal(marble.bay.value,-1);
 assert.equal(marble.map.value,null);
 assert.equal(marble.amount.value,0);

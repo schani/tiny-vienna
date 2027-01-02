@@ -13,6 +13,11 @@ import { openModels } from './walk_models.mjs';
 
 const HOLE = 0.45, EYE = 1.9, TILE = 85;
 const root = process.cwd(), argv = process.argv.slice(2);
+if (argv.length === 1 && argv[0] === "--lackner") {
+  const { execFileSync } = await import("node:child_process");
+  execFileSync(process.execPath, ["scripts/bake_dom_shape.mjs", "check_tight_lackner.ts"], { stdio: "inherit" });
+  process.exit(0);
+}
 const option = (n) => { const i = argv.indexOf(n); return i < 0 ? null : argv.splice(i, 2)[1]; };
 const [look, view, part] = [option('--look'), option('--view')?.split(',').map(Number), (option('--part') ?? '1/1').split('/').map(Number)];
 const places = (await readFile(join(root, 'src/geometry/heroes.ts'), 'utf8')).match(/const PLACES[^]*?\n};/)[0];

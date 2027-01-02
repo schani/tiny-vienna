@@ -1,4 +1,5 @@
 import { casts, stones } from '../src/geometry/heroes/domMemorials';
+import { gethsemane } from './dom_lackner';
 import { carving } from './dom_casts';
 /**
  * Bakes the outside of the cathedral as one sees it on foot (geometry/dom/outKit.ts) into clusters of every fineness
@@ -111,6 +112,7 @@ for (const part of selected) {
   draw(k);
   const { pieces, niches, stamps } = k.taken(part);
   if (part === 'front') pieces.push(...stones.map(carving));
+  if (part === 'choir') pieces.push(gethsemane());
   if (part === 'front') for (const p of pieces) for (const place of p.places.slice(0, 1)) {
     const back = place.clone().invert(), m = place.elements;
     if (p.places.length > 1) continue;

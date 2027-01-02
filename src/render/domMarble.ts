@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { free } from './free';
 import { bays, stones, slabOutline, wallInset } from '../geometry/heroes/domMemorials';
 import { AXIS } from '../geometry/heroes/domRoof';
+import { lackner } from '../geometry/heroes/domLackner';
 
 /** The base colour is in the mesh. This linear map adds only the slopes
  * and local albedo left after smoothing to the scale of the triangles. */
@@ -52,7 +53,7 @@ export class DomMarble {
     }
     if (this.map.value) {
       this.amount.value = Math.min(1, this.amount.value + .075);
-      if (shell && !this.preview) this.preview = this.onShell(shell);
+      if (shell && !this.preview && this.bay.value !== 3) this.preview = this.onShell(shell);
     }
     if (this.bay.value === target || this.worker || this.failed.has(target)) return;
     const gl = renderer.getContext(), astc = gl.getExtension('WEBGL_compressed_texture_astc');
@@ -147,6 +148,10 @@ export class DomMarble {
 /** Distance to the nearest carving centre. Keep the current bay across
  * small head movements at a boundary. Do not stream from inside the nave. */
 export function nearestBay(eye: THREE.Vector3, current: number) {
+  if (eye.z >= lackner.z && eye.x > 36.4) {
+    const d = Math.hypot(eye.x-lackner.x,eye.y-lackner.y,eye.z-lackner.z);
+    return d <= (current===3 ? 32 : 27) ? 3 : -1;
+  }
   if (eye.x > -31.9) return -1;
   let best = Infinity, bay = -1;
   for (const stone of stones) {
@@ -172,6 +177,16 @@ float registerCut(float x, vec2 photo, vec2 tile, out float rate) {
   return tile.x + (x-photo.x)*rate;
 }
 vec4 engraving(vec3 point, vec3 dx, vec3 dy) {
+  if (uMarbleBay == 3) {
+    // Depth suppresses projection across undercuts, tree branches and the back of the heads.
+    vec3 p = point - vec3(${lackner.x}, ${lackner.y}, ${lackner.z});
+    vec2 rate = vec2(1.,-1.) / (vec2(384.,420.) * .0051);
+    vec2 uv = p.xy * rate + .5;
+    if (any(greaterThan(abs(uv-.5),vec2(.5)))) return vec4(0.);
+    vec4 tex = textureGrad(uMarble,uv,dx.xy*rate,dy.xy*rate);
+    float visible = 1. - smoothstep(.009,.024,abs(tex.a * .51 - p.z));
+    return vec4((tex.rgb * 255. - 128.) / vec3(165.,165.,415.),0.) * visible;
+  }
   ${stones.map(({bay,x,y,w,h,field,print,tile:[a,b,c,d]}) => `if (uMarbleBay == ${bay}) {
     vec2 xy = point.zy - vec2(${x+AXIS},${y});
     vec2 size = vec2(${w},${h});

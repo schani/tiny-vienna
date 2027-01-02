@@ -9,6 +9,8 @@ import { westFront, WEST } from '../src/geometry/heroes/domWest';
 import { AXIS } from '../src/geometry/heroes/domRoof';
 import { nearestBay } from '../src/render/domMarble';
 import { carving } from './dom_casts';
+import { gethsemane } from './dom_lackner';
+import { lackner } from '../src/geometry/heroes/domLackner';
 
 const k = new OutKit();
 casts.add(k);
@@ -144,6 +146,38 @@ for (const [i,{file,sheet}] of bays.entries()) {
     gpu+=Math.ceil(Math.max(1,sheet[0]>>j)/4)*Math.ceil(Math.max(1,sheet[1]>>j)/4)*16;
   assert.ok(gpu<12e6);
   console.log(file,bytes.length,'bytes on disk,',gpu,'bytes in BC7');
+  if (i===3) {
+    const {x,y,z}=lackner;
+    assert.equal(nearestBay(new Vector3(x,y,z+3),-1),3);
+    assert.equal(nearestBay(new Vector3(x,y,z-1),3),-1);
+    assert.equal(nearestBay(new Vector3(x,y,z+28),-1),-1);
+    assert.equal(nearestBay(new Vector3(x,y,z+28),3),3);
+    assert.equal(nearestBay(new Vector3(x,y,z+33),3),-1);
+    const panel=gethsemane();
+    const count=panel.parts.reduce((n,p)=>n+p.pos.length/9,0);
+    assert.ok(count>100000 && count<260000);
+    for (const part of panel.parts) {
+      assert.ok(part.pos.every(Number.isFinite) && part.nor.every(Number.isFinite));
+      assert.ok(part.pos.length===part.col.length);
+      // Test closed surfaces after quantisation. The back of the figures can
+      // contain coincident vertices even if all input indices are distinct.
+      const open = new Map<string,number>();
+      const p = part.pos;
+      const corner = (i:number) => [0,1,2].map(j=>Math.round(p[i+j]*10000));
+      for (let i=0;i<p.length;i+=9) {
+        const a=corner(i), b=corner(i+3), c=corner(i+6);
+        const u=b.map((x,j)=>x-a[j]), v=c.map((x,j)=>x-a[j]);
+        assert.ok(u.some((x,j)=>x*v[(j+1)%3]!==v[j]*u[(j+1)%3]),'collapsed relief triangle');
+        for (const [s,t] of [[a,b],[b,c],[c,a]]) {
+          const id=s+'|'+t;
+          assert.ok(!open.has(id),'duplicate relief edge');
+          open.set(id,1);
+        }
+      }
+      for (const id of open.keys()) assert.ok(open.has(id.split('|').reverse().join('|')),'open relief edge');
+    }
+    continue;
+  }
   const home = stones.find(stone=>stone.bay===i)!;
   const eye = new Vector3(WEST-1,home.y,AXIS+home.x);
   assert.equal(nearestBay(eye,-1),i);

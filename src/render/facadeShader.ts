@@ -545,7 +545,7 @@ void main() {
     s.rough = .78;
     if ( uCarving > 0. && away < 14. ) {
       vec4 cut = engraving( P, stepX, stepY ) * uCarving * ( 1. - smoothstep( 9., 14., away ) );
-      s.slope += vec3( 0., -cut.y, cut.x );
+      s.slope += uMarbleBay == 3 ? vec3( cut.x, -cut.y, 0. ) : vec3( 0., -cut.y, cut.x );
       // Worn cuts retain dirt and see less of the sky even on an overcast day.
       s.base *= ( 1. + cut.z ) * ( 1. + cut.z ) * ( 1. - .275 * cut.w );
       ao *= 1. - .36 * cut.w;

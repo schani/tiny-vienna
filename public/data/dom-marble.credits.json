@@ -39,7 +39,21 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
     }
   },
+  "lackner": {
+    "changes": "Rectification, stereo reconstruction, separately modelled figures, plants and rocks, remeshed and posed miniature casts, residual detail map.",
+    "sources": [
+      ["Uoaei1", "https://commons.wikimedia.org/wiki/File:Lacknerscher_Oelberg.JPG", "https://creativecommons.org/licenses/by-sa/3.0/"],
+      ["Andreas Praefcke", "https://commons.wikimedia.org/wiki/File:Wien_Stephansdom_Ölberg.jpg", "https://creativecommons.org/licenses/by/3.0/"],
+      ["Gryffindor", "https://commons.wikimedia.org/wiki/File:Stephansdom_Wien_61.JPG", "https://creativecommons.org/licenses/by-sa/3.0/"],
+      ["geoffreymarchal, Bishop saint", "https://doi.org/10.5281/zenodo.10319161", "https://creativecommons.org/licenses/by/4.0/"],
+      ["Wirtualne Muzea Małopolski, Saint Anthony the Abbot", "https://doi.org/10.5281/zenodo.21492193", "https://creativecommons.org/publicdomain/zero/1.0/"],
+      ["Wirtualne Muzea Małopolski, King David?", "https://doi.org/10.5281/zenodo.21488400", "https://creativecommons.org/publicdomain/zero/1.0/"],
+      ["Wirtualne Muzea Małopolski, The Prophet Simeon", "https://doi.org/10.5281/zenodo.21530934", "https://creativecommons.org/publicdomain/zero/1.0/"],
+      ["www.noe-3d.at, Hl. Ludwig", "https://doi.org/10.5281/zenodo.21488200", "https://creativecommons.org/publicdomain/zero/1.0/"]
+    ]
+  },
   "adaptations": {
+    "dom-lackner.ktx2, Lackner relief and its cluster data": "CC BY-SA 3.0, https://creativecommons.org/licenses/by-sa/3.0/",
     "dom-eligius.ktx2, relief 180 and its cluster data": "CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/"
   }
 }

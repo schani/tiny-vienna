@@ -1,4 +1,4 @@
-# West front of St Stephen’s
+# Exterior memorials of St Stephen’s
 
 ## South of the Riesentor
 
@@ -37,3 +37,17 @@ The following photographs on Wikimedia Commons were rectified, balanced against 
 * [Holdt surround and small ledger](https://commons.wikimedia.org/wiki/File:Stephansdom_Wien,_außen.jpg), High Contrast, [CC BY 3.0 DE](https://creativecommons.org/licenses/by/3.0/de/), casts 66 and 166
 * [Crowned memorial](https://commons.wikimedia.org/wiki/File:Wien,_der_Stephansdom,_Epitaph-4.jpg), [skulls](https://commons.wikimedia.org/wiki/File:Wien,_der_Stephansdom,_Epitaph-5.jpg), [Crucifixion](https://commons.wikimedia.org/wiki/File:Wien,_der_Stephansdom,_Epitaph-6.jpg), [double arms](https://commons.wikimedia.org/wiki/File:Wien,_der_Stephansdom,_Epitaph-7.jpg), Dguendel, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), casts 78–81
 * [Chapel row with lower ledger](https://commons.wikimedia.org/wiki/File:Austria_Vienna_2022-37.jpg), © Scotch Mist / Wikimedia Commons, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The adapted ledger 180, its cluster data and the combined Eligius detail texture are distributed under that same licence.
+
+## Lackner’s Mount of Olives, Apostles’ Choir
+
+The model, its clustered geometry and its detail map adapt these Wikimedia Commons photographs under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+
+* [Lacknerscher Oelberg](https://commons.wikimedia.org/wiki/File:Lacknerscher_Oelberg.JPG), Uoaei1, 10 April 2013, CC BY-SA 3.0. Close view of the figures, city and soldiers.
+* [Wien Stephansdom Ölberg](https://commons.wikimedia.org/wiki/File:Wien_Stephansdom_Ölberg.jpg), Andreas Praefcke, November 2009, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Full elevation, feet, masonry and frame.
+* [Stephansdom Wien 61](https://commons.wikimedia.org/wiki/File:Stephansdom_Wien_61.JPG), Gryffindor, 5 October 2009, CC BY-SA 3.0. Second view for parallax.
+
+The small figures at the gate are substitutes posed against the frontal view. Their poses and clothing are approximate. Adapted, remeshed casts include [Bishop saint](https://doi.org/10.5281/zenodo.10319161) by geoffreymarchal ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), [Hl. Ludwig](https://doi.org/10.5281/zenodo.21488200) by www.noe-3d.at, [Saint Anthony the Abbot](https://doi.org/10.5281/zenodo.21492193), [King David?](https://doi.org/10.5281/zenodo.21488400) and [The Prophet Simeon](https://doi.org/10.5281/zenodo.21530934) from Wirtualne Muzea Małopolski (the latter four [CC0](https://creativecommons.org/publicdomain/zero/1.0/)). The guards, rider and figure on the roof use the project's own standing and equestrian figures.
+
+The broad relief follows disparities in the two wider views. On the close view, individual depth estimates for each figure, head and visible hand meet along traced contours. Corresponding features in the frontal views constrain their placement. The undersides, concealed backs, framing details and the scale of the bay are estimates. The trees, fence and individual stones are modelled along the measured outlines. The fine map holds the differences in slope and colour after mesh simplification. Its alpha channel records surface depth, keeping detail off the wrong side of an undercut.
+
+The bake reads a little-endian count of closed surfaces, followed for each by vertex and triangle counts (all uint32), positions in tenths of a millimetre (three int16), sRGB (three uint8) and triangle indices (three uint16).

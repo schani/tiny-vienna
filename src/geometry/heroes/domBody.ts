@@ -1,3 +1,4 @@
+import { lackner, oilMount } from './domLackner';
 import { APSES } from './domApses';
 import { corners, hidden, type DomSurvey } from '../stephansdomParts';
 import { type Opening, outline, type Tint, type V2, type V3 } from './churchKit';
@@ -239,9 +240,16 @@ function choir(k: DomKit) {
       k.at((a + b) / 2, 0, 0, 0, () => {
         const l = b - a;
         k.leafCornice(l, 21.6, 0, 0.4);
-        k.plinth([[-l / 2 - 0.16, 0], [l / 2 + 0.16, 0]], 1.35, 0.18);
+        // The projecting string course stops against the two jambs. Otherwise
+        // its two rolls run straight through the lower tier of rocks.
+        const centre = lackner.x - (a + b) / 2;
+        const runs = s > 0 ? [[-l / 2 - .16, centre - 1.14], [centre + 1.14, l / 2 + .16]]
+          : [[-l / 2 - .16, l / 2 + .16]];
+        for (const [left, right] of runs) k.plinth([[left, 0], [right, 0]], 1.35, .18);
+        if (s > 0) k.masonry(centre - 1.14, centre + 1.14, .2, 1.5, 0);
         k.masonry(-l / 2, l / 2, 1.5, 5, 0);
       });
+      if (s > 0) oilMount(k);
       for (const x of [40.25, 47.9, 55.5]) k.at(X(x), 0, 0, 0, () => buttress(k, 1.45, 2.1, { head: 17, pin: 28.2 }));
     });
   k.edges(APSES, false, (l, i) => {
