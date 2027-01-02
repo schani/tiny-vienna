@@ -67,11 +67,11 @@ const works = require('../public/data/statues.json');
 // Compare each running sheet with its known lip, then check that streams
 // reach clear water outside the central island, without overrunning the rim.
 const bowls = require('../src/geometry/scenes/basins.json');
-for (const [id, rim] of [['josefsbrunnen', 1.518], ['leopoldsbrunnen', 1.518]]) {
+for (const [id, rim] of [['josefsbrunnen', 1.518], ['leopoldsbrunnen', 1.518], ['donnerbrunnen', 1.52]]) {
   const [[y, ...edge]] = bowls[id];
   const { island, jets } = mod.exports.FOUNTAINS[id];
   assert(rim - y > .02 && rim - y < .09, id + ' freeboard');
-  assert(jets.length === 2);
+  assert.equal(jets.length, id === 'donnerbrunnen' ? 6 : 2);
   for (const { from: [x, h, z], v: [u, v, w] } of jets) {
     const t = (v + Math.sqrt(v * v + 2 * 9.81 * (h - y))) / 9.81;
     const distance = Math.hypot(x + t * u, z + t * w);

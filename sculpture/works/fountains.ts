@@ -889,8 +889,8 @@ export default works(
       { from: [1.46, 3.42, 0.06], v: [1.3, 1.5, 0], n: 10 },
       { from: [0.28, 3.36, -0.9], v: [0.1, 1.6, -1.1], n: 10 },
       { from: [-1.48, 3.42, -0.08], v: [-1.3, 1.5, 0], n: 10 },
-      { from: [3.2, 1.8, -2.08], v: [0.1, 0, 0.7], n: 6 },
-      { from: [-2.1, 1.74, 2.78], v: [0.5, 0, 0.1], n: 6 },
+      { from: [3.2, 1.71, -2.08], v: [0.1, 0, 0.7], n: 6 },
+      { from: [-2.1, 1.65, 2.78], v: [0.5, 0, 0.1], n: 6 },
     ],
     build: (s) => {
       s.nearTris = 150000;
@@ -914,9 +914,13 @@ export default works(
       const foot = round([...arc(2.62, 80, 14), [4.05, 3.72]]);
       for (let i = 0; i < 4; i++) { const o = offset(foot, 1.42 - i * 0.36); s.frustum(o, o, i * 0.16, (i + 1) * 0.16, '#909190'); }
       const y0 = 0.64;
-      moulded(s, plan, [[0.06, 0], [0.06, 0.13], [0.03, 0.15], [0.03, 0.2], [-0.05, 0.24], [-0.1, 0.32], [-0.09, 0.42], [-0.02, 0.52], [0.05, 0.59], [0.08, 0.65], [0.07, 0.71], [0.03, 0.74], [-0.05, 0.75], [-0.05, 0.81], [0.03, 0.83], [0.07, 0.87], [0.07, 0.92], [0.03, 0.96]], y0, st, false);
-      const rim = y0 + 0.97;
-      const wy = rim - 0.13;
+      // Neuer Markt, 0.jpg: the rolled edge is a narrow line above
+      // the water. Keep the central bronze at the same surveyed height.
+      moulded(s, plan, [[.06, 0], [.06, .12], [.03, .15], [.03, .19], [-.05, .24], [-.1, .33],
+        [-.09, .44], [-.02, .54], [.05, .61], [.06, .665], [.03, .705], [-.04, .72],
+        [-.04, .758], [.037, .786], [.065, .818], [.065, .853], [.03, .88]], y0, st, false);
+      const rim = y0 + .88;
+      const wy = rim - .04;
       const edge = offset(plan, 0.03);
       inner.forEach((_, i) => { const j = (i + 1) % inner.length; const q: P2 = [inner[i], inner[j], edge[j], edge[i]]; s.frustum(q, q, wy - 0.1, rim, st); });
       s.water(inner, wy);
