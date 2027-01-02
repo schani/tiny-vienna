@@ -44,7 +44,7 @@ export interface StatueRecord {
 // and limestone (parlament.gv.at/aktuelles/news/archiv/j2021/037baustellenupdate).
 // Use the catalogue group rather than assigning a quarry to each figure.
 const finish = (r: StatueRecord) => r.id === 'elisabeth-blumenschale' ? 'planter' : r.photo === 'elisabeth' ? 'bookmatched' :
-  r.photo === 'zeughausattika' || r.photo === 'parlament-attika' ? 'clean' : /\bzinc\b/i.test(r.about) ? 'zinc' : '';
+  r.photo === 'jus-loewe' || r.photo === 'zeughausattika' || r.photo === 'parlament-attika' ? 'clean' : /\bzinc\b/i.test(r.about) ? 'zinc' : '';
 
 /** Street level the plinths stand on. */
 const STREET_Y = 0.2;

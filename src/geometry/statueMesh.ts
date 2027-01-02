@@ -1,3 +1,4 @@
+import { stoneScale, weatherEdges } from './statueWeather';
 import { dressPlinths } from './plinth';
 import * as THREE from 'three';
 import { FLOODS } from '../render/floods';
@@ -13,8 +14,8 @@ mark(statueMaterial, 'G_STATUE');
 statueMaterial.onBeforeCompile = (shader) => {
   shader.uniforms.uGlow = statueGlow;
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nattribute float aMetal, aCover;\nvarying float vMetal;\nvarying vec4 vStone;')
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMetal = aMetal; vStone = vec4( position.xz * length( modelMatrix[ 0 ].xyz ), ( mod( aCover, 8.0 ) - 1.0 ) / 6.0, floor( aCover / 8.0 ) * 0.001 );');
+    .replace('#include <common>', '#include <common>\nattribute float aMetal, aCover, aWeather;\nvarying float vMetal, vWeather;\nvarying vec4 vStone;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWeather = aWeather; vMetal = aMetal; vStone = vec4( position.xz * length( modelMatrix[ 0 ].xyz ), ( mod( aCover, 8.0 ) - 1.0 ) / 6.0, floor( aCover / 8.0 ) * 0.001 );');
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', '#include <common>\n#define G_SCULPTURE\nuniform float uGlow;')
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -192,6 +193,13 @@ export function statueMesh(bin: ArrayBuffer, l: StatueLod, sink = 0.08, finish: 
       lin[i + 1] += (lin[i] - lin[i + 1]) * 0.46 * buff;
       lin[i + 2] += (lin[i] - lin[i + 2]) * 0.54 * buff;
     }
+    if (finish !== 'clean' && rgb[i + 3] === 255) {
+      const fraction = (l.c[1] + pos[i + 1] * l.s - l.lo[1]) / Math.max(0.01, l.hi[1] - l.lo[1]);
+      const factor = stoneScale(red, green, blue, fraction);
+      lin[i] *= factor;
+      lin[i + 1] *= factor;
+      lin[i + 2] *= factor;
+    }
     // The grey cut panels share their colour with some cast metals.
     // Reserve .11 between the granite and step codes only on sawn marble.
     if (finish === 'bookmatched' && green > red && blue > green && blue - red < 32) {
@@ -228,7 +236,11 @@ export function statueMesh(bin: ArrayBuffer, l: StatueLod, sink = 0.08, finish: 
   const points = inter(mesh.pos, false);
   g.setAttribute('position', points);
   g.setAttribute('aCover', new THREE.InterleavedBufferAttribute(points.data, 1, 3, false));
-  g.setAttribute('normal', inter(mesh.nor, true));
+  if (near && finish !== 'clean') weatherEdges(mesh.pos, mesh.nor, mesh.ix, l.s);
+  else for (let i = 3; i < mesh.nor.length; i += 4) mesh.nor[i] = 0;
+  const normals = inter(mesh.nor, true);
+  g.setAttribute('normal', normals);
+  g.setAttribute('aWeather', new THREE.InterleavedBufferAttribute(normals.data, 1, 3, true));
   const paint = new THREE.InterleavedBuffer(mesh.lin, 4);
   g.setAttribute('color', new THREE.InterleavedBufferAttribute(paint, 3, 0, true));
   g.setAttribute('aMetal', new THREE.InterleavedBufferAttribute(paint, 1, 3, true));

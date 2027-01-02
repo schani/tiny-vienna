@@ -4,8 +4,9 @@ import type { Sculpt } from '../lib/sculpt.ts';
 import { works } from '../lib/work.ts';
 import { boss, cable, festoon, leaf, moulding, plate, scroll } from '../ornament.ts';
 import { SIDES, bodice, buttons, coat, cord, crease, face, man, mass, pulls, revers, rise, say, shoe, sleeve, stud, tress, trousers, vest, type Ctx, type V2 } from './park-lib.ts';
+import { laborLetters } from '../labor-letters.ts';
 import { inscribe, letter } from '../letters.ts';
-import { onlyNear, dotted, throwOver } from './rest-lib.ts';
+import { onlyNear, throwOver } from './rest-lib.ts';
 
 /** Men in bronze on their pedestals. */
 const B = 'bronze', STONE = '#a9ab9d';
@@ -177,12 +178,11 @@ const grownMass = (c: Ctx, g: number, o: Parameters<typeof mass>[1]) => mass({ .
 
 /** Josef Labor, blind pianist and organist: bust of sandstone on a tapering pillar with a band of laurel */
 function labor(s: Sculpt) {
+  // Coarse grey granite continues through the carved floral band.
+  s.granite = [0, 2.14];
   // Follow the 1:16 slope of the inscribed face of the surveyed pillar.
   s.at({ pos: [0, 1.65, 0.203], rx: -3.57 }, () => {
-    for (const [t, h, y] of [
-      ['TONKÜNSTLER', 0.038, 0.093], ['JOSEF', 0.05, 0.038],
-      ['LABOR', 0.065, -0.028], ['1842–1924', 0.04, -0.094],
-    ] as const) dotted(s, t, [0, y, 0], h, 0.265, '#3f3a33', { face: 'sans', depth: 0.003 });
+    laborLetters(s);
   });
 }
 

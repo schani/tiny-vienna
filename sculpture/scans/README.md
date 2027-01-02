@@ -122,7 +122,7 @@ Adapted from [Heinrich Jasomirgott](https://sketchfab.com/3d-models/heinrich-jas
 
 ## Josef Labor monument
 
-Adapted from [Josef Labor](https://sketchfab.com/3d-models/josef-labor-d677128957544764b58320e4cc849bf5) by [noe-3d.at](https://sketchfab.com/www.noe-3d.at), [CC0](https://creativecommons.org/publicdomain/zero/1.0/), via Objaverse. Aligned, scaled, repaired, simplified and recoloured for Tiny Wien. The 2.84 m scan includes the head, laurel relief and tapered granite pillar. Added raised dark lettering follows the slope of the inscription panel. The colour treatment follows damp recesses and lichen on exposed ledges. [Andreas Faessler’s photograph](https://commons.wikimedia.org/wiki/File:Josef_labor_denkmal.jpg) (CC BY-SA 4.0) shows the inscription and stone.
+Adapted from [Josef Labor](https://sketchfab.com/3d-models/josef-labor-d677128957544764b58320e4cc849bf5) by [noe-3d.at](https://sketchfab.com/www.noe-3d.at), [CC0](https://creativecommons.org/publicdomain/zero/1.0/), via Objaverse. Aligned, scaled, repaired, simplified and recoloured for Tiny Wien. The 2.84 m scan includes the head, laurel relief and tapered granite pillar. Added raised dark lettering follows the slope of the inscription panel. The colour treatment follows damp recesses and lichen on exposed ledges. [Andreas Faessler’s photograph](https://commons.wikimedia.org/wiki/File:Josef_labor_denkmal.jpg) supplied the inscription and stone reference. The lettering and floral relief were traced by hand. The relief was carved into the scan. The adapted monument is licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
 ## Seated Beethoven
 

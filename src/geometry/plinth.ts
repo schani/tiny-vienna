@@ -50,7 +50,9 @@ export function stoneRun(a: Point, b: Point, A: Point, B: Point, centre: Point, 
     };
     // One local spall, confined to the arris. Don't make a sawtooth of
     // closely spaced facets on a drum.
-    const gap = 0.005 * unit / length;
+    // Mortar on the taller stair risers is visible from across the path.
+    // Narrow the bed on small mouldings and the facets of curved courses.
+    const gap = (length > 1.6 && h >= 0.19 ? 0.009 : 0.005) * unit / length;
     const stop = corners ? 0.021 * unit / length : gap;
     const cuts = [section(start + (start === 0 ? stop : gap), width * 1.24)];
     if (length > 0.45 && roll() < 0.76) {
@@ -78,7 +80,7 @@ export function stoneRun(a: Point, b: Point, A: Point, B: Point, centre: Point, 
         v[1] = y;
         return v;
       });
-      const close = (v: Point[]) => face(right ? v : v.reverse(), light * (corner ? 1.12 : 0.35));
+      const close = (v: Point[]) => face(right ? v : v.reverse(), light * (corner ? 1.12 : 0.24));
       for (let k = 0; k < 4; k++) close([cut[k], root[k], root[k + 1], cut[k + 1]]);
       if (capped) close([cut[4], root[4], crown]);
     }

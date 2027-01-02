@@ -611,7 +611,7 @@ export class Sculpt {
   }
 
   /** Vertical prism between two same-length outlines [x,z] (counter-clockwise or clockwise, either works). */
-  frustum(lo: Array<[number, number]>, hi: Array<[number, number]>, y0: number, y1: number, m = this.tone, caps = true) {
+  frustum(lo: Array<[number, number]>, hi: Array<[number, number]>, y0: number, y1: number, m = this.tone, caps: boolean | 'top' | 'bottom' = true) {
     let A = 0;
     for (let i = 0; i < lo.length; i++) {
       const [x1, z1] = lo[i];
@@ -629,9 +629,11 @@ export class Sculpt {
       const j = (i + 1) % N;
       this.quad(L[i], L[j], U[j], U[i], m, 0.94);
     }
-    if (caps) {
+    if (caps && caps !== 'bottom') {
       const c = mul(U.reduce((s, p) => add(s, p), [0, 0, 0] as V3), 1 / N);
       for (let i = 0; i < N; i++) this.tri(U[i], U[(i + 1) % N], c, m);
+    }
+    if (caps && caps !== 'top') {
       const b = mul(L.reduce((s, p) => add(s, p), [0, 0, 0] as V3), 1 / N);
       for (let i = 0; i < N; i++) this.tri(L[(i + 1) % N], L[i], b, m, 0.6);
     }

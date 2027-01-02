@@ -160,11 +160,30 @@ export const spaced = (str: string, h: number, w: number, o: Hand): Hand => ({ .
  */
 export function letter(s: Sculpt, str: string, p: V3, h: number, w: number | undefined, m: string, o: Hand = {}) {
   const xf = s['xf'] as Xf;
-  const { depth = 0, bend, on } = o;
   const { set, wide } = setting(str, fine(h * xf.s), o);
   let f = 1;
   if (w !== undefined && w > 0) f = w / (wide * h);
   else if (w !== undefined && -w < wide * h) { f = Math.max(0.86, -w / (wide * h)); h *= Math.min(1, -w / (wide * h * f)); }
+  const outlines: Loop[][] = [];
+  for (const { g, x: x0, k } of set) for (const { rim, holes } of g.loops)
+    outlines.push([rim, ...holes].map(({ pts, round }) => ({
+      pts: pts.map(([x, y]): P2 => [((x0 + x * k) - wide / 2) * h * f, (y * k - .5) * h]), round,
+    })));
+  castLetters(s, outlines, p, m, o);
+}
+
+/** Traced metal letters, in metres from p. Each rim is followed by its counters. */
+export function tracedLetters(s: Sculpt, paths: P2[][][], p: V3, m: string, depth: number) {
+  const outlines = paths.map(g => g.map((pts, i) => ({
+    pts: (area(pts) > 0) === (i === 0) ? pts : [...pts].reverse(),
+    round: pts.map(() => false),
+  })));
+  castLetters(s, outlines, p, m, { depth });
+}
+
+function castLetters(s: Sculpt, outlines: Loop[][], p: V3, m: string, o: Hand) {
+  const xf = s['xf'] as Xf;
+  const { depth = 0, bend, on } = o;
   const M = s['hardFine'] as MeshData;
   const vertex = (x: number, y: number, z: number, n: V3, ao: number) => {
     let q: V3 = [x, y, z], d = n;
@@ -179,9 +198,8 @@ export function letter(s: Sculpt, str: string, p: V3, h: number, w: number | und
     M.col.push(...shade(m, ao, N[1]));
     return M.pos.length / 3 - 1;
   };
-  for (const { g, x: x0, k } of set) for (const { rim, holes } of g.loops) {
-    const loops = [rim, ...holes];
-    const at = loops.map(({ pts }) => pts.map(([x, y]): P2 => [((x0 + x * k) - wide / 2) * h * f, (y * k - 0.5) * h]));
+  for (const loops of outlines) {
+    const at = loops.map(loop => loop.pts);
     // outward directions of the sides
     const out = at.map((pts) => pts.map((a, i): P2 => { const b = pts[(i + 1) % pts.length], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[1] - a[1]) / d, (a[0] - b[0]) / d]; }));
     const between = (l: number, i: number): P2 => { const N = at[l].length, [a, b] = [out[l][(i + N - 1) % N], out[l][i]], d = Math.hypot(a[0] + b[0], a[1] + b[1]) || 1; return [(a[0] + b[0]) / d, (a[1] + b[1]) / d]; };

@@ -4,7 +4,7 @@ const N = 96,
   field = 8;
 const linear = Float32Array.from({ length: 256 }, (_, i) => (i / 255) ** 2.2);
 const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
-function lab(r, g, b) {
+export function lab(r, g, b) {
   const x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505),
     y = f(0.2126 * r + 0.7152 * g + 0.0722 * b),
     z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089);

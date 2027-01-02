@@ -2,7 +2,7 @@ import type { Pt2 } from '../../../types';
 import { Part, type Mat, type V3, type Win } from '../../heroes/iconicKit';
 import { festoon, leaf, mask, palmette, rosette } from '../../heroes/ringOrnament';
 import { along, column, mirrored } from '../parlament/order';
-import { blocks, corbel, crossPanes, DARK, drawn, eggs, GILT, GLASS, IRON, L, level, LOFT, loftWindow, lowerCornice, middleCornice, OCHRE, painted, PALE, parapet, pilaster, raise, RED, ROUGH, SHAFT, UPPER, WALL, WOOD } from './members';
+import { blocks, corbel, crossPanes, DARK, drawn, eggs, GILT, GLASS, IRON, L, level, LOFT, loftWindow, lowerCornice, middleCornice, OCHRE, painted, PALE, parapet, pilaster, raise, RED, SHAFT, UPPER, WALL, WOOD } from './members';
 import { storeys, twinBay, twinHoles } from './fronts';
 
 /**
@@ -30,28 +30,38 @@ function banded(p: Part, x: number, z: number, y0: number, y1: number, r: number
   p.box(PALE, x - 0.84, x + 0.84, foot, drawn(3.3), back, z + 0.74, true);
   p.box(PALE, x - 0.76, x + 0.76, drawn(3.3), y0 - 0.16, back, z + 0.68, true);
   p.box(PALE, x - 0.8, x + 0.8, y0 - 0.16, y0, back, z + 0.72, true);
-  p.lathe(PALE, [[r * 1.16, y0], [r * 1.2, y0 + 0.1], [r * 1.08, y0 + 0.2], [r * 0.98, y0 + 0.24]], x, z, 20);
+  p.lathe(PALE, [[r * 1.16, y0], [r * 1.2, y0 + 0.1], [r * 1.08, y0 + 0.2], [r * .97, y0 + 0.24]], x, z, 20);
   const top = y1 - 0.42;
   const n = 10;
   const h = (top - y0 - 0.24) / n;
-  // drawn by hand: the kit's lathe would take twice the sides
-  const seg = 22;
+  // Pendl lion, Commons reference/photos/jus-loewe/0.jpg. The rough
+  // field occupies about 84% of each drum. The turned lips cast narrow
+  // shadows, but the vermiculated face between them is cylindrical.
+  const seg = 20;
+  const dressed = '#c8c5bc', field = 'vermiculated#b6b4ae';
   const ring = (m: Mat, r0: number, a: number, r1: number, b: number, light: number) => {
     for (let i = 0; i < seg; i++) {
       const at = (j: number, q: number, y: number): V3 => [x + Math.sin((j / seg) * 2 * Math.PI) * q, y, z + Math.cos((j / seg) * 2 * Math.PI) * q];
+      if (m === field) {
+        const u = i / seg, v = (i + 1) / seg;
+        p.rooms[p.tint.length] = [u, a, v, a, v, b];
+        p.rooms[p.tint.length + 1] = [u, a, v, b, u, b];
+      }
       p.quad(m, at(i, r0, a), at(i + 1, r0, a), at(i + 1, r1, b), at(i, r1, b), light);
     }
   };
   for (let i = 0; i < n; i++) {
-    const [a, k] = [y0 + 0.24 + i * h, r * (1 - 0.06 * (i / n) ** 2)];
-    p.curve(() => ring(PALE, k * 0.95, a, k * 0.95, a + 0.07, 0.95));
-    p.curve(() => {
-      ring(ROUGH, k * 0.95, a + 0.07, k * 1.03, a + 0.17, 0.96);
-      ring(ROUGH, k * 1.03, a + 0.17, k * 1.03, a + h - 0.09, 1);
-      ring(ROUGH, k * 1.03, a + h - 0.09, k * 0.95, a + h, 1.02);
-    });
+    const a = y0 + 0.24 + i * h;
+    const k = r * (1 - 0.032 * (i / n) ** 2);
+    const next = r * (1 - 0.032 * ((i + 1) / n) ** 2);
+    // Separate smoothing groups at the turned shoulders. Averaging their
+    // normals into the field made every drum look like a convex barrel.
+    p.curve(() => ring(dressed, k * .97, a, k * .97, a + .05, .79));
+    p.curve(() => ring(dressed, k * .97, a + .05, k * 1.016, a + .072, .87));
+    p.curve(() => ring(field, k * 1.016, a + .072, k * 1.016, a + h - .026, .98));
+    p.curve(() => ring(dressed, k * 1.016, a + h - .026, next * .97, a + h, 1.04));
   }
-  p.lathe(PALE, [[r * 0.9, top], [r * 0.95, top + 0.04], [r * 0.95, top + 0.12], [r * 1.16, top + 0.24]], x, z, 20);
+  p.lathe(PALE, [[r * .968 * .97, top], [r * 0.95, top + 0.04], [r * 0.95, top + 0.12], [r * 1.16, top + 0.24]], x, z, 20);
   p.box(PALE, x - r * 1.22, x + r * 1.22, top + 0.24, y1, z - r * 1.22, z + r * 1.22, true);
 }
 

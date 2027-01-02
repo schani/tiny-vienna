@@ -337,8 +337,10 @@ function nike(s: Sculpt) {
       handR: [-0.7, 1.86, 0.98], elbowR: [-0.5, -0.8, 0.2], palmR: { palm: [-0.5, 0.3, 0.6], dir: [-0.35, 0.9, 0.1], curl: 0.6, spread: 0.2 },
       handL: [0.21, 0.99, 1.36], elbowL: [1, -0.2, -0.5], palmL: { palm: [0, -1, 0.1], dir: [-0.45, -0.3, 0.8], curl: 0.35, spread: 0.2 },
     }, 1.38);
-    const W = add(j.gripR, [-0.03, 0.19, 0.0]);
-    s.detail(() => wreath(s, W, 0.155, [0.25, 0.1, 1], 0.075), 0.017, 0.6);
+    // Victory is turned 82° to the side. In the frontal photograph we
+    // see through the laurel, with the bottom of the hoop in her hand.
+    const W = add(j.gripR, [.014, .159, -.006]);
+    s.detail(() => wreath(s, W, .16, [-.986, .087, .14], .092), .011, .68);
     const X = norm(sub(j.shoulderL, j.shoulderR));
     const Z = norm(cross(X, norm(sub(j.neck, j.pelvis))));
     const Y = cross(Z, X);
@@ -952,24 +954,24 @@ export default works(
     photo: 'beethoven',
     clear: 3.5,
     build: (s) => {
-      s.nearTris = 150000;
-      const g = '#5d5852';
+      s.nearTris = 147000;
+      const g = '#59595b';
       const step = (w: number, zf: number, c: number, rx: number, rz: number, y0: number, y1: number, m = g) => {
         s.frustum(lobes(c, rx, rz), lobes(c, rx, rz), y0, y1 - (zf > 1.5 ? 0.012 : 0.02), m);
         s.block([0, (y0 + y1) / 2, 0], [w, y1 - y0, zf * 2], m);
       };
       step(4.4, 2.43, 1.0, 2.2, 2.2, 0, 0.43);
-      step(3.76, 2.1, 1.0, 1.825, 1.9, 0.43, 0.71, '#635e57');
+      step(3.76, 2.1, 1.0, 1.825, 1.9, 0.43, 0.71, '#606063');
       step(3.1, 1.76, 1.0, 1.46, 1.58, 0.71, 1.0);
-      step(2.45, 1.41, 1.0, 1.1, 1.28, 1.0, 1.57, '#625d56');
-      for (const sx of [-1, 1]) s.block([sx * 1.02, 1.69, 0], [0.86, 0.24, 1.0], '#645f58');
+      step(2.45, 1.41, 1.0, 1.1, 1.28, 1.0, 1.57, '#5e5e61');
+      for (const sx of [-1, 1]) s.block([sx * 1.02, 1.69, 0], [0.86, 0.24, 1.0], '#636365');
       // moulded pedestal
       const top = s.stack([
         { w: 1.76, h: 0.3 }, { w: 1.7, h: 0.33 }, { w: 1.62, h: 0.05 }, { w: 1.62, w2: 1.52, d2: 1.52, h: 0.07 }, { w: 1.5, h: 0.035 }, { w: 1.46, w2: 1.36, d2: 1.36, h: 0.06 }, { w: 1.34, h: 0.03 }, { w: 1.3, w2: 1.19, d2: 1.19, h: 0.065 },
         { w: 1.17, h: 1.32 }, { w: 1.21, h: 0.04 }, { w: 1.18, h: 0.09 }, { w: 1.2, w2: 1.36, d2: 1.36, h: 0.09 }, { w: 1.42, h: 0.1 }, { w: 1.42, w2: 1.3, d2: 1.3, h: 0.035 },
-      ].map((c, i) => ({ ...c, m: i % 3 === 1 ? '#645f58' : g })), 1.57);
-      const L = '#8f8b80';
-      inscribe(s, [['LUDWIG', 0.09, 3.52, 0.46], ['VAN', 0.055, 3.385, 0.17], ['BEETHOVEN.', 0.09, 3.25, 0.78]], 0.585, L, { depth: 0.014, fat: 0.02 });
+      ].map((c, i) => ({ ...c, m: i % 3 === 1 ? '#636365' : g })), 1.57);
+      const L = '#262729';
+      inscribe(s, [['LUDWIG', .091, 3.53, .492], ['VAN', .053, 3.391, .165], ['BEETHOVEN.', .094, 3.25, .8]], 0.585, L, { depth: .009, fat: .027, track: .08 });
       s.tone = BEET;
       s.stack([{ w: 1.12, d: 1.2, h: 0.09 }], top);
       // The seated bronze and its rock come from the scan.

@@ -3,7 +3,7 @@ import { drape, hoop } from '../lib/drape.ts';
 import { spline } from '../lib/head.ts';
 import type { HumanOpt } from '../lib/figure.ts';
 import type { Sculpt } from '../lib/sculpt.ts';
-import { leaf, scroll } from '../ornament.ts';
+import { boss, cable, leaf, net, scroll } from '../ornament.ts';
 import { works } from '../lib/work.ts';
 import { boot, cling, hanger, sash } from './equestrian.ts';
 import { D2R, SIDES, TAU, arc, around, breeches, buttons, coat, cord, crease, cuff, jabot, lace, legOf, loop, man, mass, say, shoe, sleeve, stud, vest, type Ctx, type V2 } from './park-lib.ts';
@@ -12,6 +12,34 @@ import { moustache } from './park-ring.ts';
 /** Marble statues of the Rathausplatz avenue, made for the Elisabethbrücke over the Wien. All stand on the same pedestal. */
 const M = '#ebe9e2', K = 1.42, Y = 3.39;
 const STAND: HumanOpt = { muscle: 0, hair: 'none', handL: [0.34, 0.92, 0], handR: [-0.34, 0.92, 0] };
+// Rain follows the projecting lip and the joints below the carved neck.
+// Subdivide the tall faces where the runs change, keeping the masonry
+// itself continuous across the lettering.
+function parkCourse(s: Sculpt, a: number, b: number, y: number, h: number) {
+  const tall = h > 0.8;
+  const ring = (r: number): V2[] => {
+    const half = r - 0.012;
+    const side = Array.from({ length: tall ? 19 : 3 }, (_, i) => half * (2 * i / (tall ? 18 : 2) - 1));
+    return [0, 1, 2, 3].flatMap(k => side.map((x): V2 => [[x, r], [r, -x], [-x, -r], [-r, x]][k] as V2));
+  };
+  const mesh = s['hard'];
+  const start = mesh.pos.length;
+  const levels = tall ? [0, .07, .31, .61, .83, .95, 1] : [0, 1];
+  for (let i = 1; i < levels.length; i++) {
+    const u = levels[i - 1], v = levels[i];
+    const lo = ring(a + (b - a) * u), hi = ring(a + (b - a) * v);
+    s.frustum(lo, hi, y + h * u, y + h * v, y >= 2.65 && y < 2.9 ? '#77746e' : y > 2.9 ? '#908e88' : '#b3b1ad', !tall ? true : i === 1 ? 'bottom' : i === levels.length - 1 ? 'top' : false);
+  }
+  for (let i = start; i < mesh.pos.length; i += 3) {
+    const x = mesh.pos[i], z = mesh.pos[i + 2], level = mesh.pos[i + 1];
+    const u = Math.abs(z) > Math.abs(x) ? x + Math.sign(z) : z + 3 * Math.sign(x);
+    const drain = Math.pow(.5 + .5 * Math.cos(22 * u + 1.5 * Math.sin(9 * u)), 4);
+    const fromLip = (y + h - level) / h;
+    const run = (9 + 28 * drain) * Math.exp(-fromLip * (tall ? 5 : 1.5));
+    const dirt = 23 * Math.exp(-Math.max(0, level) / .26) + (level > 2.63 && level < 2.96 ? 19 : 0);
+    for (let c = 0; c < 3; c++) mesh.col[i + c] -= Math.round(run + dirt);
+  }
+}
 function pedestal(s: Sculpt, lines: Array<[string, number, number?]>) {
   const q = (h: number): V2[] => [[-h, h], [h, h], [h, -h], [-h, -h]];
   let y = -0.1;
@@ -248,7 +276,50 @@ const fischer = figure([['JOHANN BERNHARD', 0.8], ['FISCHER V. ERLACH', 0.84]], 
 void lace; void loop; void around; void crease;
 
 function jasomirgott(s: Sculpt) {
-  pedestal(s, [['HERZOG', 0.34], ['HEINRICH JASOMIRGOTT', 1.06]]);
+  // 0.jpg, measured about the centre of the inscribed face. The shaft
+  // loses 54 mm across its width. A projecting fillet tops the cavetto.
+  let y = -.1;
+  for (const [a, b, h] of [
+    [.96, .96, .28], [.8, .8, .95], [.825, .825, .04], [.805, .756, .04], [.74, .692, .07],
+    [.687, .66, 1.36], [.674, .674, .017], [.674, .648, .012], [.648, .648, .218],
+    [.661, .661, .015], [.671, .671, .02], [.676, .702, .035], [.702, .769, .063],
+    [.77, .77, .068], [.787, .787, .024], [.715, .635, .073], [.635, .618, .045], [.552, .552, .16],
+  ]) {
+    parkCourse(s, a, b, y, h);
+    y += h;
+  }
+  for (let side = 0; side < 4; side++) s.at({ pos: [0, 2.669, 0], ry: 90 * side }, () => {
+    // Four full fans alternate with a smaller three-leaved calyx.
+    for (let i = -4; i <= 4; i++) {
+      const x = i * .158, fan = i % 2 === 0;
+      if (!fan) boss(s, [x, .085, .647], [1,0,0], [0,1,0], [0,0,1], [.032, .016, .019], { n: 8, m: '#9c988f' });
+      for (const j of fan ? [-4,-3,-2,-1,0,1,2,3,4] : [-1,0,1]) {
+        if (Math.abs(i) === 4 && i * j >= 0) continue;
+        const angle = j * (fan ? .304 : .42);
+        const length = fan ? .145 - .016 * Math.abs(j) : .115 - .014 * Math.abs(j);
+        const base = fan ? .066 : .091;
+        net(s, [0, .22, .44, .65, .82, .94, 1].map(t => {
+          const theta = angle * (.62 + .55 * t), w = (fan ? .0145 : .0135) * Math.sin(Math.PI * t ** 1.5) ** .62;
+          const cx = x + Math.sin(theta) * length * t, cy = base + Math.cos(theta) * length * t;
+          const h = .001 + (.021 + .004 * Math.cos(j * 2)) * Math.sin(Math.PI * t);
+          return [-1,0,1].map((u): V3 => [cx + w * u * Math.cos(theta), cy - w * u * Math.sin(theta), .646 + h * (1 - .93 * Math.abs(u))]);
+        }), { m: '#99958d', crease: 40 });
+      }
+      for (const dir of SIDES) {
+        if (Math.abs(i) === 4 && dir * i > 0) continue;
+        const coil: V3[] = [[x, fan ? .061 : .083, .651], [x + .02 * dir, .033, .652]];
+        for (let k = 0; k <= 19; k++) {
+          const a = Math.PI + k * .401, r = .032 - k * .00141;
+          coil.push([x + dir * (.055 + r * Math.cos(a)), .041 + r * Math.sin(a), .652]);
+        }
+        cable(s, coil, .008, { up: [0,0,1], n: 5, flat: 1.6, m: '#a09c92' });
+      }
+    }
+  });
+  s.at({ pos: [0, 1.28, .687], rx: -Math.atan(.027 / 1.36) / D2R }, () => {
+    say(s, 'HERZOG', [0, .88, -.001], .081, .35, '#b18637', { face: 'sans', depth: .006, track: .065 });
+    say(s, 'HEINRICH JASOMIRGOTT', [0, .68, -.001], .084, 1.08, '#b18637', { face: 'sans', depth: .006, track: .065 });
+  });
 }
 const w = { place: 'Rathauspark', year: '1867', fixed: false, clear: 1.6 };
 export default works(

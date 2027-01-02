@@ -572,7 +572,7 @@ float gGap = 1.0;
 float gPixel = 0.05;
 #ifdef G_STATUE
 /** 1 letters, 0.8 bronze, 0.3 stone below bronze, 0.18 cut stone, 0.14/0.15 cut granite, 0.11 sawn marble, 0.08 granite, 0.04 porphyry, 0 other stone */
-varying float vMetal;
+varying float vMetal, vWeather;
 varying vec4 vStone;
 /** the grain seen from whichever side the surface faces */
 vec4 gAround( vec2 p, float y, float side, float top, vec2 scale ) {
@@ -599,14 +599,20 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   float run = 0.5 * gAround( p, w.y, side, top, vec2( 0.83, 0.09 ) ).r + 0.3 * gAround( p, w.y + 3.0, side, top, vec2( 3.1, 0.31 ) ).r + 0.2 * blot.g - 0.5;
   // on top it lies in patches
   run = mix( run, 0.7 * ( texture( gGrain, w.xz * 0.61 ).r - 0.5 ), smoothstep( 0.45, 0.75, abs( n.y ) ) );
-  vec4 grit = gAround( p, w.y, side, top, vec2( 3.1 ) );
+  // The Labor pillar has a finer mica grain than the weathered limestone.
+  vec4 grit = gAround( p, w.y, side, top, vec2( mix( 3.1, 5.6, gGranite() ) ) );
   float metal = smoothstep( 0.45, 0.7, vMetal );
   vec3 plain = c;
   float light = dot( c, vec3( 0.3, 0.55, 0.15 ) );
   float open = 0.35 + 0.65 * smoothstep( 0.1, 0.7, seen );
+  // The coarse mesh has no fine folds. Fade the signed bend before the
+  // switch, keeping the larger rain shadow and exposure at both distances.
+  float bend = vWeather * ( 1.0 - smoothstep( 0.006, 0.023, gPixel ) );
+  float hollow = max( -bend, 0.0 );
+  float ridge = max( bend, 0.0 ) * open * ( 1.0 - max( vStone.z, 0.0 ) );
   // bronze: rain turns it pale green, shelter leaves it black-brown
   // Exposure sets the large forms. Keep streaks weaker than the change from a ledge to its underside.
-  float washed = ( 0.43 + 0.36 * n.y ) * open + 0.43 * run + 0.10 * ( blot.r - 0.5 ) + 0.12 * ( grit.r - 0.5 );
+  float washed = 0.28 * bend + ( 0.43 + 0.36 * n.y ) * open + 0.43 * run + 0.10 * ( blot.r - 0.5 ) + 0.12 * ( grit.r - 0.5 );
   vec3 black = mix( c * vec3( 0.34, 0.31, 0.27 ), vec3( 0.021, 0.02, 0.016 ), 0.35 );
   vec3 pale = mix( c * 1.35, vec3( 0.27, 0.47, 0.4 ), 0.3 + 0.4 * smoothstep( 0.05, 0.3, light ) );
   vec3 bronze = mix( black, c, smoothstep( 0.02, 0.42, washed ) );
@@ -626,7 +632,9 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   float trail = smoothstep( 0.045, 0.205, run + 0.12 * ( rain.r - 0.5 ) );
   float salts = ( 0.13 * open + 0.47 * exposed + 0.52 * trail * open * ( 1.0 - top ) )
     * smoothstep( 0.008, 0.052, light ) * ( 0.7 + 0.6 * blot.r );
-  bronze = mix( bronze, vec3( 0.162, 0.267, 0.238 ) * ( 0.76 + 0.48 * grit.g ), salts );
+  salts += ridge * trail * ( 1.0 - top ) * 0.44;
+  bronze = mix( bronze, vec3( 0.136, 0.267, 0.219 ) * ( 0.76 + 0.48 * grit.g ), min( 0.86, salts ) );
+  bronze *= ( 1.0 - 0.63 * hollow ) * ( 1.0 + 0.31 * open + 0.63 * speckle );
   // The baked palette includes sky bleaching and cavity colour. Bring the
   // brightest diffuse reflectances back down before direct light is added.
   float chalk = smoothstep( 0.38, 0.68, c.b / max( c.r, 0.01 ) );
@@ -664,7 +672,11 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   // marble palette already includes sun bleaching from the bake.
   float buff = smoothstep( 0.035, 0.14, c.r - c.b ) * ( 1.0 - smoothstep( 0.69, 0.82, light ) );
   stone *= 1.0 + ( 0.075 + 0.16 * buff ) * washedStone * chalk * smoothstep( 0.28, 0.58, light );
-  stone *= 1.0 + mix( 0.38, 0.22, marble ) * speckle * ( 1.0 - 0.65 * wear );
+  // Limestone is warm buff. Keep iron-rich red stone and polished
+  // granite separate from the slightly pink cast of a washed scan.
+  float pink = smoothstep( 0.003, 0.032, c.r - c.g ) * ( 1.0 - smoothstep( 0.07, 0.16, c.r - c.g ) );
+  stone = mix( stone, vec3( dot( stone, vec3( 0.3, 0.55, 0.15 ) ) ), 0.67 * pink * chalk * ( 1.0 - gGranite() ) );
+  stone *= 1.0 + mix( 0.91, 0.66, marble ) * speckle * ( 1.0 - 0.65 * wear );
   float porous = age * smoothstep( 0.10, 0.49, light ) * ( 1.0 - gGranite() );
   stone *= 1.0 - porous * ( min( 0.4, soil ) * mix( 1.0, 0.82, marble ) + film * vec3( 0.16, 0.13, 0.21 ) );
   // Black gypsum crust survives in the lee of projecting stone, but
@@ -672,7 +684,18 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   // relief as the broken boundary of the deposit, not as a uniform tint.
   float lee = smoothstep( 0.38, 0.89, shade - 0.58 * n.y );
   float carbon = 0.18 + 0.82 * smoothstep( 0.26, 0.86, rain.r + 0.15 * run + 0.24 * speckle );
-  stone *= 1.0 - 0.35 * lee * carbon * age * chalk * smoothstep( 0.04, 0.28, light ) * ( 1.0 - gGranite() );
+  float raw = age * chalk * smoothstep( 0.04, 0.28, light ) * ( 1.0 - gGranite() );
+  // The baked middle tones already carry cavity shading. Preserve the
+  // exposed stone between dark veins when adding a second layer of soot.
+  float middle = smoothstep( 0.09, 0.23, light ) * ( 1.0 - smoothstep( 0.33, 0.49, light ) );
+  stone *= 1.0 - 0.15 * raw * smoothstep( 0.29, 0.46, light );
+  stone *= 1.0 + 0.46 * raw * middle * smoothstep( 0.08, 0.43, abs( bend ) + 0.25 * n.y );
+  float pore = 1.0 - smoothstep( 0.23, 0.4, grit.g );
+  float deposit = max( hollow, lee * carbon ) * ( 1.0 - 0.68 * ridge );
+  stone *= 1.0 + raw * ( 0.27 * ridge - 0.42 * deposit - 0.19 * drip - 0.18 * pore );
+  // Lichen colonises rough, damp upper faces outside the worn path.
+  float colony = smoothstep( 0.59, 0.75, blot.g + 0.32 * run + 0.31 * speckle );
+  stone *= 1.0 - vec3( 0.29, 0.21, 0.46 ) * colony * raw * moisture * smoothstep( 0.38, 0.86, n.y );
   // Mineral bands run through the block, across mouldings and over the
   // return. Derive their folds from the existing two scales of stone grain.
   float band = blot.r + 0.24 * ( grit.r - 0.5 ) + 0.08 * speckle;
@@ -714,6 +737,11 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
     vec2 range = vMetal < 0.145 ? vec2( 0.65, 1.37 ) :
       ( vMetal < 0.16 ? vec2( 0.75, 1.29 ) : vec2( 0.89, 1.09 ) );
     float mineral = mix( range.x, range.y, clamp( ( grit.g - 0.26 ) / 0.49, -0.25, 1.25 ) );
+    // Dark sawn granite shows patches of pale feldspar even in shade.
+    // Keep the stepped edge lighter than the damp bed beneath it.
+    float greyGranite = 1.0 - smoothstep( 0.003, 0.009, abs( vMetal - 0.15 ) );
+    float feldspar = smoothstep( 0.52, 0.72, grit.g + 0.24 * ( rain.g - 0.5 ) );
+    stone *= 1.0 + greyGranite * ( 0.68 + 0.64 * feldspar + 0.37 * ( blot.g - 0.5 ) - 0.23 * drip );
     stone *= mineral * mineral * ( 1.0 - 0.14 * tread - 0.08 * foot );
   }
   if ( !cut && height < 1.7 && light > 0.21 && chalk > 0.0 && min( slabSpan.x, slabSpan.y ) < 0.06 ) {
@@ -748,14 +776,14 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   // Splash darkens the water-absorbing surface of grey stone. Keep it
   // close to the pavement, off the high steps and the scoured treads.
   float wetFoot = wall * ( 1.0 - cover ) * ( 1.0 - smoothstep( 0.43, 0.79, height ) ) * age;
-  stone *= 1.0 - 0.53 * wetFoot * ( 1.0 - smoothstep( 0.23, 0.44, light ) );
+  stone *= 1.0 - ( cut ? 0.29 : 0.53 ) * wetFoot * ( 1.0 - smoothstep( 0.23, 0.44, light ) );
   // Black mica, pale quartz and larger patches of feldspar.
   if ( gGranite() > 0.0 ) {
     float crystal = grit.g;
     float mica = 1.0 - smoothstep( 0.30, 0.46, crystal );
-    float quartz = smoothstep( 0.53, 0.67, crystal );
+    float quartz = smoothstep( 0.48, 0.65, crystal );
     float contrast = vMetal < 0.06 ? 0.24 : 1.0;
-    stone = mix( stone, mix( stone * ( 1.0 - 0.85 * mica ), vec3( 0.69 ), 0.26 * quartz ), contrast * gGranite() );
+    stone = mix( stone, mix( stone * ( 1.39 - 1.12 * mica ), vec3( 0.93 ), 0.83 * quartz ), contrast * gGranite() );
   }
   // Only a narrow trace of verdigris directly below a bronze casting.
   float wash = smoothstep( 0.1, 0.25, vMetal ) * smoothstep( 0.5, 0.68, blot.r ) * smoothstep( 0.04, 0.25, run );
@@ -770,7 +798,7 @@ void gPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   vec2 t = mix( vec2( 0.8, 0.6 ), vec2( 0.6, - 0.8 ), side );
   vec2 dx = dFdx( p ), dy = dFdy( p );
   vec2 span = mix( gFootprint( vec2( mix( dx.x, dx.y, side ), dFdx( w.y ) ), vec2( mix( dy.x, dy.y, side ), dFdy( w.y ) ) ), gFootprint( dx, dy ), top );
-  slope = gFilteredSlope( slope * ( 1.0 - 0.8 * marble * ( 1.0 - metal ) ), span, 0.012, 0.05 );
+  slope = gFilteredSlope( slope * ( 1.0 + 0.52 * raw - 0.38 * marble * ( 1.0 - age ) ), span, 0.012, 0.05 );
   gLean = - mix( vec3( t.x * slope.x, slope.y, t.y * slope.x ), vec3( dot( slope, vec2( 0.8, 0.6 ) ), 0.0, dot( slope, vec2( 0.6, -0.8 ) ) ), top );
 }
 #else

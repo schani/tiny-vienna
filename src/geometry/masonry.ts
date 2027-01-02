@@ -114,6 +114,31 @@ export function masonry(m: THREE.MeshStandardMaterial, kind: string): void {
   note(m, 'masonry', kind);
   m.defines = { ...m.defines, ['G_' + kind.toUpperCase()]: '' };
   m.onBeforeCompile = shader => {
+    if (kind === 'vermiculated') {
+      // Carved channels follow broken contours in a rough field. The
+      // circumference is one UV unit. Integral repeats keep the seam closed.
+      shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', /* glsl */ `
+        #include <normal_fragment_maps>
+        {
+          vec3 pos = cameraPosition - vViewPosition * mat3(viewMatrix);
+          vec2 stone = vec2(3.8*vUv.x,vUv.y) + .19*pos.xz;
+          vec2 uv = stone * vec2(10./3.8,2.65);
+          vec4 rock = texture(gGrain,uv);
+          vec2 cut = stone * vec2(23./3.8,6.12) + .11*(rock.rg-.5);
+          vec4 tool = textureGrad(gGrain,cut,dFdx(uv)*2.3,dFdy(uv)*2.3);
+          float strength = 1.-smoothstep(.004,.022,max(length(dFdx(stone)),length(dFdy(stone))));
+          float groove = 1.-smoothstep(.025,.14,abs(tool.r-.48+.38*(rock.g-.5)));
+          float depth = .0055*(.39-groove+.44*(tool.g-.5));
+          vec3 dx=dFdx(-vViewPosition), dy=dFdy(-vViewPosition);
+          vec3 s=cross(dy,normal), t=cross(normal,dx);
+          float det=dot(dx,s);
+          vec3 grad=(dFdx(depth)*s+dFdy(depth)*t)/max(1.e-9,abs(det));
+          normal=normalize(normal-sign(det)*strength*grad);
+          diffuseColor.rgb *= 1.+strength*(.13-.51*groove+.45*(tool.g-.5));
+        }
+      `);
+      return;
+    }
     if (kind === 'hewn') {
       // Short parallel chisel cuts on modelled blocks. The grain's mips
       // average the grooves as the projected tool spacing falls below a pixel.
