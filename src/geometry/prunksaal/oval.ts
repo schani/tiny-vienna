@@ -27,22 +27,24 @@ function console(k: HallKit, w = 0.24, long = 0.95) {
 }
 /** Free pillar of walnut that widens upward, gilt foot and capital, a shell with husks on its faces; `sides` the faces that carry them */
 function herm(k: HallKit, w: number, top: number, sides: number[]) {
-  const y = { ped: 0.92, base: 1.12, neck: top - 0.66 }, a = w * 0.33, b = w * 0.43;
-  k.box(BROWN, -b, b, 0, 0.12, -b, b);
-  k.box(WALNUT, -b + 0.02, b - 0.02, 0.12, y.ped, -b + 0.02, b - 0.02);
-  k.at(0, y.ped, 0, 0, () => base(k, a * 1.05, y.base - y.ped, [a * 1.05, a * 1.05]));
-  const r = (v: number) => a + (b - a) * v;
-  for (const e of [0, 1, 2, 3]) k.at(0, 0, 0, (e * Math.PI) / 2, () => {
-    const n = 10;
-    k.net(WALNUT, 1, n, (i, j) => { const v = j / n, q = r(v); return [(i ? 1 : -1) * q, y.base + (y.neck - y.base) * v, q]; });
-    // sunk field with a light edge
-    const lean = (u: number, v: number, o: number): V3 => { const q = r((v - y.base) / (y.neck - y.base)); return [u * (q - 0.055), v, q + o]; };
-    k.rib(WALNUT_LIGHT, [[-1, y.base + 0.12], [1, y.base + 0.12], [1, y.neck - 0.1], [-1, y.neck - 0.1], [-1, y.base + 0.12]], lean, 0.022, 0.011);
-    if (!sides.includes(e)) return;
-    k.at(0, y.neck - 0.12, b + 0.004, 0, () => { shell(k, GOLD, b * 0.52, 0.06, 9); husks(k, GOLD, 0.62, 0.15); });
-    k.at(0, y.base + 0.16, a + 0.012, 0, () => { acanthus(k, GOLD, 0.1, 0.2, 0.03, 0.6); });
+  k.again(`prunk:herm:${w}:${top}:${sides.join(',')}`, () => {
+    const y = { ped: 0.92, base: 1.12, neck: top - 0.66 }, a = w * 0.33, b = w * 0.43;
+    k.box(BROWN, -b, b, 0, 0.12, -b, b);
+    k.box(WALNUT, -b + 0.02, b - 0.02, 0.12, y.ped, -b + 0.02, b - 0.02);
+    k.at(0, y.ped, 0, 0, () => base(k, a * 1.05, y.base - y.ped, [a * 1.05, a * 1.05]));
+    const r = (v: number) => a + (b - a) * v;
+    for (const e of [0, 1, 2, 3]) k.at(0, 0, 0, (e * Math.PI) / 2, () => {
+      const n = 10;
+      k.net(WALNUT, 1, n, (i, j) => { const v = j / n, q = r(v); return [(i ? 1 : -1) * q, y.base + (y.neck - y.base) * v, q]; });
+      // sunk field with a light edge
+      const lean = (u: number, v: number, o: number): V3 => { const q = r((v - y.base) / (y.neck - y.base)); return [u * (q - 0.055), v, q + o]; };
+      k.rib(WALNUT_LIGHT, [[-1, y.base + 0.12], [1, y.base + 0.12], [1, y.neck - 0.1], [-1, y.neck - 0.1], [-1, y.base + 0.12]], lean, 0.022, 0.011);
+      if (!sides.includes(e)) return;
+      k.at(0, y.neck - 0.12, b + 0.004, 0, () => { shell(k, GOLD, b * 0.52, 0.06, 9); husks(k, GOLD, 0.62, 0.15); });
+      k.at(0, y.base + 0.16, a + 0.012, 0, () => { acanthus(k, GOLD, 0.1, 0.2, 0.03, 0.6); });
+    });
+    k.at(0, y.neck, 0, 0, () => broadCapital(k, b, 0.66));
   });
-  k.at(0, y.neck, 0, 0, () => broadCapital(k, b, 0.66));
 }
 /** wooden front between s0 and s1 with an opening whose corners are bitten out round, gilt scrolls over them, a plate over its middle */
 function scrollCase(k: HallKit, w: number, y0: number, y1: number, head: number, text: string, rows: number[], books?: Parameters<HallKit['shelf']>[6]) {
@@ -133,25 +135,27 @@ function bayMiddle(k: HallKit) {
     k.box(WALNUT, -1.5, 1.5, 0, 0.9, 0, 0.3); k.box(WALNUT_LIGHT, -1.54, 1.54, 0.9, 0.95, 0, 0.34);
   });
   void spring;
-  // broken pediment of dark wood with gilt members over the marble arch
-  for (const s of [-1, 1]) k.at(0, 0, 0, 0, () => {
-    const line = Array.from({ length: 21 }, (_, i): V2 => { const e = (0.17 + (i / 20) * 0.27) * Math.PI; return [Math.cos(e) * 3.0, 11.35 + Math.sin(e) * 3.35]; });
-    const at = (u: number, v: number, o: number): V3 => [u, v, OVAL.b * Math.sqrt(1 - (u / OVAL.a) ** 2) - 0.16 - o];
-    for (const [d, w, t, o] of [[0, 0.2, 'walnut:#3a241a', 0.18], [0.14, 0.07, GOLD, 0.24], [-0.13, 0.06, GOLD, 0.2], [0.23, 0.12, 'walnut:#3a241a', 0.3], [0.31, 0.04, GOLD, 0.32]] as Array<[number, number, Tint, number]>) k.rib(t, line.map(([x, y]) => { const l = Math.hypot(x, y - 11.35); return [x * (1 + d / l), y + ((y - 11.35) / l) * d]; }), (u, v, q) => at(u, v, o - 0.1 + q), w, w * 0.6);
-    for (const [i, turn] of [[0, 1], [20, -1]]) { const [x, y] = line[i]; k.at(x, y, OVAL.b * Math.sqrt(1 - (x / OVAL.a) ** 2) - 0.35, Math.PI, () => { k.arc('walnut:#3a241a', 0, 0, 0, 0.2, 0, 0.22, 0, Math.PI * 2, 24); k.arc(GOLD, 0, 0, 0.13, 0.165, 0.2, 0.26, 0, Math.PI * 2, 24); k.arc(GOLD, 0, 0, 0, 0.06, 0.2, 0.27, 0, Math.PI * 2, 16); }); void turn; }
-  }, [s, 1, 1]);
-  // the globe between two books of cloud, a closed crown on it
-  k.at(0, 15.1, OVAL.b - 0.55, Math.PI, () => {
-    k.ball(GOLD, [0, 0, 0], [0.48, 0.48, 0.48], 28);
-    k.arc(GOLD, 0, 0, 0.46, 0.53, -0.05, 0.05, 0, Math.PI * 2, 40);
-    for (const s of [-1, 1]) for (const [x, y, r] of [[0.6, -0.2, 0.3], [0.78, 0.1, 0.22], [0.45, -0.5, 0.28], [0.9, -0.34, 0.2]]) k.ball(GOLD, [s * x, y, 0], [r, r * 0.8, r * 0.7], 14);
-    k.at(0, 0.46, 0, 0, () => { k.lathe(GOLD, [[0.2, 0], [0.22, 0.05], [0.2, 0.1], [0.26, 0.24], [0.2, 0.38], [0.05, 0.44], [0.05, 0.5], [0, 0.52]], 0, 0, 20); k.box(GOLD, -0.015, 0.015, 0.5, 0.72, -0.015, 0.015); k.box(GOLD, -0.07, 0.07, 0.6, 0.63, -0.015, 0.015); });
-  });
-  // garland under the gallery, tied up in the middle
-  k.at(0, 0, 10.75, Math.PI, () => {
-    for (const s of [-1, 1]) garland(k, swing([[0, 5.6, 0.03], [s * 0.2, 5.25, 0.06], [s * 0.75, 5.02, 0.1], [s * 1.2, 5.2, 0.08], [s * 1.42, 5.62, 0.03]], 12), 0.12);
-    garland(k, swing([[0, 5.55, 0.05], [0, 5.2, 0.08], [0, 4.86, 0.06]], 6), 0.09);
-    for (const s of [-1, 1]) k.tube(GOLD, swing([[0, 5.5, 0.08], [s * 0.18, 5.72, 0.1], [s * 0.3, 5.6, 0.1], [s * 0.12, 5.45, 0.1], [0, 5.5, 0.08]], 6), 0.025, 7);
+  k.again('prunk:bay-ornament', () => {
+    // broken pediment of dark wood with gilt members over the marble arch
+    for (const s of [-1, 1]) k.at(0, 0, 0, 0, () => {
+      const line = Array.from({ length: 21 }, (_, i): V2 => { const e = (0.17 + (i / 20) * 0.27) * Math.PI; return [Math.cos(e) * 3.0, 11.35 + Math.sin(e) * 3.35]; });
+      const at = (u: number, v: number, o: number): V3 => [u, v, OVAL.b * Math.sqrt(1 - (u / OVAL.a) ** 2) - 0.16 - o];
+      for (const [d, w, t, o] of [[0, 0.2, 'walnut:#3a241a', 0.18], [0.14, 0.07, GOLD, 0.24], [-0.13, 0.06, GOLD, 0.2], [0.23, 0.12, 'walnut:#3a241a', 0.3], [0.31, 0.04, GOLD, 0.32]] as Array<[number, number, Tint, number]>) k.rib(t, line.map(([x, y]) => { const l = Math.hypot(x, y - 11.35); return [x * (1 + d / l), y + ((y - 11.35) / l) * d]; }), (u, v, q) => at(u, v, o - 0.1 + q), w, w * 0.6);
+      for (const [i, turn] of [[0, 1], [20, -1]]) { const [x, y] = line[i]; k.at(x, y, OVAL.b * Math.sqrt(1 - (x / OVAL.a) ** 2) - 0.35, Math.PI, () => { k.arc('walnut:#3a241a', 0, 0, 0, 0.2, 0, 0.22, 0, Math.PI * 2, 24); k.arc(GOLD, 0, 0, 0.13, 0.165, 0.2, 0.26, 0, Math.PI * 2, 24); k.arc(GOLD, 0, 0, 0, 0.06, 0.2, 0.27, 0, Math.PI * 2, 16); }); void turn; }
+    }, [s, 1, 1]);
+    // the globe between two books of cloud, a closed crown on it
+    k.at(0, 15.1, OVAL.b - 0.55, Math.PI, () => {
+      k.ball(GOLD, [0, 0, 0], [0.48, 0.48, 0.48], 28);
+      k.arc(GOLD, 0, 0, 0.46, 0.53, -0.05, 0.05, 0, Math.PI * 2, 40);
+      for (const s of [-1, 1]) for (const [x, y, r] of [[0.6, -0.2, 0.3], [0.78, 0.1, 0.22], [0.45, -0.5, 0.28], [0.9, -0.34, 0.2]]) k.ball(GOLD, [s * x, y, 0], [r, r * 0.8, r * 0.7], 14);
+      k.at(0, 0.46, 0, 0, () => { k.lathe(GOLD, [[0.2, 0], [0.22, 0.05], [0.2, 0.1], [0.26, 0.24], [0.2, 0.38], [0.05, 0.44], [0.05, 0.5], [0, 0.52]], 0, 0, 20); k.box(GOLD, -0.015, 0.015, 0.5, 0.72, -0.015, 0.015); k.box(GOLD, -0.07, 0.07, 0.6, 0.63, -0.015, 0.015); });
+    });
+    // garland under the gallery, tied up in the middle
+    k.at(0, 0, 10.75, Math.PI, () => {
+      for (const s of [-1, 1]) garland(k, swing([[0, 5.6, 0.03], [s * 0.2, 5.25, 0.06], [s * 0.75, 5.02, 0.1], [s * 1.2, 5.2, 0.08], [s * 1.42, 5.62, 0.03]], 12), 0.12);
+      garland(k, swing([[0, 5.55, 0.05], [0, 5.2, 0.08], [0, 4.86, 0.06]], 6), 0.09);
+      for (const s of [-1, 1]) k.tube(GOLD, swing([[0, 5.5, 0.08], [s * 0.18, 5.72, 0.1], [s * 0.3, 5.6, 0.1], [s * 0.12, 5.45, 0.1], [0, 5.5, 0.08]], 6), 0.025, 7);
+    });
   });
   void h;
 }

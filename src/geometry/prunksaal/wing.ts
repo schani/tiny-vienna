@@ -137,7 +137,7 @@ export function panes(k: HallKit, o: Opening, z: number, nx: number, ny: number,
 export function side(k: HallKit, nos: { low: string[]; high: string[]; jamb: string[] }) {
   // cases of both storeys
   CASES.forEach(({ x0, x1 }, i) => {
-    const m = (x0 + x1) / 2, w = x1 - x0;
+    const m = (x0 + x1) / 2, w = Math.round((x1 - x0) * 1e4) / 1e4;
     k.at(m, 0, FRONT, Math.PI, () => k.one('case', () => lowCase(k, w, GALLERY.soffit, nos.low[i])));
     k.at(m, 0, UPPER, Math.PI, () => k.one('high case', () => highCase(k, w - 0.1, GALLERY.floor, ORDER.crown - 0.02, nos.high[i])));
     for (const [x, a, b] of [[x0, FRONT, i ? WALL : OUTER], [x1, FRONT, i === 1 ? OUTER : WALL]] as number[][]) {
@@ -296,7 +296,7 @@ export function end(k: HallKit, nos: { low: [string, string]; high: [string, str
       k.box(WALNUT, -1.96, 1.96, 0, 0.07, -0.07, 0.07);
       for (const s of [-1, 1]) k.at(s * 1.88, 0, 0, 0, () => k.box(WALNUT, -0.1, 0.1, 0.05, 0.6, -0.075, 0.075));
       k.mould(WALNUT, [[-1.98, -0.08], [-1.98, 0.08], [1.98, 0.08], [1.98, -0.08]], [[0, 0.52], [0.03, 0.54], [0.03, 0.6], [0.05, 0.62], [0.05, 0.66], [-0.05, 0.67]]);
-      for (let i = 0; i < 12; i++) k.at(-1.65 + i * 0.3, 0.07, 0, 0, () => { k.lathe(WALNUT_LIGHT, [[0.05, 0], [0.05, 0.03], [0.03, 0.06], [0.062, 0.14], [0.05, 0.22], [0.028, 0.32], [0.05, 0.4], [0.06, 0.46]], 0, 0, 12, [1, 0.8]); for (const s of [0, Math.PI]) k.at(0, 0.02, 0, s, () => { acanthus(k, GOLD, 0.1, 0.2, 0.05, 0.5); k.at(0, 0.38, 0.03, 0, () => acanthus(k, GOLD, 0.09, -0.12, 0.02, 0.4)); }); });
+      for (let i = 0; i < 12; i++) k.at(-1.65 + i * 0.3, 0.07, 0, 0, () => k.again('prunk:end-baluster', () => { k.lathe(WALNUT_LIGHT, [[0.05, 0], [0.05, 0.03], [0.03, 0.06], [0.062, 0.14], [0.05, 0.22], [0.028, 0.32], [0.05, 0.4], [0.06, 0.46]], 0, 0, 12, [1, 0.8]); for (const s of [0, Math.PI]) k.at(0, 0.02, 0, s, () => { acanthus(k, GOLD, 0.1, 0.2, 0.05, 0.5); k.at(0, 0.38, 0.03, 0, () => acanthus(k, GOLD, 0.09, -0.12, 0.02, 0.4)); }); }));
     });
     // round relief on a gilt trellis
 k.box('marble:#a99a86', -1.42, 1.42, 7.55, 10.75, -0.02, 0.005);

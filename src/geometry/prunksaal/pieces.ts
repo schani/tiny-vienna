@@ -217,11 +217,13 @@ export function flat(k: HallKit, t: Tint, line: V3[], w: number, d: number) {
 }
 /** post of a rail with a sunk panel front and back, w wide */
 export function post(k: HallKit, w: number, d = 0.1) {
-  k.box(WALNUT, -w / 2, w / 2, 0.12, RAIL - 0.09, -d / 2, d / 2);
-  for (const s of [0, Math.PI]) k.at(0, 0, d / 2, 0, () => (s ? k.at(0, 0, -d, Math.PI, () => frame(k, w - 0.07, 0.24, RAIL - 0.2)) : frame(k, w - 0.07, 0.24, RAIL - 0.2)));
-  const p: V2[] = [[-w / 2, d / 2], [w / 2, d / 2], [w / 2, -d / 2], [-w / 2, -d / 2]];
-  k.mould(WALNUT, p, [[0, 0], [0.035, 0], [0.035, 0.06], [0.02, 0.09], [0.012, 0.13], [0, 0.15]], true);
-  k.mould(WALNUT_LIGHT, p, [[0, RAIL - 0.13], [0.01, RAIL - 0.12], [0.016, RAIL - 0.09], [0.036, RAIL - 0.07], [0.052, RAIL - 0.05], [0.056, RAIL - 0.016], [0.03, RAIL], [-0.2, RAIL + 0.004]].filter(([x]) => x > -Math.min(w, d) / 2 || true).map(([x, y]): V2 => [Math.max(x, -Math.min(w, d) / 2 + 0.002), y]), true);
+  k.again(`prunk:post:${w}:${d}`, () => {
+    k.box(WALNUT, -w / 2, w / 2, 0.12, RAIL - 0.09, -d / 2, d / 2);
+    for (const s of [0, Math.PI]) k.at(0, 0, d / 2, 0, () => (s ? k.at(0, 0, -d, Math.PI, () => frame(k, w - 0.07, 0.24, RAIL - 0.2)) : frame(k, w - 0.07, 0.24, RAIL - 0.2)));
+    const p: V2[] = [[-w / 2, d / 2], [w / 2, d / 2], [w / 2, -d / 2], [-w / 2, -d / 2]];
+    k.mould(WALNUT, p, [[0, 0], [0.035, 0], [0.035, 0.06], [0.02, 0.09], [0.012, 0.13], [0, 0.15]], true);
+    k.mould(WALNUT_LIGHT, p, [[0, RAIL - 0.13], [0.01, RAIL - 0.12], [0.016, RAIL - 0.09], [0.036, RAIL - 0.07], [0.052, RAIL - 0.05], [0.056, RAIL - 0.016], [0.03, RAIL], [-0.2, RAIL + 0.004]].filter(([x]) => x > -Math.min(w, d) / 2 || true).map(([x, y]): V2 => [Math.max(x, -Math.min(w, d) / 2 + 0.002), y]), true);
+  });
 }
 /** raised moulding round a field w wide from y0 to y1 */
 export function frame(k: HallKit, w: number, y0: number, y1: number, t: Tint = WALNUT_LIGHT, b = 0.02, notch = 0) {
@@ -238,23 +240,25 @@ export function notched(w: number, y0: number, y1: number, r: number): V2[] {
 
 /** Bracket under the gallery: a scroll reaching `out` metres forward, its top at y = 0, its foot `h` lower on the wall; acanthus at the scroll, husks down its back */
 export function bracket(k: HallKit, out: number, h: number, w = 0.17) {
-  const r = 0.17, cx = out - r - 0.05, line = swing([[0.06, -h, 0], [0.07, -h * 0.72, 0], [0.2, -h * 0.42, 0], [out * 0.45, -0.24, 0], [cx - r * 0.2, -0.08, 0], [cx, -0.02, 0]], 7);
-  const under: V2[] = line.map(([x, y]) => [x, y]);
-  k.at(0, 0, 0, -Math.PI / 2, () => {
-    // z of this frame runs to the left of the bracket
-    k.slab(WALNUT_DARK, [[0, -h], ...under, [cx, 0], [0, 0]], -w / 2, w / 2, true);
-    k.arc(WALNUT_DARK, cx, -0.02 - r, 0, r * 0.95, -w / 2, w / 2, 0, TAU, 24);
-    for (const s of [0, 1]) {
-      const z = s ? -w / 2 : w / 2;
-      flat(k, WALNUT, [...line.map(([x, y]): V3 => [x, y, z]), ...spiral(cx, -0.02 - r, r, 2.1, Math.PI / 2, 1, 34, z).slice(1)], 0.02, 0.014);
-      k.ball(GOLD, [cx, -0.02 - r, z], [0.03, 0.03, 0.018], 9);
-    }
+  k.again(`prunk:bracket:${out}:${h}:${w}`, () => {
+    const r = 0.17, cx = out - r - 0.05, line = swing([[0.06, -h, 0], [0.07, -h * 0.72, 0], [0.2, -h * 0.42, 0], [out * 0.45, -0.24, 0], [cx - r * 0.2, -0.08, 0], [cx, -0.02, 0]], 7);
+    const under: V2[] = line.map(([x, y]) => [x, y]);
+    k.at(0, 0, 0, -Math.PI / 2, () => {
+      // z of this frame runs to the left of the bracket
+      k.slab(WALNUT_DARK, [[0, -h], ...under, [cx, 0], [0, 0]], -w / 2, w / 2, true);
+      k.arc(WALNUT_DARK, cx, -0.02 - r, 0, r * 0.95, -w / 2, w / 2, 0, TAU, 24);
+      for (const s of [0, 1]) {
+        const z = s ? -w / 2 : w / 2;
+        flat(k, WALNUT, [...line.map(([x, y]): V3 => [x, y, z]), ...spiral(cx, -0.02 - r, r, 2.1, Math.PI / 2, 1, 34, z).slice(1)], 0.02, 0.014);
+        k.ball(GOLD, [cx, -0.02 - r, z], [0.03, 0.03, 0.018], 9);
+      }
+    });
+    // round the scroll's front lies a leaf, others below it; down the back edge hang husks
+    k.at(0, -0.02 - r, cx, 0, () => { for (const x of [-0.05, 0.05, 0]) k.at(x, -r * 0.85, r * 0.62 + (x ? 0 : 0.03), 0, () => acanthus(k, GOLD, w * 0.8, r * 2.0, 0.1, 0.8)); });
+    const run = (u: number) => { const i = Math.min(line.length - 2, Math.floor((1 - u) * (line.length - 1) * 0.9)), a = line[i], b = line[i + 1]; return { p: [0, a[1] - 0.012, a[0] + 0.006] as V3, tilt: Math.PI / 2 - Math.atan2(b[1] - a[1], b[0] - a[0]) }; };
+    husks(k, GOLD, h * 1.15, 0.12, (u) => { const q = run(u); return { p: q.p, tilt: -Math.min(1.35, q.tilt) }; });
+    k.at(0, -h - 0.02, 0.07, 0, () => { acanthus(k, GOLD, w * 0.95, 0.2, 0.08, 0.8); k.at(0, 0, 0, 0, () => petal(k, GOLD, 0, 0.12, 0.16, 0.05)); });
   });
-  // round the scroll's front lies a leaf, others below it; down the back edge hang husks
-  k.at(0, -0.02 - r, cx, 0, () => { for (const x of [-0.05, 0.05, 0]) k.at(x, -r * 0.85, r * 0.62 + (x ? 0 : 0.03), 0, () => acanthus(k, GOLD, w * 0.8, r * 2.0, 0.1, 0.8)); });
-  const run = (u: number) => { const i = Math.min(line.length - 2, Math.floor((1 - u) * (line.length - 1) * 0.9)), a = line[i], b = line[i + 1]; return { p: [0, a[1] - 0.012, a[0] + 0.006] as V3, tilt: Math.PI / 2 - Math.atan2(b[1] - a[1], b[0] - a[0]) }; };
-  husks(k, GOLD, h * 1.15, 0.12, (u) => { const q = run(u); return { p: q.p, tilt: -Math.min(1.35, q.tilt) }; });
-  k.at(0, -h - 0.02, 0.07, 0, () => { acanthus(k, GOLD, w * 0.95, 0.2, 0.08, 0.8); k.at(0, 0, 0, 0, () => petal(k, GOLD, 0, 0.12, 0.16, 0.05)); });
 }
 
 // One outline per letter, including its serifs. Overlapping slabs left little
@@ -276,32 +280,34 @@ export function numeral(k: HallKit, text: string, h: number) {
 }
 /** Number plate of a case, w wide: a pale painted board in gilt carving. Two ribbed horns run along its foot and cross in curled ends, a strap with two volutes holds it from above under a palmette, palm leaves sweep out to both sides; after "Prunksaal Hofbibliothek Wien 2009 PD 20091008 018". */
 export function cartouche(k: HallKit, text: string, w: number, h: number, palms = 1) {
-  const t = GOLD, a = w / 2, b = h / 2;
-  const rim = (e: number, g = 0): V2 => { const [c, s] = [Math.cos(e), Math.sin(e)]; return [Math.sign(c) * Math.abs(c) ** 0.72 * (a + g), Math.sign(s) * Math.abs(s) ** 0.78 * (b + g) - (s > 0 ? 0.09 * h * Math.exp(-((c / 0.28) ** 2)) : 0)]; };
-  k.net('plain:#a08c5c', 48, 8, (i, j) => { const v = j / 8, [x, y] = rim((i / 48) * TAU); return [x * v, y * v, 0.03 + 0.03 * Math.sqrt(1 - v * v * 0.9)]; }, true);
   k.at(0, -h * 0.02, 0.0605, 0, () => k.own(() => numeral(k, text, h * 0.32)));
-  k.slab('wood:#2b1a14', Array.from({ length: 48 }, (_, i) => rim((i / 48) * TAU, h * 0.05)), -0.02, 0.032);
-  k.tube(t, Array.from({ length: 49 }, (_, i): V3 => [...rim((i / 48) * TAU, h * 0.02), 0.036]), h * 0.03, 9);
-  const S = h / 0.45;
-  for (const s of [-1, 1]) {
-    // ribbed horn along the foot
-    const horn = Array.from({ length: 64 }, (_, i): V3 => { const u = i / 63, e = u < 0.86 ? -0.35 - (u / 0.86) * 1.13 : 0, q = rim(e, h * 0.075); if (u < 0.86) return [s * q[0], q[1], 0.05]; const f = (u - 0.86) / 0.14, o = rim(-1.48, h * 0.075); return [s * (o[0] - f * 0.13 * S), o[1] + Math.sin(f * Math.PI) * 0.028 * S - f * 0.045 * S, 0.055 + 0.02 * Math.sin(f * 3) + (s > 0 ? 0.02 * f : 0)]; });
-    for (let i = 0; i < 63; i++) { const u = i / 63, r = S * (0.012 + 0.022 * Math.sin(Math.PI * Math.min(1, u * 1.05)) ** 0.7); k.limb(t, horn[i], horn[i + 1], r * (i % 2 ? 0.8 : 1.12), r * (i % 2 ? 1.12 : 0.8), 9); }
-    const foot = horn[63];
-    stem(k, t, spiral(foot[0] - s * 0.02 * S, foot[1] - 0.012 * S, 0.034 * S, 1.3, s > 0 ? 0.4 : Math.PI - 0.4, s, 14, foot[2]), () => 0.011 * S, 7);
-    // leaves up its flank
-    for (const [e, size, turn] of [[-0.12, 0.23, 0.25], [0.3, 0.21, 0.1], [0.62, 0.19, -0.35]]) { const q = rim(e, h * 0.05); turned(k, s * q[0], q[1] - 0.06 * S, 0.02, s * -turn, () => acanthus(k, t, size * 0.62 * S, size * S, 0.05 * S, 0.7)); }
-    // strap from above
-    flat(k, t, swing([[s * 0.022 * S, b + 0.10 * S, 0.06], [s * 0.032 * S, b + 0.03 * S, 0.075], [s * 0.06 * S, b - 0.045 * S, 0.075]], 6), 0.034 * S, 0.02);
-    flat(k, t, spiral(s * 0.098 * S, b - 0.035 * S, 0.046 * S, 1.5, s > 0 ? Math.PI * 0.95 : 0.05 * Math.PI, -s, 26, 0.075), 0.016 * S, 0.03);
-    // palms: five long leaves out of one stalk
-    if (palms) for (const [x, y, wide, d] of [[1.0, 0.34, 0.085, 0.03], [0.98, 0.17, 0.09, 0.045], [0.9, 0.02, 0.085, 0.04], [0.72, 0.42, 0.075, 0.02], [0.72, -0.1, 0.06, 0.03]]) blade(k, t, swing([[s * a * 0.72, -b * 1.02, 0.02], [s * (a * 1.05), -b * 0.86, 0.03], [s * (a + (x * palms) * 0.42 * S), (-b * 0.8 + (y * S * 0.5) * 0.35), 0.035], [s * (a + x * palms * 0.72 * S), -b * 0.55 + y * 0.72 * S, 0.02]], 7), wide * S, d);
-    // sprays beside the palmette
-    blade(k, t, swing([[s * 0.04 * S, b + 0.1 * S, 0.03], [s * 0.16 * S, b + 0.075 * S, 0.04], [s * 0.27 * S, b + 0.13 * S, 0.02]], 7), 0.05 * S, 0.02);
-    stem(k, t, [...swing([[s * 0.03 * S, b + 0.09 * S, 0.03], [s * 0.18 * S, b + 0.05 * S, 0.04], [s * 0.3 * S, b + 0.10 * S, 0.02]], 6), ...spiral(s * 0.3 * S, b + 0.14 * S, 0.04 * S, 1.4, -Math.PI / 2, s, 16, 0.02).slice(1)], (u) => (0.014 - 0.006 * u) * S, 7);
-    for (const [e, size] of [[0.42, 0.18], [0.85, 0.15]]) turned(k, s * 0.03 * S, b + 0.08 * S, 0.035, -s * e, () => acanthus(k, t, size * 0.55 * S, size * S, 0.045 * S, 0.7));
-  }
-  turned(k, 0, b + 0.07 * S, 0.045, 0, () => acanthus(k, t, 0.13 * S, 0.21 * S, 0.05 * S, 0.8));
+  k.again(`prunk:cartouche:${w.toFixed(4)}:${h.toFixed(4)}:${palms}`, () => {
+    const t = GOLD, a = w / 2, b = h / 2;
+    const rim = (e: number, g = 0): V2 => { const [c, s] = [Math.cos(e), Math.sin(e)]; return [Math.sign(c) * Math.abs(c) ** 0.72 * (a + g), Math.sign(s) * Math.abs(s) ** 0.78 * (b + g) - (s > 0 ? 0.09 * h * Math.exp(-((c / 0.28) ** 2)) : 0)]; };
+    k.net('plain:#a08c5c', 48, 8, (i, j) => { const v = j / 8, [x, y] = rim((i / 48) * TAU); return [x * v, y * v, 0.03 + 0.03 * Math.sqrt(1 - v * v * 0.9)]; }, true);
+    k.slab('wood:#2b1a14', Array.from({ length: 48 }, (_, i) => rim((i / 48) * TAU, h * 0.05)), -0.02, 0.032);
+    k.tube(t, Array.from({ length: 49 }, (_, i): V3 => [...rim((i / 48) * TAU, h * 0.02), 0.036]), h * 0.03, 9);
+    const S = h / 0.45;
+    for (const s of [-1, 1]) {
+      // ribbed horn along the foot
+      const horn = Array.from({ length: 64 }, (_, i): V3 => { const u = i / 63, e = u < 0.86 ? -0.35 - (u / 0.86) * 1.13 : 0, q = rim(e, h * 0.075); if (u < 0.86) return [s * q[0], q[1], 0.05]; const f = (u - 0.86) / 0.14, o = rim(-1.48, h * 0.075); return [s * (o[0] - f * 0.13 * S), o[1] + Math.sin(f * Math.PI) * 0.028 * S - f * 0.045 * S, 0.055 + 0.02 * Math.sin(f * 3) + (s > 0 ? 0.02 * f : 0)]; });
+      for (let i = 0; i < 63; i++) { const u = i / 63, r = S * (0.012 + 0.022 * Math.sin(Math.PI * Math.min(1, u * 1.05)) ** 0.7); k.limb(t, horn[i], horn[i + 1], r * (i % 2 ? 0.8 : 1.12), r * (i % 2 ? 1.12 : 0.8), 9); }
+      const foot = horn[63];
+      stem(k, t, spiral(foot[0] - s * 0.02 * S, foot[1] - 0.012 * S, 0.034 * S, 1.3, s > 0 ? 0.4 : Math.PI - 0.4, s, 14, foot[2]), () => 0.011 * S, 7);
+      // leaves up its flank
+      for (const [e, size, turn] of [[-0.12, 0.23, 0.25], [0.3, 0.21, 0.1], [0.62, 0.19, -0.35]]) { const q = rim(e, h * 0.05); turned(k, s * q[0], q[1] - 0.06 * S, 0.02, s * -turn, () => acanthus(k, t, size * 0.62 * S, size * S, 0.05 * S, 0.7)); }
+      // strap from above
+      flat(k, t, swing([[s * 0.022 * S, b + 0.10 * S, 0.06], [s * 0.032 * S, b + 0.03 * S, 0.075], [s * 0.06 * S, b - 0.045 * S, 0.075]], 6), 0.034 * S, 0.02);
+      flat(k, t, spiral(s * 0.098 * S, b - 0.035 * S, 0.046 * S, 1.5, s > 0 ? Math.PI * 0.95 : 0.05 * Math.PI, -s, 26, 0.075), 0.016 * S, 0.03);
+      // palms: five long leaves out of one stalk
+      if (palms) for (const [x, y, wide, d] of [[1.0, 0.34, 0.085, 0.03], [0.98, 0.17, 0.09, 0.045], [0.9, 0.02, 0.085, 0.04], [0.72, 0.42, 0.075, 0.02], [0.72, -0.1, 0.06, 0.03]]) blade(k, t, swing([[s * a * 0.72, -b * 1.02, 0.02], [s * (a * 1.05), -b * 0.86, 0.03], [s * (a + (x * palms) * 0.42 * S), (-b * 0.8 + (y * S * 0.5) * 0.35), 0.035], [s * (a + x * palms * 0.72 * S), -b * 0.55 + y * 0.72 * S, 0.02]], 7), wide * S, d);
+      // sprays beside the palmette
+      blade(k, t, swing([[s * 0.04 * S, b + 0.1 * S, 0.03], [s * 0.16 * S, b + 0.075 * S, 0.04], [s * 0.27 * S, b + 0.13 * S, 0.02]], 7), 0.05 * S, 0.02);
+      stem(k, t, [...swing([[s * 0.03 * S, b + 0.09 * S, 0.03], [s * 0.18 * S, b + 0.05 * S, 0.04], [s * 0.3 * S, b + 0.10 * S, 0.02]], 6), ...spiral(s * 0.3 * S, b + 0.14 * S, 0.04 * S, 1.4, -Math.PI / 2, s, 16, 0.02).slice(1)], (u) => (0.014 - 0.006 * u) * S, 7);
+      for (const [e, size] of [[0.42, 0.18], [0.85, 0.15]]) turned(k, s * 0.03 * S, b + 0.08 * S, 0.035, -s * e, () => acanthus(k, t, size * 0.55 * S, size * S, 0.045 * S, 0.7));
+    }
+    turned(k, 0, b + 0.07 * S, 0.045, 0, () => acanthus(k, t, 0.13 * S, 0.21 * S, 0.05 * S, 0.8));
+  });
 }
 /** Dark board hanging in the head of a case between -x1 and x1, from its arch down to y = 0, with a gilt edge of small scrolls and a flower over every second joint; nothing where the plate is */
 export function lambrequin(k: HallKit, x0: number, x1: number, arch: (x: number) => number) {
@@ -405,51 +411,55 @@ const HIGH = [0.52, 0.49, 0.47, 0.44, 0.42, 0.40, 0.375, 0.355, 0.335, 0.32, 0.3
 export function lowCase(k: HallKit, w: number, top: number, text: string, round = true) {
   const stile = Math.min(0.2, w * 0.11), W = w - stile * 2, y0 = 0.6, y1 = round ? 5.28 : 4.98;
   const { o, arch } = round ? mouth(W, y0, y1, 0.4) : { o: [[W / 2, y0], [W / 2, y1], [-W / 2, y1], [-W / 2, y0]] as V2[], arch: () => y1 };
-  facing(k, [[-w / 2, 0.42], [w / 2, 0.42], [w / 2, top], [-w / 2, top]], o, 0.05);
-  k.at(0, 0, -0.05, 0, () => cavity(k, W, y0 - 0.03, y1 + 0.02, 0.4));
-  k.mould(WALNUT, [[-w / 2, 0], [w / 2, 0]], [[0, 0], [0.11, 0], [0.11, 0.1], [0.095, 0.13], [0.07, 0.15], [0.07, 0.40], [0.085, 0.42], [0.1, 0.45], [0.1, 0.475], [0.05, 0.5], [0, 0.52]]);
-  for (let i = 0, n = Math.max(1, Math.round(w / 1.3)); i < n; i++) k.at(-w / 2 + ((i + 0.5) * w) / n, 0, 0.071, 0, () => frame(k, w / n - 0.2, 0.19, 0.36, WALNUT_LIGHT, 0.016));
-  // the shelves end where the board hangs down
-  const drop = round ? 4.78 : 4.98, f = (drop + 0.06 - y0) / LOW.reduce((s, h) => s + h + 0.028, 0);
-  shelves(k, -W / 2, W / 2, y0, LOW.map((h) => h * f - 0.028 * (1 - f)), -0.055, 0.34, arch, W > 1.5);
-  if (round) {
-    k.at(0, drop, -0.03, 0, () => lambrequin(k, 0.3, W / 2 - 0.02, (x) => arch(x) - drop));
-    k.at(0, 5.06, 0.03, 0, () => cartouche(k, text, 0.86, 0.45));
-  } else k.at(0, 5.3, 0.03, 0, () => { cartouche(k, text, Math.min(0.72, w * 0.42), 0.4, 0); for (const s of [-1, 1]) k.at(s * w * 0.4, 0.22, 0, 0, () => husks(k, GOLD, 0.5, 0.09)); });
+  k.again(`prunk:lowCase:${w.toFixed(4)}:${top}:${round ? 1 : 0}`, () => {
+    facing(k, [[-w / 2, 0.42], [w / 2, 0.42], [w / 2, top], [-w / 2, top]], o, 0.05);
+    k.at(0, 0, -0.05, 0, () => cavity(k, W, y0 - 0.03, y1 + 0.02, 0.4));
+    k.mould(WALNUT, [[-w / 2, 0], [w / 2, 0]], [[0, 0], [0.11, 0], [0.11, 0.1], [0.095, 0.13], [0.07, 0.15], [0.07, 0.40], [0.085, 0.42], [0.1, 0.45], [0.1, 0.475], [0.05, 0.5], [0, 0.52]]);
+    for (let i = 0, n = Math.max(1, Math.round(w / 1.3)); i < n; i++) k.at(-w / 2 + ((i + 0.5) * w) / n, 0, 0.071, 0, () => frame(k, w / n - 0.2, 0.19, 0.36, WALNUT_LIGHT, 0.016));
+    // the shelves end where the board hangs down
+    const drop = round ? 4.78 : 4.98, f = (drop + 0.06 - y0) / LOW.reduce((s, h) => s + h + 0.028, 0);
+    shelves(k, -W / 2, W / 2, y0, LOW.map((h) => h * f - 0.028 * (1 - f)), -0.055, 0.34, arch, W > 1.5);
+    if (round) {
+      k.at(0, drop, -0.03, 0, () => lambrequin(k, 0.3, W / 2 - 0.02, (x) => arch(x) - drop));
+      k.at(0, 5.06, 0.03, 0, () => cartouche(k, text, 0.86, 0.45));
+    } else k.at(0, 5.3, 0.03, 0, () => { cartouche(k, text, Math.min(0.72, w * 0.42), 0.4, 0); for (const s of [-1, 1]) k.at(s * w * 0.4, 0.22, 0, 0, () => husks(k, GOLD, 0.5, 0.09)); });
+  });
 }
 /** Case of the upper storey standing on the gallery at y0, its cornice ending at y1 */
 export function highCase(k: HallKit, w: number, y0: number, y1: number, text: string, crest: 'scroll' | 'bust' = 'scroll') {
-  const stile = 0.24, c = 0.62, o = { y: y0 + 0.24, w: w - stile * 2, h: y1 - c - y0 - 0.38 }, { o: hole, arch } = mouth(o.w, o.y, o.y + o.h, 0.36);
-  facing(k, [[-w / 2, y0], [w / 2, y0], [w / 2, y1 - c], [-w / 2, y1 - c]], hole, 0.05);
-  k.at(0, 0, -0.05, 0, () => cavity(k, o.w, o.y - 0.03, o.y + o.h + 0.02, 0.38));
-  for (const s of [-1, 1]) k.quad(WALNUT, ...(s < 0 ? [[-w / 2, y0, -0.7], [-w / 2, y0, 0], [-w / 2, y1 - c, 0], [-w / 2, y1 - c, -0.7]] : [[w / 2, y0, 0], [w / 2, y0, -0.7], [w / 2, y1 - c, -0.7], [w / 2, y1 - c, 0]]) as [V3, V3, V3, V3]);
-  const n = HIGH.length, all = HIGH.reduce((s, h) => s + h + 0.028, 0), f = (o.h - 0.42) / all;
-  shelves(k, -o.w / 2, o.w / 2, o.y, HIGH.map((h) => h * f), -0.055, 0.32, arch, w > 2);
-  void n;
-  // its cornice stands out over gilt consoles
-{
-    const way: V2[] = [[-w / 2, -0.7], [-w / 2, 0], [w / 2, 0], [w / 2, -0.7]], a = y1 - c, dark: Tint = 'red:#6b4d3b', pale: Tint = 'red:#a38266';
-    k.mould(WALNUT, way, [[0, a], [0.03, a], [0.03, a + 0.1], [0.05, a + 0.13], [0.05, a + 0.2], [0, a + 0.2]]);
-    // the marble cornice of the hall goes round it
-    let h = a + 0.2;
-    for (const [t, d, o] of [[dark, 0.03, 0.07], [pale, 0.06, 0.1], [ROSE, 0.05, 0.15], [dark, 0.035, 0.17], [pale, 0.13, 0.31], [ROSE, 0.05, 0.35], [pale, 0.075, 0.4]] as Array<[Tint, number, number]>) { k.mould(t, way, [[0, h], [o - 0.02, h + 0.002], [o - 0.02, h + 0.012], [o, h + 0.016], [o, h + d - 0.01], [o - 0.006, h + d - 0.002], [0, h + d]]); h += d; }
-  }
-  k.roof(WALNUT_DARK, [[-w / 2, y1 + 0.02, 0], [w / 2, y1 + 0.02, 0], [w / 2, y1 + 0.02, -0.7], [-w / 2, y1 + 0.02, -0.7]]);
-  for (const s of [-1, 1]) k.at(s * (w / 2 - stile / 2), y1 - c + 0.02, 0.01, 0, () => { k.at(0, -0.3, 0.02, 0, () => acanthus(k, GOLD, 0.2, 0.36, 0.1)); k.at(0, -0.02, 0.05, 0, () => { for (const e of [-1, 1]) stem(k, GOLD, spiral(e * 0.06, 0.03, 0.05, 1.5, Math.PI / 2, -e, 16), () => 0.011, 6); }); husks(k, GOLD, 0.75, 0.1, (u) => ({ p: [0, -0.32 - u * 0.75, 0.01], tilt: 0 })); });
-  k.at(0, arch(0) - 0.44, -0.03, 0, () => lambrequin(k, 0.28, o.w / 2 - 0.02, (x) => arch(x) - arch(0) + 0.44));
-  k.at(0, arch(0) - 0.18, 0.03, 0, () => cartouche(k, text, 0.74, 0.38));
-  // on top: scrolls rising to a shell, or a head in a medal
-  k.at(0, y1, 0.16, 0, () => {
-    if (crest === 'scroll') {
-      for (const s of [-1, 1]) {
-        stem(k, GOLD, [...swing([[s * w * 0.42, 0.02, 0], [s * w * 0.3, 0.07, 0], [s * w * 0.18, 0.2, 0], [s * 0.18, 0.36, 0]], 7)], (u) => mix(0.02, 0.028, u), 8);
-        stem(k, GOLD, spiral(s * (w * 0.42 - 0.09), 0.09, 0.1, 1.7, Math.PI / 2, -s, 24), () => 0.018, 8);
-        stem(k, GOLD, spiral(s * 0.2, 0.26, 0.11, 1.7, Math.PI / 2, s, 24), () => 0.018, 8);
-        for (const [x, y, a, z] of [[0.3, 0.05, 0.9, 0.24], [0.2, 0.2, 0.7, 0.24], [0.36, 0.04, -0.6, 0.18]]) turned(k, s * w * x, y, 0.01, -s * a, () => acanthus(k, GOLD, z * 0.55, z, 0.06, 0.7));
-      }
-      k.at(0, 0.3, 0.02, 0, () => { shell(k, GOLD, 0.17, 0.07); for (const s of [-1, 0, 1]) turned(k, s * 0.1, 0.1, 0, -s * 0.7, () => acanthus(k, GOLD, 0.14, s ? 0.24 : 0.3, 0.06, 0.8)); });
+  k.again(`prunk:highCase:${w.toFixed(4)}:${y0}:${y1}:${crest}`, () => {
+    const stile = 0.24, c = 0.62, o = { y: y0 + 0.24, w: w - stile * 2, h: y1 - c - y0 - 0.38 }, { o: hole, arch } = mouth(o.w, o.y, o.y + o.h, 0.36);
+    facing(k, [[-w / 2, y0], [w / 2, y0], [w / 2, y1 - c], [-w / 2, y1 - c]], hole, 0.05);
+    k.at(0, 0, -0.05, 0, () => cavity(k, o.w, o.y - 0.03, o.y + o.h + 0.02, 0.38));
+    for (const s of [-1, 1]) k.quad(WALNUT, ...(s < 0 ? [[-w / 2, y0, -0.7], [-w / 2, y0, 0], [-w / 2, y1 - c, 0], [-w / 2, y1 - c, -0.7]] : [[w / 2, y0, 0], [w / 2, y0, -0.7], [w / 2, y1 - c, -0.7], [w / 2, y1 - c, 0]]) as [V3, V3, V3, V3]);
+    const n = HIGH.length, all = HIGH.reduce((s, h) => s + h + 0.028, 0), f = (o.h - 0.42) / all;
+    shelves(k, -o.w / 2, o.w / 2, o.y, HIGH.map((h) => h * f), -0.055, 0.32, arch, w > 2);
+    void n;
+    // its cornice stands out over gilt consoles
+    {
+      const way: V2[] = [[-w / 2, -0.7], [-w / 2, 0], [w / 2, 0], [w / 2, -0.7]], a = y1 - c, dark: Tint = 'red:#6b4d3b', pale: Tint = 'red:#a38266';
+      k.mould(WALNUT, way, [[0, a], [0.03, a], [0.03, a + 0.1], [0.05, a + 0.13], [0.05, a + 0.2], [0, a + 0.2]]);
+      // the marble cornice of the hall goes round it
+      let h = a + 0.2;
+      for (const [t, d, o] of [[dark, 0.03, 0.07], [pale, 0.06, 0.1], [ROSE, 0.05, 0.15], [dark, 0.035, 0.17], [pale, 0.13, 0.31], [ROSE, 0.05, 0.35], [pale, 0.075, 0.4]] as Array<[Tint, number, number]>) { k.mould(t, way, [[0, h], [o - 0.02, h + 0.002], [o - 0.02, h + 0.012], [o, h + 0.016], [o, h + d - 0.01], [o - 0.006, h + d - 0.002], [0, h + d]]); h += d; }
     }
-  }, [1.12, 1.75, 1.6]);
+    k.roof(WALNUT_DARK, [[-w / 2, y1 + 0.02, 0], [w / 2, y1 + 0.02, 0], [w / 2, y1 + 0.02, -0.7], [-w / 2, y1 + 0.02, -0.7]]);
+    for (const s of [-1, 1]) k.at(s * (w / 2 - stile / 2), y1 - c + 0.02, 0.01, 0, () => { k.at(0, -0.3, 0.02, 0, () => acanthus(k, GOLD, 0.2, 0.36, 0.1)); k.at(0, -0.02, 0.05, 0, () => { for (const e of [-1, 1]) stem(k, GOLD, spiral(e * 0.06, 0.03, 0.05, 1.5, Math.PI / 2, -e, 16), () => 0.011, 6); }); husks(k, GOLD, 0.75, 0.1, (u) => ({ p: [0, -0.32 - u * 0.75, 0.01], tilt: 0 })); });
+    k.at(0, arch(0) - 0.44, -0.03, 0, () => lambrequin(k, 0.28, o.w / 2 - 0.02, (x) => arch(x) - arch(0) + 0.44));
+    k.at(0, arch(0) - 0.18, 0.03, 0, () => cartouche(k, text, 0.74, 0.38));
+    // on top: scrolls rising to a shell, or a head in a medal
+    k.at(0, y1, 0.16, 0, () => {
+      if (crest === 'scroll') {
+        for (const s of [-1, 1]) {
+          stem(k, GOLD, [...swing([[s * w * 0.42, 0.02, 0], [s * w * 0.3, 0.07, 0], [s * w * 0.18, 0.2, 0], [s * 0.18, 0.36, 0]], 7)], (u) => mix(0.02, 0.028, u), 8);
+          stem(k, GOLD, spiral(s * (w * 0.42 - 0.09), 0.09, 0.1, 1.7, Math.PI / 2, -s, 24), () => 0.018, 8);
+          stem(k, GOLD, spiral(s * 0.2, 0.26, 0.11, 1.7, Math.PI / 2, s, 24), () => 0.018, 8);
+          for (const [x, y, a, z] of [[0.3, 0.05, 0.9, 0.24], [0.2, 0.2, 0.7, 0.24], [0.36, 0.04, -0.6, 0.18]]) turned(k, s * w * x, y, 0.01, -s * a, () => acanthus(k, GOLD, z * 0.55, z, 0.06, 0.7));
+        }
+        k.at(0, 0.3, 0.02, 0, () => { shell(k, GOLD, 0.17, 0.07); for (const s of [-1, 0, 1]) turned(k, s * 0.1, 0.1, 0, -s * 0.7, () => acanthus(k, GOLD, 0.14, s ? 0.24 : 0.3, 0.06, 0.8)); });
+      }
+    }, [1.12, 1.75, 1.6]);
+  });
 }
 
 /** plain polished block of red marble with a gilt slab on it, under all columns and piers */
@@ -459,20 +469,24 @@ function socle(k: HallKit, path: V2[], r: number, y: { socle: number; plinth: nu
 }
 /** Column of the hall: brown plinth, gilt base, polished shaft with its swelling, gilt capital; `y` its measures from the floor */
 export function pillar(k: HallKit, t: Tint, y: { socle: number; plinth: number; base: number; neck: number; top: number }, r = 0.52) {
-  const R = r * 1.2 + 0.105;
-  socle(k, [[-R, R], [R, R], [R, -R], [-R, -R]], R, y);
-  k.at(0, y.plinth, 0, 0, () => base(k, r, y.base - y.plinth));
-  const h = y.neck - y.base, prof: V2[] = [[r * 1.06, y.base], [r * 1.06, y.base + 0.04], [r, y.base + 0.1]];
-  for (let i = 1; i <= 14; i++) { const u = i / 14; prof.push([r * (1 - 0.145 * u ** 1.9), y.base + 0.1 + (h - 0.24) * u]); }
-  prof.push([r * 0.855, y.neck - 0.12], [r * 0.9, y.neck - 0.095], [r * 0.97, y.neck - 0.08], [r * 0.985, y.neck - 0.05], [r * 0.97, y.neck - 0.02], [r * 0.88, y.neck], [r * 0.5, y.neck]);
-  k.lathe(t, prof, 0, 0, 64);
-  k.at(0, y.neck, 0, 0, () => capital(k, r * 0.87, y.top - y.neck));
+  k.again(`prunk:pillar:${t}:${y.socle}:${y.plinth}:${y.base}:${y.neck}:${y.top}:${r}`, () => {
+    const R = r * 1.2 + 0.105;
+    socle(k, [[-R, R], [R, R], [R, -R], [-R, -R]], R, y);
+    k.at(0, y.plinth, 0, 0, () => base(k, r, y.base - y.plinth));
+    const h = y.neck - y.base, prof: V2[] = [[r * 1.06, y.base], [r * 1.06, y.base + 0.04], [r, y.base + 0.1]];
+    for (let i = 1; i <= 14; i++) { const u = i / 14; prof.push([r * (1 - 0.145 * u ** 1.9), y.base + 0.1 + (h - 0.24) * u]); }
+    prof.push([r * 0.855, y.neck - 0.12], [r * 0.9, y.neck - 0.095], [r * 0.97, y.neck - 0.08], [r * 0.985, y.neck - 0.05], [r * 0.97, y.neck - 0.02], [r * 0.88, y.neck], [r * 0.5, y.neck]);
+    k.lathe(t, prof, 0, 0, 64);
+    k.at(0, y.neck, 0, 0, () => capital(k, r * 0.87, y.top - y.neck));
+  });
 }
 /** the same as a square pier, half as wide and deep as given */
 export function pier(k: HallKit, t: Tint, y: { socle: number; plinth: number; base: number; neck: number; top: number }, hx: number, hz: number) {
-  const P = (d: number): V2[] => [[-hx - d, hz + d], [hx + d, hz + d], [hx + d, -hz - d], [-hx - d, -hz - d]];
-  socle(k, P(0.16), Math.min(hx, hz) + 0.16, y);
-  k.at(0, y.plinth, 0, 0, () => base(k, hx, y.base - y.plinth, [hx, hz]));
-  k.mould(t, P(0), [[0.03, y.base], [0.03, y.base + 0.04], [0, y.base + 0.09], [0, y.neck - 0.15], [0.02, y.neck - 0.13], [0.05, y.neck - 0.1], [0.055, y.neck - 0.03], [0.02, y.neck], [-Math.min(hx, hz) * 0.9, y.neck]], true);
-  k.at(0, y.neck, 0, 0, () => capital(k, hx * 0.94, y.top - y.neck, [hx * 0.92, hz * 0.92]));
+  k.again(`prunk:pier:${t}:${y.socle}:${y.plinth}:${y.base}:${y.neck}:${y.top}:${hx}:${hz}`, () => {
+    const P = (d: number): V2[] => [[-hx - d, hz + d], [hx + d, hz + d], [hx + d, -hz - d], [-hx - d, -hz - d]];
+    socle(k, P(0.16), Math.min(hx, hz) + 0.16, y);
+    k.at(0, y.plinth, 0, 0, () => base(k, hx, y.base - y.plinth, [hx, hz]));
+    k.mould(t, P(0), [[0.03, y.base], [0.03, y.base + 0.04], [0, y.base + 0.09], [0, y.neck - 0.15], [0.02, y.neck - 0.13], [0.05, y.neck - 0.1], [0.055, y.neck - 0.03], [0.02, y.neck], [-Math.min(hx, hz) * 0.9, y.neck]], true);
+    k.at(0, y.neck, 0, 0, () => capital(k, hx * 0.94, y.top - y.neck, [hx * 0.92, hz * 0.92]));
+  });
 }

@@ -54,25 +54,27 @@ function balustrade(k: HallKit, l: number, up: number, posts: [boolean, boolean]
 
 /** vase of ochre marble with rams' garlands and a bunch of stone flowers on a scrolled foot */
 function vase(k: HallKit) {
-  k.box(OCHRE, -0.33, 0.33, 0, 0.09, -0.2, 0.2);
-  k.lathe(OCHRE, [[0.4, 0.09], [0.38, 0.14], [0.27, 0.22], [0.24, 0.34], [0.29, 0.38], [0.29, 0.43], [0.21, 0.45], [0.2, 0.47]], 0, 0, 4, [1, 0.62], Math.PI / 4);
-  for (const s of [-1, 1]) k.tube(OCHRE, spiral(s * 0.33, 0.13, 0.07, 1.3, s > 0 ? Math.PI : 0, s, 22, 0.13), 0.025, 8);
-  k.lathe(OCHRE, [[0.1, 0.46], [0.11, 0.49], [0.06, 0.54], [0.07, 0.57], [0.13, 0.61], [0.24, 0.68], [0.31, 0.77], [0.33, 0.86], [0.29, 0.95], [0.2, 1.05], [0.15, 1.17], [0.135, 1.3], [0.15, 1.4], [0.19, 1.45], [0.195, 1.48], [0.13, 1.5]], 0, 0, 40, [1, 0.8]);
-  for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2; k.tube(OCHRE, [[Math.sin(a) * 0.1, 0.6, Math.cos(a) * 0.08], [Math.sin(a) * 0.22, 0.665, Math.cos(a) * 0.178], [Math.sin(a) * 0.3, 0.755, Math.cos(a) * 0.24]], 0.014, 6); }
-  for (const s of [-1, 1]) {
-    k.tube(OCHRE, swing([[s * 0.14, 1.36, 0], [s * 0.24, 1.46, 0], [s * 0.3, 1.34, 0], [s * 0.26, 1.18, 0], [s * 0.17, 1.12, 0]], 8), 0.026, 9);
-    garland(k, swing([[s * 0.33, 0.9, 0.04], [s * 0.26, 0.76, 0.2], [s * 0.1, 0.72, 0.28], [0, 0.78, 0.29]], 8), 0.035, OCHRE);
-    for (let i = 0; i < 4; i++) turned(k, s * 0.34, 0.86 - i * 0.055, 0.05, Math.PI + s * 0.12, () => acanthus(k, OCHRE, 0.07, 0.1, 0.03, 0.5));
-  }
-  k.at(0, 0.88, 0.265, 0, () => rosette(k, OCHRE, 0.05, 8));
-  let q = 7; const r = () => { q = (q * 16807) % 2147483647; return q / 2147483647; };
-  for (let i = 0; i < 15; i++) { const a = r() * 6.28, d = 0.17 * Math.sqrt(r()), y = 1.52 + 0.17 * (1 - d / 0.17) + 0.04 * r(); k.at(Math.cos(a) * d, y, Math.sin(a) * d * 0.8, 0, () => k.at(0, 0, 0, a, () => rosette(k, OCHRE, 0.045 + 0.02 * r(), 6, 0.04))); }
-  for (let i = 0; i < 11; i++) { const a = (i / 11) * 6.28; k.at(Math.cos(a) * 0.13, 1.48, Math.sin(a) * 0.1, Math.PI / 2 - a, () => acanthus(k, OCHRE, 0.08, 0.17, 0.05, 0.5)); }
+  k.again('prunk:vase', () => {
+    k.box(OCHRE, -0.33, 0.33, 0, 0.09, -0.2, 0.2);
+    k.lathe(OCHRE, [[0.4, 0.09], [0.38, 0.14], [0.27, 0.22], [0.24, 0.34], [0.29, 0.38], [0.29, 0.43], [0.21, 0.45], [0.2, 0.47]], 0, 0, 4, [1, 0.62], Math.PI / 4);
+    for (const s of [-1, 1]) k.tube(OCHRE, spiral(s * 0.33, 0.13, 0.07, 1.3, s > 0 ? Math.PI : 0, s, 22, 0.13), 0.025, 8);
+    k.lathe(OCHRE, [[0.1, 0.46], [0.11, 0.49], [0.06, 0.54], [0.07, 0.57], [0.13, 0.61], [0.24, 0.68], [0.31, 0.77], [0.33, 0.86], [0.29, 0.95], [0.2, 1.05], [0.15, 1.17], [0.135, 1.3], [0.15, 1.4], [0.19, 1.45], [0.195, 1.48], [0.13, 1.5]], 0, 0, 40, [1, 0.8]);
+    for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2; k.tube(OCHRE, [[Math.sin(a) * 0.1, 0.6, Math.cos(a) * 0.08], [Math.sin(a) * 0.22, 0.665, Math.cos(a) * 0.178], [Math.sin(a) * 0.3, 0.755, Math.cos(a) * 0.24]], 0.014, 6); }
+    for (const s of [-1, 1]) {
+      k.tube(OCHRE, swing([[s * 0.14, 1.36, 0], [s * 0.24, 1.46, 0], [s * 0.3, 1.34, 0], [s * 0.26, 1.18, 0], [s * 0.17, 1.12, 0]], 8), 0.026, 9);
+      garland(k, swing([[s * 0.33, 0.9, 0.04], [s * 0.26, 0.76, 0.2], [s * 0.1, 0.72, 0.28], [0, 0.78, 0.29]], 8), 0.035, OCHRE);
+      for (let i = 0; i < 4; i++) turned(k, s * 0.34, 0.86 - i * 0.055, 0.05, Math.PI + s * 0.12, () => acanthus(k, OCHRE, 0.07, 0.1, 0.03, 0.5));
+    }
+    k.at(0, 0.88, 0.265, 0, () => rosette(k, OCHRE, 0.05, 8));
+    let q = 7; const r = () => { q = (q * 16807) % 2147483647; return q / 2147483647; };
+    for (let i = 0; i < 15; i++) { const a = r() * 6.28, d = 0.17 * Math.sqrt(r()), y = 1.52 + 0.17 * (1 - d / 0.17) + 0.04 * r(); k.at(Math.cos(a) * d, y, Math.sin(a) * d * 0.8, 0, () => k.at(0, 0, 0, a, () => rosette(k, OCHRE, 0.045 + 0.02 * r(), 6, 0.04))); }
+    for (let i = 0; i < 11; i++) { const a = (i / 11) * 6.28; k.at(Math.cos(a) * 0.13, 1.48, Math.sin(a) * 0.1, Math.PI / 2 - a, () => acanthus(k, OCHRE, 0.08, 0.17, 0.05, 0.5)); }
+  });
 }
 /** round-headed niche with its shell and vase; in a wall, middle at u */
 const NICHE: Opening = { x: 0, y: 1.32, w: 1.0, h: 2.15, top: 'round' };
 function niche(k: HallKit, u: number) {
-  k.at(u, 0, 0, 0, () => {
+  k.at(u, 0, 0, 0, () => k.again('prunk:stairs-niche', () => {
     const { w, y, h } = NICHE, r = w / 2, top = y + h - r;
     k.smooth(() => {
       k.net(STUCCO, 24, 6, (i, j) => { const a = Math.PI - (i / 24) * Math.PI; return [Math.cos(a) * r, y + ((top - y) * j) / 6, -Math.sin(a) * r * 0.9]; });
@@ -90,20 +92,23 @@ function niche(k: HallKit, u: number) {
     let run = 0; for (let i = 0; i + 1 < line.length; i++) { const [a, b] = [line[i], line[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); for (; run < l; run += 0.075) { const f = run / l; turned(k, a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, 0.045, Math.atan2(b[1] - a[1], b[0] - a[0]), () => leaf(k, STUCCO, 0, -0.03, 0, 0.055, 0.06, 0.012)); } run -= l; }
     k.at(0, top + r + 0.05, 0.05, 0, () => { shell(k, STUCCO, 0.17, 0.06, 7); for (const s of [-1, 1]) k.tube(STUCCO, spiral(s * 0.22, -0.03, 0.07, 1.4, s > 0 ? Math.PI : 0, s, 20, 0.0), 0.016, 6); });
     k.at(0, y, -0.24, 0, () => k.one('vase', () => vase(k)));
-  });
+  }));
 }
 /** cloth hung in folds from two knots, its ends falling */
 function drapery(k: HallKit, x0: number, x1: number, y: number) {
   const m = (x0 + x1) / 2, w = x1 - x0;
-  for (let i = 0; i < 5; i++) k.tube(STUCCO, Array.from({ length: 15 }, (_, j): V3 => { const u = j / 14, s = 0.1 * w + i * 0.045; return [x0 + w * u, y - 4 * s * u * (1 - u) - i * 0.012, 0.012 + 0.025 * Math.sin(Math.PI * u)]; }), 0.026 - i * 0.002, 7);
-  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) k.tube(STUCCO, swing([[m + (s * w) / 2 + (i - 1.5) * 0.022, y + 0.02, 0.02], [m + (s * w) / 2 + (i - 1.5) * 0.045, y - 0.25, 0.03], [m + (s * w) / 2 + (i - 1.5) * 0.06, y - 0.48 - 0.05 * (i % 2), 0.015]], 5), 0.018, 6);
-  for (const s of [-1, 1]) k.at(m + (s * w) / 2, y + 0.02, 0.02, 0, () => rosette(k, STUCCO, 0.045, 6));
+  k.at(m, y, 0, 0, () => k.again(`prunk:stairs-drapery:${w.toFixed(4)}`, () => {
+    for (let i = 0; i < 5; i++) k.tube(STUCCO, Array.from({ length: 15 }, (_, j): V3 => { const u = j / 14, s = 0.1 * w + i * 0.045; return [-w / 2 + w * u, -4 * s * u * (1 - u) - i * 0.012, 0.012 + 0.025 * Math.sin(Math.PI * u)]; }), 0.026 - i * 0.002, 7);
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) k.tube(STUCCO, swing([[(s * w) / 2 + (i - 1.5) * 0.022, 0.02, 0.02], [(s * w) / 2 + (i - 1.5) * 0.045, -0.25, 0.03], [(s * w) / 2 + (i - 1.5) * 0.06, -0.48 - 0.05 * (i % 2), 0.015]], 5), 0.018, 6);
+    for (const s of [-1, 1]) k.at((s * w) / 2, 0.02, 0.02, 0, () => rosette(k, STUCCO, 0.045, 6));
+  }));
 }
 /** a stucco panel with instruments and quivers bound to a ribbon */
 function trophy(k: HallKit, u: number, y0: number, y1: number, w: number) {
-  k.at(u, 0, 0, 0, () => {
-    frame(k, w, y0, y1, STUCCO, 0.025);
-    const h = y1 - y0, at = (y: number) => y0 + y * h;
+  const h = y1 - y0;
+  k.at(u, y0, 0, 0, () => k.again(`prunk:stairs-trophy:${h.toFixed(4)}:${w.toFixed(4)}`, () => {
+    frame(k, w, 0, h, STUCCO, 0.025);
+    const at = (y: number) => y * h;
     for (const s of [-1, 1]) { k.tube(STUCCO, swing([[0, at(0.93), 0.03], [s * w * 0.3, at(0.95), 0.03], [s * w * 0.32, at(0.84), 0.02], [s * w * 0.12, at(0.8), 0.03]], 8), 0.016, 6); k.tube(STUCCO, swing([[s * 0.02, at(0.88), 0.02], [s * 0.04, at(0.5), 0.03], [s * w * 0.2, at(0.18), 0.02], [s * w * 0.12, at(0.06), 0.02]], 8), 0.012, 6); }
     k.at(0, at(0.74), 0.02, 0, () => { for (let i = 0; i < 14; i++) turned(k, Math.cos((i / 14) * 6.28) * w * 0.17, Math.sin((i / 14) * 6.28) * w * 0.17, 0, (i / 14) * 6.28, () => acanthus(k, STUCCO, 0.06, 0.13, 0.03, 0.5)); });
     k.limb(STUCCO, [-w * 0.24, at(0.34), 0.03], [w * 0.2, at(0.66), 0.05], 0.045, 0.075, 14);
@@ -112,7 +117,7 @@ function trophy(k: HallKit, u: number, y0: number, y1: number, w: number) {
     k.limb(STUCCO, [w * 0.25, at(0.3), 0.03], [w * 0.33, at(0.24), 0.03], 0.02, 0.06, 12);
     k.ball(STUCCO, [-w * 0.05, at(0.42), 0.02], [w * 0.13, h * 0.09, 0.045], 12);
     for (let i = 0; i < 9; i++) turned(k, (i % 2 ? 1 : -1) * w * (0.1 + 0.02 * i), at(0.1 + 0.035 * i), 0.015, (i % 2 ? -1 : 1) * (0.7 + 0.1 * i), () => acanthus(k, STUCCO, 0.07, 0.14, 0.03, 0.5));
-  });
+  }));
 }
 
 /** the dark red door of the hall on this side: plain jambs, a segment-headed top with the inscription of 1726 */
@@ -254,7 +259,7 @@ export function stairs(k: HallKit) {
     for (const x of [-7.3, -3.55, 0.15, 3.85]) pilaster(x);
   });
   function trims2(_o: Opening[]) { k.mould(STUCCO, [[-lx / 2, 0], [lx / 2, 0]], [[0, top - 0.42], [0.02, top - 0.41], [0.03, top - 0.36], [0.05, top - 0.34], [0.06, top - 0.22], [0.1, top - 0.2], [0.14, top - 0.13], [0.2, top - 0.1], [0.24, top - 0.04], [0.25, top], [0, top + 0.02]]); }
-  function pilaster(x: number) { k.box(STUCCO, x - 0.27, x + 0.27, -3.2, top - 0.42, -0.02, 0.05); k.at(x, 0, 0.05, 0, () => { frame(k, 0.36, -2.9, top - 1.2, STUCCO, 0.02); trophyBand(k, -1.0, top - 1.35); }); k.at(x, top - 1.05, 0.05, 0, () => { for (const s of [-1, 1]) { k.tube(STUCCO, spiral(s * 0.2, 0.33, 0.1, 1.6, s > 0 ? Math.PI : 0, s, 26, 0.03), 0.022, 7); acanthusAt(k, s * 0.13, 0.0, s * 0.25); } shell(k, STUCCO, 0.13, 0.05, 5); }); }
+  function pilaster(x: number) { k.at(x, 0, 0, 0, () => k.again('prunk:stairs-pilaster', () => { k.box(STUCCO, -0.27, 0.27, -3.2, top - 0.42, -0.02, 0.05); k.at(0, 0, 0.05, 0, () => { frame(k, 0.36, -2.9, top - 1.2, STUCCO, 0.02); trophyBand(k, -1.0, top - 1.35); }); k.at(0, top - 1.05, 0.05, 0, () => { for (const s of [-1, 1]) { k.tube(STUCCO, spiral(s * 0.2, 0.33, 0.1, 1.6, s > 0 ? Math.PI : 0, s, 26, 0.03), 0.022, 7); acanthusAt(k, s * 0.13, 0.0, s * 0.25); } shell(k, STUCCO, 0.13, 0.05, 5); }); })); }
   // the far wall over the middle landing: a tall framed field with a trophy to each side
   facing(k, x0, mz, 1, () => {
     k.wall(CHALK, -lz / 2, lz / 2, G, top, 0, [-1, 1].map((s) => ({ ...NICHE, x: s * 5.2, y: HALF + NICHE.y, fill: null, deep: 0.01 })));
@@ -330,10 +335,12 @@ export function stairs(k: HallKit) {
     k.at(x, y, z, 0, () => k.one('lantern', () => {
       const t: Tint = 'brass:#7d6232';
       k.limb(t, [0, 0.42, 0], [0, 0.42 + drop, 0], 0.01, 0.01, 7);
-      k.lathe(t, [[0, 0.285], [0.19, 0.28], [0.21, 0.29], [0.2, 0.31], [0.06, 0.37], [0.05, 0.42], [0.02, 0.44], [0, 0.441]], 0, 0, 6);
-      k.lathe(t, [[0.0, -0.36], [0.03, -0.35], [0.04, -0.31], [0.13, -0.27], [0.135, -0.25], [0.12, -0.24], [0.0, -0.24]], 0, 0, 6);
-      for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283; k.limb(t, [Math.sin(a) * 0.13, -0.26, Math.cos(a) * 0.13], [Math.sin(a) * 0.2, 0.3, Math.cos(a) * 0.2], 0.009, 0.009, 6); }
-      for (let i = 0; i < 3; i++) { const a = (i / 3) * 6.283; k.limb('wax:#efe6cf', [Math.sin(a) * 0.05, -0.22, Math.cos(a) * 0.05], [Math.sin(a) * 0.05, -0.06, Math.cos(a) * 0.05], 0.011, 0.011, 8); k.ball('lamp:#ffd9a0', [Math.sin(a) * 0.05, -0.02, Math.cos(a) * 0.05], [0.014, 0.035, 0.014], 9); }
+      k.again('prunk:lantern', () => {
+        k.lathe(t, [[0, 0.285], [0.19, 0.28], [0.21, 0.29], [0.2, 0.31], [0.06, 0.37], [0.05, 0.42], [0.02, 0.44], [0, 0.441]], 0, 0, 6);
+        k.lathe(t, [[0.0, -0.36], [0.03, -0.35], [0.04, -0.31], [0.13, -0.27], [0.135, -0.25], [0.12, -0.24], [0.0, -0.24]], 0, 0, 6);
+        for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283; k.limb(t, [Math.sin(a) * 0.13, -0.26, Math.cos(a) * 0.13], [Math.sin(a) * 0.2, 0.3, Math.cos(a) * 0.2], 0.009, 0.009, 6); }
+        for (let i = 0; i < 3; i++) { const a = (i / 3) * 6.283; k.limb('wax:#efe6cf', [Math.sin(a) * 0.05, -0.22, Math.cos(a) * 0.05], [Math.sin(a) * 0.05, -0.06, Math.cos(a) * 0.05], 0.011, 0.011, 8); k.ball('lamp:#ffd9a0', [Math.sin(a) * 0.05, -0.02, Math.cos(a) * 0.05], [0.014, 0.035, 0.014], 9); }
+      });
     }));
     k.light([x, y, z], [1, 0.85, 0.66], power * 0.36);
   };
