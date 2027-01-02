@@ -104,13 +104,34 @@ function glasshouse() {
       rays.push(['return', world(x - side * 2.3, 1.8, 7.1), world(x, y, z), 0.07]);
     }
   }
+  // Photo 035. The entrance glass can hide a gap behind the pavilion.
+  // Resume the same sight lines just inside the last room, beyond the bars.
+  for (let i = 0; i < 12; i++) for (let j = 0; j < 9; j++) {
+    const eye = world(32.53, 2.06, 8.54), end = world(35.35, 1.14 + j * 0.82, -6.35 - i * 0.26);
+    rays.push(['inner-return', point(eye, end, 0.88), end, 0.018]);
+  }
+  // Keep testing the reveals and lintels. A ray entering a public door
+  // must cross the actual opening in the recessed plane of the glass.
+  const doors = [[-73.3, 1.43, 0.14, 3.49, 0.87], [-16.95, 5.09, 0.95, 3.04, 1.41]];
+  for (const [x, z, lo, hi, half] of doors)
+    for (const dx of [-half + 0.13, 0, half - 0.13])
+      for (const y of [lo + 0.1, lo + 1.2, hi - 0.05])
+        rays.push(['clearance', world(x + dx, y, z + 1.6), world(x + dx, y, z - 0.4), 0]);
+  for (const z of [-3.3, -2.1, -0.9])
+    for (const y of [1, 2, 3.4])
+      rays.push(['clearance', world(-69.6, y, z), world(-68.9, y, z), 0]);
   for (let x = -76.8; x < 70; x += 0.21) {
     const d = Math.abs(x + 16.95);
     const z = d < 15.85 ? 5.05 : d < 49.65 ? 2.6 : d < 52.3 ? 1 : x > 43.65 ? 0.3 : 2.05;
     for (let k = 0; k < 66; k++) {
       const y = 0.31 + 0.115 * k;
       const face = d >= 15.85 && d < 52.3 && y > 3.2 ? Math.min(z, Math.sqrt(9.15 ** 2 - (y - 2) ** 2) - 6.55) : z;
-      rays.push(['front', world(x, 1.8, z + (y > 5.5 ? 10 : 2.15)), world(x, y, face), 0.85]);
+      const start = z + (y > 5.5 ? 10 : 2.15);
+      if (doors.some(([cx, plane, lo, hi, half]) => {
+        const at = 1.8 + (y - 1.8) * (start - plane) / (start - face);
+        return Math.abs(x - cx) < half && at > lo && at < hi;
+      })) continue;
+      rays.push(['front', world(x, 1.8, start), world(x, y, face), 0.85]);
     }
   }
   return rays;
@@ -119,7 +140,7 @@ function glasshouse() {
 // Bin sight lines, then stream mesh triangles through the bins. No BVH or copies of the models.
 function check(key, group, probes) {
   const bins = new Map(), bucket = (x, z) => x * 65536 + z;
-  const rays = probes.map(([id, from, to, tolerance, exit = 0, profile, k, up]) => {
+  let rays = probes.map(([id, from, to, tolerance, exit = 0, profile, k, up]) => {
     const at = new Vector3(...to), origin = new Vector3(...from), dir = at.clone().sub(origin);
     if (up) dir.negate();
     const ray = new Ray(origin, dir.normalize()), length = at.distanceTo(origin) + (exit || tolerance) / (Math.hypot(dir.x, dir.z) || 1);
@@ -195,6 +216,16 @@ function check(key, group, probes) {
     console.error(key, profiles, 'profiles', flagged, 'suspects');
     return;
   }
+  const paths = rays.filter((r) => r.id === 'clearance');
+  if (paths.length) {
+    for (const r of paths) if (isFinite(r.hit)) {
+      console.log(key, 'blocked', ...r.at.toArray().map((x) => x.toFixed(2)));
+      process.exitCode = 1;
+    }
+    console.error(key, paths.length, 'door probes', paths.filter((r) => isFinite(r.hit)).length, 'blocked');
+    rays = rays.filter((r) => r.id !== 'clearance');
+  }
+  if (rays.some((r) => r.id === 'inner-return' && !isFinite(r.front))) process.exitCode = 1;
   for (const r of rays) if (!isFinite(r.hit) || r.back)
     console.log(key, r.id, r.back ? isFinite(r.front) ? 'backed' : 'back' : r.exit ? 'through' : 'miss', ...r.at.toArray().map((x) => x.toFixed(2)));
   console.error(key, rays.length, 'rays', rays.filter((r) => !isFinite(r.hit)).length, 'miss', rays.filter((r) => r.back && !isFinite(r.front)).length, 'back', rays.filter((r) => r.back && isFinite(r.front)).length, 'backed', rays.filter((r) => r.exit && !isFinite(r.hit)).length, 'through');

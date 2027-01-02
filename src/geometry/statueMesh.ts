@@ -153,7 +153,7 @@ function rainShadow(pos: Int16Array, rgb: Uint8Array, l: StatueLod, fresh: boole
 }
 
 /** Wrap one shape (statueBytes) without copying it; `sink`: metres from the water, drawn by scenes/fountains.ts, down to the floor. */
-export function statueMesh(bin: ArrayBuffer, l: StatueLod, sink = 0.08, finish: '' | 'zinc' | 'clean' | 'bookmatched' | 'planter' = '', near = true): THREE.Mesh {
+export function statueMesh(bin: ArrayBuffer, l: StatueLod, sink = 0.08, finish: '' | 'zinc' | 'clean' | 'bookmatched' | 'planter' | 'grotto' = '', near = true): THREE.Mesh {
   const g = new THREE.BufferGeometry();
   const inter = (arr: Int16Array | Int8Array | Uint8Array, normalized: boolean) =>
     new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(arr, 4), 3, 0, normalized);
@@ -198,6 +198,41 @@ export function statueMesh(bin: ArrayBuffer, l: StatueLod, sink = 0.08, finish: 
       lin[i] *= factor;
       lin[i + 1] *= factor;
       lin[i + 2] *= factor;
+    }
+    if (finish === 'grotto') {
+      const x = Math.abs(l.c[0] + pos[i] * l.s), y = l.c[1] + pos[i + 1] * l.s, z = l.c[2] + pos[i + 2] * l.s;
+      // A low kerb with a flush outer paving course. Keep the basin floor,
+      // masonry feet and water at their measured elevations.
+      if (y >= 2.88) {
+        // The balcony is cut from the same pale limestone as the parapets.
+        // Retain the relief shading baked into each baluster.
+        const stone = Math.min(61440, 0.79 * lin[i + 1] + 32100);
+        lin[i] = stone;
+        lin[i + 1] = stone * 0.956;
+        lin[i + 2] = stone * 0.893;
+      } else if (y < 0.42 && z >= 0.14 && x * x + ((z - 0.15) / 0.93) ** 2 > 6.68) {
+        if (y > 0.02) pos[i + 1] = Math.round((0.02 + (y - 0.02) * 0.626 - l.c[1]) / l.s);
+      } else if (x > 1.58 && y > 0.46 && y < 2.86) {
+        const k = Math.floor(y / 0.29) % 2 ? 1.01 : 0.94;
+        lin[i] = Math.min(65535, lin[i] * 1.31 * k);
+        lin[i + 1] *= 1.01 * k;
+        lin[i + 2] *= 0.72 * k;
+      } else if (z < -0.022 && y > 1.02 && y < 2.04 && x < 1.32) {
+        // The niche is lined with coloured fragments. Group the scan
+        // samples in radial courses on the quarter-sphere of the vault.
+        const angle = Math.atan2(y - 1.02, l.c[0] + pos[i] * l.s);
+        const row = Math.floor(Math.hypot(x, y - 1.02) * 5);
+        const sector = Math.floor((angle + row * 0.16) * (row + 1.7));
+        const k = 0.5 + 0.5 * Math.sin(22 * sector + row * 45);
+        lin[i] *= 0.76 + 0.61 * k;
+        lin[i + 1] *= 1.17 - 0.1 * k;
+        lin[i + 2] *= 0.63;
+      } else if (x < 1.61 && y < 0.96) {
+        const moss = Math.max(0, 1 - Math.abs(y - 0.217) / 0.082);
+        lin[i] *= 0.53 - 0.22 * moss;
+        lin[i + 1] *= 0.59 + 0.08 * moss;
+        lin[i + 2] *= 0.51 - 0.21 * moss;
+      }
     }
     // The grey cut panels share their colour with some cast metals.
     // Reserve .11 between the granite and step codes only on sawn marble.

@@ -2073,6 +2073,31 @@ ${WATER_LIGHT}
   {
     vec3 n = gN;
     float silver = 0.26;
+#ifdef G_CONSERVATORY
+    // Both sides of a lapped pane share its deflection, edge and dirt.
+    // Measure the filter in pane units and fade the grid at a distance.
+    vec2 pane = vec2( vUv.x, -vUv.y );
+    vec2 pixel = max( fwidth( pane ), vec2( .0001 ) );
+    float joint = 0., grime = 0., tone = 0.;
+    if ( pane.y > 10. ) {
+      float halfPane = fract( pane.x ) * 2. - 1.;
+      float belly = 1. - halfPane * halfPane;
+      pane.y += .064 * belly;
+      vec2 address = floor( pane ), st = fract( pane );
+      tone = gHash( address + 1.7 ) - .5;
+      vec2 dist = min( st, 1. - st );
+      vec2 seam = 1. - smoothstep( vec2( .026, .012 ) - pixel * .55, vec2( .026, .012 ) + pixel * .55, dist );
+      float nearPane = 1. - smoothstep( .09, .45, max( pixel.x, pixel.y ) );
+      joint = max( seam.x, .86 * seam.y ) * nearPane;
+      grime = ( 1. - smoothstep( 0., .12 + .06 * tone, st.y ) ) * nearPane;
+      vec3 across = normalize( vec3( -n.z, 0., n.x ) + vec3( .0001 ) );
+      vec3 along = cross( n, across );
+      n = normalize( n + nearPane * ( across * ( .026 * ( st.x - .5 ) + .014 * tone ) +
+        along * ( .032 * ( st.y - .5 ) + .032 * tone + .024 * grime ) ) );
+      silver = gl_FrontFacing ? .72 + .15 * tone : .55;
+      diffuseColor.a = mix( .46 + .16 * tone, .98, joint );
+    }
+#endif
 #ifndef OPAQUE
     // At grazing incidence the reflection covers the room behind the pane.
     diffuseColor.a = mix( diffuseColor.a, 1., pow( 1. - abs( dot( geometryViewDir, geometryNormal ) ), 5. ) );
@@ -2131,6 +2156,14 @@ ${WATER_LIGHT}
 #else
     vec3 image = gAcross( gW, ray, n, 12. );
 #endif
+#endif
+#ifdef G_CONSERVATORY
+    if ( pane.y > 10. ) {
+      if ( !gl_FrontFacing ) image = mix( image, gHorizon * vec3( 1.13, 1.01, .87 ) * gSkyPower, .56 );
+      image *= ( 1. + .34 * tone ) * ( 1. - .58 * grime );
+      image = mix( image, vec3( .049, .053, .042 ) * gSkyPower, joint );
+      f = mix( f, 1., joint );
+    }
 #endif
     totalEmissiveRadiance = mix( totalEmissiveRadiance, image * vec3( 0.89, 0.96, 1. ), f );
     reflectedLight.directDiffuse *= 1. - f;

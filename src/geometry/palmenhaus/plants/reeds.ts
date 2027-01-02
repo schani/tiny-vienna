@@ -1,0 +1,73 @@
+import * as T from 'three'
+import {Batch,V,pigment,random,offset} from './kit'
+import {paint,veins} from './pattern'
+import {leaf} from './blade'
+import {shoot} from './understory'
+
+export async function palmBark(){
+ const map=await paint((u,v,n)=>{
+   const angle=6.283*u
+   const fibre=Math.sin(49*angle+2*Math.sin(5*v+angle))+Math.sin(93*angle+3*Math.sin(angle*6-2*v))
+   const ring=v+.031*Math.sin(angle*4)+fibre*.014
+   const worn=ring<.083||ring>.965
+   const value=(worn?109:193)+20*fibre+43*n+22*Math.sin(angle*7+v*4)+14*Math.sin(angle*19+v)
+   return [value+11,value,value-21]
+ },192)
+ const mat=pigment(map)
+ mat.roughness=.88
+ return mat
+}
+// Fibre ridges and a scalloped lip where old petiole bases broke away.
+export function husk(){
+ const g=new T.CylinderGeometry(.97,1,1,24,6,true)
+ const p=g.attributes.position
+ for(let i=0;i<p.count;i++){
+   const a=i%25*2*Math.PI/24,v=Math.floor(i/25),r=1+.034*Math.sin(a*7+v*.17)+.027*Math.sin(11*a-v*.31)+(v===1?.058:0)
+   p.setXYZ(i,p.getX(i)*r,p.getY(i)+.014*Math.sin(a*5),p.getZ(i)*r)
+ }
+ g.computeVertexNormals()
+ return g
+}
+
+export async function screens(b:Batch,fig:T.Material){
+ const R=random(414)
+ const m=pigment(await veins('palm'),true)
+ // Keep the culms inside the narrow slots between settees and glazing.
+ // The top branches incline toward the light above the seated guests.
+ for(const [x,z] of [[-29.45,4.48],[-26.58,4.15],[-23.35,4.69],[-20.41,4.69],[-13.76,4.69],[-9.76,4.69],[-7.26,4.15],[-32.24,-.63],[-29,-1.46]]){
+   for(let j=0;j<7;j++){
+    const root=offset(new V(x,.944,z),j*2.4,R()*.121,0)
+    const height=1.88+R()*2.24
+    let prev=root
+    const spread=x< -32?.13+R()*.25:(R()-.5)*.87
+    for(let i=1;i<=11;i++){
+      const f=i/11,at=root.clone().add(new V(spread*f*f,height*f,-.57*f*f))
+      b.rod(prev,at,.013-.006*f,j%3?0x818243:0x706231,.98)
+      b.rod(at,at.clone().add(new V(0,.013,0)),.015-.006*f,0xb19e5a,1)
+      prev=at
+      if(i<4)continue
+      const a=Math.PI+(x< -32?-1:i%2?1:-1)*(.88+.46*R()),end=offset(at,a,.18+.37*R(),.11+.17*R())
+      b.rod(at,end,.004,0x698449)
+      for(let k=0;k<11;k++){
+       const tip=at.clone().lerp(end,(k+1)/11)
+       leaf(b,m,'lance',k%3,tip,a+(k%2?.54:-.54),.65-.058*k+R()*.45,R()-.5,.19+.12*R(),.042+R()*.026,k<8?0x6e994a:0x9db75a)
+      }
+    }
+   }
+ }
+ // The two lounge supports and the lighting beam carry trailing ficus.
+ for(const [x,z,y,len] of [[-32.44,.37,8.17,4.77],[-32.44,3.27,8.17,4.19],[-26.01,4.47,7.51,4.21],[-7.7,4.47,7.51,3.53]]){
+   for(let j=0;j<3;j++){
+    let prev=new V(x,y,z)
+    const n=8+Math.floor(R()*6)
+    for(let k=1;k<=n;k++){
+      const t=k/n,v=new V(x+.48*t+.09*Math.sin(8*t+j),y-t*len*(1-.18*j),z-(z>4?.42:0)*t+.17*Math.cos(j*2+6*t))
+      b.rod(prev,v,.007,0x5c5c33)
+      const q=new T.Quaternion().setFromEuler(new T.Euler(2.47,z>4?Math.PI:1.57,.82*R()-.41,'YXZ'))
+      const s=.52+.35*R()
+      b.put('creeping fig',()=>shoot('fig',7),fig,v,new V(s,s,s*.7),q,0xddebb8)
+      prev=v
+    }
+   }
+ }
+}

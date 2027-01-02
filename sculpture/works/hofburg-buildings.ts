@@ -1565,7 +1565,7 @@ export default works(
     artist: '',
     year: '1901',
     about: 'Leans on the attic of a pavilion, a garland over her arm.',
-    ...rest([-73.3, 39.5].map((x) => PH(x + e * 2.15, 2.65, 9.44, undefined, 1.5))), photo: 'palmenhaus', fixed: true, wall: 'w28798683',
+    ...rest([-73.3, 39.5].map((x) => PH(x + e * 2.15, 2.65, 9.44, bearing(-0.77945, 0.62648) - e * 11, 1.5))), photo: 'palmenhaus', fixed: true, wall: 'w28798683',
     build: (s: Sculpt) => {
       s.tone = 'marble';
       s.nearTris = 45000;
