@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { G as CITY, GRID_CELL, mark } from '../../render/shading';
 import type { Area } from '../../render/detail';
 import { onLifeView, lifeView } from './kit';
-import { arrival, citizenLooks, citizenShape, citizensReady, guise, isHere, lightShade, SHADE_AS, strapped, WHO, WRAP } from './citizens';
+import { arrival, beginCitizenFocus, citizenLooks, citizenShape, citizensReady, guise, isHere, lightShade, noteCitizen, SHADE_AS, strapped, WHO, WRAP } from './citizens';
 import type { BodyKind } from './figures';
 
 /**
@@ -553,6 +553,7 @@ export function bodyPixels(camera: THREE.Camera, height: number, x: number, y: n
 const REFERENCE_HEIGHT = 2300;
 export const PHOTO_PIXELS = [330, 136, 55, 19];
 export function peopleFrom(eye: THREE.Vector3 | null, camera?: THREE.Camera, height = 0, inside?: Area): void {
+  if (eye && camera) beginCitizenFocus();
   const map = !eye && camera ? bodyPixels(camera, height, 0, 0, 0, 1) : 0;
   for (const b of bodies) b.sort(eye, camera, height, map, inside);
 }
@@ -772,6 +773,8 @@ export class BodyMesh {
       // gradually move the 1,330 → 500 triangle transition up by 11 px.
       // Use the same threshold for selection and the complementary fade.
       const farEdge = PHOTO_PIXELS[2] + (eye ? 11 * Math.min(1, Math.max(0, (range - 30) / 5)) : 0);
+      const wantWho = this.real && px > PHOTO_PIXELS[3] ? (look[l + 2] >>> 24) : 0;
+      if (eye && wantWho) noteCitizen(wantWho, px, range);
       const fine = !real ? -1 : px > PHOTO_PIXELS[0] ? 0 : px > PHOTO_PIXELS[1] ? 1 :
         px > farEdge ? 2 : px > PHOTO_PIXELS[3] ? 3 : -1;
       const who = fine < 0 ? 0 : look[l + 2] >>> 24;

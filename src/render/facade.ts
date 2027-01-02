@@ -114,12 +114,12 @@ class Outside {
 
   /** all shapes with their places; saints from scans come along with a colour of their own */
   async furnish(base: string, saints: (niches: Part['niches']) => Array<{ scan: string; place: THREE.Matrix4; tint: THREE.Vector4 }>): Promise<void> {
-    const parts = await Promise.all(PARTS.map(async (n) => need(`${base}dom-out/${n}.json`, (r) => r.json() as Promise<Part>)));
+    const parts = await Promise.all(PARTS.map(async (n) => need(`${base}dom-out/${n}.json`, (r) => r.json() as Promise<Part>, { priority: 'high' })));
     const pieces = parts.flatMap((p) => p.pieces);
-    const shapes = await Promise.all(pieces.map((p) => this.clusters.load(`${base}dom-out/${p.name}.twg`)));
+    const shapes = await Promise.all(pieces.map((p) => this.clusters.load(`${base}dom-out/${p.name}.twg`, 'high')));
     pieces.forEach((p, i) => { for (const m of p.places) this.setups.push(setup(shapes[i], new THREE.Matrix4().fromArray(m))); });
     const who = saints(parts.flatMap((p) => p.niches)), names = [...new Set(who.map((w) => w.scan))];
-    const scans = new Map(await Promise.all(names.map(async (n) => [n, await this.clusters.load(`${base}scans/${n}.twg`)] as const)));
+    const scans = new Map(await Promise.all(names.map(async (n) => [n, await this.clusters.load(`${base}scans/${n}.twg`, 'high')] as const)));
     for (const w of who) this.setups.push(setup(scans.get(w.scan)!, w.place, w.tint));
   }
 
@@ -159,10 +159,29 @@ class Outside {
     return gl;
   }
 
-  /** fetches the coarsest of everything; true when it is there */
+  private cameraView(camera: THREE.PerspectiveCamera, targetHeight: number, slack: number, ask: boolean): View {
+    const eye = new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld).applyMatrix4(this.inv);
+    const view = new THREE.Matrix4().multiplyMatrices(camera.matrixWorldInverse, this.place), p = camera.projectionMatrix.elements, lensY = 1 / p[5];
+    const straight = new THREE.Matrix4().set(p[0], 0, 0, 0, 0, p[5], 0, 0, 0, 0, -(FAR + NEAR) / (FAR - NEAR), (-2 * FAR * NEAR) / (FAR - NEAR), 0, 0, -1, 0).multiply(view);
+    return { clip: straight, eye, pixels: (targetHeight * this.fine) / 2 / lensY, slack, ask, near: NEAR };
+  }
+
+  /** How many in-frustum pages within `maxDist` m are still missing at `slack`; asks for them in one parallel wave when `ask` is true. */
+  nearMissing(camera: THREE.PerspectiveCamera, behind: Hiding | null, targetHeight: number, maxDist = 80, slack = 1.2, ask = true): number {
+    return this.clusters.prefetchView(this.unhidden(behind), this.cameraView(camera, targetHeight, slack, ask), maxDist);
+  }
+
+  /** fetches the coarsest of everything (and near in-view fine pages first when `camera` is known); true when coarse is there */
   private warmed = false;
-  warm(megabytes: number): boolean {
-    if (this.warmed) return true;
+  warm(megabytes: number, camera?: THREE.PerspectiveCamera | null, behind: Hiding | null = null, targetHeight = 0, urgent = false): boolean {
+    if (camera && targetHeight > 0) this.nearMissing(camera, behind, targetHeight, 80, 1.2, true);
+    if (this.warmed) {
+      if (urgent) {
+        this.clusters.step(megabytes, false, true);
+        this.renderer.resetState();
+      }
+      return true;
+    }
     let there = true;
     const large = new Map<Setup['shape'], number>();
     for (const s of this.setups) large.set(s.shape, Math.max(large.get(s.shape) ?? 0, s.scale));
@@ -170,7 +189,7 @@ class Outside {
       this.clusters.want(s, COARSE / scale);
       there &&= this.clusters.has(s, COARSE / scale);
     }
-    this.clusters.step(megabytes);
+    this.clusters.step(megabytes, !urgent, urgent);
     this.renderer.resetState();
     return (this.warmed = there);
   }
@@ -314,7 +333,7 @@ class Outside {
     const W = target.width, H = target.height, [w, h] = [Math.round(W * this.fine), Math.round(H * this.fine)], m = this.fit(w, h, W, H);
     const auto = renderer.autoClear;
     renderer.autoClear = false;
-    clusters.step(2.5, this.samples.moving);
+    clusters.step(this.list.missing > 0 && !this.samples.moving ? 6 : 2.5, this.samples.moving);
     this.castFloods(G.gFlood.value);
     renderer.resetState();
     (u.uFillTo.value as THREE.Vector3).copy(around.fill.position).transformDirection(this.inv);
@@ -467,7 +486,7 @@ export class Facade {
     }
   }
   /** `eye`: null on the map */
-  update(eye: THREE.Vector3 | null): void {
+  update(eye: THREE.Vector3 | null, camera?: THREE.PerspectiveCamera | null, behind: Hiding | null = null, urgent = false): void {
     const p = eye && eye.clone().applyMatrix4(this.inv), far = p ? Math.hypot(p.x - 12, p.z - 1) : Infinity;
     if (this.state === 'out') { if (far < FETCH) void this.fetch(); return; }
     if (far > FORGET) {
@@ -477,8 +496,28 @@ export class Facade {
       this.state = 'out';
       return;
     }
-    if (this.state === 'warming' && this.self!.warm(8)) { this.state = 'ready'; this.since = performance.now(); }
+    const t = this.target(), h = t.height || window.innerHeight * window.devicePixelRatio;
+    if (this.self) {
+      const fine = Math.min(1, Math.sqrt(MOST / Math.max(1, t.width * t.height))) * this.thrift;
+      if (Math.abs(this.self.fine - fine) > 0.02) this.self.fine = fine;
+    }
+    if (this.state === 'warming' && this.self!.warm(urgent ? 16 : 8, camera, behind, h, urgent)) {
+      this.state = 'ready';
+      this.since = performance.now();
+    } else if (this.state === 'ready' && urgent && camera) {
+      this.self!.warm(16, camera, behind, h, true);
+    }
   }
+  /** True when outside cathedral range, or all in-frustum clusters within 80 m are resident at fine detail (no shards). */
+  nearReady(camera: THREE.PerspectiveCamera, behind: Hiding | null = null): boolean {
+    const p = new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld).applyMatrix4(this.inv);
+    if (Math.hypot(p.x - 12, p.z - 1) >= FETCH) return true;
+    if (this.state !== 'ready' || !this.self) return false;
+    const t = this.target(), h = t.height || window.innerHeight * window.devicePixelRatio;
+    return this.self.nearMissing(camera, behind, h, 80, 1.2, true) === 0;
+  }
+  /** True while fetching, warming or ready (used to skip redundant map saint near-meshes). */
+  get active(): boolean { return this.state !== 'out'; }
   /** draws it with fewer dots, for slow devices; false if they are few already */
   coarser(): boolean {
     // while its shapes arrive pictures take longer than they will

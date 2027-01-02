@@ -184,9 +184,9 @@ export class Clusters {
     this.index.give(at.index, p.indices);
   }
 
-  async load(url: string): Promise<Shape> {
+  async load(url: string, priority?: RequestPriority): Promise<Shape> {
     // one that the browser has kept from before may speak of pages that are gone
-    const head = await need(url, async (r) => { const b = await r.arrayBuffer(); if (new Uint32Array(b, 0, 1)[0] !== MARK) throw new Error('an outdated shape'); return b; });
+    const head = await need(url, async (r) => { const b = await r.arrayBuffer(); if (new Uint32Array(b, 0, 1)[0] !== MARK) throw new Error('an outdated shape'); return b; }, priority ? { priority } : undefined);
     const s = new Shape(url.replace(/\.twg$/, ''), head);
     this.shapes.push(s);
     return s;
@@ -208,6 +208,51 @@ export class Clusters {
     const key = this.shapes.indexOf(s) * 65536 + page, had = this.wants.get(key);
     if (!had) this.wants.set(key, { shape: s, page, worth, first });
     else { had.worth = Math.max(had.worth, worth); had.first ||= first; }
+  }
+
+  /** Requests every in-frustum page within `maxDist` metres in one parallel wave (no level-by-level wait), returning how many are not yet resident. */
+  prefetchView(setups: Iterable<Setup>, view: View, maxDist = 80): number {
+    const planes = Array.from({ length: 6 }, () => new THREE.Vector4());
+    const m = view.clip.elements;
+    for (let i = 0; i < 6; i++) {
+      const r = i >> 1, s = i & 1 ? -1 : 1;
+      planes[i].set(m[3] + s * m[r], m[7] + s * m[4 + r], m[11] + s * m[8 + r], m[15] + s * m[12 + r]);
+      planes[i].divideScalar(Math.hypot(planes[i].x, planes[i].y, planes[i].z) || 1);
+    }
+    const eye = new THREE.Vector3(), least = view.near ?? 0.12, worth = view.worth ?? 1;
+    const P = new Float64Array(24), missing = new Set<number>();
+    for (const it of setups) {
+      if (planes.some((p) => p.x * it.mid.x + p.y * it.mid.y + p.z * it.mid.z + p.w < -it.radius)) continue;
+      if (view.eye && view.eye.distanceTo(it.mid) - it.radius > maxDist) continue;
+      const { shape: s, scale } = it, { groups: G, pageOf, state } = s;
+      const si = this.shapes.indexOf(s);
+      if (view.eye) eye.copy(view.eye).applyMatrix4(it.back);
+      const e = it.place.elements;
+      planes.forEach((p, i) => {
+        P[i * 4] = p.x * e[0] + p.y * e[1] + p.z * e[2]; P[i * 4 + 1] = p.x * e[4] + p.y * e[5] + p.z * e[6]; P[i * 4 + 2] = p.x * e[8] + p.y * e[9] + p.z * e[10]; P[i * 4 + 3] = p.x * e[12] + p.y * e[13] + p.z * e[14] + p.w;
+        for (let a = 0; a < 4; a++) P[i * 4 + a] /= scale;
+      });
+      const [ex, ey, ez] = [eye.x, eye.y, eye.z], near = least / scale, farLimit = maxDist / scale;
+      const limit = (view.slack * this.tight) / view.pixels;
+      const out = (x: number, y: number, z: number, r: number) => {
+        for (let i = 0; i < 24; i += 4) if (P[i] * x + P[i + 1] * y + P[i + 2] * z + P[i + 3] < -r) return true;
+        return false;
+      };
+      for (let g = 0; g < pageOf.length; g++) {
+        const o = g * 5;
+        if (out(G[o], G[o + 1], G[o + 2], G[o + 3])) continue;
+        const d = Math.max(near, Math.hypot(G[o] - ex, G[o + 1] - ey, G[o + 2] - ez) - G[o + 3]);
+        if (d > farLimit) continue;
+        const q = G[o + 4] / d;
+        if (q <= limit) continue;
+        const p = pageOf[g];
+        if (state[p] !== 2) {
+          missing.add(si * 65536 + p);
+          if (view.ask) this.ask(s, p, 1e8 + (q / limit) * worth, true);
+        }
+      }
+    }
+    return missing.size;
   }
 
   /** the clusters that a view needs */
@@ -259,7 +304,7 @@ export class Clusters {
                 const q = G[o + 4] / d;
                 if (q > limit) {
                   const p = pageOf[f];
-                  if (there[p]) { seen[f] = stamp; stack.push(f); } else { list.missing++; if (view.ask) this.ask(s, p, (q / limit) * worth, first); }
+                  if (there[p]) { seen[f] = stamp; stack.push(f); } else { list.missing++; if (view.ask) this.ask(s, p, (d * scale < 80 ? 10 : 1) * (q / limit) * worth, first); }
                 }
               }
             }
@@ -311,7 +356,7 @@ export class Clusters {
     }
   }
   /** Sends for what views have asked for and takes in what has come, up to so many megabytes. True when nothing is under way. */
-  step(megabytes: number, recover = true): boolean {
+  step(megabytes: number, recover = true, urgent = false): boolean {
     const { gl } = this, now = performance.now();
     let left = megabytes * 1e6;
     if (this.arrived.length) {
@@ -336,10 +381,11 @@ export class Clusters {
       gl.bindBuffer(gl.ARRAY_BUFFER, null);
       gl.bindBuffer(gl.COPY_WRITE_BUFFER, null);
     }
-    if (this.wants.size && this.busy < 10) {
+    const maxBusy = urgent ? 14 : 10, maxSent = urgent ? 80 : 40;
+    if (this.wants.size && this.busy < maxBusy) {
       const list = [...this.wants.values()].sort((a, b) => Number(b.first) - Number(a.first) || b.worth - a.worth);
       let sent = 0, full = false;
-      while (list.length && this.busy < 10 && sent < 40) {
+      while (list.length && this.busy < maxBusy && sent < maxSent) {
         const { shape: s, page, first } = list.shift()!;
         if (s.state[page]) continue;
         if (!first && (this.index.share < 0.15 || this.corners.share < 0.15)) break;
@@ -365,7 +411,7 @@ export class Clusters {
         this.busy++;
         const w = this.workers.reduce((a, b) => (b.asks < a.asks ? b : a));
         w.asks++;
-        w.worker.postMessage({ url: `${s.base}.${s.pages[page].part}.pages`, step: s.step, pages } satisfies Ask);
+        w.worker.postMessage({ url: `${s.base}.${s.pages[page].part}.pages`, step: s.step, pages, priority: first ? 'high' : 'low' } satisfies Ask);
       }
       if (full) { this.tight = Math.min(5, this.tight * 1.03); this.calm = now + 3000; }
     }

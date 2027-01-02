@@ -36,7 +36,7 @@ import { bodyPixels, peopleFrom } from './geometry/life/bodyMesh';
 import { rideView } from './geometry/life/ride';
 import { interiors } from './render/interiors';
 import { dressShopFolk } from './geometry/shopFolk';
-import { dressCitizens, loadCitizens, shapeCitizens } from './geometry/life/citizens';
+import { citizensNearReady, dressCitizens, holdBackgroundCitizens, loadCitizens, shapeCitizens } from './geometry/life/citizens';
 import { loadDogs } from './geometry/life/dogs';
 import { buildLivingCity, type FollowMode } from './geometry/living';
 import { buildTrees } from './geometry/trees';
@@ -417,6 +417,21 @@ async function init() {
       } },
     () => stage?.touch('shape')
   );
+  let walkTarget: { x: number; z: number; azimuth: number } | null = null;
+  let placeStart = false;
+  let holdingVeil = false;
+  const nearDom = (x: number, z: number) => Math.hypot(x - 205, z + 285) < 210;
+  const walkCone = (x: number, z: number, azimuth: number, reach = 80): Area => {
+    const fx = -Math.sin(azimuth), fz = -Math.cos(azimuth);
+    return (px, pz, r) => {
+      const dx = px - x, dz = pz - z, d = Math.hypot(dx, dz);
+      return d - r < 22 || (d - r < reach && dx * fx + dz * fz > 0.35 * d - r * 1.25);
+    };
+  };
+  const placeNear = (s: typeof controller.state, aspect: number, reach = 80): Area => {
+    const seen = seenFrom(s, aspect, 12);
+    return (px, pz, r) => seen(px, pz, r) && Math.hypot(px - s.target.x, pz - s.target.z) - r < reach;
+  };
   const painter = (stage = new Stage(
     renderer,
     scene,
@@ -425,7 +440,7 @@ async function init() {
     controller,
     () => pipeline.grid,
     (v, fine) => {
-      statues.select(walk.on ? { ...v, camera: walk.camera, horizon: stage?.horizon } : v, statueHidden, shownStatue, fine);
+      statues.select(walk.on ? { ...v, camera: walk.camera, horizon: stage?.horizon } : v, statueHidden, shownStatue, fine, walk.on && (facade.active || nearDom(walk.at.x, walk.at.z)), holdingVeil);
       living.settleParked(v.zoom, v.target);
     },
     cutaway,
@@ -485,16 +500,30 @@ async function init() {
     strip: (piece) => painter.strip(piece),
     hang: (picture, pixels, small, seen) => painter.hang(picture, pixels, small, seen),
     views: (): View[] => {
-      if (walk.on) {
-        const { x, z } = walk.at, disc = (reach: number) => (px: number, pz: number, r: number) => Math.hypot(px - x, pz - z) < reach + r;
+      if (walk.on || walkTarget) {
+        const { x, z } = walk.on ? walk.at : walkTarget!, azimuth = walk.on ? walk.azimuth : walkTarget!.azimuth;
+        const disc = (reach: number) => (px: number, pz: number, r: number) => Math.hypot(px - x, pz - z) < reach + r;
         // the picture is about as high as it is far away
         const dot = (far: number) => far * painter.dot(660);
         // Facade replaces the cathedral's outside within its fetch zone on foot
-        const skip = Math.hypot(x - 205, z + 285) < 210 ? (s: Section) => s.work.id.startsWith('stephansdom/') : undefined;
+        const skip = nearDom(x, z) ? (s: Section) => s.work.id.startsWith('stephansdom/') : undefined;
+        let fx = -Math.sin(azimuth), fz = -Math.cos(azimuth);
+        if (walk.on) {
+          const e = walk.camera.matrixWorld.elements, flat = Math.hypot(e[8], e[10]) || 1;
+          fx = -e[8] / flat;
+          fz = -e[10] / flat;
+        }
+        const cone: View = { x, z, near: true, area: walkCone(x, z, Math.atan2(-fx, -fz), 80), pixel: 0, dot, skip, ahead: [fx, fz] };
         const around = (radius: number, pixel: number): View => ({ x, z, near: true, radius, area: disc(radius), pixel, dot, skip });
-        return [around(145, 0), around(220, 0.1)];
+        return [cone, around(145, 0), around(220, 0.1)];
       }
-      const look = (s: typeof controller.state, slack: number): View => ({ x: s.target.x, z: s.target.z, near: s.zoom > FAR_ZOOM * 0.85, area: seenFrom(s, canvasSize(), slack), pixel: 1 / painter.sharpness(s.zoom), dot: () => painter.dot(s.zoom) });
+      const aspect = canvasSize();
+      const look = (s: typeof controller.state, slack: number): View => ({ x: s.target.x, z: s.target.z, near: s.zoom > FAR_ZOOM * 0.85, area: seenFrom(s, aspect, slack), pixel: 1 / painter.sharpness(s.zoom), dot: () => painter.dot(s.zoom) });
+      if (shownStatue || (placeStart && !loading.over)) {
+        const focus = shownStatue ? controller.heading : controller.state;
+        const close: View = { x: focus.target.x, z: focus.target.z, near: focus.zoom > FAR_ZOOM * 0.85, area: placeNear(focus, aspect, 80), pixel: 1 / painter.sharpness(focus.zoom), dot: () => painter.dot(focus.zoom) };
+        return [close, look(controller.state, 20), look(controller.heading, 20), look(controller.heading, THREE.MathUtils.clamp(25 * controller.heading.zoom, 50, 160))];
+      }
       // whoever looks from further up pans further, but would hardly see the fine shapes come in at the edge
       return [look(controller.state, 20), look(controller.heading, 20), look(controller.heading, THREE.MathUtils.clamp(25 * controller.heading.zoom, 50, 160))];
     },
@@ -641,6 +670,14 @@ async function init() {
       const zoom = r.close ? 660 / r.close[1] : Math.min(80, 330 / (Math.max(e.height, e.width * 0.75) * 0.72 + 1), (560 * Math.min(free.w / (e.width + 1), free.h / (e.height + 1))) / window.innerHeight);
       const [azimuth, elevation] = views[r.id] ?? Object.values(bestView(r, raisedBuildings, STATUE_TILT));
       controller.flyTo(r.x, r.z, zoom, azimuth, e.midY, elevation);
+    }
+    if (shown) {
+      builders.shipment?.view(sections.whenNeeded());
+      builders.ready();
+      sections.look(false);
+      const h = controller.heading;
+      statues.look(host.views(), h.zoom, false, true);
+      statues.select({ zoom: h.zoom, target: h.target, azimuth: h.azimuth, elevation: h.elevation }, statueHidden, shownStatue, false, false, false);
     }
   };
   const stepTour = (d: number) => showStatue(stops[(tourAt + d + stops.length) % stops.length]);
@@ -959,6 +996,7 @@ async function init() {
       clearFollow();
       tour.set(false);
       if (!walk.enter(x, z, azimuth, floor)) return;
+      walkTarget = null;
       requestInteriors(walk.at.x, walk.at.z, 0);
       inspectorEl.hidden = true;
       leaveStatue();
@@ -966,6 +1004,18 @@ async function init() {
       cutOnMap = cutaway.enabled;
       controller.asleep = true;
       painter.enterStreet();
+      builders.shipment?.view(sections.whenNeeded());
+      builders.ready();
+      sections.look(false);
+      const walkBehind = painter.horizon?.from(walk.camera.position.x, walk.camera.position.y, walk.camera.position.z) ?? null;
+      facade.update(walk.camera.position, walk.camera, walkBehind, true);
+      void shapeCitizens(true);
+      const e = walk.camera.matrixWorld.elements, flat = Math.hypot(e[8], e[10]) || 1;
+      setLifeView(painter.lifeArea(walk.camera.position, -e[8] / flat, -e[10] / flat), false, 13);
+      peopleFrom(walk.camera.position, walk.camera, renderer.domElement.height);
+      dressCitizens(renderer, './data/');
+      statues.look(host.views(), 28, false, true);
+      statues.select({ camera: walk.camera, horizon: painter.horizon, zoom: 7.9, target: walk.at, azimuth: walk.azimuth, elevation: 0.3 }, statueHidden, shownStatue, facade.ready, facade.active || nearDom(walk.at.x, walk.at.z), holdingVeil);
     } else {
       walk.leave();
       G.gVeil.value.w = 0;
@@ -1055,30 +1105,74 @@ async function init() {
   if (params.has('satellite')) setSatellite(true);
   atmosphere.update(0, controller.camera, controller.zoom, false, true);
 
-  (window as unknown as Record<string, unknown>).__tinyWien = { sections, scenes, controller, cutaway, living, applyMood, setClock, setSeason, setWeather, atmosphere, grid, stage, satellite, G, SCANS, pipeline, data, scene, renderer, tour, walk, setWalk, indoors, facade };
+  let wantsWalk = params.has('walk');
+  placeStart = !loading.covers && (wantsWalk || !!statueParam || !!(view && presets[view]) || (params.has('x') && params.has('z')));
+  if (wantsWalk) walkTarget = { x: controller.state.target.x, z: controller.state.target.z, azimuth: controller.state.azimuth };
+  const walkPreview = walkTarget ? (() => {
+    const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+    const fov = THREE.MathUtils.radToDeg(aspect < 1 ? Math.min(1.5, 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(62) / 2) / Math.sqrt(aspect))) : THREE.MathUtils.degToRad(62));
+    const c = new THREE.PerspectiveCamera(fov, aspect, 0.12, 2500);
+    c.position.set(walkTarget.x, groundHeight(walkTarget.x, walkTarget.z) + 1.9, walkTarget.z);
+    c.rotation.set(0.04, walkTarget.azimuth, 0, 'YXZ');
+    c.updateMatrixWorld();
+    return c;
+  })() : null;
+
+  (window as unknown as Record<string, unknown>).__tinyWien = { sections, scenes, controller, cutaway, living, applyMood, setClock, setSeason, setWeather, atmosphere, grid, stage, satellite, G, SCANS, pipeline, data, scene, renderer, tour, walk, setWalk, indoors, facade, statues, loading };
 
   // the parts may come in now; what is in view has to stand before the picture gives way to the city
+  const initAt = performance.now();
   pipeline.prepare(scene, controller.camera);
   painter.prepare(pipeline.sceneTarget);
   await covered;
   if (!loading.covers) builders.shipment?.view(sections.whenNeeded());
+  if (wantsWalk) {
+    holdBackgroundCitizens(true);
+    void loadBelow();
+    void figures.then(() => shapeCitizens(true));
+  }
   go();
   const roofOf = roofKeys(allBuildings);
   // a house somebody can walk through does not hide what lies behind it
   const passable = new Set(WALKS.flatMap((w) => w.open.flatMap((ring) => ring.flatMap(([x, z]) => footprints.at(x, z)))));
   const byPlan = (i: number): boolean => !skip.has(i) && !passable.has(i);
   painter.horizon = params.has('allhouses') ? null : new Horizon(raisedBuildings, byPlan, (i) => eavesMin(roofs, roofOf[i], buildingBase(i)));
-  const makeStands = (ahead?: Area) => sections.standIns(allBuildings, (i) => ({ wall: facades?.[allBuildings[i].id]?.wall, roof: roofTone(roofs, roofOf[i]) }), ahead);
+  const walkBehind = walkPreview ? painter.horizon?.from(Math.round(walkPreview.position.x / 6) * 6, walkPreview.position.y, Math.round(walkPreview.position.z / 6) * 6) ?? null : null;
+  if (walkPreview) {
+    facade.update(walkPreview.position, walkPreview, walkBehind, true);
+    statues.select({ camera: walkPreview, horizon: painter.horizon, zoom: 7.9, target: walkPreview.position, azimuth: walkTarget!.azimuth, elevation: 0.3 }, statueHidden, shownStatue, false, nearDom(walkTarget!.x, walkTarget!.z), true);
+  } else if (placeStart) {
+    const s = controller.state;
+    statues.select({ zoom: s.zoom, target: s.target, azimuth: s.azimuth, elevation: s.elevation }, statueHidden, shownStatue, false, false, true);
+  }
+  const eaveOf = (i: number) => {
+    const es = eavesMin(roofs, roofOf[i], buildingBase(i))?.filter((v) => Number.isFinite(v));
+    if (!es?.length) return undefined;
+    es.sort((a, b) => a - b);
+    return es[es.length >> 1];
+  };
+  const makeStands = (ahead?: Area) => sections.standIns(allBuildings, (i) => ({ wall: facades?.[allBuildings[i].id]?.wall, roof: roofTone(roofs, roofOf[i]), eave: eaveOf(i) }), ahead);
   /** What has to stand before the city opens, if a picture covers the rest: metres up the screen from its middle. */
   const ENOUGH = 110;
   const early = loading.covers && !builders.alone;
   const middle = () => seenFrom(controller.state, canvasSize(), -140 / controller.state.zoom);
   /** While the workers build the last parts, all that the first picture needs besides them. */
   const rehearse = async () => {
-    await makeStands(middle());
+    await makeStands(wantsWalk ? undefined : middle());
     await living.peopled.catch(console.error);
     for (const part of [scene, living.parked, indoors.doors.group]) pipeline.prepare(scene, controller.camera, part);
     await compiled(renderer);
+    if (walkPreview) {
+      const e = walkPreview.matrixWorld.elements, flat = Math.hypot(e[8], e[10]) || 1;
+      setLifeView(painter.lifeArea(walkPreview.position, -e[8] / flat, -e[10] / flat), false, 13);
+      living.update(0);
+      await breath();
+      peopleFrom(walkPreview.position, walkPreview, renderer.domElement.height);
+      dressCitizens(renderer, './data/');
+      pipeline.prepareControls();
+      await painter.prepareStreet(pipeline.sceneTarget);
+      return;
+    }
     living.update(0);
     await breath();
     setLifeView(painter.liveArea(), controller.zoom < FAR_ZOOM, controller.zoom);
@@ -1090,22 +1184,34 @@ async function init() {
       await painter.prepareStreet(pipeline.sceneTarget);
     }
   };
+  if (placeStart) {
+    builders.release();
+    if (host.views()[0].near) builders.ready();
+  }
   let rehearsal: Promise<void> | null = null, idle = 0, calm = 0, looks = 0;
   await new Promise<void>((done) => {
     const look = () => {
       sections.look();
-      if (!early) statues.look(host.views(), controller.zoom, false);
+      if (!early) statues.look(host.views(), wantsWalk ? 28 : controller.zoom, false, placeStart);
+      if (walkPreview) {
+        facade.update(walkPreview.position, walkPreview, walkBehind, true);
+        statues.select({ camera: walkPreview, horizon: painter.horizon, zoom: 7.9, target: walkPreview.position, azimuth: walkTarget!.azimuth, elevation: 0.3 }, statueHidden, shownStatue, facade.ready, facade.active || nearDom(walkTarget!.x, walkTarget!.z), true);
+      } else if (placeStart) {
+        const s = controller.state;
+        statues.select({ zoom: s.zoom, target: s.target, azimuth: s.azimuth, elevation: s.elevation }, statueHidden, shownStatue, false, false, true);
+      }
       const clear = clearAround(controller.state, sections.missing());
-      if (streets.furniture && streets.walk && clear > ENOUGH / 2) rehearsal ??= rehearse();
+      if (streets.furniture && streets.walk && (placeStart || clear > ENOUGH / 2)) rehearsal ??= rehearse();
+      const readySections = sections.fine && (placeStart ? statues.nearFine && (wantsWalk || statues.nearReady) : statues.fine);
       // who has begun to look around gets the city as soon as the middle of the view stands, with blocks at its edges
-      if ((sections.fine && statues.fine) || (early && clear > ENOUGH) || (loading.used && sections.stands(middle()))) done();
+      if (readySections || (placeStart && performance.now() - initAt > 12000) || (early && clear > ENOUGH) || (loading.used && sections.stands(middle()))) done();
       else {
         // somebody looks around: what is in the middle now comes first, and is enough
         if (loading.used && looks++ % 10 === 0) builders.shipment?.view(sections.whenNeeded(middle()));
         // what mostly is enough has come, but this window shows more
-        if (builders.quiet && ++calm > 5) builders.shipment!.wider();
+        if (!placeStart && builders.quiet && ++calm > 5) builders.shipment!.wider();
         // all that came with the site for this view stands, and more is needed
-        if (builders.quiet && (++idle > 20 || loading.used)) {
+        if (!placeStart && builders.quiet && (++idle > 20 || loading.used)) {
           builders.release();
           // whoever comes in close up waits for the fine shapes as well; from afar they have time until the city is open
           if (host.views()[0].near) builders.ready();
@@ -1115,7 +1221,7 @@ async function init() {
     };
     look();
   });
-  loading.add(0, 'Turning on the light…');
+  loading.add(0, wantsWalk ? 'Stepping into the street…' : 'Turning on the light…');
   await rehearsal;
   const late = !sections.whole;
   if (late) {
@@ -1140,14 +1246,31 @@ async function init() {
   pipeline.prepare(scene, controller.camera, indoors.doors.group);
   painter.sendMoving();
   await Promise.all([compiled(renderer), painter.ready, leaves]);
-  await painter.finish();
-  loading.open(clearAround(controller.state, sections.missing()));
-  setProgramsLive(true);
-  if (early) statues.look(host.views(), controller.zoom, false);
-  painter.covered = !loading.over;
-  builders.ease(false);
-  builders.release();
-  builders.shipment?.rest();
+
+  // Use the same raised paving that carries the walker. A shop's floor
+  // stays fixed at its threshold as the street rises or falls beside it.
+  const pavement = (x: number,z: number) => {
+    const on = living.grid()!;
+    return groundHeight(x,z) + on.height(x,z,on.free(x,z,ROAD | TRACK) ? 0.32 : 0.2);
+  };
+  let updateInteriors: ReturnType<typeof interiors> | undefined;
+  function requestInteriors(x: number, z: number, dt: number) {
+    if (walk.on && document.body.dataset.ready === "1" && living.grid())
+      (updateInteriors ??= interiors(renderer, pavement))(x, z, dt, atmosphere.look.windows, walk.azimuth);
+  }
+  const startWalk = async () => {
+    await loadBelow();
+    if (!statueParam && !(view && presets[view]) && params.has('x') && params.has('z')) {
+      const x = Number(params.get('x')), z = Number(params.get('z')), az = controller.view.azimuth;
+      for (const hall of indoors.halls) {
+        const floor = await hall.arrival(x, z);
+        if (walk.on) return;
+        if (floor !== null) return setWalk(true, x, z, az, floor);
+      }
+    }
+    setWalk(true);
+  };
+
   const seenAll = async () => {
     let striding = false;
     const from = { ...controller.state, target: controller.state.target.clone() }, painted = (s: Section) => joined.get(s)! <= painter.shown;
@@ -1166,7 +1289,42 @@ async function init() {
     while (!sections.fine) await new Promise((r) => setTimeout(r, 300));
     builders.ease(true);
   };
-  void seenAll();
+
+  let bgReleased = false;
+  const releaseBackground = () => {
+    if (bgReleased) return;
+    bgReleased = true;
+    holdingVeil = false;
+    courier.live = true;
+    holdBackgroundCitizens(false);
+    setProgramsLive(true);
+    if (early) statues.look(host.views(), controller.zoom, false);
+    painter.covered = !loading.over;
+    builders.ease(false);
+    builders.release();
+    builders.shipment?.rest();
+    if (walk.on) statues.select({ camera: walk.camera, horizon: painter.horizon, zoom: 7.9, target: walk.at, azimuth: walk.azimuth, elevation: 0.3 }, statueHidden, shownStatue, facade.ready, facade.active || nearDom(walk.at.x, walk.at.z), false);
+    if (placeStart && !params.has('plain')) void fetchScans(renderer, 'data/surfaces/', ['asphalt', 'granite', 'guss', 'plaster', 'aged', 'mossy', 'flaking', 'runs', 'stone', 'lawn', 'soil'], () => painter.touch('look'));
+    void seenAll();
+  };
+
+  let holdStart = 0, nearDrawn = 0;
+  if (wantsWalk) {
+    holdingVeil = true;
+    holdStart = performance.now();
+    wantsWalk = false;
+    if (living.grid()) await startWalk();
+    else wantsWalk = true;
+  } else {
+    await painter.finish();
+    if (placeStart) {
+      holdingVeil = true;
+      holdStart = performance.now();
+    } else {
+      loading.open(clearAround(controller.state, sections.missing()));
+      releaseBackground();
+    }
+  }
 
   void (builders.alone ? sections.complete : Promise.resolve()).then(() => canvases.collect(scene));
   void sections.stored.then((all) => {
@@ -1188,54 +1346,42 @@ async function init() {
 
   let prev = performance.now();
   let frameCount = 0;
-  let wantsWalk = params.has('walk');
-  const startWalk = async () => {
-    if (!statueParam && !(view && presets[view]) && params.has('x') && params.has('z')) {
-      const x = Number(params.get('x')), z = Number(params.get('z')), az = controller.view.azimuth;
-      for (const hall of indoors.halls) {
-        const floor = await hall.arrival(x, z);
-        if (walk.on) return;
-        if (floor !== null) return setWalk(true, x, z, az, floor);
-      }
-    }
-    setWalk(true);
-  };
+  let visibleFrames = 0;
   /** the light the map was last painted in, and whether it was still being worked out */
   let shone = 0, working = false;
   /** one frame from within the streets */
   const lately: number[] = [];
-  // Use the same raised paving that carries the walker. A shop's floor
-  // stays fixed at its threshold as the street rises or falls beside it.
-  const pavement = (x: number,z: number) => {
-    const on = living.grid()!;
-    return groundHeight(x,z) + on.height(x,z,on.free(x,z,ROAD | TRACK) ? 0.32 : 0.2);
+  let cachedBehindKey = '', cachedBehind: ReturnType<Horizon['from']> | null = null;
+  const behindFor = (pos: THREE.Vector3) => {
+    if (!painter.horizon) return null;
+    const sx = Math.round(pos.x / 6) * 6, sy = Math.round(pos.y / 1.5), sz = Math.round(pos.z / 6) * 6;
+    const k = `${sx} ${sy} ${sz}`;
+    if (k !== cachedBehindKey) { cachedBehindKey = k; cachedBehind = painter.horizon.from(sx, pos.y, sz); }
+    return cachedBehind;
   };
-  let updateInteriors: ReturnType<typeof interiors> | undefined;
-  function requestInteriors(x: number, z: number, dt: number) {
-    if (walk.on && document.body.dataset.ready === "1" && living.grid())
-      (updateInteriors ??= interiors(renderer, pavement))(x, z, dt, atmosphere.look.windows, walk.azimuth);
-  }
   const stroll = (dt: number, gap: number) => {
-    lately.push(gap);
-    if (lately.length === 50) {
-      const usual = lately.sort((a, b) => a - b)[25];
-      // in the church a coarser drawing, put together over several pictures, costs least
-      if (usual > 21 && (indoors.within > 0.5 ? indoors.coarser() : facade.ready && facade.coarser())) { /* seen to */ }
-      // while parts of the city are still on their way the frames take long because of them
-      else if (sections.whole && performance.now() > spared) {
-        if (was && usual > was * 0.9) {
-          // it was not the pixels: they are wanted back
-          thrift--;
-          fit();
-          was = 0;
-          spared = performance.now() + 60000;
-        } else if (usual > 21 && thrift < 3) {
-          was = usual;
-          thrift++;
-          fit();
-        } else was = 0;
+    if (!holdingVeil) {
+      lately.push(gap);
+      if (lately.length === 50) {
+        const usual = lately.sort((a, b) => a - b)[25];
+        // in the church a coarser drawing, put together over several pictures, costs least
+        if (usual > 21 && (indoors.within > 0.5 ? indoors.coarser() : facade.ready && facade.coarser())) { /* seen to */ }
+        // while parts of the city are still on their way the frames take long because of them
+        else if (sections.whole && performance.now() > spared) {
+          if (was && usual > was * 0.9) {
+            // it was not the pixels: they are wanted back
+            thrift--;
+            fit();
+            was = 0;
+            spared = performance.now() + 60000;
+          } else if (usual > 21 && thrift < 3) {
+            was = usual;
+            thrift++;
+            fit();
+          } else was = 0;
+        }
+        lately.length = 0;
       }
-      lately.length = 0;
     }
     walk.update(dt);
     const { at, camera, azimuth } = walk;
@@ -1252,7 +1398,7 @@ async function init() {
     // that fog lies over the roofs seen from above; in the street one stands in it
     const over = G.gMist.value.x;
     G.gMist.value.x = 0;
-    if (grid.busy || frameCount % 4 === 0) grid.step(dt, false, 0.2);
+    if (grid.busy || frameCount % 4 === 0) grid.step(dt, false, holdingVeil ? 0.8 : 0.2);
     const e = camera.matrixWorld.elements, flat = Math.hypot(e[8], e[10]) || 1;
     setLifeView(painter.lifeArea(camera.position, -e[8] / flat, -e[10] / flat), false, 13);
     rideView.zoom = 9;
@@ -1260,10 +1406,11 @@ async function init() {
     rideView.near = { x: camera.position.x, z: camera.position.z, r: 36 };
     pipeline.setStreet(camera, G.gZenith.value, azimuth, walk.tilt, atmosphere.time, gap / 1000);
     dressCitizens(renderer, './data/');
-    dressShopFolk(renderer, './data/');
+    if (!holdingVeil) dressShopFolk(renderer, './data/');
     peopleFrom(camera.position, camera, renderer.domElement.height);
     indoors.update(camera.position, outside(), dt);
-    facade.update(camera.position);
+    facade.update(camera.position, camera, holdingVeil || !facade.ready ? behindFor(camera.position) : null, holdingVeil);
+    if (holdingVeil) statues.select({ camera, horizon: painter.horizon, zoom: 7.9, target: at, azimuth, elevation: 0.3 }, statueHidden, shownStatue, facade.ready, facade.active || nearDom(at.x, at.z), true);
     readPanels(camera, dt);
     mow(indoors.within ? null : { x: at.x, z: at.z, ahead: [-e[8] / flat, -e[10] / flat], pixel: [0, (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / pipeline.grid.h], high: 1 });
     // by day eyes get used to the shade of a narrow street; under a roof they forget it, or they would be dazzled twice on coming out
@@ -1279,19 +1426,32 @@ async function init() {
   const dark = () => 1 + 0.35 * atmosphere.look.night;
   /** `open`: it can be used; `ready`: all in view is there as well */
   const settled = () => {
-    if (++frameCount === 3) {
+    frameCount++;
+    if (holdingVeil) {
+      const nearDone = walk.on
+        ? sections.stands() && statues.nearReady && citizensNearReady() && (indoors.holds(walk.camera.position) || facade.nearReady(walk.camera, behindFor(walk.camera.position)))
+        : sections.stands() && statues.nearReady;
+      nearDrawn = nearDone ? nearDrawn + 1 : 0;
+      const now = performance.now();
+      if (nearDrawn >= 2 || now - holdStart > 10000 || now - initAt > 17000) {
+        loading.open(clearAround(controller.state, sections.missing()));
+        releaseBackground();
+      }
+      return;
+    }
+    if (++visibleFrames === 3) {
       document.body.dataset.open = '1';
       if (early || !rehearsal) pipeline.prepareControls();
       grid.prepareLamps();
       // the surfaces as they were photographed, what covers most first
-      if (!params.has('plain')) void fetchScans(renderer, 'data/surfaces/', ['asphalt', 'granite', 'guss', 'plaster', 'aged', 'mossy', 'flaking', 'runs', 'stone', 'lawn', 'soil'], () => painter.touch('look'));
+      if (!placeStart && !params.has('plain')) void fetchScans(renderer, 'data/surfaces/', ['asphalt', 'granite', 'guss', 'plaster', 'aged', 'mossy', 'flaking', 'runs', 'stone', 'lawn', 'soil'], () => painter.touch('look'));
     }
-    if (frameCount >= 3 && loading.over && !document.body.dataset.ready) {
+    if (visibleFrames >= 3 && loading.over && !document.body.dataset.ready) {
       document.body.dataset.ready = '1';
       sections.opened();
       since = performance.now();
       // for whoever goes for a walk: the clouds and the people lie at hand
-      setTimeout(() => void fetch('./data/sky/cumulus.bin', { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {}).then(shapeCitizens), 5000);
+      setTimeout(() => void fetch('./data/sky/cumulus.bin', { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {}).then(() => shapeCitizens()), 5000);
     }
   };
   let resting = '', since = 0;
@@ -1315,7 +1475,7 @@ async function init() {
         if (key !== resting) [resting, since] = [key, now];
       }
       sections.look(now - since >= 1000);
-      statues.look(views, walk.on ? 28 : Math.max(controller.zoom, controller.heading.zoom), loading.over);
+      statues.look(views, walk.on ? 28 : Math.max(controller.zoom, controller.heading.zoom), loading.over, holdingVeil);
     }
     living.update(dt);
     christmas?.update(dt);

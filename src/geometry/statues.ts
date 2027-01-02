@@ -69,24 +69,28 @@ const TOGETHER = 256, BETWEEN = 65536, SPAN = 1.5e6;
 
 let whole: Promise<ArrayBuffer> | null = null;
 /** Part of the file with the far meshes. Servers that know no parts send all of it. */
-async function farPart(from: number, to: number): Promise<ArrayBuffer> {
+async function farPart(from: number, to: number, urgent = false): Promise<ArrayBuffer> {
   if (whole) return (await whole).slice(from, to);
   return need('./data/statues.bin', async (res) => {
     if (res.status === 206) return res.arrayBuffer();
     const all = await res.arrayBuffer();
     whole ??= Promise.resolve(all);
     return all.slice(from, to);
-  }, { headers: { Range: `bytes=${from}-${to - 1}` }, priority: 'low' });
+  }, { headers: { Range: `bytes=${from}-${to - 1}` }, priority: urgent ? 'high' : 'low' });
 }
 
 export interface Statues {
   group: THREE.Group;
   /** picks near or far shapes for a view */
-  select: (view: { camera?: THREE.PerspectiveCamera; horizon?: Horizon | null; zoom: number; target: THREE.Vector3; azimuth: number; elevation: number }, hidden: (r: StatueRecord) => boolean, shown: StatueRecord | null, fine?: boolean) => void;
-  /** Fetches the shapes that the views need, the first view first, then those around, and lets go of others when they become too many. `prefetch`: also fetch statues outside the current views. */
-  look: (views: Array<{ x: number; z: number; area: Area }>, zoom: number, prefetch?: boolean) => void;
+  select: (view: { camera?: THREE.PerspectiveCamera; horizon?: Horizon | null; zoom: number; target: THREE.Vector3; azimuth: number; elevation: number }, hidden: (r: StatueRecord) => boolean, shown: StatueRecord | null, fine?: boolean, skipDomSaints?: boolean, holdFar?: boolean) => void;
+  /** Fetches the shapes that the views need, the first view first, then those around, and lets go of others when they become too many. `prefetch`: also fetch statues outside the current views. `nearOnly`: fetch only `views[0]` (near 80 m LOS). */
+  look: (views: Array<{ x: number; z: number; area: Area }>, zoom: number, prefetch?: boolean, nearOnly?: boolean) => void;
   /** nothing is missing in the first two views last looked at */
   readonly fine: boolean;
+  /** nothing is missing in `views[0]` (near 80 m LOS) */
+  readonly nearFine: boolean;
+  /** all visible near-80m statues from the last `select()` have their shapes */
+  readonly nearReady: boolean;
   /** whether its shape has arrived */
   here: (r: StatueRecord) => boolean;
   setNight: (glow: number) => void;
@@ -152,9 +156,9 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
     return m;
   };
 
-  let busy = false, fine = false, unseen = false;
+  let busy = false, fine = false, nearFine = false, unseen = false, nearPending = 0, selectedOnce = false;
   /** the far meshes of some statues, neighbours in the file with one request; copies sharing one mesh are fetched and decoded once */
-  const fetchFar = async (some: Slot[], seen: boolean) => {
+  const fetchFar = async (some: Slot[], seen: boolean, urgent: boolean) => {
     busy = true;
     // group by offset so `also` copies are downloaded and meshopt-decoded once
     const byOff = new Map<number, Slot[]>();
@@ -179,7 +183,7 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
       for (let run = queue.shift(); run; run = queue.shift()) {
         const come: THREE.Mesh[] = [];
         try {
-          const [bin] = await Promise.all([farPart(run.from, run.to), MeshoptDecoder.ready]);
+          const [bin] = await Promise.all([farPart(run.from, run.to, urgent), MeshoptDecoder.ready]);
           for (const [off, list] of run.groups) {
             if (due()) await breath();
             const l = list[0].r.lods[1], decoded = statueBytes(new Uint8Array(bin, off - run.from, codedOf(l)), l);
@@ -204,7 +208,7 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
     await Promise.all([lane(), lane()]);
     busy = false;
   };
-  const look: Statues['look'] = (views, zoom, prefetch = true) => {
+  const look: Statues['look'] = (views, zoom, prefetch = true, nearOnly = false) => {
     const now = performance.now();
     const ranked = slots.map((slot) => {
       const { position: p } = slot.g, l = slot.r.lods[0], size = Math.max(l.hi[0] - l.lo[0], l.hi[1] - l.lo[1]) * (slot.r.scale ?? 1);
@@ -214,23 +218,25 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
     }).sort((a, b) => a.k - b.k || a.d - b.d);
     // flat reliefs have nothing to show from afar
     const missing = ranked.filter(({ slot }) => !slot.far && slot.r.lods[1].n);
+    nearFine = !missing.some(({ k }) => k === 0);
     fine = !missing.some(({ k }) => k < 2);
     if (!busy) {
-      // before the opening view is ready fetch only what is in view (k < 2); margin and off-screen statues follow once ready
-      const limit = prefetch ? views.length : 2;
-      const due = missing.filter(({ slot, k }) => (slot.asked ?? 0) < now && (k < limit || (prefetch && held < HELD * 0.8)));
+      // before the opening view is ready fetch only what is in view (k < 2, or k < 1 when nearOnly); margin and off-screen statues follow once ready
+      const limit = nearOnly ? 1 : prefetch ? views.length : 2;
+      const due = missing.filter(({ slot, k }) => (slot.asked ?? 0) < now && (k < limit || (prefetch && !nearOnly && held < HELD * 0.8)));
+      const urgent = due.length > 0 && due[0].k === 0;
       const seen = due.length > 0 && due[0].k < views.length;
       if (due.length) {
         const picked: Slot[] = [], offs = new Set<number>();
         for (const { slot, k } of due) {
-          if ((k < views.length) !== seen) continue;
+          if (urgent ? k !== 0 : (k < views.length) !== seen) continue;
           const off = slot.r.lods[1].off;
           if (!offs.has(off) && offs.size >= TOGETHER) continue;
           offs.add(off);
           picked.push(slot);
         }
         if (picked.length) {
-          void fetchFar(picked, seen);
+          void fetchFar(picked, seen, urgent);
           unseen ||= !seen;
         }
       } else if (unseen) {
@@ -256,13 +262,37 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
 
   let told: ReturnType<typeof setTimeout> | undefined;
   const nearFiles = new Map<string, Promise<Uint8Array>>();
+  let activeNear = 0, holdFarNear = false;
+  let queuedNear: Array<{ slot: Slot; tier: number }> = [];
   /** one after the other: at the start of a walk many come at once */
   let placing: Promise<unknown> = Promise.resolve();
-  const loadNear = (slot: (typeof slots)[number]) => {
+  const pumpNear = () => {
+    for (let i = 0; i < queuedNear.length; ) {
+      const { slot, tier } = queuedNear[i];
+      if (slot.near || slot.loading) { queuedNear.splice(i, 1); continue; }
+      if (holdFarNear && tier > 1) break;
+      const cap = tier <= 1 ? 6 : 3;
+      if (activeNear >= cap && !nearFiles.has(slot.r.id)) {
+        if (tier > 1) break;
+        i++;
+        continue;
+      }
+      queuedNear.splice(i, 1);
+      loadNear(slot, tier <= 1 ? 'high' : 'low');
+    }
+  };
+  const loadNear = (slot: (typeof slots)[number], priority: RequestPriority) => {
     slot.loading = true;
     const { id } = slot.r;
     // those that stand in several places are asked for by all of them at once
-    if (!nearFiles.has(id)) nearFiles.set(id, nearShape(id).finally(() => nearFiles.delete(id)));
+    if (!nearFiles.has(id)) {
+      activeNear++;
+      nearFiles.set(id, nearShape(id, priority).finally(() => {
+        activeNear--;
+        nearFiles.delete(id);
+        pumpNear();
+      }));
+    }
     nearFiles
       .get(id)!
       .then(async (buf) => {
@@ -275,37 +305,53 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
         told ??= setTimeout(() => {
           told = undefined;
           arrived([], [], true);
-        }, 250);
+        }, holdFarNear ? 40 : 250);
       })
       .catch(() => (slot.loading = false));
   };
-  const select: Statues['select'] = ({ camera, horizon, zoom, target, azimuth, elevation }, hidden, shown, fine = false) => {
+  const frustum = new THREE.Frustum(), projScreen = new THREE.Matrix4();
+  const select: Statues['select'] = ({ camera, horizon, zoom, target, azimuth, elevation }, hidden, shown, fine = false, skipDomSaints = false, holdFar = false) => {
     const close = zoom >= NEAR_ZOOM;
     // generous half view width in metres at this zoom
     const reach = 700 / zoom + 30;
     const focal = camera ? window.innerHeight * window.devicePixelRatio / (2 * Math.tan(THREE.MathUtils.degToRad(camera.getEffectiveFOV()) / 2)) : 0;
     const back = new THREE.Vector3().setFromSphericalCoords(1, Math.PI / 2 - elevation, azimuth);
     const from = new THREE.Vector3();
+    if (camera) frustum.setFromProjectionMatrix(projScreen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    const wantNear: Array<{ slot: Slot; tier: number; score: number }> = [];
+    let pending = 0;
+    selectedOnce = true;
     for (const slot of slots) {
       // the finer shapes of the cathedral come with saints of their own; what else is on it is as dark as they are
-      const { id } = slot.r, dom = fine && id.startsWith('dom-');
+      const { id } = slot.r, dom = fine && id.startsWith('dom-'), skipSaint = (fine || skipDomSaints) && id.startsWith('dom-heilige-');
       slot.g.visible = !hidden(slot.r) && !(dom && id.startsWith('dom-heilige-'));
       // The map projects onto a plane. In perspective a turn in place
       // changes neither the distance to the scan nor its projected spacing.
-      let inReach: boolean;
+      let inReach: boolean, dist: number, inSight: boolean;
       if (camera) {
-        const distance = camera.position.distanceTo(slot.centre);
+        dist = camera.position.distanceTo(slot.centre);
         const limit = slot.detail * focal;
         // Fetch ahead of the switch and retain detail on the way out.
-        inReach = distance < limit + 18;
-        slot.detailed = distance < limit + (slot.detailed ? 9 : 0);
+        inReach = dist < limit + 18;
+        slot.detailed = dist < limit + (slot.detailed ? 9 : 0);
+        inSight = dist < 14 || frustum.intersectsBox(slot.bounds);
       } else {
         slot.detailed = undefined;
+        dist = Math.hypot(slot.g.position.x - target.x, slot.g.position.z - target.z);
         inReach = close && from.copy(slot.g.position).sub(target).projectOnPlane(back).length() < reach;
+        inSight = inReach;
       }
       // A turn may reveal any side of the street, but cannot reveal a scan
       // entirely behind another building. Keep its distant mesh available.
-      if (slot.g.visible && inReach && !slot.near && !slot.loading && !horizon?.hidesBox(slot.bounds)) loadNear(slot);
+      const occluded = !!horizon?.hidesBox(slot.bounds);
+      const isShown = slot.r === shown;
+      const tier = isShown ? 0 : inSight && dist < 80 ? 1 : inSight ? 2 : 3;
+      if (slot.g.visible && !skipSaint && !occluded) {
+        if (tier <= 1 && ((slot.detailed ?? inReach) ? !slot.near : (slot.r.lods[1].n > 0 && !slot.far))) pending++;
+        if (inReach && !slot.near && !slot.loading) {
+          wantNear.push({ slot, tier, score: dist / Math.max(0.5, slot.detail * 40) });
+        }
+      }
       const showNear = (slot.detailed ?? inReach) && !!slot.near;
       if (slot.near) slot.near.visible = showNear;
       if (slot.far) slot.far.visible = !showNear;
@@ -317,6 +363,11 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
         else slot.near.material = material;
       }
     }
+    nearPending = pending;
+    holdFarNear = holdFar;
+    wantNear.sort((a, b) => a.tier - b.tier || a.score - b.score);
+    queuedNear = wantNear.map(({ slot, tier }) => ({ slot, tier }));
+    pumpNear();
   };
 
   return {
@@ -325,6 +376,12 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
     look,
     get fine() {
       return fine;
+    },
+    get nearFine() {
+      return nearFine;
+    },
+    get nearReady() {
+      return selectedOnce && nearPending === 0 && !told;
     },
     here: (r) => standing.get(r)!.far !== undefined || standing.get(r)!.near !== undefined,
     setNight: (glow) => void (statueGlow.value = glow),
@@ -392,13 +449,13 @@ export function bestView(r: StatueRecord, buildings: BuildingRecord[], tilt: num
 }
 
 /** the fine shape of a statue; the published ones are compressed, see vite.config.ts */
-async function nearShape(id: string): Promise<Uint8Array> {
+async function nearShape(id: string, priority: RequestPriority = 'auto'): Promise<Uint8Array> {
   await MeshoptDecoder.ready;
-  if (!import.meta.env.PROD) return need(`./data/statues/${id}.bin`, async (res) => new Uint8Array(await res.arrayBuffer()));
+  if (!import.meta.env.PROD) return need(`./data/statues/${id}.bin`, async (res) => new Uint8Array(await res.arrayBuffer()), { priority });
   return need('./data/statues/' + sharedFile('data/statues', id + '.bin') + '.gz', async (res) => {
     const bytes = new Uint8Array(await res.arrayBuffer());
     // some servers say `content-encoding: gzip` for such files, and the browser has unpacked them already
     if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return bytes;
     return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-  });
+  }, { priority });
 }

@@ -318,8 +318,8 @@ const gridOf = (data: Uint32Array): THREE.DataTexture => {
 /** the table at the beginning of people.bin takes up less */
 const TABLE = 65536;
 /** the shapes of everybody, which only somebody on foot needs */
-let shapes: (() => Promise<void>) | null = null, coming: Promise<void> | undefined;
-export const shapeCitizens = (): Promise<void> => (coming ??= shapes?.().catch((e) => console.error('nobody to be met', e)) ?? Promise.resolve());
+let shapes: ((urgent: boolean) => Promise<void>) | null = null, coming: Promise<void> | undefined;
+export const shapeCitizens = (urgent = false): Promise<void> => (coming ??= shapes?.(urgent).catch((e) => console.error('nobody to be met', e)) ?? Promise.resolve());
 
 /** Who they are. To be called before the crowd is built; without the file everybody stays a plain figure. */
 export async function loadCitizens(base: string): Promise<void> {
@@ -349,8 +349,8 @@ export async function loadCitizens(base: string): Promise<void> {
       if (cast) ofKind[p.kind].push(i);
     });
     uniforms.uFolk.value = gridOf(all);
-    shapes = async () => {
-      const data = first.byteLength > TABLE ? first : await need(url, (r) => r.arrayBuffer(), { priority: 'low' });
+    shapes = async (urgent) => {
+      const data = first.byteLength > TABLE ? first : await need(url, (r) => r.arrayBuffer(), { priority: urgent ? 'high' : 'low' });
       const whole = new Uint32Array((head + table.corners) * 4), old = uniforms.uFolk.value;
       whole.set(all);
       whole.set(new Uint32Array(data, 4 + n, table.corners * 4), head * 4);
@@ -383,6 +383,37 @@ export async function loadCitizens(base: string): Promise<void> {
 let wanted = false, overview = false;
 const arrived: number[] = [];
 export const arrival = (who: number, now: number) => Math.min(1, Math.max(0, (now - arrived[who - 1]) / 300));
+/** Screen height (px) of each cast member currently visible within 80 m (1-indexed by `who`). */
+const needPx = new Float32Array(128);
+let missingVisible = 0, seenVisible = 0, haveFocus = false, holdBackground = false;
+const waiters: Array<() => void> = [];
+const wake = () => { while (waiters.length) waiters.pop()!(); };
+export function beginCitizenFocus(): void {
+  needPx.fill(0);
+  missingVisible = 0;
+  seenVisible = 0;
+  haveFocus = true;
+}
+export function noteCitizen(who: number, px: number, range: number): void {
+  if (!who || who >= needPx.length || range > 80) return;
+  seenVisible++;
+  const fresh = needPx[who] === 0;
+  if (px > needPx[who]) needPx[who] = px;
+  if (!here[who - 1]) {
+    missingVisible++;
+    if (fresh) wake();
+  }
+}
+export function holdBackgroundCitizens(hold: boolean): void {
+  holdBackground = hold;
+  if (!hold) wake();
+}
+export function citizensNearReady(): boolean {
+  if (!people.length) return true;
+  if (haveFocus && seenVisible === 0) return true;
+  if (!triangles) return false;
+  return haveFocus && missingVisible === 0;
+}
 /** Fetches how they look, a few at a time; `renderer` gets the pictures. */
 export function dressCitizens(renderer: THREE.WebGLRenderer, base: string, small = false): void {
   if (wanted || !people.length || (small && overview)) return;
@@ -420,7 +451,7 @@ export function dressCitizens(renderer: THREE.WebGLRenderer, base: string, small
     renderer.resetState();
   };
   const show = (i: number) => {
-    if (!here[i]) arrived[i] = performance.now();
+    if (!here[i]) arrived[i] = holdBackground ? 0 : performance.now();
     here[i] = true;
   };
   const upgrade = !small && !!uniforms.uFolkSkin.value;
@@ -440,7 +471,7 @@ export function dressCitizens(renderer: THREE.WebGLRenderer, base: string, small
     });
     renderer.resetState();
   };
-  const workers = [0, 1].map(() => new Worker(new URL('./squeeze.worker.ts', import.meta.url), { type: 'module' }));
+  const workers = (small ? [0, 1] : [0, 1, 2]).map(() => new Worker(new URL('./squeeze.worker.ts', import.meta.url), { type: 'module' }));
   const root = new URL(`${base}people/`, location.href).href;
   const queue = cast.map((_, i) => i).sort((a, b) => ((a * 7) % cast.length) - ((b * 7) % cast.length));
   const ask = (w: Worker, q: Ask) => new Promise<Answer>((done) => {
@@ -452,9 +483,9 @@ export function dressCitizens(renderer: THREE.WebGLRenderer, base: string, small
   // during a walk-in until all of the full-resolution layers are ready.
   if (small) {
     void Promise.all([
-      ask(workers[0], { url: root + 'overview.webp', side, many: cast.length * 2, columns: 10, gaps: false, blocks }),
-      ask(workers[1], { url: root + 'locks.webp', side: hair, many: heads, columns: 10, gaps: true, blocks }),
-      shapeCitizens(),
+      ask(workers[0], { url: root + 'overview.webp', side, many: cast.length * 2, columns: 10, gaps: false, blocks, priority: 'high' }),
+      ask(workers[1], { url: root + 'locks.webp', side: hair, many: heads, columns: 10, gaps: true, blocks, priority: 'high' }),
+      shapeCitizens(true),
     ]).then(([a, b]) => {
       workers.forEach(w => w.terminate());
       if (wanted || a.error || b.error || !triangles) {
@@ -470,20 +501,37 @@ export function dressCitizens(renderer: THREE.WebGLRenderer, base: string, small
     });
     return;
   }
+  const pickNext = (): { i: number; urgent: boolean } | null => {
+    if (!queue.length) return null;
+    let best = -1, bestPx = 0;
+    for (let k = 0; k < queue.length; k++) {
+      const px = needPx[ids[queue[k]] + 1];
+      if (px > bestPx) { bestPx = px; best = k; }
+    }
+    if (best >= 0) return { i: queue.splice(best, 1)[0], urgent: true };
+    if (holdBackground) return null;
+    return { i: queue.shift()!, urgent: false };
+  };
   let failed = false;
   void Promise.all(workers.map(async (w) => {
-    await shapeCitizens();
+    await shapeCitizens(true);
     if (!triangles) return w.terminate();
-    for (let i = queue.shift(); i !== undefined; i = queue.shift()) {
-      const p = cast[i];
-      const a = await ask(w, { url: root + sharedFile('data/people', p.name + '.webp'), side: SIDE / less, many: 2, gaps: false, blocks });
-      const b = p.hair ? await ask(w, { url: root + sharedFile('data/people', p.name + '-hair.webp'), side: HAIR / less, many: 1, gaps: true, blocks }) : null;
+    for (;;) {
+      const next = pickNext();
+      if (!next) {
+        if (!queue.length) break;
+        await new Promise<void>((r) => waiters.push(r));
+        continue;
+      }
+      const { i, urgent } = next, p = cast[i], priority: RequestPriority = urgent ? 'high' : 'low';
+      const a = await ask(w, { url: root + sharedFile('data/people', p.name + '.webp'), side: SIDE / less, many: 2, gaps: false, blocks, priority });
+      const b = p.hair ? await ask(w, { url: root + sharedFile('data/people', p.name + '-hair.webp'), side: HAIR / less, many: 1, gaps: true, blocks, priority }) : null;
       if (a.error || b?.error) {
         failed = true;
         console.error('somebody did not arrive', a.error ?? b?.error);
         continue;
       }
-      a.sizes.forEach((row, k) => put(skin, SIDE / less, i! * 2 + k, false, row));
+      a.sizes.forEach((row, k) => put(skin, SIDE / less, i * 2 + k, false, row));
       if (b) put(strands, HAIR / less, cast.slice(0, i).filter((o) => o.hair).length, true, b.sizes[0]);
       if (!upgrade) show(ids[i]);
     }

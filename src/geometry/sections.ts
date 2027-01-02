@@ -124,8 +124,8 @@ export interface Host {
   /** the view, and where it is heading */
   views: () => View[];
 }
-/** `near`: fine shapes are shown there; `area`: what is seen; `pixel`: its width in metres; `skip`: sections whose fine shapes another renderer replaces */
-export interface View { x: number; z: number; near: boolean; area: Area; /** radius of a circular walking view */ radius?: number; pixel: number; /** the same for pictures at a place `far` metres away, of which more shows than of shapes */ dot: (far: number) => number; skip?: (section: Section) => boolean }
+/** `near`: fine shapes are shown there; `area`: what is seen; `pixel`: its width in metres; `skip`: sections whose fine shapes another renderer replaces; `ahead`: forward unit vector in XZ for skyline ordering */
+export interface View { x: number; z: number; near: boolean; area: Area; /** radius of a circular walking view */ radius?: number; pixel: number; /** the same for pictures at a place `far` metres away, of which more shows than of shapes */ dot: (far: number) => number; skip?: (section: Section) => boolean; ahead?: [number, number] }
 
 /** Fine shapes for parts that came with the site are built after all that is in view, and before the rest of the city; first of them those within so many metres of its middle, where a walk would begin. */
 const LATER = 2500, HERE = 70, SOON = 1900;
@@ -297,25 +297,20 @@ export class Sections {
     const [now] = this.host.views();
     return s.spots ? s.spots.reduce((least, [x, z, r]) => Math.min(least, Math.max(0, Math.hypot(x - now.x, z - now.z) - r)), Infinity) : Math.hypot(s.x - now.x, s.z - now.z);
   }
-  /** what is in view first, from the middle outwards; then the rest */
+  /** what is in view first, from the middle outwards; beyond the immediate view, by projected size on screen in the line of sight first */
   private order(s: Section): number {
-    if (s.work.kind === 'shops') return -2;
-    if (s.work.id === 'ground' || s.work.kind === 'furniture') return -1;
-    // people and traffic take the page a while to set up: it has time for that while the houses are built
-    if (s.work.kind === 'walk') return 0;
-    const [now, ...next] = this.host.views();
-    const far = this.away(s);
-    // landmarks take longest, the cathedral above all: the last ones must not keep the first view waiting alone
-    if (shows(now.area, s)) return s.work.kind !== 'landmark' ? far : far / (s.work.id.startsWith('stephansdom/') ? 8 : 2);
-    return next.some((v) => shows(v.area, s)) ? 2000 + far : 5000 + far;
+    return sectionOrder(s, this.host.views());
   }
 
   /** For parts that come with the site: 0 the city opens with it, 1 the view shows it, 2 neither; and what comes before what. `first`: the area that is enough to open. */
   whenNeeded(first?: Area): (id: string) => [when: number, order: number] {
-    const { area } = this.host.views()[0], all = new Map(this.list.map((s) => [s.work.id, s]));
+    const views = this.host.views(), [now, ...next] = views, all = new Map(this.list.map((s) => [s.work.id, s]));
     return (id) => {
       const s = all.get(id);
-      return !s ? [2, 0] : [shows(first ?? area, s) ? 0 : shows(area, s) ? 1 : 2, this.order(s)];
+      if (!s) return [2, 0];
+      if (now.skip?.(s)) return [2, 5000 + this.away(s)];
+      const when = shows(first ?? now.area, s) ? 0 : (shows(now.area, s) || next.some((v) => !v.skip?.(s) && shows(v.area, s))) ? 1 : 2;
+      return [when, this.order(s)];
     };
   }
 
@@ -329,7 +324,7 @@ export class Sections {
   /** the same for an area */
   stands(area?: Area): boolean {
     const [now] = this.host.views(), view = area ? { ...now, area, radius: undefined } : now;
-    return this.list.every((s) => this.arrived.has(s) || this.failed.has(s) || s.work.kind === 'walk' || !shows(view.area, s))
+    return this.list.every((s) => this.arrived.has(s) || this.failed.has(s) || s.work.kind === 'walk' || view.skip?.(s) || !shows(view.area, s))
       && this.pieces.every((p) => p.state === 'here' || p.state === 'lost' || !needs(view, p))
       && [...this.walls.keys()].every((p) => p.state === 'large' || p.state === 'lost' || !this.tells(view, p));
   }
@@ -352,7 +347,7 @@ export class Sections {
     for (const s of this.list) {
       const w = s.work;
       if (this.again.has(s)) detail.set(w, Infinity);
-      if (this.again.has(s) || (!this.arrived.has(s) && (w.kind === 'shops' || w.kind === 'walk' || w.kind === 'furniture' || w.id === 'ground' || shows(v.area, s)))) missing.add(w);
+      if (this.again.has(s) || (!this.arrived.has(s) && (w.kind === 'shops' || w.kind === 'walk' || w.kind === 'furniture' || w.id === 'ground' || (!v.skip?.(s) && shows(v.area, s))))) missing.add(w);
     }
     const keys = new Map<Work, string[]>();
     if (v.near) {
@@ -483,12 +478,13 @@ export class Sections {
 
   private readonly plain = new Map<Section, THREE.Mesh>();
   private readonly rough = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
+  private readonly carvedRough = Object.assign(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), { userData: { carved: true } });
   /** A plain block for each house that is still to come. `ahead`: made before they are needed, for the parts out of this area */
   async standIns(buildings: BuildingRecord[], colors: Colors, ahead: Area | null = null): Promise<Map<Section, THREE.Mesh>> {
     for (const s of this.list) {
       if (!s.records.length || this.arrived.has(s) || this.plain.has(s) || (ahead && shows(ahead, s))) continue;
       if (due()) await breath();
-      this.plain.set(s, new THREE.Mesh(blocks(s.records, buildings, colors), this.rough));
+      this.plain.set(s, new THREE.Mesh(blocks(s.records, buildings, colors), s.work.id.startsWith('stephansdom/') ? this.carvedRough : this.rough));
     }
     const out = new Map([...this.plain].filter(([s]) => !this.arrived.has(s)));
     if (!ahead) this.plain.clear();
@@ -496,15 +492,43 @@ export class Sections {
   }
 }
 
-/** measured colours of a house, if there are any */
-export type Colors = (i: number) => { wall?: string; roof?: THREE.Color };
+/** measured colours and eaves height of a house, if there are any */
+export type Colors = (i: number) => { wall?: string; roof?: THREE.Color; eave?: number };
 /** A block has no windows, no slopes in the shade and none of the pictures of tiles and render, all of which make a house darker and greyer than its paint. */
 const dull = (c: THREE.Color, light: number, grey: number): THREE.Color => {
   const l = (c.r * 0.3 + c.g * 0.55 + c.b * 0.15) * light;
   return c.multiplyScalar(light).lerp(new THREE.Color(l, l, l), grey);
 };
-/** Upright walls and a flat top. */
-function blocks(list: number[], buildings: BuildingRecord[], colors: Colors): THREE.BufferGeometry {
+/** Orders sections for loading: immediate view first, then in-sight skyline and mid-ground by projected size on screen, then behind the viewer by projected size. */
+export function sectionOrder(s: Section, views: View[]): number {
+  if (s.work.kind === 'shops') return -2;
+  if (s.work.id === 'ground' || s.work.kind === 'furniture') return -1;
+  // people and traffic take the page a while to set up: it has time for that while the houses are built
+  if (s.work.kind === 'walk') return 0;
+  const [now, ...next] = views;
+  const far = s.spots ? s.spots.reduce((least, [x, z, r]) => Math.min(least, Math.max(0, Math.hypot(x - now.x, z - now.z) - r)), Infinity) : Math.max(0, Math.hypot(s.x - now.x, s.z - now.z) - s.reach);
+  if (now.skip?.(s)) return 7000 + far;
+  // landmarks take longest, the cathedral above all: the last ones must not keep the first view waiting alone
+  if (shows(now.area, s)) return s.work.kind !== 'landmark' ? far : far / (s.work.id.startsWith('stephansdom/') ? 8 : 2);
+  let top = 0;
+  if (s.spots) for (const p of s.spots) if (p[3] > top) top = p[3];
+  const size = Math.max(s.reach, top, 12);
+  const angular = size / Math.max(15, far);
+  const projected = Math.min(2800, 100 / Math.max(0.035, angular));
+  const inNext = next.some((v) => !v.skip?.(s) && shows(v.area, s));
+  let inSight = inNext;
+  if (!inSight && now.ahead) {
+    const [fx, fz] = now.ahead;
+    const seen = (px: number, pz: number, r: number) => {
+      const dx = px - now.x, dz = pz - now.z, d = Math.hypot(dx, dz);
+      return d < r + 20 || dx * fx + dz * fz > 0.25 * d - r * 1.25;
+    };
+    inSight = s.spots ? s.spots.some(([x, z, r]) => seen(x, z, r)) : seen(s.x, s.z, s.reach);
+  }
+  return (inSight ? 1000 : 4000) + projected;
+}
+/** Upright walls up to the eaves, a roof band above them where the roof rises, and a flat cap. */
+export function blocks(list: number[], buildings: BuildingRecord[], colors: Colors): THREE.BufferGeometry {
   const pos: number[] = [], nor: number[] = [], col: number[] = [], ids: number[] = [];
   const put = (x: number, y: number, z: number, n: readonly [number, number, number], c: THREE.Color, id: number) => {
     pos.push(x, y, z);
@@ -515,16 +539,20 @@ function blocks(list: number[], buildings: BuildingRecord[], colors: Colors): TH
   for (const i of list) {
     const b = buildings[i], base = buildingBase(i);
     if (b.outer.length < 3) continue;
-    // a little lower than the eaves and ridges would be
-    const top = base + b.h - (b.roofShape === 'flat' ? 0 : Math.min(3, b.h * 0.15)), foot = b.minH > 2 ? base + b.minH : base - 4;
+    const top = base + b.h - (b.roofShape === 'flat' ? 0 : Math.min(1.5, b.h * 0.05)), foot = b.minH > 2 ? base + b.minH : base - 4;
     const known = colors(i), wall = dull(known.wall ? new THREE.Color(known.wall) : resolveWallColor(b), 0.75, 0.1), roof = dull(known.roof ?? resolveRoofColor(b), 0.65, 0.2);
+    const eave = known.eave !== undefined && top - known.eave > 0.8 ? Math.max(foot + 1, Math.min(top - 0.8, known.eave)) : top;
     for (const ring of [b.outer, ...b.holes]) {
       const turn = Math.sign(ring.reduce((s, [x, z], k) => s + x * ring[(k + 1) % ring.length][1] - ring[(k + 1) % ring.length][0] * z, 0)) * (ring === b.outer ? 1 : -1);
       ring.forEach(([ax, az], k) => {
         let [bx, bz] = ring[(k + 1) % ring.length], [cx, cz] = [ax, az];
         if (turn < 0) [bx, bz, cx, cz] = [cx, cz, bx, bz];
-        const len = Math.hypot(bx - cx, bz - cz) || 1, n = [(bz - cz) / len, 0, (cx - bx) / len] as const;
-        for (const [x, y, z] of [[cx, foot, cz], [bx, top, bz], [bx, foot, bz], [cx, foot, cz], [cx, top, cz], [bx, top, bz]]) put(x, y, z, n, wall, i + 1);
+        const len = Math.hypot(bx - cx, bz - cz) || 1, nx = (bz - cz) / len, nz = (cx - bx) / len, n = [nx, 0, nz] as const;
+        for (const [x, y, z] of [[cx, foot, cz], [bx, eave, bz], [bx, foot, bz], [cx, foot, cz], [cx, eave, cz], [bx, eave, bz]]) put(x, y, z, n, wall, i + 1);
+        if (top > eave) {
+          const rn = [nx * 0.72, 0.69, nz * 0.72] as const;
+          for (const [x, y, z] of [[cx, eave, cz], [bx, top, bz], [bx, eave, bz], [cx, eave, cz], [cx, top, cz], [bx, top, bz]]) put(x, y, z, rn, roof, i + 1);
+        }
       });
     }
     const flat = [b.outer, ...b.holes].flat(), starts = b.holes.map((_, k) => b.outer.length + b.holes.slice(0, k).reduce((n, h) => n + h.length, 0));
