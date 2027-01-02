@@ -216,26 +216,9 @@ export function hasNearbyEvent(
 
 const _instBox = new THREE.Box3();
 const _instMat = new THREE.Matrix4();
+const _geoBox = new THREE.Box3();
 
-/** Computes a mesh's world AABB without mutating Three's cached InstancedMesh bounds or crashing on freed CPU attribute buffers. */
-export function meshWorldBox(m: THREE.Mesh, out: THREE.Box3): 'ok' | 'empty' | 'unknown' {
-  if ((m as THREE.InstancedMesh).isInstancedMesh) {
-    const im = m as THREE.InstancedMesh;
-    if (!im.count) return 'empty';
-    const gb = im.geometry?.boundingBox;
-    const arr = im.instanceMatrix?.array;
-    if (!gb || !arr) return 'unknown';
-    out.makeEmpty();
-    for (let i = 0; i < im.count; i++) {
-      _instMat.fromArray(arr, i * 16);
-      _instBox.copy(gb).applyMatrix4(_instMat);
-      out.union(_instBox);
-    }
-    if (out.isEmpty()) return 'empty';
-    out.applyMatrix4(im.matrixWorld);
-    return 'ok';
-  }
-  const g = m.geometry;
+function geometryLocalBox(g: THREE.BufferGeometry | null | undefined, out: THREE.Box3): 'ok' | 'empty' | 'unknown' {
   if (!g) return 'empty';
   if (!g.boundingBox) {
     const pos = g.getAttribute('position');
@@ -247,7 +230,6 @@ export function meshWorldBox(m: THREE.Mesh, out: THREE.Box3): 'ok' | 'empty' | '
         const s = g.boundingSphere;
         out.min.set(s.center.x - s.radius, s.center.y - s.radius, s.center.z - s.radius);
         out.max.set(s.center.x + s.radius, s.center.y + s.radius, s.center.z + s.radius);
-        out.applyMatrix4(m.matrixWorld);
         return 'ok';
       }
       return 'unknown';
@@ -255,6 +237,44 @@ export function meshWorldBox(m: THREE.Mesh, out: THREE.Box3): 'ok' | 'empty' | '
     g.computeBoundingBox();
   }
   if (!g.boundingBox || g.boundingBox.isEmpty()) return 'empty';
-  out.copy(g.boundingBox).applyMatrix4(m.matrixWorld);
+  out.copy(g.boundingBox);
+  return 'ok';
+}
+
+/** Computes a mesh's world AABB without mutating Three's cached InstancedMesh bounds or crashing on freed CPU attribute buffers. */
+export function meshWorldBox(m: THREE.Mesh, out: THREE.Box3): 'ok' | 'empty' | 'unknown' {
+  if ((m as THREE.InstancedMesh).isInstancedMesh) {
+    const im = m as THREE.InstancedMesh;
+    if (!im.count) return 'empty';
+    const gRes = geometryLocalBox(im.geometry, _geoBox);
+    if (gRes !== 'ok') return gRes;
+    const imAttr = im.instanceMatrix as THREE.InstancedBufferAttribute | THREE.InterleavedBufferAttribute | null;
+    const isInter = !!(imAttr as THREE.InterleavedBufferAttribute)?.isInterleavedBufferAttribute;
+    const arr = imAttr && (isInter
+      ? (imAttr as THREE.InterleavedBufferAttribute).data?.array
+      : (imAttr as THREE.InstancedBufferAttribute).array);
+    if (!arr) return 'unknown';
+    const stride = isInter ? (imAttr as THREE.InterleavedBufferAttribute).data.stride : 16;
+    const offset = isInter ? (imAttr as THREE.InterleavedBufferAttribute).offset : 0;
+    out.makeEmpty();
+    let valid = 0;
+    for (let i = 0; i < im.count; i++) {
+      const base = i * stride + offset;
+      if (base + 16 > arr.length) break;
+      _instMat.fromArray(arr, base);
+      const e = _instMat.elements;
+      // Skip zeroed/unpopulated interleaved slots (e.g. freshly bundled Swarms before select())
+      if (e[0] === 0 && e[1] === 0 && e[2] === 0 && e[4] === 0 && e[5] === 0 && e[6] === 0 && e[8] === 0 && e[9] === 0 && e[10] === 0) continue;
+      _instBox.copy(_geoBox).applyMatrix4(_instMat);
+      out.union(_instBox);
+      valid++;
+    }
+    if (!valid || out.isEmpty()) return 'empty';
+    out.applyMatrix4(im.matrixWorld);
+    return 'ok';
+  }
+  const gRes = geometryLocalBox(m.geometry, out);
+  if (gRes !== 'ok') return gRes;
+  out.applyMatrix4(m.matrixWorld);
   return 'ok';
 }

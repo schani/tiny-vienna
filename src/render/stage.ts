@@ -321,12 +321,15 @@ export class Stage {
 
   /** Statues or Christmas huts have arrived; `seen`: they matter to the picture. */
   welcome(far: THREE.Mesh[], seen = true): void {
-    this.detail.adopt(far);
+    let bounds: { box: THREE.Box3 | null; shadowBox: THREE.Box3 | null; farVisible: boolean } | null = null;
     if (seen) {
-      this.shape++;
       for (let i = 0; i < far.length; i++) far[i].updateWorldMatrix(true, false);
-      const { box: b, shadowBox, farVisible } = this.boundsOfMeshes(far);
-      this.recordShape(b, shadowBox, false, farVisible, false);
+      bounds = this.boundsOfMeshes(far);
+    }
+    this.detail.adopt(far);
+    if (bounds) {
+      this.shape++;
+      this.recordShape(bounds.box, bounds.shadowBox, false, bounds.farVisible, false);
     }
   }
 
@@ -337,11 +340,28 @@ export class Stage {
 
   /** Another part of the city, already in place among what stands still; `instead` goes. Its number: it is to be seen once `shown` has come that far. */
   join(part: THREE.Object3D, instead?: THREE.Mesh): number {
+    // Capture un-bundled InstancedMesh bounds before detail.take() -> Swarm.bundle()
+    // replaces their instanceMatrix with a zeroed InstancedInterleavedBuffer.
+    const preInst: THREE.Mesh[] = [];
+    part.traverse((o) => {
+      const m = o as THREE.InstancedMesh;
+      if (m.isInstancedMesh && !m.userData.copies && !m.userData.shape) preInst.push(m);
+    });
+    const pre = preInst.length ? this.boundsOfMeshes(preInst) : null;
     this.detail.take(part);
     this.tiles.add(part);
     const list: THREE.Mesh[] = [];
     part.traverse((o) => (o as THREE.Mesh).isMesh && list.push(o as THREE.Mesh));
-    const { box: b, shadowBox, farVisible } = this.boundsOfMeshes(list, instead);
+    const post = this.boundsOfMeshes(list, instead);
+    const merge = (a: THREE.Box3 | null, b: THREE.Box3 | null) => {
+      if (a === null || b === null) return null;
+      if (a.isEmpty()) return b;
+      if (b.isEmpty()) return a;
+      return a.clone().union(b);
+    };
+    const b = pre ? merge(pre.box, post.box) : post.box;
+    const shadowBox = pre ? merge(pre.shadowBox, post.shadowBox) : post.shadowBox;
+    const farVisible = (pre?.farVisible ?? false) || post.farVisible;
     void this.courier.send(list);
     if (instead) this.detail.discard(instead);
     this.shape++;

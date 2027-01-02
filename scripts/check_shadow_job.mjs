@@ -484,6 +484,32 @@ function rasterizeScene(depthBuf, size, matrix, items, scissor = null) {
   assert.equal(out.min.x, 9);
   assert.equal(out.max.x, 31);
 
+  // Zeroed InstancedInterleavedBuffer (as produced by Swarm.bundle before select()) must NOT inject (0,0,0) into bounds
+  const zeroBuf = new THREE.InstancedInterleavedBuffer(new Float32Array(2 * 20), 20);
+  const imBundled = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial(), 2);
+  imBundled.instanceMatrix = new THREE.InterleavedBufferAttribute(zeroBuf, 16, 0);
+  assert.equal(meshWorldBox(imBundled, out), 'empty', 'Zeroed bundled InstancedMesh must return empty, never (0,0,0)');
+
+  // Interleaved InstancedMesh with real non-zero matrices must compute exact bounds via stride/offset
+  const mat0 = new THREE.Matrix4().makeTranslation(400, 10, -500);
+  const mat1 = new THREE.Matrix4().makeTranslation(440, 10, -520);
+  zeroBuf.array.set(mat0.elements, 0);
+  zeroBuf.array.set(mat1.elements, 20);
+  assert.equal(meshWorldBox(imBundled, out), 'ok');
+  assert.equal(out.min.x, 399);
+  assert.equal(out.max.x, 441);
+  assert.equal(out.min.z, -521);
+  assert.equal(out.max.z, -499);
+
+  // InstancedMesh whose geometry.boundingBox is initially null must still compute exact bounds
+  const gNoBbox = new THREE.BoxGeometry(2, 4, 2);
+  gNoBbox.boundingBox = null;
+  const imNoBbox = new THREE.InstancedMesh(gNoBbox, new THREE.MeshBasicMaterial(), 1);
+  imNoBbox.setMatrixAt(0, new THREE.Matrix4().makeTranslation(300, 0, -400));
+  assert.equal(meshWorldBox(imNoBbox, out), 'ok');
+  assert.equal(out.min.x, 299);
+  assert.equal(out.max.x, 301);
+
   // Freed CPU array mesh with boundingSphere falls back cleanly without throwing
   const fg = new THREE.BufferGeometry();
   fg.setAttribute('position', { array: null, itemSize: 3, count: 3 });
