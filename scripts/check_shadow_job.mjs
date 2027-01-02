@@ -532,6 +532,8 @@ function rasterizeScene(depthBuf, size, matrix, items, scissor = null) {
   assert.ok(stageSrc.includes('this.blitShadowRect(job.sun.light, still.light, job.patch)'), 'patch completion must blit only patch rect');
   assert.ok(stageSrc.includes('planStillUpdate('), 'walk() must use planStillUpdate');
   assert.ok(stageSrc.includes('isMapRefreshDue('), 'walk() must use isMapRefreshDue');
+  assert.ok(stageSrc.includes('gl.blitFramebuffer(0, 0, size, size, 0, 0, size, size, gl.DEPTH_BUFFER_BIT, gl.NEAREST)'), 'copyShadows must use full-target blit for Apple TBDR GPUs');
+  assert.ok(stageSrc.includes('this.cullOccludedScenes(eye)'), 'walk() must horizon-cull occluded distant scenes meshes');
   console.log('[PASS] 6. meshWorldBox safety & stage.ts static invariants');
 }
 

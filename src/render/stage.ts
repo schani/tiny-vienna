@@ -34,7 +34,7 @@ import { realLooks } from '../geometry/life/bodyMesh';
 import { drawRiders, dropRiders, riders } from '../geometry/life/riders';
 import { shopFolk } from '../geometry/shopFolk';
 import { Sieve } from './sieve';
-import { hasNearbyEvent, isMapRefreshDue, meshWorldBox, planStillUpdate, projectBoxToShadow, rectsOverlap, type ShadowRect, type ShapeEvent } from './shadowPlan';
+import { closestXZDist, hasNearbyEvent, isMapRefreshDue, meshWorldBox, planStillUpdate, projectBoxToShadow, rectsOverlap, type ShadowRect, type ShapeEvent } from './shadowPlan';
 
 /**
  * Draws the city in two parts. What stands still is painted into a picture larger than the screen, a slice per frame, whenever the
@@ -1756,7 +1756,10 @@ export class Stage {
     live.children = [lamp(all), lights.sky, lights.fill, this.parts.grove, ...this.parts.moving, ...beyondVisible];
     if (!within && !finer && facade.earlyMarble) live.children.push(facade.earlyMarble);
     if (!within) drawRiders(renderer, this.outlook, target);
+    const hiddenScenes = this.cullOccludedScenes(eye);
     renderer.render(live, this.outlook);
+    for (let i = 0; i < hiddenScenes.length; i++) hiddenScenes[i].visible = true;
+    hiddenScenes.length = 0;
     riders.uRiderScale.value.set(0, 0);
     const extras = this.liveExtras as THREE.Mesh[];
     extras.length = 0;
@@ -1861,6 +1864,44 @@ export class Stage {
   private readonly shadowClipMatrix = new THREE.Matrix4();
   private readonly shadowClipBox: [number, number, number, number] = [0, 0, 0, 0];
   private readonly shadowScissor = new THREE.Vector4();
+  private readonly sceneBoxCache = new WeakMap<THREE.Mesh, THREE.Box3 | null>();
+  private readonly hiddenScenes: THREE.Mesh[] = [];
+
+  /** Horizon-culls distant (>40 m) static frustum-culled meshes in `scenes.group` (e.g. Elisabeth Garden shrubs/creepers, Stadtpark flower clock) hidden behind city blocks. */
+  private cullOccludedScenes(eye: THREE.Vector3): THREE.Mesh[] {
+    const hidden = this.hiddenScenes;
+    hidden.length = 0;
+    const behind = this.behind;
+    if (!behind) return hidden;
+    const test = (m: THREE.Mesh) => {
+      if (!m.isMesh || !m.visible || !m.frustumCulled) return;
+      let b = this.sceneBoxCache.get(m);
+      if (b === undefined) {
+        m.updateWorldMatrix(true, false);
+        const box = new THREE.Box3();
+        b = meshWorldBox(m, box) === 'ok' ? box : null;
+        this.sceneBoxCache.set(m, b);
+      }
+      if (b && closestXZDist(b, eye.x, eye.z) > 40 && behind.hides(b.min.x, b.min.z, b.max.x, b.max.z, b.max.y + 1)) {
+        m.visible = false;
+        hidden.push(m);
+      }
+    };
+    for (let i = 0; i < this.parts.moving.length; i++) {
+      const root = this.parts.moving[i];
+      if (!root.visible || root.name !== 'scenes') continue;
+      for (let j = 0; j < root.children.length; j++) {
+        const child = root.children[j];
+        if (!child.visible) continue;
+        if (child.name === 'Blumenuhr') {
+          for (let k = 0; k < child.children.length; k++) test(child.children[k] as THREE.Mesh);
+        } else {
+          test(child as THREE.Mesh);
+        }
+      }
+    }
+    return hidden;
+  }
   private readonly walkSpot = new THREE.Vector3();
   private readonly doorFrustum = new THREE.Frustum();
   private readonly doorMatrix = new THREE.Matrix4();
