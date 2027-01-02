@@ -994,6 +994,13 @@ void gExposedPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
     return;
   }
 #endif
+#if defined( G_TIMBER ) && defined( USE_MAP )
+  // Menu cases and taped notices share the existing street reflection.
+  if ( vMapUv.x > 704./1024. && vMapUv.x < 832./1024. && vMapUv.y > 128./704. && vMapUv.y < 256./704. ) {
+    gPolish = .78;
+    return;
+  }
+#endif
   // some houses were painted last year, others long ago
   float age = smoothstep( 0.3, 0.72, textureLod( gGrain, w.xz * 0.0061, log2( max( 1e-4, max( length( wx ), length( wy ) ) * 256.0 * 0.0061 ) ) ).r );
   float grey = dot( c, vec3( 0.3, 0.55, 0.15 ) );

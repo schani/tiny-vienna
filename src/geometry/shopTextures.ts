@@ -51,6 +51,7 @@ const TRIMS = {
   leaves: [0, 128, 448, 448],
   barred: [448, 128, 256, 320],
   vacant: [704, 128, 288, 288],
+  glazed: [704, 448, 128, 128],
   granite: [832, 416, 128, 128],
   /** polished stone: shading.ts puts the grain into it and lets the street show in it */
   polish: [896, 576, 128, 128],

@@ -2014,6 +2014,7 @@ export function buildBuildings(
           hash: bHash + e * 31,
           pois: pois.filter((o) => on(o.s)).map(({ poi, s }) => ({ poi, s: s - (L - r) })),
           portalS: own,
+          houseName: b.name || b.address,
           houseNumber: own !== null && hn ? hn.hn : '',
           wallCol,
           arched: arch ?? (gfTop >= 6 && (archetype === 'palais' || archetype === 'gruenderzeit') && bHash % 2 === 0),

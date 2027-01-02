@@ -1,3 +1,4 @@
+import { menuFor } from './menu';
 import interiors from './interiors.json';
 import * as THREE from 'three';
 import { note } from '../render/recipes';
@@ -43,6 +44,8 @@ export interface StreetEdgeJob {
   pois: Array<{ poi: ShopPoi; s: number }>;
   portalS: number | null;
   houseNumber: string;
+  /** An unnamed business can still identify the house on its menu. */
+  houseName?: string;
   wallCol: THREE.Color;
   arched: boolean;
   /** Hero ground floors: only the businesses are added; 'signs' keeps the hero's own openings and adds lettering, awnings and signs. */
@@ -267,18 +270,23 @@ function box(b: Batch, F: Frame, s0: number, s1: number, y0: number, y1: number,
 }
 
 /** Stretch of a ring standing on the facade, its middle at s, y: front and, unless flat, the rims seen from above. */
-function ring(b: Batch, F: Frame, s: number, y: number, r0: number, r1: number, o0: number, o1: number, from: number, to: number, n: number, r: UvRect, c: THREE.Color, flat = false) {
+function ring(b: Batch, F: Frame, s: number, y: number, r0: number, r1: number, o0: number, o1: number, from: number, to: number, n: number, r: UvRect, c: THREE.Color, flat = false, curl = 0) {
   const rim = c.clone().multiplyScalar(0.84);
   for (let k = 0; k < n; k++) {
     // from the left end over the top
     const [a, z] = [from + ((to - from) * k) / n, from + ((to - from) * (k + 1)) / n];
-    const at = (t: number, q: number, o: number) => F.p(s - Math.cos(t) * q, y + Math.sin(t) * q, o);
+    const at = (t: number, q: number, o: number) => {
+      // The first half turn spans the gap. Wind the remaining strip inward.
+      if (curl) q -= curl * Math.max(0, (t - from - Math.PI) / (to - from - Math.PI));
+      return F.p(s - Math.cos(t) * q, y + Math.sin(t) * q, o);
+    };
     const mid = (a + z) / 2;
     const out: Vec3 = [-Math.cos(mid) * F.dx, Math.sin(mid), -Math.cos(mid) * F.dz];
     b.quad(at(a, r0, o1), at(z, r0, o1), at(z, r1, o1), at(a, r1, o1), r, c, F.out);
     if (flat) continue;
     b.quad(at(a, r1, o0), at(a, r1, o1), at(z, r1, o1), at(z, r1, o0), r, rim, out);
-    if (out[1] < 0.75) b.quad(at(a, r0, o0), at(a, r0, o1), at(z, r0, o1), at(z, r0, o0), r, rim, [-out[0], -out[1], -out[2]]);
+    if (curl && k === n - 1) b.quad(at(z, r0, o0), at(z, r1, o0), at(z, r1, o1), at(z, r0, o1), r, rim, [Math.sin(z) * F.dx, Math.cos(z), Math.sin(z) * F.dz]);
+    if (curl || out[1] < 0.75) b.quad(at(a, r0, o0), at(a, r0, o1), at(z, r0, o1), at(z, r0, o0), r, rim, [-out[0], -out[1], -out[2]]);
   }
 }
 
@@ -417,41 +425,39 @@ export function buildShopfronts(
     const s = align === 'left' ? start : align === 'right' ? end : (start + end) / 2;
     pendingText.push({ target: letterB, F, text, setting, s, y: base, o, size, col, bld: curBld, foot: curFoot });
   };
-  function menu(F: Frame, l: number, r: number, o: number, cafe: boolean) {
-    const w = r - l,
-      inset = 0.009,
-      y = 1.3,
-      h = 0.3;
-    box(trimB, F, l, r, y, y + h, o, o + 0.012, R('plain'), bronze);
-    face(trimB, F, l + inset, r - inset, y + inset, y + h - inset, o + 0.013, R('plain'), cardPaper);
-    const e = 0.018,
-      ink = o + 0.014;
-    cardLine(F, cafe ? 'Kaffee & Mehlspeisen' : 'Wiener Küche', { face: 'italic' }, l + e, r - e, 1.54, ink, 0.024, 'center');
-    const dishes = cafe
-      ? [
-          ['Kleiner Brauner', '3,60'],
-          ['Wiener Melange', '4,90'],
-          ['Einspänner', '5,60'],
-          ['Heiße Schokolade', '5,40'],
-          ['Apfelstrudel', '6,20'],
-          ['Topfenstrudel', '6,40'],
-        ]
-      : [
-          ['Frittatensuppe', '5,90'],
-          ['Grießnockerlsuppe', '6,20'],
-          ['Krautfleckerl', '13,80'],
-          ['Wiener Saftgulasch', '18,90'],
-          ['Tafelspitz', '25,60'],
-          ['Wiener Schnitzel', '26,90'],
-          ['Erdäpfelsalat', '4,80'],
-          ['Kaiserschmarrn', '12,40'],
-        ];
-    for (const [i, [dish, price]] of dishes.entries()) {
-      const base = 1.504 - (i * 0.167) / (dishes.length - 1);
-      const setting: Setting = { face: 'roman' };
-      cardLine(F, dish, setting, l + e, r - w * 0.32, base, ink, 0.016, 'left');
-      cardLine(F, price + ' €', setting, r - w * 0.29, r - e, base, ink, 0.016, 'right');
+  // Shared white swatch in the unoccupied part of the trim sheet. The
+  // timber shader reflects the street here, without a transparent pass.
+  const glazed = R('glazed');
+  function menu(F: Frame, l: number, r: number, o: number, cafe: boolean, name: string) {
+    const mid = (l + r) / 2, y = 1.45, bottom = y - 0.166, top = y + 0.166;
+    const [x, , z] = F.p(mid, y, o);
+    const columns = menuFor(x, z, cafe);
+    const metal = R('plain'), edge = 0.011, lip = o + 0.037, ink = lip - 0.004;
+    box(trimB, F, l, r, bottom, top, o, o + 0.009, metal, bronze);
+    for (const a of [l, r - edge]) box(trimB, F, a, a + edge, bottom, top, o + 0.009, lip, metal, bronze);
+    for (const a of [bottom, top - edge]) box(trimB, F, l + edge, r - edge, a, a + edge, o + 0.009, lip, metal, bronze);
+    face(trimB, F, l + edge, r - edge, bottom + edge, top - edge, ink - 0.001, glazed, cardPaper);
+    // Projecting gunmetal cylinder with a narrow rolled collar and inset keyway.
+    const lockY = bottom + edge / 2;
+    const barrel = new THREE.Color('#4b4945'), collar = new THREE.Color('#696863');
+    ring(trimB, F, mid, lockY, 0.006, 0.008, lip - 0.002, lip + 0.003, 0, Math.PI * 2, 16, metal, collar);
+    ring(trimB, F, mid, lockY, 0.0005, 0.006, lip, lip + 0.009, 0, Math.PI * 2, 16, metal, barrel);
+    face(trimB, F, mid - 0.0009, mid + 0.0009, lockY - 0.0035, lockY + 0.0035, lip + 0.0095, metal, new THREE.Color('#181715'));
+    const a = l + 0.016, b = r - 0.016;
+    const heading = cafe ? 'Kaffee & Mehlspeisen' : 'Wiener Küche';
+    cardLine(F, name || heading, { face: 'italic' }, a, b, 1.566, ink, 0.019, 'center');
+    cardLine(F, name ? heading : 'Speisekarte', PLAIN, a, b, 1.547, ink, 0.009, 'center');
+    for (const h of [1.535, 1.338]) face(trimB, F, a, b, h, h + 0.0012, ink, metal, bronze);
+    for (const [column, dishes] of columns.entries()) {
+      const left = column ? mid + 0.004 : a, right = column ? b : mid - 0.004;
+      for (const [i, [dish, english, codes, price]] of dishes.entries()) {
+        const base = 1.516 - i * 0.032;
+        cardLine(F, dish, { face: 'roman' }, left, right - 0.026, base, ink, 0.009, 'left');
+        cardLine(F, price + ' €', PLAIN, right - 0.024, right, base, ink, 0.007, 'right');
+        cardLine(F, english + ' · ' + codes, PLAIN, left, right, base - 0.01, ink, 0.0066, 'left');
+      }
     }
+    cardLine(F, 'Beispielkarte · Allergene bitte im Haus erfragen', PLAIN, a, b, 1.317, ink, 0.006, 'center');
   }
   /** the shop being built: all its panes look into the same room */
   let unit: Unit = { from: 0, width: 4, seed: 0 };
@@ -470,9 +476,16 @@ export function buildShopfronts(
       if (hw < 0.08) return;
       const a = mid - 0.92 * hw,
         b = mid + 0.92 * hw;
-      box(trimB, F, mid - hw, mid + hw, y - 0.7 * hw, y + 0.7 * hw, o, o + 0.002, R('plain'), cardPaper);
-      cardLine(F, 'Zu vermieten', { face: 'bold' }, a, b, y + 0.08 * hw, o + 0.003, 0.28 * hw, 'center', new THREE.Color('#b3262c'));
-      cardLine(F, 'Geschäftslokal', PLAIN, a, b, y - 0.36 * hw, o + 0.003, 0.21 * hw, 'center');
+      // Notice taped to the inside of the glass, as in the ORF Wollzeile photographs.
+      face(trimB, F, mid - hw, mid + hw, y - 0.7 * hw, y + 0.7 * hw, o + 0.002, glazed, cardPaper);
+      for (const side of [-1, 1]) {
+        const s = mid + side * hw * 0.75;
+        face(trimB, F, s - hw * 0.13, s + hw * 0.13, y + hw * 0.64, y + hw * 0.76, o + 0.003, glazed, new THREE.Color('#dbd0af'));
+      }
+      cardLine(F, 'Zu vermieten', { face: 'bold' }, a, b, y + 0.18 * hw, o + 0.003, 0.28 * hw, 'center', new THREE.Color('#b3262c'));
+      cardLine(F, 'Geschäftslokal', PLAIN, a, b, y - 0.13 * hw, o + 0.003, 0.18 * hw, 'center');
+      cardLine(F, 'Besichtigung nach Vereinbarung', PLAIN, a, b, y - 0.36 * hw, o + 0.003, 0.095 * hw, 'center');
+      cardLine(F, 'Auskunft im Haus', { face: 'bold' }, a, b, y - 0.52 * hw, o + 0.003, 0.105 * hw, 'center');
       return;
     }
     glassB.pane = roomOf(kind, s1 - s0, y1 - y0, s0 - unit.from, y0 - floor, unit, [run[0] - unit.from, run[1] - unit.from], door);
@@ -577,7 +590,7 @@ export function buildShopfronts(
         const { poi } = pois[owner];
         const st = styles.get(poi)!;
         model = 1 + interiors.findIndex((r) => r.building === poi.b && r.name === poi.name);
-        buildShop(F, s0, s1, k - i + 1, st, shopTop, job, vordach);
+        buildShop(F, s0, s1, k - i + 1, st, shopTop, job, vordach, poi.name);
         model = 0;
         stats.placed[poi.cat] = (stats.placed[poi.cat] || 0) + 1;
       } else if (job.ribbon || job.rustic) {
@@ -783,14 +796,53 @@ export function buildShopfronts(
     if (hw < 0.3) return;
     const sc = job.archetype === 'palais' ? stone : stone.clone().lerp(darkStone, 0.3);
     face(trimB, F, mid - hw, mid + hw, 1.1, 3.0, 0.02, R('barred'), WHITE);
-    // Two planes of forged bars, the cross rails touching the stiles.
-    // The frame, glazing and curtains behind them keep their own depth.
-    const steel = R('plain');
-    for (let i = 0; i < 7; i++) {
-      const x = mid + (i - 3) * hw * 0.286;
-      box(grilles, F, x - 0.009, x + 0.009, 1.1, 3, 0.034, 0.052, steel, iron);
+    // Dorotheergasse, reference/streets/heroes/dorotheum/shop-2.jpg.
+    // Where dates are unknown use the architectural period of the front.
+    const old = job.archetype === 'palais' || job.archetype === 'biedermeier' || job.archetype === 'gruenderzeit';
+    const pattern = Math.abs(job.hash) % 3;
+    const steel = R('plain'), rust = new THREE.Color('#6a4230');
+    const count = Math.round(2 * hw / (old ? 0.11 : 0.19));
+    const pitch = 2 * hw / count, bottom = 1.139;
+    const rails = [bottom, 2.05, old ? 2.81 + 0.025 * pattern : 2.87];
+    // Ends buried in the jamb, leaded square sockets at the reveal.
+    for (const y of rails) {
+      box(grilles, F, mid - hw - 0.023, mid + hw + 0.023, y - 0.013, y + 0.013, 0.041, 0.069, steel, iron);
+      for (const sign of [-1, 1]) {
+        const x = mid + sign * hw;
+        box(grilles, F, x - 0.022, x + 0.022, y - 0.023, y + 0.023, 0.026, 0.079, steel, rust);
+      }
     }
-    for (const y of [1.445, 2.05, 2.655]) box(grilles, F, mid - hw, mid + hw, y - 0.014, y + 0.014, 0.052, 0.071, steel, iron);
+    const wash = sc.clone().lerp(rust, 0.35);
+    for (let i = 0; i < count; i++) {
+      const bend = Math.sin(job.hash + mid * 13 + i * 73);
+      const x = mid - hw + (i + 0.5) * pitch + 0.002 * bend;
+      const w = 0.008 + 0.0006 * bend;
+      box(grilles, F, x - w, x + w, bottom, 3.018, 0.046, 0.064, steel, iron);
+      // Raised diamond heads over the pierced rails, in the same iron batch.
+      for (const y of rails) {
+        const tone = y === bottom ? rust : iron.clone().multiplyScalar(1.65 + bend * 0.2);
+        const a = F.p(x - 0.019, y, 0.066), b = F.p(x + 0.019, y, 0.066), c = F.p(x, y, 0.079);
+        const uv: Array<[number, number]> = [[0, 0], [1, 0], [0, 1]];
+        for (const sign of [-1, 1]) {
+          const v = F.p(x, y + sign * 0.02, 0.062);
+          const normal: Vec3 = [F.nx * 0.8, sign * 0.6, F.nz * 0.8];
+          grilles.tri(sign > 0 ? [a, c, v] : [a, v, c], uv, tone, normal);
+          grilles.tri(sign > 0 ? [c, b, v] : [c, v, b], uv, tone, normal);
+        }
+      }
+      if (old && i % 2 === 0 && i + 1 < count) {
+        // Inward C, inverted C or alternating scrolls. The outer turn
+        // meets both uprights, the tail turns back towards the centre.
+        const r = pitch / 2, y = rails[2] + r + 0.004;
+        const start = pattern === 1 || (pattern === 2 && i % 4) ? 0 : -Math.PI;
+        ring(grilles, F, x + r, y, r - 0.01, r, 0.048, 0.062, start, start + 2.5 * Math.PI, 16, steel, iron, false, r * 0.67);
+      }
+      // A short taper at the drip line below each weathered joint.
+      if (bend > 0) {
+        const p = (offset: number, h: number) => F.p(x + offset, h, 0.1405);
+        trimB.quad(p(-0.002, 1.084 - bend * 0.072), p(0.002, 1.084 - bend * 0.072), p(0.009, 1.1), p(-0.01, 1.1), steel, wash, F.out);
+      }
+    }
     box(trimB, F, mid - hw - 0.14, mid + hw + 0.14, 0.95, 1.1, 0, 0.14, R('stone'), sc);
     box(trimB, F, mid - hw - 0.14, mid - hw, 1.1, 3.0, 0, 0.08, R('stone'), sc);
     box(trimB, F, mid + hw, mid + hw + 0.14, 1.1, 3.0, 0, 0.08, R('stone'), sc);
@@ -985,11 +1037,11 @@ export function buildShopfronts(
     }
   }
 
-  function buildShop(F: Frame, s0: number, s1: number, nb: number, st: ShopStyle, shopTop: number, job: StreetEdgeJob, vordach = false) {
+  function buildShop(F: Frame, s0: number, s1: number, nb: number, st: ShopStyle, shopTop: number, job: StreetEdgeJob, vordach = false, house = '') {
     if (st.annex && nb > 1 && !job.overlay) {
       const m = s0 + (s1 - s0) * st.annex.share;
-      buildShop(F, s0, m, 1, { ...st, annex: undefined, cases: false, crest: undefined, frameCol: st.annex.col, fasciaCol: undefined, letterCol: new THREE.Color('#77716a'), litSign: false, sub: st.annex.sub, sash: bronze, blade: undefined, flags: undefined }, shopTop, job, vordach);
-      return buildShop(F, m, s1, 1, { ...st, annex: undefined }, shopTop, job, vordach);
+      buildShop(F, s0, m, 1, { ...st, annex: undefined, cases: false, crest: undefined, frameCol: st.annex.col, fasciaCol: undefined, letterCol: new THREE.Color('#77716a'), litSign: false, sub: st.annex.sub, sash: bronze, blade: undefined, flags: undefined }, shopTop, job, vordach, house);
+      return buildShop(F, m, s1, 1, { ...st, annex: undefined }, shopTop, job, vordach, house);
     }
     const a = s0 + 0.14;
     const b = s1 - 0.14;
@@ -1110,7 +1162,7 @@ export function buildShopfronts(
           gx1 = x1 - dw - 0.08;
           glaze(F, gx1 + 0.08, x1, 0.04, glassTop, 0.07, st.display, st.door === 'hoteldoor' ? brass : sash, true);
           box(trimB, F, gx1, gx1 + 0.08, 0, glassTop, 0.02, o1 - 0.04, R('plain'), fc);
-          if (MENU.has(st.display) && k === nb - 1) menu(F, b - pil + 0.01, b - 0.01, o1, st.display === 'cafe' || st.display === 'bar');
+          if (MENU.has(st.display) && k === nb - 1) menu(F, b - pil + 0.01, b - 0.01, o1, st.display === 'cafe' || st.display === 'bar', house || label || job.houseName || job.street);
         }
         box(trimB, F, x0, gx1, 0, riser, 0.02, o1 - 0.02, R(st.sillCol ? 'plain' : 'panel'), st.sillCol ?? fc);
         if (label && st.letters === 'sill') writeText(lettersTarget, F, label, st.setting, (x0 + gx1) / 2, 0.6, o1 - 0.01, gx1 - x0 - 0.1, 0.5, st.letterCol, 0.2);

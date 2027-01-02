@@ -9,6 +9,7 @@ import { GROUND, layGround, groundFiles } from './relief.mjs';
 
 // The glyph audit needs the builders and all their computed strings. It
 // does not need the depth images or any material or placement changes.
+const auditMenus = process.argv.includes('--menus') ? await import('./check_shop_cards.mjs') : null;
 const glyphs = process.argv.includes('--glyphs') ? await import('./check_glyphs.mjs') : null;
 if (glyphs) {
   globalThis.checkDrawn = glyphs.checkDrawn;
@@ -112,6 +113,9 @@ async function geometry() {
           }));
           // A character can exist in the canvas font but be absent from the
           // specific atlas used for this run of lettering (e.g. CRÊPES).
+          if (auditMenus) b.onLoad({ filter: /\/shopfronts\.ts$/ }, ({ path }) => ({
+            loader: 'ts', contents: auditMenus.instrument(readFileSync(path, 'utf8')),
+          }));
           if (glyphs) b.onLoad({ filter: /\/shopLetters\.ts$/ }, ({ path }) => {
             const src = readFileSync(path, 'utf8');
             if (!src.includes('if (cell) out.push')) throw Error('Cannot instrument shop letter atlas');
@@ -164,7 +168,7 @@ async function geometry() {
     console.log(stands, 'stands checked against their letter atlas');
     if (stands < 21) throw Error('Incomplete stand coverage');
   }
-  if (!glyphs && !pictures) {
+  if (!glyphs && !pictures && !auditMenus) {
     prepare(M);
     const lamps = new M.Group();
     const clearings = json('statues').filter(s => s.clear).map(({x,z,clear}) => ({x,z,r:clear}));
@@ -186,8 +190,8 @@ async function geometry() {
       { ...f, rows: f.rows.filter((r) => r.y[0] < 7), members: f.members.filter((m) => !(typeof m.y === 'number' ? m.y > 8 : m.y?.[0] > 8)) },
     ]),
   );
-  const fronts = { fronts: glyphs ? M.FRONTS : low, pieces: M.PIECES, brought: new Set([...M.FRONTS.values()].flatMap((p) => p.parts ?? [])) };
-  const near = glyphs || pictures ? buildings.map((_, i) => i) : buildings
+  const fronts = { fronts: glyphs || auditMenus ? M.FRONTS : low, pieces: M.PIECES, brought: new Set([...M.FRONTS.values()].flatMap((p) => p.parts ?? [])) };
+  const near = glyphs || pictures || auditMenus ? buildings.map((_, i) => i) : buildings
     .map((b, i) => {
       for (let j = 0; j < b.outer.length; j++) {
         const [x, z] = b.outer[j],
@@ -213,7 +217,7 @@ async function geometry() {
     const own = new Set(houses.slice(j, j + 12));
     const { group } = M.buildBuildings(buildings, (b) => !own.has(num.get(b)), shops, roofs, facades, fronts);
 
-    if (glyphs) continue;
+    if (glyphs || auditMenus) continue;
     group.updateMatrixWorld(true);
     group.traverse((o) => {
       if (o.isMesh) M.tagMesh(o, (x, z) => footprints.nearest(x, z, 6, own));
@@ -222,6 +226,7 @@ async function geometry() {
     scan(group, M);
   }
   const shop = M.buildHeroShopfronts(city.buildings, shops, (b) => replaced.has(b.id), []);
+  if (auditMenus) return;
   if (!glyphs) { M.raiseBuildings(shop, 'landmark'); scan(shop, M); }
   const ids = new Set(near.map((i) => buildings[i].id));
 
@@ -636,6 +641,7 @@ try {
   await geometry();
   if (glyphs) glyphs.reportGlyphs();
   else if (pictures) pictures.summary();
+  else if (auditMenus) auditMenus.reportMenus();
   else report();
 } finally {
   rmSync(dir, { recursive: true, force: true });
