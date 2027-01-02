@@ -289,7 +289,8 @@ export function concourses(data: StreetscapeData | null, renderer: THREE.WebGLRe
         t.plane.material=pending;
       }
       void file.then(mat=>{
-        for(const uniform of Object.values(mat.uniforms)) uniform.value.dispose();
+        // Only its own three: the renderer adds shared uniforms to every material.
+        for(const name of ['captured','depthIndex','depthTiles']) mat.uniforms[name].value.dispose();
         mat.dispose();
       },()=>{});
     }
