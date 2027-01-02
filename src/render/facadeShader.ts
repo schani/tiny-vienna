@@ -542,9 +542,22 @@ void main() {
     s.base *= 0.75 + 0.5 * g.r; s.slope += across * ( g.b - 0.5 ) * 0.4; s.rough = 0.62;
     endless( s, 0.12, 0.2, 6.0 );
   } else if ( stuff == MEMORIAL ) {
-    s.rough = .78;
-    if ( uCarving > 0. && away < 14. ) {
-      vec4 cut = engraving( P, stepX, stepY ) * uCarving * ( 1. - smoothstep( 9., 14., away ) );
+    // The relief scans were balanced against a cooler wall than the
+    // surrounding masonry. Preserve the local pigment and variation,
+    // including the separate red ledger below the gabled stone.
+    float west = P.z - 0.8;
+    if ( west > 13.7 && P.x < 30. ) {
+      bool ledger = west > 16.9 && west < 18.22 && P.y < 2.33;
+      vec3 balance = west < 15.7 ? vec3( .87, .77, .61 )
+        : west < 16.9 ? vec3( 1.08, .93, .76 )
+        : west < 18.22 ? ( ledger ? vec3( 1.05, .91, .80 ) : vec3( 1.06, 1.01, .78 ) )
+        : vec3( 1.02, .96, .81 );
+      s.base *= balance;
+    }
+    s.polish = .022;
+    s.rough = .86;
+    if ( uCarving > 0. && away < 27. ) {
+      vec4 cut = engraving( P, stepX, stepY ) * uCarving * ( 1. - smoothstep( 22., 27., away ) );
       s.slope += uMarbleBay == 3 ? vec3( cut.x, -cut.y, 0. ) : vec3( 0., -cut.y, cut.x );
       // Worn cuts retain dirt and see less of the sky even on an overcast day.
       s.base *= ( 1. + cut.z ) * ( 1. + cut.z ) * ( 1. - .275 * cut.w );
