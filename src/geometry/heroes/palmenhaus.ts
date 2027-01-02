@@ -1542,6 +1542,35 @@ function backside(p: Part) {
   p.on([-61, BACK], [-61, zb], (q, l) => q.flat(PLASTER, 0, l, 0, 6.4, 0));
 }
 
+/** The five linked shades along the portico hang from cantilever arms.
+ * Smaller free-standing umbrellas continue along both wings. The canvas
+ * dips between ribs and the doubled hem follows the dip down each edge. */
+function canvas(p: Part, x: number, z: number, w: number, d: number, eave: number) {
+  const fabric = 'cotton#e6d8bc', seam = 'cotton#c9b896', arm = 'metal#756e60';
+  const peak: V3 = [x, eave + 0.54, z];
+  const corners: Pt2[] = [[-w, d], [w, d], [w, -d], [-w, -d]];
+  for (let i = 0; i < 4; i++) {
+    const [a, b] = corners[i], [c, f] = corners[(i + 1) % 4];
+    const edge = (t: number, drop = 0): V3 => {
+      const fold = Math.sin(Math.PI * 2 * t) ** 2;
+      return [x + (a + (c - a) * t) / 2, eave - 0.061 * fold - drop, z + (b + (f - b) * t) / 2];
+    };
+    for (let j = 0; j < 12; j++) {
+      const u = j / 12, v = (j + 1) / 12;
+      const shade = [0.86, 0.96, 1, 0.98, 0.96, 0.89][j % 6];
+      p.tri(fabric, edge(u), edge(v), peak, shade);
+      p.quad(fabric, edge(u, 0.121), edge(v, 0.121), edge(v), edge(u), shade);
+      p.quad(seam, edge(u, 0.134), edge(v, 0.134), edge(v, 0.121), edge(u, 0.121));
+    }
+    for (const t of [0, 0.5]) {
+      const [u, h, v] = edge(t);
+      p.limb(arm, [x, peak[1] - 0.036, z], [u, h - 0.015, v], 0.018, 0.011, 6);
+      p.limb(seam, peak, [u, h, v], 0.008, 0.007, 4);
+    }
+  }
+  p.lathe(arm, [[0.065, peak[1] - 0.075], [0.065, peak[1] + 0.015], [0, peak[1] + 0.047]], x, z, 10);
+}
+
 function cafe(p: Part) {
   const steel = 'metal#99978e';
   const furniture = new Part();
@@ -1567,14 +1596,21 @@ function cafe(p: Part) {
     }
   }
   for (const { x, z } of umbrellas) {
-    furniture.parasol(x, z, 0, 4.9, 3.55, 0, '#eeeae0');
-    for (const s of [-1, 1]) for (const t of [-1, 1])
-      furniture.limb(steel, [x, 2.94, z], [x + 2.45 * s, 2.42, z + 1.775 * t], 0.023, 0.013, 4);
+    canvas(furniture, x, z, 4.9, 3.55, 2.45);
+    furniture.limb(steel, [x, 0, z], [x, 2.95, z], 0.037, 0.033, 10);
   }
-  for (const { x, z } of masts) {
-    furniture.limb(steel, [x, 0, z], [x + 0.35, 3.3, z], 0.06, 0.05, 5);
-    furniture.limb(steel, [x + 0.3, 3.1, z], [x + 0.3, 2.7, 11.6], 0.05, 0.04, 5);
-    furniture.limb('#eeeae0', [x + 0.3, 3.2, 7.2], [x + 0.3, 2.85, 11.3], 0.13, 0.1, 6);
+  for (const [i, { x, z }] of masts.entries()) {
+    const finish = 'metal#625f57';
+    furniture.lathe(finish, [[0.094, 0], [0.094, 0.027], [0.065, 0.04], [0.06, 0.21],
+      [0.044, 0.23], [0.04, 2.68], [0.052, 2.7], [0.052, 2.79], [0, 2.8]], x, z, 12);
+    furniture.limb(finish, [x, 2.73, z], [x, 2.58, 11.6], 0.036, 0.028, 10);
+    furniture.limb(finish, [x, 2.24, z], [x, 2.69, z + 0.93], 0.019, 0.019, 8);
+    const next = masts[i + 1];
+    if (!next) continue;
+    const mid = (x + next.x) / 2;
+    furniture.limb(finish, [x, 2.67, 9.35], [next.x, 2.67, 9.35], 0.029, 0.029, 8);
+    furniture.limb(finish, [mid, 2.67, 9.35], [mid, 3.3, 9.35], 0.033, 0.03, 8);
+    canvas(furniture, mid, 9.35, next.x - x - 0.07, 4.5, 2.79);
   }
   tubs.forEach(({ x, z }, i) => tubPalm(furniture, x, z, i * 1.9));
   p.add(furniture, 0, PAVING, 0);
@@ -2080,6 +2116,11 @@ export function buildPalmenhaus(data: CityData, emissiveMaterials: THREE.MeshSta
     const q = new Part();
     q.add(o, ORIGIN[0], 0.2 + RAISE, ORIGIN[1], TURN);
     return meshes(q, data, PALMENHAUS_ID, (kind, usual) => {
+      if (kind === 'cotton') {
+        const cloth = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.94 });
+        mark(cloth, 'G_CLEAN', 'G_CLOTH', 'G_NO_SNOW');
+        return cloth;
+      }
       if (kind === 'limestone') {
         const stone = usual();
         stone.defines = { ...stone.defines, G_GARDEN_STONE: '' };
