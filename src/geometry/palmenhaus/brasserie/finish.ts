@@ -1,4 +1,4 @@
-import { trees } from './plan';
+import { trees, centre, troughs } from './plan';
 
 // All brasserie batches use the same frame before the city transform. Project
 // the reflected ray onto the garden windows or roof. Intersect it with the
@@ -6,7 +6,7 @@ import { trees } from './plan';
 // Only the polished horizontal tops pay for this approximation.
 export const reflected = `
   vec3 brRay=normalize(q-brEye);
-  float brFresnel=.073+.81*pow(1.-abs(brRay.y),5.);
+  float brFresnel=.052+.79*pow(1.-abs(brRay.y),5.);
   brRay.y=abs(brRay.y);
   float brT=min((12.4-q.y)/max(.01,brRay.y),(5.05-q.z)/max(.01,brRay.z));
   vec3 brHit=q+brT*brRay;
@@ -26,8 +26,17 @@ export const reflected = `
   }`,
     )
     .join('\n')}
-  vec3 brScene=mix(vec3(.12,.087,.042),vec3(1.55,1.44,1.29),brSky);
-  brScene=mix(brScene,vec3(.043,.089,.018),brCover);
+  // Silhouettes of the bamboo in front of the glazing and the west
+  // ficus. The glass below the sill is screened by the banquette.
+  ${[...troughs,[-30.70,-.89]].map(([x,z],i)=>`{
+    vec3 d=vec3(${(x-centre).toFixed(2)},${i===troughs.length?'4.02':'2.13'},${z.toFixed(2)})-q;
+    float t=clamp(dot(d,brRay),0.,brT);
+    vec3 h=d-brRay*t;
+    brCover=max(brCover,1.-smoothstep(.21,.55,length(h*vec3(1.,.23,1.))*${i===troughs.length?'.32':'1.'}));
+  }`).join('\n')}
+  brSky*=smoothstep(1.06,1.34,brHit.y);
+  vec3 brScene=mix(vec3(.028,.021,.019),vec3(.41,.36,.29),brSky);
+  brScene=mix(brScene,vec3(.011,.027,.008),brCover);
   float vein=sin(q.x*26.+q.z*34.+sin(q.z*12.)+2.*sin(q.x*6.));
   outgoingLight*=.93+.052*vein+.082*smoothstep(.98,1.,vein);
   outgoingLight=mix(outgoingLight,brScene*(1.-.92*brDusk),brFresnel);

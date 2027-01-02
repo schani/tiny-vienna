@@ -14,7 +14,7 @@ const surface: Record<Finish, [number, number]> = {
   glass: [0.12, 0.12],
   opal: [0.54, 0],
   linen: [0.81, 0],
-  top: [0.14, 0.08],
+  top: [0.081, 0.08],
 };
 type Batch = { g: T.BufferGeometry; finish: Finish; m: T.Matrix4[]; c: T.Color[] };
 export class Kit {
