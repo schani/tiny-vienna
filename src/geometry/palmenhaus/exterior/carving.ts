@@ -7,7 +7,7 @@ type Knot = [number, number, number, number];
 type Slice = () => Promise<void>;
 const tau = 2 * Math.PI;
 const { sin, cos, max, min } = Math;
-const stone = new THREE.Color('#ded9d1');
+const stone = new THREE.Color('#e1dfd8');
 
 // An indexed surface for all the carvings in one small area. Joining the
 // first and last meridians also keeps the polished edges continuous.
@@ -82,7 +82,10 @@ function mask(s: Surface) {
     const i = Math.round(v * 100) * 101 + Math.round(u * 100);
     const h = relief.charCodeAt(i);
     const overhang = v < 0.96 ? max(0, relief.charCodeAt(i + 404) - h) : 0;
-    return [(u - 0.5) * 0.816, 0.88 + v * 0.802, 4.117 + h / 1000, 0.97 - min(0.51, overhang * 0.012)];
+    const valley = i > 102 && i < relief.length - 102 ?
+      max(0, (relief.charCodeAt(i - 2) + relief.charCodeAt(i + 2) - 2 * h)) : 0;
+    const depth = max(0, 1.13 * h - min(0.13 * h, valley * 0.48));
+    return [(u - 0.5) * 0.816, 0.88 + v * 0.802, 4.117 + depth / 1000, 0.99 - min(0.68, overhang * 0.016 + valley * 0.012)];
   }, 1, false);
 }
 
@@ -92,7 +95,17 @@ async function garland(s: Surface, pause: Slice) {
     for (let j = 0; j < 10; j++) {
       const a = (j + 0.35) * 0.163, x = side * 0.34 * cos(a), y = 1.276 - 0.696 * sin(a);
       const t = 0.89 + 0.11 * sin(j * 19 + side);
-      s.oval(x, y, 4.18, 0.065 * t, 0.079 * t, 0.059, 0.89);
+      if (j % 3 === 1) s.oval(x, y, 4.18, 0.063 * t, 0.071 * t, 0.059, 0.87);
+      else {
+        // Fold the shell away from its central vein, with a scalloped edge.
+        s.rows(s.close ? 18 : 9, s.close ? 7 : 4, (u, v) => {
+          const angle = (u - 0.5) * 1.95;
+          const rib = cos(6 * tau * u);
+          const r = (0.012 + 0.148 * v) * (1 + 0.033 * rib);
+          return [x + r * sin(angle) * 0.62 - side * 0.029 * v, y - 0.092 + r * cos(angle),
+            4.139 + 0.09 * sin(v * 2.73) + 0.008 * rib * v, 0.78 + 0.14 * rib];
+        }, 1, false);
+      }
       s.curl([[x, y + 0.063, 4.184, 0.006], [x - side * 0.043, y + 0.021, 4.232, 0.041],
         [x - side * 0.081, y - 0.004, 4.245, 0.035], [x - side * 0.132, y - 0.026, 4.19, 0.003]], 0.98, 0.53);
     }

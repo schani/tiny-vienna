@@ -108,7 +108,7 @@ function glasshouse() {
   // Resume the same sight lines just inside the last room, beyond the bars.
   for (let i = 0; i < 12; i++) for (let j = 0; j < 9; j++) {
     const eye = world(32.53, 2.06, 8.54), end = world(35.35, 1.14 + j * 0.82, -6.35 - i * 0.26);
-    rays.push(['inner-return', point(eye, end, 0.94), end, 0.018]);
+    rays.push(['inner-return', point(eye, end, 0.88), end, 0.018]);
   }
   // Keep testing the reveals and lintels. A ray entering a public door
   // must cross the actual opening in the recessed plane of the glass.

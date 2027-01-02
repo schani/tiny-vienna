@@ -924,11 +924,13 @@ function eastUrn(p: Part, x: number) {
         const groove = i % 6 === 2 || i % 6 === 3;
         const streak = 0.5 + 0.5 * Math.sin(13 * Math.floor(i / 6) + 1.7);
         const run = groove && j < 8 && j > 1 + 3 * streak;
-        const stain = run ? 0.38 + 0.48 * streak : j === 8 ? 0.53 : j < 4 ? 0.79 : 1;
+        const stain = run ? 0.19 + 0.58 * streak : j === 8 ? 0.37 : j < 4 ? 0.79 : 1;
         p.quad(run ? 'limestone#c8c6b9' : STONE, point(i, j - 1), point(i + 1, j - 1),
           point(i + 1, j), point(i, j), stain);
       }
   });
+  // Narrow bead above the round ends of the individual channels.
+  p.lathe(STONE, [[0.493, 3.382], [0.508, 3.392], [0.51, 3.405], [0.492, 3.421]], x, z, 48);
   p.lathe(STONE, [[0.34, 3.54], [0.29, 3.57], [0.3, 3.61], [0.32, 3.68], [0.32, 3.71], [0.29, 3.72], [0.22, 3.77], [0.12, 3.79], [0, 3.79]], x, z, 36);
 }
 
