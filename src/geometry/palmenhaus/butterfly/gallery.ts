@@ -90,6 +90,7 @@ export function display(s: Shapes) {
 export function lights(s: Shapes) {
   const enamel = 0xbcb7a9;
   const diffuser = new THREE.MeshStandardMaterial({ color: 0xffedcf, emissive: 0xffcb86, emissiveIntensity: 3.2 });
+  diffuser.defines = { ...diffuser.defines, G_HOTHOUSE_LAMP: '' };
   // Conduits terminate in the square wall lights shown in 6r.
   for (const [x, y] of [
     [-40.7, 3.64],
