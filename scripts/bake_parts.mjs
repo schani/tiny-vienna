@@ -17,7 +17,7 @@ const dist = resolve(process.argv[2] ?? 'dist'), AT_ONCE = Number(process.argv[3
 /** windows, wide by high, whose opening view is to be there soon */
 const WINDOWS = [[1200, 800], [1440, 820]];
 /** Bytes of all files together (MOST=… in millions): every visitor loads them, and the place where the site lies holds only so much. */
-const MOST = Number(process.env.MOST ?? 60) * 1e6;
+const MOST = Number(process.env.MOST ?? 90) * 1e6;
 /** Without a part the start picture can open only so many metres up the screen from its middle. Those under this always come: the page waits for 110, see ENOUGH in src/main.ts. */
 const MIDDLE = 140;
 /** what several parts have in them and is at least so many bytes long lies in a file of its own */
