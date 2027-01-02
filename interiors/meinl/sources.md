@@ -5,3 +5,5 @@
 * [Meinls Café](https://www.meinlamgraben.eu/kulinarik/meinls-cafe/), house photographs, no open licence. Cover colours and menu subjects. [Rundschau store visit](https://rundschau.de/storecheck/store-check-meinl-am-graben-wien-mit-charme-innovativ/), Claudia Jörg-Brosche, photographs Peter Schmidt, no open licence. Café at entrance and grocery beyond. [Umdasch](https://www.storefitting.com/de/story/store-eroeffnung-julius-meinl-in-wien), no open licence, for wood and brass details.
 
 City building r1535239, edge 14 in graben.ts. Shopfront length 8.489671 m, casing 0.06 m per end, aperture 8.369671 m at y 0.02–3.30. Door x 0.636–1.355 m. The model only covers the entrance café and near grocery fixtures. Exact distances, display assortment, menu lettering, lighting and the extent of shelving are inferred. Original drawings in Jost, Tinos, EB Garamond and Pinyon Script. No source images included.
+
+The facing café photograph from See Stay Taste shows dark spot fixtures under the ceiling lattice, above the backbar and lit shelving. Five daytime beams are aimed at the coffee packages. Positions relative to the trusses, angles and power are estimates.

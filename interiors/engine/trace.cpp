@@ -64,7 +64,7 @@ vector<Vertex> verts;
 vector<Face> faces;
 vector<Mat> mats;
 vector<unsigned> material;
-vector<Lamp> lights;
+vector<Lamp> lights, spots;
 vector<Map> maps;
 RTCScene scene;
 float W, H, D, x0, x1, ay0, ay1, closeEye, lightX0, lightX1;
@@ -91,8 +91,10 @@ void setup() {
   lightX0 = number();
   lightX1 = number();
   int nl = number(), nm = number();
-  for (int i = 0; i < nl; i++)
-    lights.push_back(readOne<Lamp>());
+  for (int i = 0; i < nl; i++) {
+    Lamp lamp = readOne<Lamp>();
+    (lamp.kind == 3 ? spots : lights).push_back(lamp);
+  }
   for (int i = 0; i < nm; i++) {
     int w = number(), h = number();
     Map m{w, h, vector<unsigned char>(w * h * 3)};
@@ -171,6 +173,27 @@ float visible(V p, V q, float radius) {
       return tr;
   }
   return tr;
+}
+// The shop's pendant lights also run in the evening. The aimed track
+// lights supplement them during trading hours. Integrate their narrow
+// cones separately so a shelf does not flicker between camera samples.
+V track(V p, V n, V base) {
+  V sum{};
+  for (const auto &lamp : spots) {
+    V d = lamp.pos - p;
+    float d2 = dot(d, d);
+    d = unit(d);
+    float cosAngle = -dot(d, unit(lamp.to));
+    if (cosAngle <= lamp.cone || dot(d,n) <= 0) continue;
+    float edge = sat((cosAngle-lamp.cone)/(1-lamp.cone));
+    float e = edge*edge * lamp.lm*3 / (2*pi*(1-lamp.cone)*730*(d2+.04f));
+    // Four stable samples across the emitter for soft-edged shelf shadows.
+    float visibility = 0;
+    for (V offset : {X, X*(-1), Z, Z*(-1)})
+      visibility += .25f * visible(p+n*.00024f, lamp.pos+offset*(lamp.r*.65f), lamp.r*1.5f+.01f);
+    sum = sum + lamp.color * (visibility*dot(d,n)*e);
+  }
+  return base * sum;
 }
 // The concourse has long strip lamps. Stratify points on every
 // strip instead of randomly picking lamps and tracing high-variance paths
@@ -410,6 +433,11 @@ void render(int index, int width, int height, int spp, bool reference = false) {
       auto &p = pixels[i];
       const auto &light = p.L;
       V c = (light.sky * .80 + light.lamp * .48) * gain;
+      if (!spots.empty() && dot(p.normal,p.normal) > 0) {
+        V q{cx+((x+.5f)/width-.5f)*spanX, cy+(.5f-(y+.5f)/height)*spanY, 0};
+        V point = q + (q-eye)*(p.z/eye.z);
+        c = c + track(point, p.normal, p.color);
+      }
       V b = (light.sky * .024 + light.lamp) * 1.43;
       lamps[i * 3] = channel(b.x);
       lamps[i * 3 + 1] = channel(b.y);

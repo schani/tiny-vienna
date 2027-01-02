@@ -289,5 +289,13 @@ export function room() {
   });
   box(oak, -1.58, 0.504, -6.43, 1.117, 0.989, 0.626);
   till(s, -1.58, 1, -6.43);
+  // The sales floor panorama shows narrow downlights on the suspended
+  // outer rails. Aim the rear pair at the gingerbread displays.
+  for (const x of [-1.55, 1.18]) {
+    s.room.lamps.push({ kind: 'daySpot', at: [x, 2.59, -6.38], to: [x > 0 ? -0.43 : 0.17, -1.04, -1.89],
+      beam: 25, r: 0.053, lm: 2050, color: [1, 0.8, 0.58] });
+    s.room.lamps.push({ kind: 'daySpot', at: [x, 2.59, -3.56], to: [x > 0 ? 0.35 : -0.3, -1.31, -1.66],
+      beam: 28, r: 0.053, lm: 1430, color: [1, 0.8, 0.58] });
+  }
   return s.room;
 }

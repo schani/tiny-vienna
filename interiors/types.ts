@@ -48,7 +48,8 @@ export interface Surface {
 
 /** Light of the shop itself. Daylight from the street through the window is added by the renderer as a second, separate picture. */
 export interface Lamp {
-  kind: 'ball' | 'disc' | 'strip';
+  /** daySpot supplies direct light in the daytime capture only. */
+  kind: 'ball' | 'disc' | 'strip' | 'daySpot';
   at: [x: number, y: number, z: number];
   /** radius; for a strip half its width */
   r: number;

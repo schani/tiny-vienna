@@ -388,5 +388,12 @@ export function room() {
   }
   box(teal, 0, 2.661, -7.728, 1.391, 0.446, 0.051);
   print('sign', 0, 2.662, -7.7, 1.371, 0.419);
+  // Brandstätte photograph: black track heads above the casks, with
+  // the rear row aimed down the three banks of bottles behind the till.
+  for (const i of [-2, 0, 2]) {
+    const x = i * 0.543;
+    s.room.lamps.push({ kind: 'daySpot', at: [x, 2.913, -6.863], to: [i * 0.065, -1.21, -0.91],
+      beam: 31, r: 0.039, lm: 1720, color: [1, 0.738, 0.485] });
+  }
   return s.room;
 }

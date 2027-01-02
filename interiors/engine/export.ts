@@ -56,7 +56,7 @@ const maps = [...new Set(things.map((t) => t.surface.map).filter(Boolean))];
 emit(...size, a.x0, a.x1, a.y0, a.y1, closeEye, r.aperture.x0, r.aperture.x1, lamps.length, maps.length);
 for (const l of lamps)
   emit(
-    ['ball', 'disc', 'strip'].indexOf(l.kind),
+    ['ball', 'disc', 'strip', 'daySpot'].indexOf(l.kind),
     ...l.at,
     l.r,
     ...(l.to ?? [0, -1, 0]),

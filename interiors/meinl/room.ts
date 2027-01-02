@@ -284,5 +284,11 @@ export function room(): Interior {
       l.lm = 792;
     }
   grain(s, 'east-veneer', 0.1);
+  // See Stay Taste's facing view: track heads between the dark ceiling
+  // beams, directed onto the coffee packets and brass shelf edges.
+  for (const x of [-3.763, -2.306, -1.153, -0.04, 1.853]) {
+    s.room.lamps.push({ kind: 'daySpot', at: [x, 3.64, -5.39], to: [x < -1 ? 0.36 : -0.3, -1.32, -1.57],
+      beam: 24, r: 0.06, lm: 3300, color: [1, 0.828, 0.661] });
+  }
   return s.room;
 }
