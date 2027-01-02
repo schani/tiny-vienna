@@ -104,6 +104,12 @@ function glasshouse() {
       rays.push(['return', world(x - side * 2.3, 1.8, 7.1), world(x, y, z), 0.07]);
     }
   }
+  // Photo 035. The entrance glass can hide a gap behind the pavilion.
+  // Resume the same sight lines just inside the last room, beyond the bars.
+  for (let i = 0; i < 12; i++) for (let j = 0; j < 9; j++) {
+    const eye = world(32.53, 2.06, 8.54), end = world(35.35, 1.14 + j * 0.82, -6.35 - i * 0.26);
+    rays.push(['inner-return', point(eye, end, 0.94), end, 0.018]);
+  }
   // Keep testing the reveals and lintels. A ray entering a public door
   // must cross the actual opening in the recessed plane of the glass.
   const doors = [[-73.3, 1.43, 0.14, 3.49, 0.87], [-16.95, 5.09, 0.95, 3.04, 1.41]];
@@ -219,6 +225,7 @@ function check(key, group, probes) {
     console.error(key, paths.length, 'door probes', paths.filter((r) => isFinite(r.hit)).length, 'blocked');
     rays = rays.filter((r) => r.id !== 'clearance');
   }
+  if (rays.some((r) => r.id === 'inner-return' && !isFinite(r.front))) process.exitCode = 1;
   for (const r of rays) if (!isFinite(r.hit) || r.back)
     console.log(key, r.id, r.back ? isFinite(r.front) ? 'backed' : 'back' : r.exit ? 'through' : 'miss', ...r.at.toArray().map((x) => x.toFixed(2)));
   console.error(key, rays.length, 'rays', rays.filter((r) => !isFinite(r.hit)).length, 'miss', rays.filter((r) => r.back && !isFinite(r.front)).length, 'back', rays.filter((r) => r.back && isFinite(r.front)).length, 'backed', rays.filter((r) => r.exit && !isFinite(r.hit)).length, 'through');

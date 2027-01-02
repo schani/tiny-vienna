@@ -758,6 +758,9 @@ function wing(p: Part, g: Glass, lamp: Part, dir: 1 | -1) {
     for (let i = lining; i < p.tint.length; i++) p.tint[i] = 'house' + p.tint[i].slice(p.tint[i].indexOf('#'));
     return;
   }
+  // The stone pavilion stops short of the back wall. Close that last
+  // return from inside, visible obliquely through the recessed lights.
+  p.on([w1, BACK + 0.35], [w1, PAV_Z - PAV + 0.02], (q, len) => q.flat(PLASTER, 0, len, 0, 8.35, 0));
   // rooms: floor and lit back wall
   lamp.volume([
     [w0, 2.5], [jamb, 2.5], [jamb, face - 0.01], [w1, face - 0.01],
