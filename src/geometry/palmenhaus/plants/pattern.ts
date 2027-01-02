@@ -73,7 +73,7 @@ export function veins(kind: string) {
       const tip = Math.max(0, (x - 0.78) * 3.7 + (v - 0.91) * 0.45 + patches * 0.083);
       const dry = Math.min(1, tip * tip * (0.35 + 0.59 * Math.cos(phase * 0.57) ** 2));
       const value = 196 + 13 * crease + 23 * Math.exp(-lateral * 19) + patches * 5 + 22 * n;
-      return [value + dry * 52, value - dry * 61, value - dry * 104];
+      return [value - dry * 19, value - dry * 74, value - dry * 71];
     }
     const b =
       193 +

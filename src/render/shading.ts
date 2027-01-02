@@ -2125,7 +2125,7 @@ chunk.lights_fragment_maps += /* glsl */ `
     vec2 leafRoom = housePoint(gW);
     if (leafRoom.x < -32.8 && inVault(leafRoom)) {
       vec3 transmitted = vaultLight(gW,-gN,hemisphereLights[0].skyColor,gSunLight,leafRoom);
-      irradiance += vec3(.56,.64,.19) * transmitted;
+      irradiance += vec3(.26,.32,.17) * transmitted;
     }
   #endif
   // sun through the leaves

@@ -42,7 +42,14 @@ export async function foliage(b: Batch, sites: Site[]) {
       const id = kind === 'alocasia' || kind === 'pothos' || kind === 'banana' || kind === 'fern' ? kind : 'oval';
       if (!maps.has(id)) {
         const m = pigment(await veins(id), true);
-        if (x < -32.8) m.roughness = id === 'banana' ? 0.62 : id === 'pothos' ? 0.48 : 0.57;
+        if (x < -32.8) {
+          // 3f/3r. The waxy climbing leaves retain blue in shade,
+          // while even the oldest banana blades have a green centre.
+          m.roughness = id === 'banana' ? 0.51 : id === 'pothos' ? 0.39 : 0.45;
+          if (id === 'pothos') m.color.setRGB(0.91, 0.98, 1.34);
+          else if (id === 'banana') m.color.setRGB(0.46, 0.58, 1.18);
+          else m.color.setRGB(0.66, 0.74, 1.16);
+        }
         maps.set(id, m);
       }
       return maps.get(id)!;
@@ -76,7 +83,7 @@ export async function foliage(b: Batch, sites: Site[]) {
           (R() - 0.5) * 0.79,
           reach * (musa ? 0.94 + 0.31 * t : 1 + 0.51 * t),
           reach * (musa ? 0.351 : 0.237),
-          t > 0.81 ? 0x9fb65d : musa ? (t < 0.21 ? 0x85843a : t < 0.62 ? 0x437846 : 0x648e41) : 0x9cc550,
+          t > 0.81 ? 0x9fb65d : musa ? (t < 0.21 ? 0x807950 : t < 0.62 ? 0x407452 : 0x607e4f) : 0x9cc550,
           0.72 + R() * 0.48,
         );
       }

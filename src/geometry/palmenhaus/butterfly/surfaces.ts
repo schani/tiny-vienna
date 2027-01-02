@@ -47,16 +47,16 @@ export function ground(group: THREE.Group) {
   const surface = (shape: THREE.Shape | THREE.Shape[], y: number, color: number, name: string, amount: number) => {
     const geo = new THREE.ShapeGeometry(shape);
     const map = grain(41, amount);
-    map.repeat.set(1.6, 1.6);
-    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, map, roughness: 0.95 }));
+    map.repeat.set(0.79, 0.83);
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, map, roughness: 0.76 }));
     m.name = name;
     m.rotation.x = -Math.PI / 2;
     m.position.y = y;
     m.receiveShadow = true;
     group.add(m);
   };
-  surface(trail, 0.9, 0x76533e, 'Kies', 218);
-  surface([approach, strip(-61.12), strip(-43.9)], 0.902, 0x785842, 'Zugänge', 210);
+  surface(trail, 0.9, 0x59483e, 'Kies', 218);
+  surface([approach, strip(-61.12), strip(-43.9)], 0.902, 0x59493e, 'Zugänge', 210);
   const bed = new THREE.Shape(
     [
       [-69.15, 9.8],
@@ -66,7 +66,7 @@ export function ground(group: THREE.Group) {
     ].map(([x, z]) => new THREE.Vector2(x, z)),
   );
   bed.holes.push(new THREE.Path(pool.map(([x, z]) => new THREE.Vector2(x, -z))));
-  surface(bed, 0.895, 0x604733, 'Humus', 196);
+  surface(bed, 0.895, 0x493d33, 'Humus', 196);
   litter(group);
 }
 
@@ -252,7 +252,7 @@ function litter(group: THREE.Group) {
           v = r * Math.sin(theta);
         const start = vertices.length / 3;
         const y = (points === entry ? 0.902 : 0.9) + 0.001;
-        c.setHex(leaf ? [0x895625, 0xb28837, 0x655427, 0x828638][Math.floor(4 * random())] : 0x63452f).multiplyScalar(0.62 + random());
+        c.setHex(leaf ? [0x895625, 0xb28837, 0x655427, 0x828638][Math.floor(4 * random())] : 0x514235).multiplyScalar(0.62 + random());
         for (let k = 0; k < 5; k++) {
           const f = k * 0.5 - 1;
           const w = (1 - f * f) * 0.41 + 0.021;

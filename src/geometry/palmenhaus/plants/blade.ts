@@ -66,7 +66,8 @@ export function blade(kind: Blade, variant: number, detailed = false) {
           pos.push(x + skew * 0.14 * t * t, y, z);
           uv.push((1 + u) / 2, kind === 'pothos' ? 0.58 * t + variant * 0.133 : t);
           const light = (0.63 + 0.37 * Math.sin(t * 2.1)) * (j === 0 ? 1.14 : 1);
-          if (dry) rgb.push(1.34, 0.61, 0.18);
+          if (dry && banana) rgb.push(0.66, 0.43, 0.34);
+          else if (dry) rgb.push(1.34, 0.61, 0.18);
           else rgb.push(light, light, light);
           if (prev >= 0 && j) {
             const a = prev + j - 1,

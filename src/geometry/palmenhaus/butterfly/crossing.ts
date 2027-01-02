@@ -76,10 +76,10 @@ export async function crossing(group: THREE.Group, checkpoint: () => Promise<voi
       for (let i = 1; i <= 12; i++) {
         const z = -5.16 - 0.226 * i;
         const q: V = [x + side * (0.68 + 0.034 * Math.sin(i * 0.7)), 4.91 + 0.048 * Math.sin(i + x) + r() * 0.029, z];
-        s.log([prev[0], prev[1], prev[2] + 0.019], q, 0.048 + 0.016 * r(), 0xc5a47b, 0.91 + r() * 0.19);
+        s.log([prev[0], prev[1], prev[2] + 0.019], q, 0.048 + 0.016 * r(), 0xa59b8a, 0.91 + r() * 0.19);
         if (i % 5 === 2) {
-          s.log([q[0] + side * 0.05, 3.85, z + 0.13], q, 0.051, 0x9d805c);
-          s.log(q, [q[0] + side * 0.073, q[1] + 0.046, z + 0.082], 0.022, 0xa48360);
+          s.log([q[0] + side * 0.05, 3.85, z + 0.13], q, 0.051, 0x877968);
+          s.log(q, [q[0] + side * 0.073, q[1] + 0.046, z + 0.082], 0.022, 0x7d715f);
         }
         prev = q;
       }

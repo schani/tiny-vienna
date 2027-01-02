@@ -217,7 +217,7 @@ Sample field(P p, bool base = false) {
   hollow = soft(hollow, box(u + 1.1f, y - 4.61f, z, 1.14f, 1.62f, .765f, .34f),
                 .13f);
   hollow = min(hollow, box(x, y - 4.51f, z, 1.69f, .75f, .751f, .135f));
-  hollow = min(hollow, box(u, y - 4.91f, z + 2.76f, .738f, 1.15f, 2.84f, .08f));
+  hollow = min(hollow, box(u, y - 4.91f, z + 2.48f, .738f, 1.15f, 2.56f, .08f));
   hollow = max(hollow, 3.76f - y);
   mass = cut(mass, hollow, .085f);
   F headroom = box(x, y - 1.54f, z + 2.84f, 5.45f, 1.347f, .66f, .27f);
@@ -308,7 +308,7 @@ Sample field(P p, bool base = false) {
   mass += offset * mix(.44f, 1.f, sat((3.6f - y) * 3));
   // Preserve a solid bed below the boards. Both openings are continuous
   // over the full height, including where the diagonal log meets them.
-  if (fabsf(u) < .692f && z < -1.25f)
+  if (fabsf(u) < .692f && z < -1.25f && z > -5.04f)
     mass = max(mass, min(y - 3.765f, .692f - fabsf(u)));
   // The two door arches meet above the inside bend. A pair of box
   // cuts left a hanging spur at eye azimuth -30 degrees (tour 6f).

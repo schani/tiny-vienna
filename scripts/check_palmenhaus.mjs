@@ -274,6 +274,18 @@ for (const [x,y] of [[163,60],[207,115],[173,141],[200,53]]) {
   const hit = ray.intersectObjects(trunks,false)[0];
   assert(!hit || hit.distance>1.5, `hanging crown obstructs 6f at ${x},${y} (${hit?.distance} m)`);
 }
+// The cutter for the upper walkway must stop short of the back
+// cladding. Probe the centre and both edges of each landing.
+for (const landing of [-50, -55]) {
+  for (const side of [-0.44, 0, 0.44]) {
+    camera.position.set(landing + side, 4.6, -8.57);
+    camera.lookAt(landing + side, 4.6, -9.45);
+    camera.updateMatrixWorld(true);
+    ray.setFromCamera({ x: 0, y: 0 }, camera);
+    const rockFace = ray.intersectObjects(trunks, false)[0];
+    assert(rockFace && rockFace.distance > 0.38 && rockFace.distance < 0.87, 'open rear landing at ' + (landing + side));
+  }
+}
 // Puppenkasten 3f. The hollow bole stands in the garden bed beside
 // the nursery, behind the feeding dish and clear of the footpath.
 camera.position.set(-43.43, 2.46, -6.75);

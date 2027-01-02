@@ -148,7 +148,7 @@ function datePalm(b: Batch) {
   const o = new V(-51.3, 4.64, -7.07),
     q = new T.Quaternion();
   const pot = () => new T.CylinderGeometry(1, 0.76, 1, 24);
-  b.put('palm tub', pot, b.solid, o, new V(0.29, 0.61, 0.29), q, 0x765039);
+  b.put('palm tub', pot, b.solid, o, new V(0.29, 0.61, 0.29), q, 0x513d37);
   b.put(
     'palm lip',
     () => new T.TorusGeometry(0.29, 0.024, 6, 24),
@@ -156,7 +156,7 @@ function datePalm(b: Batch) {
     offset(o, 0, 0, 0.302),
     new V(1, 1, 1),
     q.setFromAxisAngle(new V(1, 0, 0), pi / 2),
-    0xa16c49,
+    0x715446,
   );
   const top = offset(o, 0.9, 0.057, 1.06);
   b.rod(o, top, 0.082, 0x69442f);
@@ -187,7 +187,7 @@ function datePalm(b: Batch) {
   };
   for (let i = 0; i < 15; i++) {
     q.setFromEuler(new T.Euler(0.29 - (1.26 * i) / 15, i * 2.4, 0.24 * Math.sin(i), 'YXZ'));
-    b.put('date frond', frond, b.solid, top, new V(1, 0.89, 0.84 + 0.09 * Math.sin(i)), q, i % 3 ? 0x769447 : 0x4e733c);
+    b.put('date frond', frond, b.solid, top, new V(1, 0.89, 0.84 + 0.09 * Math.sin(i)), q, i % 3 ? 0x627b56 : 0x395843);
   }
 }
 
@@ -233,11 +233,11 @@ export function garden() {
   }
   for (const [x, z] of [
     [-62, -3.61],
-    [-44, -3.8],
+    [-44.23, -3.27],
     [-38.84, -3.38],
     [-66.43, -6.3],
   ])
-    sites.push({ kind: 'banana', x, y: 0.882, z, r: x < -66 ? 1.96 : undefined, h: 3.51 + R() * 0.49 });
+    sites.push({ kind: 'banana', x, y: 0.882, z, r: x < -66 ? 1.96 : x === -44.23 ? 1.75 : undefined, h: 3.51 + R() * 0.49 });
   for (const [x, z] of [
     [-61.6, -4.72],
     [-63, -3.1],

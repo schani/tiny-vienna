@@ -155,6 +155,8 @@ export async function understory(group: T.Group, checkpoint: () => Promise<void>
   for (const k of species) {
     const lamina = k === 'fig' ? await sprig() : pigment(await veins(k), true);
     lamina.roughness = k === 'calathea' ? 0.52 : k === 'dracaena' ? 0.59 : 0.55;
+    if (k === 'fig') lamina.color.setRGB(0.82, 0.83, 1.26);
+    else lamina.color.setRGB(0.58, 0.68, 1.1);
     maps.set(k, lamina);
     models.set(k, shoot(k, 7));
     await checkpoint();
