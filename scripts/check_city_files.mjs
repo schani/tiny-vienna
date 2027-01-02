@@ -11,7 +11,10 @@ for (const name of packedJson) {
   const src = readFileSync(join('public/data', name));
   const file = join(dist, 'data', name);
   assert(!existsSync(file), 'uncompressed copy of ' + name);
-  assert(gunzipSync(readFileSync(file + '.gz')).equals(src), 'changed ' + name);
+  const got = gunzipSync(readFileSync(file + '.gz'));
+  // The build writes the far shapes anew (statues.bin), so their places in it differ; everything else may not.
+  if (name === 'statues.json') assert.deepEqual(...[got, src].map(b => JSON.parse(b).map(({ lods, ...rest }) => ({ ...rest, lods: lods?.length }))), 'changed ' + name);
+  else assert(got.equals(src), 'changed ' + name);
 }
 const records = JSON.parse(readFileSync('public/data/statues.json'));
 const photos = new Set(records.filter(r => r.credit).map(r => r.photo));
