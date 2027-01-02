@@ -43,6 +43,14 @@ export type GestureName = keyof typeof GESTURES;
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
+// Seated close to a table, keep the elbows by the ribs. Fold the hands
+// in toward the lap or raise them above the rim throughout the gesture.
+const DINING: Partial<Record<GestureName, Gesture>> = {
+  lap: [-.07, 1.38, 1.06, -.07, 1.38, 1.06, 0, 0, .1],
+  talk: [.16, 2.13, .6, .19, 2.11, .35, 0, 0, 0],
+  eat: [.15, 2.09, .7, .34, 2.22, .55, 0, 0, .12],
+};
+
 export class Walker implements Body {
   x = 0;
   z = 0;
@@ -61,6 +69,12 @@ export class Walker implements Body {
   /** height of the seat, 0 standing */
   seat = 0;
   legsOut = 0.42;
+  atTable = false;
+  seatPitch = 0;
+  seatLift = 0;
+  private armPose() {
+    return this.atTable ? DINING[this.gesture] ?? GESTURES[this.gesture] : GESTURES[this.gesture];
+  }
   private readonly arms = [...GESTURES.free] as number[];
   private head = 0;
   private lookIn = 0;
@@ -204,7 +218,7 @@ export class Walker implements Body {
       // Re-entering the view skips land(), even at a standstill.
       p[o + P.SWAY] = 0;
       setFeet(feet, this, limbs, s, at, this.R() * 2);
-      const g = GESTURES[this.gesture];
+      const g = this.armPose();
       for (let i = 0; i < 9; i++) arms[i] = g[i];
       this.settled = true;
     } else if (!this.seat) stepFeet(feet, this, limbs, s, dt, at);
@@ -221,7 +235,8 @@ export class Walker implements Body {
         const side = at === P.LX ? -1 : 1;
         p[o + at] = side * (limbs.hipX + 0.02);
         p[o + at + 1] = this.legsOut + feet.stance[side < 0 ? 0 : 1];
-        p[o + at + 2] = p[o + at + 3] = 0;
+        p[o + at + 2] = this.seatLift;
+        p[o + at + 3] = this.seatPitch;
       }
       p[o + P.LYAW] = -feet.out;
       p[o + P.RYAW] = feet.out;
@@ -235,7 +250,7 @@ export class Walker implements Body {
     }
 
     const k = Math.min(1, dt * 4.5);
-    const g = GESTURES[this.gesture];
+    const g = this.armPose();
     for (let i = 0; i < 9; i++) arms[i] += (g[i] - arms[i]) * k;
     if ((this.lookIn -= dt) < 0) {
       this.lookIn = 1 + this.R() * 3.5;

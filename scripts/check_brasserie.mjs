@@ -1,4 +1,5 @@
 // Run with node scripts/check_brasserie.mjs. Does not need a canvas or the city.
+import { checkGuests } from './check_room_guests.mjs';
 import { build } from 'esbuild';
 import assert from 'node:assert/strict';
 const { outputFiles } = await build({
@@ -131,3 +132,4 @@ assert.ok(near.visible && !far.visible);
 room.dispose(group);
 assert.equal(group.children.length, 0);
 assert.ok(released);
+await checkGuests(room);

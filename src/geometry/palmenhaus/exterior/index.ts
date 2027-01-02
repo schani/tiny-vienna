@@ -9,8 +9,8 @@ export const seats = tables.flatMap(({ chairs }) => chairs.map(({ x, z, a }) => 
 })));
 
 export const posts = [-39, -25, -8, 10].map((x) => ({
-  x, y: PAVING, z: 11.65, az: Math.PI, kind: 'waiter',
-  way: [[x - 3, 11.65], [x + 3, 11.65]] as [number, number][],
+  x, y: PAVING, z: 12.05, az: Math.PI, kind: 'waiter',
+  way: [[x - 3, 12.05], [x + 3, 12.05]] as [number, number][],
 }));
 
 const obstacles = [

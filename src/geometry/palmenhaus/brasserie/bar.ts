@@ -10,7 +10,8 @@ export async function counter(k: Kit, checkpoint: () => Promise<void>) {
   k.box('lacquer', 0x753e24, 0, 1.084, -6.22, 16.92, 0.064, 0.87, 0.018);
   k.rod('lacquer', 0x76361b, -8.44, 1.062, -5.776, 8.44, 1.062, -5.776, 0.054, 1, 20);
   for (const y of [0.049, 0.963]) k.box('light', 0xffe8cc, 0, y, -5.928, 16.68, 0.032, 0.028);
-  const railY = footrest.height - 0.025, railZ = stoolZ - footrest.forward;
+  const railY = footrest.height - 0.025,
+    railZ = stoolZ - footrest.forward;
   k.rod('metal', gold, -8.37, railY, railZ, 8.37, railY, railZ, 0.025);
   for (let i = -8; i <= 8; i++) {
     k.rod('metal', gold, i, railY, railZ, i, railY, -5.95, 0.02);
