@@ -521,8 +521,15 @@ export class Facade {
       this.self!.warm(16, camera, behind, h, true);
     }
   }
+  /** whether somebody who stands at `eye` is near enough for these walls to take the place of the map's */
+  wanted(eye: THREE.Vector3): boolean {
+    const p = eye.clone().applyMatrix4(this.inv);
+    return Math.hypot(p.x - 12, p.z - 1) < FETCH;
+  }
   /** True when outside cathedral range, or all in-frustum clusters within 80 m are resident at fine detail (no shards). */
   nearReady(camera: THREE.PerspectiveCamera, behind: Hiding | null = null): boolean {
+    // behind the loading screen no picture brings it up to date, and a camera left at the origin is far from the cathedral
+    camera.updateMatrixWorld();
     const p = new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld).applyMatrix4(this.inv);
     if (Math.hypot(p.x - 12, p.z - 1) >= FETCH) return true;
     if (this.state !== 'ready' || !this.self) return false;
