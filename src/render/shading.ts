@@ -1360,6 +1360,24 @@ vec3 gEven = normal;
     // Angular distance from the two piers flanking each main portal.
     float flank = 2.15 * (cos(4.*around+.029)+.283);
     float lamp = smoothstep(7.35,8.,length(localHall)) / (1. + 2.*pow(abs(gAbove-4.37),2.) + 4.*flank*flank);
+    // Keep the bulbs warm. The eye partially adapts to their colour
+    // on lime plaster, as in Nioc's Michaelerkuppel photograph (2017).
+    sconces = mix(sconces, vec3(.716,.551,.397) * (.26 + gLampOn), smoothstep(0.,1.,gLampOn));
+    // The sixteen uplights behind the gallery overlap on the vault.
+    // Integrate the ring as the near and opposite arcs. Recesses behind
+    // the lips of the eight windows get only scattered light.
+    float rise = gAbove - 16.1;
+    float ringLight = smoothstep(0.,1.,rise) * gLampOn * (1. - .95 * shaft);
+    if (ringLight > 0.) {
+      vec2 outward = localHall / max(.05,length(localHall));
+      vec2 nearArc = outward * ${(ROTUNDA.r - .26).toFixed(2)} - localHall;
+      vec2 farArc = -outward * 5.5 - localHall;
+      vec3 nearDir = normalize(vec3(nearArc.x,-rise,nearArc.y));
+      vec3 farDir = normalize(vec3(farArc.x,-rise,farArc.y));
+      float facing = .35 * max(0.,dot(gN,nearDir)) + .65 * max(0.,dot(gN,farDir));
+      float falloff = 1. / (1. + .0028 * rise * rise);
+      totalEmissiveRadiance += diffuseColor.rgb * vec3(.92,1.,1.17) * ringLight * falloff * (.45 + facing) * .40;
+    }
     totalEmissiveRadiance += diffuseColor.rgb * (bounce * (.166+.61*transfer+.49*glow+2.28*shaft) * (.83+.34*gN.x+.24*gN.z) + sconces * (.11-.046*transfer+.61*lamp));
   }
   totalEmissiveRadiance *= meshLight;
