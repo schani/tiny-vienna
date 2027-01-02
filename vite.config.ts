@@ -7,6 +7,7 @@ import { promisify } from 'node:util';
 import { deflateRaw, deflateRawSync, inflateRawSync, gzip } from 'node:zlib';
 import { buildSync } from 'esbuild';
 import { defineConfig, type Plugin } from 'vite';
+import { packStatue } from './scripts/pack_statue_paint.mjs';
 import { duplicates } from './scripts/duplicates.mjs';
 import { packedJson } from './src/cityFiles';
 import { encodeRoadsPayload } from './src/geometry/roadsPack';
@@ -104,31 +105,28 @@ function filesHash(buildId: string): string {
 }
 
 /** The fine shapes of the statues are published compressed: a fifth less room on the server, the same way over the line. src/geometry/statues.ts unpacks them. */
-function packStatues(shared: Record<string, string>): Plugin {
-  let out = '';
-  return {
-    name: 'pack-statues',
-    apply: 'build',
-    configResolved(c) { out = c.build.outDir; },
-    async closeBundle() {
-      const dir = join(out, 'data/statues');
-      if (!existsSync(dir)) return;
-      // Only the production loaders use aliases. Leave the source catalogue intact.
-      for (const path of Object.keys(shared)) await unlink(join(out, path));
-      const files = readdirSync(dir).filter((f) => f.endsWith('.bin'));
-      const next = async (): Promise<void> => {
-        for (let f; (f = files.pop()); ) {
-          await writeFile(join(dir, `${f}.gz`), await promisify(gzip)(await readFile(join(dir, f)), { level: 9 }));
-          await unlink(join(dir, f));
-        }
-      };
-      await Promise.all([next(), next(), next(), next()]);
-    },
+async function packStatues(out: string, shared: Record<string, string>, records: Array<{ id: string; lods: { len: number[] }[] }>) {
+  const dir = join(out, 'data/statues');
+  const near = new Map(records.map(r => [r.id + '.bin', r.lods[0]]));
+  // Only the production loaders use aliases. Leave the source catalogue intact.
+  for (const path of Object.keys(shared)) await unlink(join(out, path));
+  const files = readdirSync(dir).filter(f => f.endsWith('.bin'));
+  const next = async (): Promise<void> => {
+    for (let f; (f = files.pop()); ) {
+      const raw = await readFile(join(dir, f));
+      await writeFile(join(dir, f + '.gz'), await packStatue(raw, near.get(f)));
+      await unlink(join(dir, f));
+    }
   };
+  await Promise.all([next(), next(), next(), next()]);
+  for (const [file, lod] of near) {
+    const alias = shared['data/statues/' + file];
+    if (alias) lod.len = near.get(alias)!.len;
+  }
 }
 
 /** Packs roads-detail.json into a lossless deflated binary and pre-gzips large .bin files for static hosts (GitHub Pages) that do not compress .bin responses. */
-function packData(): Plugin {
+function packData(shared: Record<string, string>): Plugin {
   let out = '';
   return {
     name: 'pack-data',
@@ -163,6 +161,7 @@ function packData(): Plugin {
       const far = join(out, 'data/statues.bin'), list = join(out, 'data/statues.json');
       if (existsSync(far) && existsSync(list)) {
         const raw = await readFile(far), records = JSON.parse(await readFile(list, 'utf8'));
+        const fine = packStatues(out, shared, records);
         const blocks: Buffer[] = [];
         let offset = 0;
         for (const { lods: [, lod] } of records) {
@@ -178,6 +177,7 @@ function packData(): Plugin {
           offset += lod.packed ?? bytes;
         }
         await writeFile(far, Buffer.concat(blocks));
+        await fine;
         await writeFile(list, JSON.stringify(records));
       }
       const roadsJson = join(out, 'data/roads-detail.json');
@@ -219,7 +219,7 @@ export default defineConfig(({ command }) => {
   return {
     base: './',
     build: { rollupOptions: { input: { city: 'index.html', demel: 'demo/demel/index.html' } } },
-    plugins: [fronts, packStatues(shared), packData()],
+    plugins: [fronts, packData(shared)],
     // none while developing: a worker would bring back the shapes of yesterday's code
     define: { __SHARED_FILES__: JSON.stringify(shared), __BUILD__: JSON.stringify(buildId), __FILES__: JSON.stringify(filesId) },
     // workers load the landmarks and street fronts one by one

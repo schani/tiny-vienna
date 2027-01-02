@@ -3,7 +3,7 @@ import { dressPlinths } from './plinth';
 import * as THREE from 'three';
 import { FLOODS } from '../render/floods';
 import { mark } from '../render/shading';
-import type { StatueLod } from './statueBytes';
+import { linearPaint, type StatueLod } from './statueBytes';
 export { statueBytes, type StatueLod } from './statueBytes';
 
 /** Warm floodlight strength at night, 0 by day. */
@@ -165,8 +165,7 @@ export function statueMesh(bin: ArrayBuffer, l: StatueLod, sink = 0.08, finish: 
   const rgb = new Uint8Array(bin, o, l.n * 4);
   o += l.n * 4;
   // baked colours are sRGB; vertex colours are consumed as linear
-  const lin = new Uint16Array(l.n * 4);
-  for (let i = 0; i < rgb.length; i++) lin[i] = Math.pow(rgb[i] / 255, 2.2) * 65535;
+  const lin = linearPaint(rgb);
   // baked water is known by its colour
   for (let i = 0; i < lin.length; i += 4) {
     if (lin[i + 2] <= lin[i + 1] || lin[i + 2] - lin[i] < 16000 || lin[i + 1] - lin[i] < 13000) continue;
