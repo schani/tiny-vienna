@@ -192,11 +192,15 @@ export class Builders {
   private storing?: number;
   private still = false;
   private needed = new Set<Work>();
-  get pending(): boolean { return this.deferred.size > 0; }
-  background(still: boolean, needed: Set<Work>): void {
-    const wake = (still && !this.still) || [...needed].some(w => !this.needed.has(w));
+  private neededKeys?: Map<Work, string[]>;
+  private onFirst?: (work: Work, key: string, fine: Fine) => void;
+  get pending(): boolean { return this.deferred.size > 0 || this.waiting.some((j) => j.ask.do === 'build' && j.ask.spare); }
+  background(still: boolean, needed: Set<Work>, keys?: Map<Work, string[]>, receive?: (work: Work, key: string, fine: Fine) => void): void {
+    const wake = (still && !this.still) || [...needed].some(w => !this.needed.has(w)) || (!!keys?.size && !this.neededKeys?.size);
     this.still = still;
     this.needed = needed;
+    this.neededKeys = keys;
+    if (receive) this.onFirst = receive;
     if (wake && this.waiting.length) this.hand();
   }
 
@@ -218,8 +222,16 @@ export class Builders {
         if (ask.do === 'build' && this.deferred.has(ask.work) && !this.needed.has(ask.work)) {
           return this.still && this.storing === undefined && idle.length ? 10000 + order() : Infinity;
         }
+        if (!view && ask.do === 'build' && ask.spare && !this.needed.has(ask.work)) {
+          // Do not burn workers on far background cache rebuilds while moving or while near pieces wait.
+          if (!this.still || this.needed.size > 0) return Infinity;
+          // Keep one worker free for instant Cache Storage reads and sudden jumps when >= 2 workers exist.
+          if (crew.length >= 2 && idle.length <= 1) return Infinity;
+          return 10000 + order();
+        }
         return order() - (ask.do === 'unwrap' ? 1000 : 0);
       });
+      const urgentFine = waiting.some(({ ask }, i) => ask.do === 'fine' && orders[i] < -7000);
       const next = waiting.map((_, i) => i).filter(i => orders[i] !== Infinity).sort((a, b) => orders[a] - orders[b]);
       let first = -1, free = crew[0];
       for (const i of next) {
@@ -229,7 +241,9 @@ export class Builders {
         free = able.reduce((a, b) => (load(b) < load(a) ? b : a));
         // A second build in a worker waits for the first one to finish
         // writing. Keep it here so whichever worker finishes first takes it.
-        if (view && kind === 'build' && free.owes.size) continue;
+        if (kind === 'build' && free.owes.size) continue;
+        // While <= 30 m fine pieces are waiting, do not pack distant fine reads behind them.
+        if (kind === 'fine' && urgentFine && orders[i] >= -7000 && free.at.size > 0) continue;
         if (free.at.size > (kind === 'fine' ? 3 : 1)) continue;
         first = i;
         break;
@@ -241,6 +255,7 @@ export class Builders {
       if (ask.do === 'build') {
         if (this.deferred.delete(ask.work) && !view && !this.needed.has(ask.work)) this.storing = ask.n;
         if (view && ask.spare && !ask.first) ask.first = view.keys.get(ask.work);
+        else if (!view && ask.spare && this.neededKeys?.get(ask.work)?.length) ask.first = this.neededKeys.get(ask.work);
         ask.have = [...pictures];
         if (ask.work.kind === 'houses') ask.cover = cutCover(ask.work.box);
       }
@@ -274,7 +289,8 @@ export class Builders {
       // of view can bring it forward again before opening.
       const { work } = job.ask;
       this.first?.detail.delete(work);
-      for (const [key, fine] of answer.first) this.first?.receive(work, key, fine);
+      this.neededKeys?.delete(work);
+      for (const [key, fine] of answer.first) (this.first?.receive ?? this.onFirst)?.(work, key, fine);
       this.deferred.add(work);
       job.ask.first = [];
       this.waiting.push(job);

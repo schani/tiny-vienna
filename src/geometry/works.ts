@@ -193,7 +193,7 @@ export class Workshop {
     if (work.kind === 'shops') redraw();
     // on the page all of it is there
     if (work.kind === 'houses' && typeof window === 'undefined') layCover(cover ?? (await readCover(this.given.files.cover, work.box)));
-    const made = work.kind === 'houses' ? await this.houses(city, work.records, work.id, fine, only) : work.kind === 'shops' ? this.shops(city, fine) : work.kind === 'ground' ? await this.ground(city, work, fine) : work.kind === 'furniture' ? await this.furniture(city, fine) : work.kind === 'walk' ? await this.walk(city) : await this.landmark(city, work, fine);
+    const made = work.kind === 'houses' ? await this.houses(city, work.records, work.id, fine, only) : work.kind === 'shops' ? this.shops(city, fine, only) : work.kind === 'ground' ? await this.ground(city, work, fine, only) : work.kind === 'furniture' ? await this.furniture(city, fine, only) : work.kind === 'walk' ? await this.walk(city) : await this.landmark(city, work, fine, only);
     if (work.kind === 'houses' && typeof window === 'undefined') layCover(null);
     return made;
   }
@@ -293,10 +293,9 @@ export class Workshop {
     const displays = this.raise(group, footprints, new Set(wanted), 'house', (m) =>
       tile
         ? quarterBy(m, tile, SQUARE / 2, m.name === 'front' ? 0 : 2000, byBuilding!).forEach(([q, key]) => {
-            const piece = `${id} ${key}`;
-            if (!only || only.has(piece) || q.userData.lod) put(q, piece, fine, this.site.cell, 'sole', true);
+            put(q, `${id} ${key}`, fine, this.site.cell, 'sole', true, only);
           })
-        : put(m, id, fine, this.site.cell, 'sole', true)
+        : put(m, id, fine, this.site.cell, 'sole', true, only)
     );
     const chimneys = chimneyTops.map((c) => {
       const building = footprints.nearest(c.x, c.z, 3);
@@ -305,13 +304,13 @@ export class Workshop {
     return { group, extra: { windows: emissiveMaterials, hero: kitMaterials }, lamps: [...displays, ...cityLamps(new THREE.Group(), [], [group], groundHeight), ...lights.map(({ index, lantern }) => lanternLight(lantern, buildingBase(index)))], chimneys };
   }
 
-  private shops({ data, records, shops, roofs, facades, footprints }: Open, fine: Pieces) {
+  private shops({ data, records, shops, roofs, facades, footprints }: Open, fine: Pieces, only?: Set<string>) {
     const lit: THREE.MeshStandardMaterial[] = [];
     // nothing but its pictures
     const { emissiveMaterials } = buildBuildings(records, () => true, shops, roofs, facades);
     const group = new THREE.Group();
     group.name = 'shops';
-    const finish = (m: THREE.Mesh) => quarter(m).forEach((q) => put(q, `shops ${squareOf(q)}`, fine, this.site.cell, 'sole'));
+    const finish = (m: THREE.Mesh) => quarter(m).forEach((q) => put(q, `shops ${squareOf(q)}`, fine, this.site.cell, 'sole', false, only));
     const stands = buildStands(records, shops, (id, title, ring, front) => {
       const room = new Part(), placed = new Part();
       kiosk(room, id, title, ring, front);
@@ -342,7 +341,7 @@ export class Workshop {
     return displays;
   }
 
-  private async landmark({ data, buildings, footprints }: Open, work: Work & { kind: 'landmark' }, fine: Pieces) {
+  private async landmark({ data, buildings, footprints }: Open, work: Work & { kind: 'landmark' }, fine: Pieces, only?: Set<string>) {
     const { hero, own: mine } = await buildHero(work.id, data, buildings, work.replaces);
     const { group } = hero;
     // each mesh learns which building it belongs to: one of the module's own if close, else any neighbour
@@ -403,9 +402,9 @@ export class Workshop {
     for (const m of list) {
       const verts = m.geometry.index ? m.geometry.index.count : (m.geometry.getAttribute('position')?.count ?? 0);
       if (split && nx * nz > 1 && !m.userData.lod && !m.userData.enclosure && !(m.material as THREE.Material).userData?.carved && verts > 3000) {
-        for (const [part, key] of splitLandmark(m, bounds, nx, nz)) put(part, `${work.id} ${key}`, fine, this.site.cell, part === m ? 'shared' : 'sole', true);
+        for (const [part, key] of splitLandmark(m, bounds, nx, nz)) put(part, `${work.id} ${key}`, fine, this.site.cell, part === m ? 'shared' : 'sole', true, only);
       } else {
-        put(m, work.id, fine, this.site.cell, 'shared', true);
+        put(m, work.id, fine, this.site.cell, 'shared', true, only);
       }
     }
     return {
@@ -420,19 +419,21 @@ export class Workshop {
     };
   }
 
-  private async ground({ data, beds }: Open, { id, tile }: Work & { kind: 'ground' }, fine: Pieces) {
+  private async ground({ data, beds }: Open, { id, tile }: Work & { kind: 'ground' }, fine: Pieces, only?: Set<string>) {
     const roads = await this.loadRoads(beds);
     const group = tile ? await buildStreets(roads!, data, tile, true) : await buildGround(data, roads);
     if (tile && holdsBridge(tile)) group.add(await buildCrossing(buildStreets, roads!, data));
-    await this.lay(group, id, fine, tile);
-    if (tile) {
+    await this.lay(group, id, fine, tile, false, only);
+    // Skip street simplification during urgent live delivery so near pieces go out immediately;
+    // the deferred cache build still runs thinGround and stores the simplified geometry.
+    if (tile && !only) {
       const { thinGround } = await import('./thin');
       await thinGround(group, fine);
     }
     return { group, extra: {} };
   }
 
-  private async furniture({ data, beds, records, footprints }: Open, fine: Pieces) {
+  private async furniture({ data, beds, records, footprints }: Open, fine: Pieces, only?: Set<string>) {
     const roads = await this.loadRoads(beds);
     setStreetscapeSurfaces(roads, data.parks);
     try {
@@ -446,26 +447,26 @@ export class Workshop {
         if (o.name === 'lamps-wall') tagMesh(o as THREE.Mesh, (x, z) => footprints.nearest(x, z, 2));
       });
       const panels = streetIndex(group);
-      await this.lay(group, 'furniture', fine, null, true);
+      await this.lay(group, 'furniture', fine, null, true, only);
       return { group, panels, extra: { globes, halos: [lampHaloMat] }, lamps: cityLamps(group, globes, [], thingGround), seats, chairs };
     } finally {
       setStreetscapeSurfaces(null);
     }
   }
 
-  private async lay(group: THREE.Group, name: string, fine: Pieces, tile: Tile | null = null, things = false): Promise<void> {
+  private async lay(group: THREE.Group, name: string, fine: Pieces, tile: Tile | null = null, things = false, only?: Set<string>): Promise<void> {
     group.updateMatrixWorld(true);
     await drape(group, (m) => {
       colourLawn(m);
-      if (m.name === 'curbs' && m.userData.lod) return put(m, name, fine, this.site.cell, 'sole');
+      if (m.name === 'curbs' && m.userData.lod) return put(m, name, fine, this.site.cell, 'sole', false, only);
       const room = m.userData.enclosure;
-      if (room?.startsWith('hall ')) return put(m, room, fine, this.site.cell, 'sole');
-      quarter(m, tile).forEach((q) => put(q, `${name} ${squareOf(q, tile)}`, fine, this.site.cell, 'sole'));
+      if (room?.startsWith('hall ')) return put(m, room, fine, this.site.cell, 'sole', false, only);
+      quarter(m, tile).forEach((q) => put(q, `${name} ${squareOf(q, tile)}`, fine, this.site.cell, 'sole', false, only));
     }, things);
     // Drape lifts instances as a group, without calling the mesh callback.
     if (things) group.traverse((o) => {
       const m = o as THREE.InstancedMesh;
-      if (m.isInstancedMesh && m.userData.entrance) put(m, m.userData.enclosure, fine, this.site.cell, 'sole');
+      if (m.isInstancedMesh && m.userData.entrance) put(m, m.userData.enclosure, fine, this.site.cell, 'sole', false, only);
     });
     group.updateMatrixWorld(true);
   }
@@ -479,12 +480,15 @@ export class Workshop {
 }
 
 /** Makes a finished mesh small, and puts its fine shape to those of its piece. */
-function put(m: THREE.Mesh, piece: string, fine: Pieces, cell: number, rights: Rights, walls = false): void {
+function put(m: THREE.Mesh, piece: string, fine: Pieces, cell: number, rights: Rights, walls = false, only?: Set<string>): void {
   const entrance = m.userData.entrance as [number, number] | undefined;
   // The enamel names use a fixed glyph atlas. Their UVs never move when a
   // canvas grows. They can travel with the fine shapes of their own square.
   const local = !!entrance || m.name === 'name-plate-letters';
   if ((!local && !isDense(m, m.name === 'front' && walls ? 0 : DENSE)) || m.name === 'shop-glow' || m.name === 'inscription') return;
+  const lod = m.userData.lod as Lod | undefined;
+  const expectedKey = lod?.upTo ? `${piece}/${lod.block ?? ''} ${lod.upTo}` : piece;
+  if (only && !only.has(expectedKey)) return;
   gauge(m);
   const mat = m.material as THREE.Material;
   if (mat.defines?.USE_UV === undefined && !recipesOf(mat).length && !Object.values(mat).some((v) => (v as THREE.Texture | null)?.isTexture)) m.geometry.deleteAttribute('uv');
@@ -501,7 +505,6 @@ function put(m: THREE.Mesh, piece: string, fine: Pieces, cell: number, rights: R
   }
   const result: Result = shape(task);
   m.userData.shape = result;
-  const lod = m.userData.lod as Lod | undefined;
   if (lod) m.userData.steps = `${piece}/${lod.block ?? ''}`;
   // what has no twin stays with the page, unless a coarser level of the same block stands in for it
   // letters stay as well: they lie where they do in the picture that comes with them

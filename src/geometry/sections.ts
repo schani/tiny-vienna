@@ -140,6 +140,12 @@ const BATCH = 64e6;
 type State = 'away' | 'coming' | 'here' | 'lost';
 interface Piece { key: string; section: Section; note: PieceNote; x: number; z: number; r: number; /** its quarters: a circle around all of it reaches far into the neighbours */ spots: Spot[]; state: State; blob: Blob | null; /** once it lies in the storage */ kept: boolean; /** when it was last wanted */ last: number; lastAt: number }
 
+/** horizontal distance from (x, z) to the nearest edge of a piece's bounds */
+const edgeOf = (p: Piece, x: number, z: number): number => {
+  const [x0, z0, x1, z1] = p.note.box;
+  return Math.hypot(Math.max(0, x0 - x, x - x1), Math.max(0, z0 - z, z - z1));
+};
+
 /** whether a view shows the fine shapes of a piece */
 const needs = (v: View, p: Piece): boolean => {
   if (!v.near || v.pixel > p.note.upTo || v.skip?.(p.section)) return false;
@@ -147,8 +153,7 @@ const needs = (v: View, p: Piece): boolean => {
   if (v.radius === undefined) return p.spots.some((s) => v.area(...s));
   // On foot the entire prefetch area is a disc. Test the closest point of
   // the actual bounds, avoiding the extra lobes around long, narrow parts.
-  const [x0, z0, x1, z1] = p.note.box;
-  return Math.hypot(Math.max(0, x0 - v.x, v.x - x1), Math.max(0, z0 - v.z, v.z - z1)) < v.radius;
+  return edgeOf(p, v.x, v.z) < v.radius;
 };
 
 export class Sections {
@@ -184,7 +189,30 @@ export class Sections {
     const drawn = new Promise<void>((go) => (pictures = go));
     const stored: Array<Promise<Kept>> = [];
     for (const section of this.list) {
-      const { built, kept } = this.builders.build(section.work, () => this.order(section), () => this.order(section) + (this.host.views()[0].near ? 0 : this.away(section) < HERE ? SOON : LATER));
+      const { built, kept } = this.builders.build(
+        section.work,
+        () => this.order(section),
+        () => {
+          const views = this.host.views(), v0 = views[0];
+          if (v0.near) {
+            let minEdge = Infinity, inFront = false;
+            for (const p of this.pieces) {
+              if (p.section !== section || p.kept || p.state !== 'away' || v0.skip?.(section)) continue;
+              const e = edgeOf(p, v0.x, v0.z);
+              if (e < minEdge) minEdge = e;
+              if (needs(v0, p)) inFront = true;
+            }
+            if (minEdge <= 30) {
+              const kindTie = section.work.kind === 'ground' ? 20 : section.work.kind === 'furniture' ? 15 : 0;
+              return -600 + (inFront ? 0 : 40) + kindTie + minEdge;
+            }
+            if (minEdge < Infinity) {
+              return (inFront ? -200 : 200) + minEdge + (section.work.kind === 'ground' ? 20 : 0);
+            }
+          }
+          return this.order(section) + (v0.near ? 0 : this.away(section) < HERE ? SOON : LATER);
+        },
+      );
       const shared = section.work.kind === 'shops';
       stored.push(kept);
       void built.then(async (b) => {
@@ -256,16 +284,20 @@ export class Sections {
         }
         continue;
       }
-      const views = this.host.views();
-      const firstSeen = needs(views[0], first.fine.p);
+      const views = this.host.views(), v0 = views[0];
+      const firstSeen = needs(v0, first.fine.p);
+      const firstClose = edgeOf(first.fine.p, v0.x, v0.z) <= 30;
+      // Do not hold a piece at arm's length behind a 64 MB batch of distant uploads.
+      const limit = firstClose ? 16e6 : BATCH;
       const group = [first];
       let bytes = first.fine.p.note.bytes;
-      while (bytes < BATCH) {
+      while (bytes < limit) {
         let best = -1, bestOrder = Infinity;
         for (let i = 0; i < this.landing.length; i++) {
           const item = this.landing[i];
-          if (!item.fine || bytes + item.fine.p.note.bytes > BATCH) continue;
-          if (firstSeen && !needs(views[0], item.fine.p)) continue;
+          if (!item.fine || bytes + item.fine.p.note.bytes > limit) continue;
+          if (firstSeen && !needs(v0, item.fine.p)) continue;
+          if (firstClose && edgeOf(item.fine.p, v0.x, v0.z) > 30) continue;
           const o = item.order();
           if (o < bestOrder) [best, bestOrder] = [i, o];
         }
@@ -351,7 +383,8 @@ export class Sections {
 
   /** Only start builds that the first view is waiting for. Use the same
    * visibility tests as stands(), including the owner of a shared picture. */
-  private focus(v: View, still: boolean): void {
+  private focus(views: View[], still: boolean): void {
+    const v = views[0];
     const missing = new Set<Work>(), detail = new Map<Work, number>();
     for (const s of this.list) {
       const w = s.work;
@@ -359,11 +392,23 @@ export class Sections {
       if (this.again.has(s) || (!this.arrived.has(s) && (w.kind === 'shops' || w.kind === 'walk' || w.kind === 'furniture' || w.id === 'ground' || (!v.skip?.(s) && shows(v.area, s))))) missing.add(w);
     }
     const keys = new Map<Work, string[]>();
+    const receive = (work: Work, key: string, fine: Fine) => {
+      const p = this.pieces.find(p => p.section.work === work && p.key === key);
+      if (p && p.state === 'away' && fine.length === p.note.count) void this.fetch(p, fine);
+    };
     if (v.near) {
-      for (const p of this.pieces) if (!p.kept && p.state === 'away' && needs(v, p)) {
+      const prefetch = !this.opening && views.length > 1 ? views[1] : null;
+      for (const p of this.pieces) {
+        if (p.kept || p.state !== 'away') continue;
+        const inNow = needs(v, p);
+        const close30 = !this.opening && v.pixel <= p.note.upTo && !v.skip?.(p.section) && !p.note.entrances && edgeOf(p, v.x, v.z) <= 30;
+        const inPrefetch = !inNow && !close30 && prefetch && needs(prefetch, p);
+        if (!inNow && !close30 && !inPrefetch) continue;
         const w = p.section.work;
-        if (!keys.has(w)) keys.set(w, []);
-        keys.get(w)!.push(p.key);
+        if (inNow || close30) {
+          if (!keys.has(w)) keys.set(w, []);
+          keys.get(w)!.push(p.key);
+        }
         detail.set(w, (detail.get(w) ?? 0) + p.note.bytes);
       }
       for (const [p, [owner]] of this.walls) if (!p.kept && this.tells(v, p) && owner && 'work' in owner) {
@@ -373,19 +418,16 @@ export class Sections {
       }
     }
     if (!this.opening) {
-      this.builders.background(still, new Set(detail.keys()));
+      this.builders.background(still, new Set(detail.keys()), keys, receive);
       return;
     }
-    this.builders.focus({ missing, detail, keys, receive: (work, key, fine) => {
-      const p = this.pieces.find(p => p.section.work === work && p.key === key);
-      if (p && p.state === 'away' && fine.length === p.note.count) void this.fetch(p, fine);
-    } });
+    this.builders.focus({ missing, detail, keys, receive });
   }
 
   /** Call now and then: fetches the fine shapes the views need, and lets go of others when there are too many. */
   look(still = false): void {
     const views = this.host.views(), now = performance.now();
-    if ((this.opening || this.builders.pending) && !this.builders.alone) this.focus(views[0], still);
+    if ((this.opening || this.builders.pending || this.pieces.some((p) => !p.kept)) && !this.builders.alone) this.focus(views, still);
     this.clock++;
     for (const v of views) {
       if (!v.near) continue;
@@ -448,10 +490,16 @@ export class Sections {
 
   /** before all parts that are still to be built; those the view has left meanwhile after them */
   private rank(p: Piece): number {
-    const views = this.host.views(), k = views.findIndex((v) => needs(v, p));
-    const distance = Math.hypot(p.x - views[0].x, p.z - views[0].z) - p.r;
-    const approaching = k === 0 && views[0].ahead && p.key.startsWith('hall ') && distance < 40;
-    return (k < 0 ? 15 : k) * 1000 - 5000 + distance - (approaching ? 1000 : 0);
+    const views = this.host.views(), v0 = views[0], k = views.findIndex((v) => needs(v, p));
+    const edge = edgeOf(p, v0.x, v0.z);
+    const approaching = k === 0 && v0.ahead && p.key.startsWith('hall ') && edge < 40;
+    if (k >= 0 && edge <= 30) {
+      // Everything within 30 m goes ahead of distant pieces regardless of piece radius,
+      // with pieces in front of the viewer and walls before ground or wide sparse trim.
+      const tie = (p.key.endsWith(' wide') ? 15 : 0) + (p.section.work.kind === 'ground' ? 8 : 0);
+      return -8000 + (k === 0 ? 0 : 100) + edge + tie - (approaching ? 500 : 0);
+    }
+    return (k < 0 ? 15 : k) * 1000 - 5000 + edge - (approaching ? 1000 : 0);
   }
 
   private async fetch(p: Piece, direct?: Fine): Promise<void> {
@@ -528,7 +576,11 @@ export function sectionOrder(s: Section, views: View[]): number {
   const far = s.spots ? s.spots.reduce((least, [x, z, r]) => Math.min(least, Math.max(0, Math.hypot(x - now.x, z - now.z) - r)), Infinity) : Math.max(0, Math.hypot(s.x - now.x, s.z - now.z) - s.reach);
   if (now.skip?.(s)) return 7000 + far;
   // landmarks take longest, the cathedral above all: the last ones must not keep the first view waiting alone
-  if (shows(now.area, s)) return s.work.kind !== 'landmark' ? far : far / (s.work.id.startsWith('stephansdom/') ? 8 : 2);
+  // on foot, near houses come ahead of live street tiles (whose drape+thin runs longer while base ground already stands)
+  if (shows(now.area, s)) {
+    const streetLag = now.near && s.work.kind === 'ground' ? 25 : 0;
+    return s.work.kind !== 'landmark' ? far + streetLag : far / (s.work.id.startsWith('stephansdom/') ? 8 : 2);
+  }
   let top = 0;
   if (s.spots) for (const p of s.spots) if (p[3] > top) top = p[3];
   const size = Math.max(s.reach, top, 12);
