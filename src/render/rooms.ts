@@ -65,7 +65,7 @@ uniform highp sampler2D uNew, uOld;
 uniform mat4 uBack, uWas;
 uniform vec3 uEye;
 uniform vec2 uFrame;
-uniform float uOdd, uKnown, uStill, uPatch;
+uniform float uOdd, uKnown, uStill;
 layout( location = 0 ) out vec4 result;
 void main() {
   ivec2 i = ivec2( gl_FragCoord.xy );
@@ -75,7 +75,6 @@ void main() {
     result = vec4( c.rgb, floor( c.a ) );
     return;
   }
-  if ( uPatch > 0.5 ) discard;
   // the four new ones across the corners of this one
   int low = ( i.y - 1 - odd ) >> 1, left = i.x - 1 + row;
   ivec2 last = textureSize( uNew, 0 ) - 1;
@@ -124,8 +123,6 @@ export class RoomView {
   private lastState = '';
   private cloudKey = '';
   private refreshLeft = 0;
-  private band = 0;
-  private figuresOdd = -1;
   private readonly eye = new THREE.Vector3();
   private readonly was = new THREE.Matrix4();
   private readonly now = new THREE.Matrix4();
@@ -139,7 +136,7 @@ export class RoomView {
     toneMapped: false,
     uniforms: {
       uNew: { value: null }, uOld: { value: null }, uBack: { value: new THREE.Matrix4() }, uWas: { value: this.was }, uEye: { value: new THREE.Vector3() }, uFrame: { value: new THREE.Vector2() },
-      uOdd: { value: 0 }, uKnown: { value: 0 }, uStill: { value: 0 }, uPatch: { value: 0 },
+      uOdd: { value: 0 }, uKnown: { value: 0 }, uStill: { value: 0 },
     },
   });
   private readonly sheet = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.joint);
@@ -169,49 +166,43 @@ export class RoomView {
     else {
       this.stillFrames = 0;
       this.refreshLeft = 0;
-      this.band = 0;
-      this.figuresOdd = -1;
     }
 
     // Once both parities have been rendered for a still camera and unchanged light, only cloud shadow drift can change a shop interior.
-    // Reuse the finished picture while cloud light is steady; when a cloud edge passes, sweep 1/6th of the screen per frame in place.
-    const BANDS = 6;
-    const patch = this.stillFrames >= 2;
+    // Reuse the finished picture while cloud light is steady; when a cloud edge passes, refresh full-frame across both parities with no band seams.
+    const reuse = this.stillFrames >= 2;
     this.eye.setFromMatrixPosition(camera.matrixWorld);
     const sun = G.gRoomSun.value, veil = G.gVeil.value;
     let cloudKey = '0';
     if (sun.r + sun.g + sun.b > 0.002) {
       if (veil.w > 0.5) {
         const at = veil.x + veil.y * this.eye.x + veil.z * this.eye.z;
-        const span = 50 * Math.hypot(veil.y, veil.z);
+        const span = 80 * Math.hypot(veil.y, veil.z);
         if (at - span >= 1) cloudKey = '1';
         else if (at + span <= 0.04) cloudKey = 'm';
-        else cloudKey = `v${Math.round(THREE.MathUtils.clamp(at, 0.04, 1) * 150)},${Math.round(veil.y * 4000)},${Math.round(veil.z * 4000)}`;
+        else cloudKey = `v${Math.round(THREE.MathUtils.clamp(at, 0.04, 1) * 250)},${Math.round(veil.y * 10000)},${Math.round(veil.z * 10000)}`;
       } else if (G.gClouds.value > 0.01) {
-        cloudKey = `c${Math.round(G.gClouds.value * 100)},${Math.round(G.gDrift.value.x * 1.5)},${Math.round(G.gDrift.value.y * 1.5)}`;
+        cloudKey = `c${Math.round(G.gClouds.value * 200)},${Math.round(G.gDrift.value.x * 10)},${Math.round(G.gDrift.value.y * 10)}`;
       } else {
         cloudKey = '1';
       }
     }
-    let band = 0;
-    if (patch) {
+    if (reuse) {
       if (cloudKey !== this.cloudKey) {
         this.cloudKey = cloudKey;
-        this.refreshLeft = BANDS * 2;
+        this.refreshLeft = 2;
       }
       if (this.refreshLeft <= 0) {
         roomView.uSeen.value = this.pictures[1].texture;
         roomView.uSeenAs.value.x = 2;
         return;
       }
-      band = this.band;
-      this.band = (this.band + 1) % (BANDS * 2);
       this.refreshLeft--;
     } else {
       this.cloudKey = cloudKey;
       this.refreshLeft = 0;
     }
-    const odd = patch ? (band >= BANDS ? 1 : 0) : (this.odd = 1 - this.odd);
+    const odd = (this.odd = 1 - this.odd);
     const e = camera.projectionMatrix.elements;
     roomView.uSeen.value = frame.depthTexture;
     roomView.uSeenAs.value.set(1, odd + (this.fine ? 0 : 2));
@@ -222,46 +213,14 @@ export class RoomView {
       e[k] *= part;
       e[8 + k / 5] = e[8 + k / 5] * part + (part - 1 + (0.5 - odd) / half) * e[11];
     }
-    const y0 = patch ? Math.floor(((band % BANDS) * rows) / BANDS) : 0;
-    const y1 = patch ? Math.floor((((band % BANDS) + 1) * rows) / BANDS) : rows;
-    if (patch) {
-      this.fresh.scissorTest = true;
-      this.fresh.scissor.set(0, y0, w, y1 - y0);
-    } else this.fresh.scissorTest = false;
-    // The six successive bands share a camera, light state and parity. Reuse the same visibility
-    // buffer for all six instead of transforming every triangle again for each narrow strip.
     if (shopFolk.uShopFolkHere.value) {
-      if (!patch || !this.figures || this.figuresOdd !== odd) {
-        this.figures ??= new THREE.WebGLRenderTarget(w, rows, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
-        drawShopFolk(renderer, camera, panes, this.figures);
-        this.figuresOdd = odd;
-      } else {
-        shopFolk.uShopFolk.value = this.figures.texture;
-      }
+      this.figures ??= new THREE.WebGLRenderTarget(w, rows, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+      drawShopFolk(renderer, camera, panes, this.figures);
     }
     renderer.setRenderTarget(this.fresh);
     renderer.clear();
     paint(this.fresh);
-    this.fresh.scissorTest = false;
     camera.projectionMatrix.copy(this.lens);
-
-    if (patch) {
-      // pictures[1] is the last finished complete picture; overwrite only row == odd in the active band (uOld is unused -> no feedback loop)
-      const current = this.pictures[1];
-      const py0 = y0 * 2, py1 = Math.min(h, y1 * 2);
-      current.scissorTest = true;
-      current.scissor.set(0, py0, w, py1 - py0);
-      u.uNew.value = this.fresh.texture;
-      u.uOld.value = null;
-      u.uOdd.value = odd;
-      u.uPatch.value = 1;
-      renderer.setRenderTarget(current);
-      renderer.render(this.sheet, this.flat);
-      current.scissorTest = false;
-      roomView.uSeen.value = current.texture;
-      roomView.uSeenAs.value.x = 2;
-      return;
-    }
 
     const [picture, before] = this.pictures;
     u.uNew.value = this.fresh.texture;
@@ -272,7 +231,6 @@ export class RoomView {
     u.uOdd.value = odd;
     u.uKnown.value = this.known && this.fine ? 1 : 0;
     u.uStill.value = still ? 1 : 0;
-    u.uPatch.value = 0;
     renderer.setRenderTarget(picture);
     renderer.render(this.sheet, this.flat);
     this.was.copy(this.now);
@@ -314,7 +272,5 @@ export class RoomView {
     this.lastState = '';
     this.cloudKey = '';
     this.refreshLeft = 0;
-    this.band = 0;
-    this.figuresOdd = -1;
   }
 }
