@@ -1142,10 +1142,11 @@ export class Stage {
         this.aimSun(spare, { x, y, z, r: SHADED }, 0);
         const seen: DetailView = { zoom: 12, shade: true, sharpness: 12, texels: texelsOf(spare), key: `walk ${x} ${z} ${SHADED}`, inside: (px, pz, pr) => Math.hypot(px - x, pz - z) < SHADED * 1.42 + pr, swaying: { x, z, r: SWAYING } };
         const list = gatherStill(x, z, SHADED, false, seen);
-        const inst: THREE.Mesh[] = [], statics: THREE.Mesh[] = [];
-        for (const m of list) ((m as THREE.InstancedMesh).isInstancedMesh ? inst : statics).push(m);
-        // draw instanced casters now while their 360-degree shadow packing is active, clearing the spare map; static casters slice across following frames
-        this.castShadows(spare.light, inst, true);
+        const immediate: THREE.Mesh[] = [], statics: THREE.Mesh[] = [];
+        for (const m of list) ((m as THREE.InstancedMesh).isInstancedMesh || m.userData.standIn ? immediate : statics).push(m);
+        // Draw instances while packed for the full circle, and blocks before
+        // a section can replace them. Its new meshes aren't in this snapshot.
+        this.castShadows(spare.light, immediate, true);
         for (const s of me.spotNear) s.m.visible = true;
         for (const s of me.spotFar) s.m.visible = true;
         me.key = '';

@@ -1228,6 +1228,7 @@ async function init() {
   if (late) {
     stands = await makeStands();
     for (const [, m] of stands) {
+      m.userData.standIn = true;
       m.castShadow = m.receiveShadow = true;
       cutaway.adopt(m);
       masses.add(m);
