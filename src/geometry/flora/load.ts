@@ -12,7 +12,7 @@ const LEAF = 512, BARK = 512;
 let once: Promise<Lists> | undefined;
 
 function fetchAll(renderer: THREE.WebGLRenderer, base: string) {
-  const { models, leaves, barks } = catalogue as unknown as Head & { models: Model[] };
+  const { leaves, barks } = catalogue as unknown as Head;
   const blocks = renderer.extensions.has('WEBGL_compressed_texture_s3tc') && renderer.extensions.has('WEBGL_compressed_texture_s3tc_srgb'), less = blocks ? 1 : 2;
   const root = new URL(`${base}trees/`, location.href).href;
   barks.forEach(({ size }, i) => flora.uBarkSize.value[i].set(...size));
@@ -27,7 +27,7 @@ function fetchAll(renderer: THREE.WebGLRenderer, base: string) {
   const ask = <T extends Answer>(q: Ask) => new Promise<T>((done, fail) => jobs.push({ ask: q, done: (a) => ('error' in a ? fail(new Error(a.error)) : done(a as T)) }));
   type Picture = Extract<Answer, { look: unknown }>;
   const afar = ask<Extract<Answer, { boughs: unknown }>>({ boughs: `${root}boughs.webp`, kinds: leaves.map(({ bare }, i) => ({ bare, needle: needleLayers[i] })), blocks });
-  const grown = ask<Extract<Answer, { points: unknown }>>({ trees: `${root}trees.bin`, models });
+  const grown = ask<Extract<Answer, { points: unknown }>>({ trees: `${root}trees.bin` });
   const leafy = leaves.map(({ name, bare }, i) => ask<Picture>({ leaf: `${root}leaf-${name}.webp`, bare: !!bare, needle: needleLayers[i], side: LEAF / less, blocks }));
   const barky = barks.map(({ name }) => ask<Picture>({ bark: `${root}bark-${name}.webp`, side: BARK / less, blocks }));
   for (let i = 0; i < Math.min(3, jobs.length); i++) {

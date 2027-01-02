@@ -1,11 +1,12 @@
 import { maybeGunzip, need } from '../../need';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { half, squeeze } from '../../render/squeeze';
+import catalogue from './models.json';
 import { fold, JOINT, LONGEST, packJoints, POINT, REACH, SHOOT, stemScale, THICKEST, WIDE, type Model } from './format';
 
 /** Unpacks the grown trees into lists that the shaders read, and their pictures into blocks for the graphics card. */
 
-export type Ask = { trees: string; models: Model[] } | { leaf: string; bare: boolean; needle: boolean; side: number; blocks: boolean } | { bark: string; side: number; blocks: boolean } | { boughs: string; kinds: Array<{ bare: number; needle: boolean }>; blocks: boolean };
+export type Ask = { trees: string; models?: Model[] } | { leaf: string; bare: boolean; needle: boolean; side: number; blocks: boolean } | { bark: string; side: number; blocks: boolean } | { boughs: string; kinds: Array<{ bare: number; needle: boolean }>; blocks: boolean };
 /** Where a model lies in the lists of all, and how much of it is needed. */
 export interface Grown {
   shoots: { from: number; count: number };
@@ -220,25 +221,26 @@ self.onmessage = async ({ data: q }: MessageEvent<Ask>) => {
     const url = 'trees' in q ? q.trees : 'leaf' in q ? q.leaf : 'boughs' in q ? q.boughs : q.bark;
     if ('trees' in q) {
       await MeshoptDecoder.ready;
+      const models = q.models ?? (catalogue.models as unknown as Model[]);
       const buf = await need(url, (r) => r.arrayBuffer().then(maybeGunzip));
       // whole rows of the textures they go into
       const rows = (n: number) => Math.ceil(n / WIDE) * WIDE * 4;
-      const shoots = new Uint32Array(rows(q.models.reduce((n, m) => n + m.shoots, 0))), points: number[] = [], models: Grown[] = [], joints = new Float32Array(rows(q.models.reduce((n, m) => n + m.joints * 2, 0)));
+      const shoots = new Uint32Array(rows(models.reduce((n, m) => n + m.shoots, 0))), points: number[] = [], grownModels: Grown[] = [], joints = new Float32Array(rows(models.reduce((n, m) => n + m.joints * 2, 0)));
       let from = 0, hung = 0;
-      for (const m of q.models) {
+      for (const m of models) {
         const s = new Uint8Array(m.shoots * SHOOT), p = new Uint8Array(m.points * POINT), j = new Uint8Array(m.joints * JOINT);
         MeshoptDecoder.decodeVertexBuffer(s, m.shoots, SHOOT, new Uint8Array(buf, m.at[0], m.at[1]));
         MeshoptDecoder.decodeVertexBuffer(p, m.points, POINT, new Uint8Array(buf, m.at[2], m.at[3]));
         MeshoptDecoder.decodeVertexBuffer(j, m.joints, JOINT, new Uint8Array(buf, m.at[4], m.at[5]));
         packJoints(new DataView(j.buffer), m.joints, joints, hung);
         packShoots(s, m.shoots, shoots.subarray(from * 4));
-        models.push({ shoots: { from, count: m.shoots }, points: packPoints(p, m, points), joints: { from: hung, count: m.joints } });
+        grownModels.push({ shoots: { from, count: m.shoots }, points: packPoints(p, m, points), joints: { from: hung, count: m.joints } });
         from += m.shoots;
         hung += m.joints;
       }
       const lines = new Uint32Array(rows(points.length / 4));
       lines.set(points);
-      return post({ shoots, points: lines, joints, models, bytes: buf.byteLength }, [shoots.buffer, lines.buffer, joints.buffer]);
+      return post({ shoots, points: lines, joints, models: grownModels, bytes: buf.byteLength }, [shoots.buffer, lines.buffer, joints.buffer]);
     }
     let bytes = 0;
     const map = await need(url, async (r) => {

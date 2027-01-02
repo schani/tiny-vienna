@@ -4,46 +4,35 @@ import { cityFile, maybeGunzip, need } from './need';
 import * as THREE from 'three';
 import { G } from './render/shading';
 import './style.css';
-import type { BuildingRecord, CityData, FacadeRecord, LandmarkRecord, Mood } from './types';
+import type { BuildingRecord, CityData, FacadeRecord, LandmarkRecord, Mood, Pt2 } from './types';
 import { IsometricCameraController } from './camera';
 import { openPacked, packCover, showCover } from './geometry/cover';
 import { ROAD, TRACK } from './geometry/life/grid';
-import { Minimap } from './minimap';
 import { meter } from './render/meter';
 import { clearAround, Loading } from './poster';
-import { Walk } from './walk';
-import { surfaceOf } from './geometry/parcel';
-import { Facade } from './render/facade';
-import { cathedralPlace } from './geometry/dom/place';
-import { LIBRARY, libraryPlace } from './geometry/prunksaal/place';
-import { Indoors } from './render/indoors';
-import { Satellite } from './satellite';
 import { ontoMap, OUTLINE_BOX } from './outline';
 import { groupBuildings, landmarkOf } from './landmarks';
-import { createHighlighter } from './geometry/highlighter';
 import { openRoofs, prepare, recordsOf, type ContextMeta } from './geometry/houseWorks';
 import type { ShopData } from './geometry/shopfronts';
 import { eavesMin, freeRoofs, roofKeys, roofTone, type Roofs } from './geometry/roofModel';
 import { isStand } from './geometry/stands';
 import { createCutaway, depthFor, patch, statueOwner } from './geometry/cutaway';
-import { readPanels, streetPanels } from './geometry/press';
+import type { Panel } from './geometry/press';
 import { indexFootprints } from './geometry/footprints';
-import { pip, unflat, type RoadsDetail } from './geometry/streets';
+import type { RoadsDetail } from './geometry/streets';
 import { readRoads } from './geometry/roadsPack';
-import { getStreetscapeData, setStreetscapeData, setStreetscapeSurfaces, type StreetscapeData } from './geometry/streetscape';
+import type { StreetscapeData } from './geometry/streetscape';
+import { rememberEntrances } from './geometry/entranceWalk';
+import { stairwell } from './geometry/stairwell';
 import { setLifeView } from './geometry/life/kit';
 import { bodyPixels, peopleFrom } from './geometry/life/bodyMesh';
 import { rideView } from './geometry/life/ride';
-import { interiors } from './render/interiors';
 import { dressShopFolk } from './geometry/shopFolk';
 import { citizensNearReady, dressCitizens, holdBackgroundCitizens, loadCitizens, shapeCitizens } from './geometry/life/citizens';
 import { loadDogs } from './geometry/life/dogs';
 import { buildLivingCity, type FollowMode } from './geometry/living';
 import { buildTrees } from './geometry/trees';
-import { Beyond } from './render/beyond';
-import { Horizon } from './render/horizon';
-import { LANDMARK_FILES, landmarkSections, REPLACED, WALKS } from './geometry/heroes';
-import { covered as underBridge } from './geometry/landmarks/hohe-bruecke/level';
+import { LANDMARK_FILES, landmarkSections, REPLACED } from './geometry/heroes';
 import { Builders } from './geometry/builders';
 import { grounds, placesOf, Sections, share, squares, type Host, type Section, type View } from './geometry/sections';
 import { fetchKept, keep, keptParts, tidy } from './geometry/store';
@@ -56,8 +45,7 @@ import { plantTerrace } from './geometry/scenes/pelargoniums';
 import { volksgarten } from './geometry/scenes/roses';
 import { grillparzer } from './geometry/scenes/grillparzer';
 import { pools } from './geometry/scenes/pools';
-import { buildChristmas, type Christmas } from './geometry/christmas';
-import { belowFloor, belowFree, belowKnown, belowStand, loadBelow } from './geometry/below';
+import type { Christmas } from './geometry/christmas';
 import { groundedModels } from './geometry/onGround';
 import { buildingBase, getRelief, fixedLift, groundHeight, landmarkLift, layFoundations, levelUnder, loadTerrain, raisedRecords, standingLift, trueGroundUnder } from './geometry/terrain';
 import { bestView, buildStatues, loadStatueRecords, statueExtent, type StatueRecord } from './geometry/statues';
@@ -70,22 +58,68 @@ import type { Area } from './render/detail';
 import { Courier } from './render/courier';
 import { seenFrom, Stage } from './render/stage';
 import { floodlight } from './render/floodlights';
-import type { Mover, TrafficData } from './geometry/life/types';
+import type { TrafficData } from './geometry/life/types';
 import { createLightGrid } from './render/lightGrid';
 import { gardenPath } from './geometry/gardenPaths';
 import type { Gaze, Turf } from './geometry/turf';
-import { compiled, isConstant, setProgramsLive, unify } from './render/programs';
+import { compiled, setProgramsLive, unify } from './render/programs';
 import { sampleMaterials } from './render/samples';
 import { fetchScans, SCANS } from './render/scans';
 import { breath, due } from './render/breath';
 import type { GridLamp } from './render/lightGrid';
 import { eveningAt, seasonOf, type Season, type Weather } from './render/sky';
 import { painted, resolveWallColor } from './palette';
-import { Tour } from './tour';
+import type { Satellite } from './satellite';
+import type { Tour } from './tour';
+import type { StreetRuntime } from './streetMode';
 import { Shipment } from './geometry/shipped';
 
 /** stacks that smoke */
 const SMOKING = 140;
+
+const unflat = (a: number[]): Pt2[] => {
+  const out: Pt2[] = [];
+  for (let i = 0; i < a.length; i += 2) out.push([a[i], a[i + 1]]);
+  return out;
+};
+const pip = (x: number, z: number, ring: Pt2[]): boolean => {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, zi] = ring[i], [xj, zj] = ring[j];
+    if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi + 1e-12) + xi) inside = !inside;
+  }
+  return inside;
+};
+const inRing = (x: number, z: number, r: number[]): boolean => {
+  let inside = false;
+  for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2)
+    if (r[i + 1] > z !== r[j + 1] > z && x < ((r[j] - r[i]) * (z - r[i + 1])) / (r[j + 1] - r[i + 1] + 1e-12) + r[i]) inside = !inside;
+  return inside;
+};
+function initStairLevels(data: StreetscapeData | null, roads: RoadsDetail | null): void {
+  if (!data) return;
+  if (roads) {
+    const stations = data.stairwells.map((s) => {
+      const [hx, hz] = stairwell(s, data.pavilions).at(-0.12);
+      s.level = 0.2;
+      return { s, hx, hz };
+    });
+    for (const surface of roads.surfaces) {
+      const y = surface[2], ring = surface[4];
+      if (y <= 0.2 || !ring) continue;
+      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+      for (let j = 0; j < ring.length; j += 2) {
+        x0 = Math.min(x0, ring[j]); x1 = Math.max(x1, ring[j]);
+        z0 = Math.min(z0, ring[j + 1]); z1 = Math.max(z1, ring[j + 1]);
+      }
+      for (const t of stations) {
+        if (y <= (t.s.level ?? 0.2) || t.hx < x0 || t.hx > x1 || t.hz < z0 || t.hz > z1) continue;
+        if (inRing(t.hx, t.hz, ring) && !surface.slice(5).some((h) => inRing(t.hx, t.hz, h as number[]))) t.s.level = y;
+      }
+    }
+  }
+  rememberEntrances(data);
+}
 
 async function init() {
   const builders = new Builders();
@@ -103,6 +137,8 @@ async function init() {
   const terrainP = loadTerrain();
   const viewsP = need('./data/statue-views.json', (r) => r.json() as Promise<Record<string, [number, number]>>);
   const params = new URLSearchParams(location.search);
+  // Preload street/hall chunk early when a direct walking or close link is opened.
+  const eagerStreetMod = params.has('walk') || params.has('x') || params.has('view') ? import('./streetMode') : null;
   const figures = Promise.all([loadDogs('./data/'), loadCitizens('./data/', params.has('walk'))]);
   // the workers read the files themselves: as text they need no copying
   const names: Record<FileName, string> = { city: 'innere-stadt.json', shops: 'shops.json', streetscape: 'streetscape.json', roads: __BUILD__ ? 'roads-detail.bin' : 'roads-detail.json', meta: 'context-meta.json', facades: 'facades.json', roofs: 'roofs.bin', ridges: 'ridges.json', cover: 'cover.bin', traffic: 'traffic.json', statues: 'statues.json' };
@@ -136,7 +172,8 @@ async function init() {
   ]);
   let contextMeta: ContextMeta | null = metaLoaded;
   let facades: Record<string, FacadeRecord> | null = facadesLoaded;
-  setStreetscapeData(streetscape, roadsDetail);
+  let streetscapeRef: StreetscapeData | null = streetscape;
+  initStairLevels(streetscapeRef, roadsDetail);
   let roofs: Roofs | null = openRoofs(files.roofs ? await maybeGunzip(await files.roofs.arrayBuffer()) : null, ridges);
   loading.add(0, 'Building the city…');
   prepare(data, roadsDetail, near, REPLACED);
@@ -145,7 +182,11 @@ async function init() {
     const { lat, lon } = data.meta.center, [x, z] = f.at;
     data.landmarks.push({ id, name: f.title, subtitle: f.kicker, description: f.about, x, z, view: f.view, lat: lat - z / 111320, lon: lon + x / (111320 * Math.cos((lat * Math.PI) / 180)) });
   }
-  if (builders.alone) setStreetscapeSurfaces(roadsDetail, data.parks);
+  if (builders.alone) {
+    const ss = await import('./geometry/streetscape');
+    ss.setStreetscapeData(streetscapeRef, roadsDetail);
+    ss.setStreetscapeSurfaces(roadsDetail, data.parks);
+  }
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   // in production builds skip synchronous getShaderInfoLog / getProgramInfoLog IPC round-trips on every program
@@ -260,8 +301,8 @@ async function init() {
   // buildings that hide the street squash flat; props and leftovers find their building by position
   const cutaway = createCutaway(allBuildings, footprints, groupOf, (i) => allBuildings[i].name.startsWith('Stephansdom') || isStand(allBuildings[i]), (i) => floodlight(allBuildings[i]), (i) => (allBuildings[i].name.startsWith('Stephansdom') ? 0 : heroSkipIds.has(allBuildings[i].id) ? 0.5 : 1));
   if (due()) await breath();
-  const scenes = buildScenes(data, getStreetscapeData(), statueRecords, renderer);
-  if (!builders.alone) setStreetscapeData(null);
+  const scenes = buildScenes(data, streetscapeRef, statueRecords, renderer);
+  streetscapeRef = null;
   scene.add(scenes.group);
   let shownStatue: StatueRecord | null = null;
   const statueHidden = (r: StatueRecord) => r !== shownStatue && cutaway.isFlat(wallOf.get(r)!);
@@ -307,7 +348,9 @@ async function init() {
   const dom = new THREE.Group();
   masses.add(dom);
   scene.add(masses, paving);
-  const createHighlight = createHighlighter(records);
+  let createHighlight: ((buildings: BuildingRecord[], indices: number[]) => THREE.Mesh) | null = null;
+  let highlightP: Promise<(buildings: BuildingRecord[], indices: number[]) => THREE.Mesh> | null = null;
+  const loadHighlighter = () => (highlightP ??= import('./geometry/highlighter').then((m) => (createHighlight = m.createHighlighter(records))));
   /** what lights up in the evening */
   const lit = { windows: new Set<THREE.MeshStandardMaterial>(), hero: new Set<THREE.MeshStandardMaterial>(), globes: new Set<THREE.MeshStandardMaterial>(), halos: new Set<THREE.MeshBasicMaterial>(), posters: new Set<THREE.MeshStandardMaterial>(), nightly: new Set<THREE.MeshStandardMaterial>() };
   /** what comes and goes with the year */
@@ -370,7 +413,7 @@ async function init() {
     if (!ways) return;
     if (turf === undefined) {
       turf = null;
-      void Promise.all([import('./geometry/turf'), loadBelow()]).then(async ([m]) => {
+      void Promise.all([import('./geometry/turf'), ensureStreet().then((s) => s.loadBelow())]).then(async ([m]) => {
         const made = new m.Turf(blades, { ...data, lawns }, ways);
         pipeline.prepare(scene, controller.camera, blades);
         await compiled(renderer);
@@ -391,34 +434,16 @@ async function init() {
   roses(atmosphere.season);
   const pelargoniums = plantTerrace(seasonal, statueRecords);
   pelargoniums(atmosphere.season);
-  // the inside of the cathedral, its floor as high as the square before the west door
-  const cathedral = new THREE.Matrix4().makeRotationY(THREE.MathUtils.degToRad(-35)).setPosition(219.82, 0, -275.37);
-  const threshold = new THREE.Vector3(-34.5, 0, 0.8).applyMatrix4(cathedral);
-  cathedral.elements[13] = groundHeight(threshold.x, threshold.z);
-  // the State Hall stands in the axes of the library's outside
-  const library = new THREE.Matrix4().makeRotationY(LIBRARY.turn).setPosition(LIBRARY.x, 0, LIBRARY.z);
-  const portal = new THREE.Vector3(-29.6, 0, 12).applyMatrix4(library);
-  library.elements[13] = groundHeight(portal.x, portal.z);
-  const indoors = new Indoors(renderer, [cathedralPlace(cathedral), libraryPlace(library)], () => pipeline.sceneTarget, () => pipeline.grid);
-  // precompile the church/library doors alongside the rest of the initial scene
-  pipeline.prepare(scene, controller.camera, indoors.doors.group);
-  // the walls stand as high as on the map; the floor within lies lower, level with the pavement at the west door
-  const walls = cathedral.clone();
-  walls.elements[13] = buildingBase(allBuildings.findIndex((b) => b.name.startsWith('Stephansdom')));
-  const facade = new Facade(renderer, walls, () => pipeline.sceneTarget);
-  // what the streets look out on where the map ends
-  const beyond = new Beyond(
-    { sun, sky: skyLight, direction: atmosphere.light },
-    () => allBuildings.flatMap((b, i) => (b.isPart ? [] : [{ outer: b.outer, top: buildingBase(i) + b.h }])),
-    (part) => (pipeline.prepare(scene, controller.camera, part), compiled(renderer)),
-    { surface: surfaceOf, trees, hung: (picture, places) => sections.hangsAlso(picture, places),
-      lamps: (at) => {
-        const those = lamps.filter((l) => l.reach > 12);
-        lamps.push(...at.filter((p) => those.every((l) => Math.hypot(l.x - p.x, l.z - p.z) > 17)).map((p) => ({ ...p, color: '#ffe6c4', power: 9, reach: 25, down: true })));
-        grid.setLamps(shining());
-      } },
-    () => stage?.touch('shape')
-  );
+  const stageParts: { still: THREE.Object3D[]; grove: THREE.Object3D; moving: THREE.Object3D[]; beyond?: THREE.Group } = {
+    still: [masses, paving, statues.group, trees.litter, seasonal, living.parked],
+    grove: trees.group,
+    moving: [living.group, scenes.group, highlights, blades],
+  };
+  let street: StreetRuntime | null = null;
+  let streetInitP: Promise<StreetRuntime> | null = null;
+  let pendingPanels: Panel[] = [];
+  let eavesCache: Array<number[] | null> | null = null;
+  const mapCanvas = document.getElementById('minimap') as HTMLCanvasElement;
   let walkTarget: { x: number; z: number; azimuth: number } | null = null;
   let placeStart = false;
   let holdingVeil = false;
@@ -438,11 +463,12 @@ async function init() {
     renderer,
     scene,
     { sun, sky: skyLight, fill, direction: atmosphere.light, solar: atmosphere.sunDir },
-    { still: [masses, paving, statues.group, trees.litter, seasonal, living.parked], grove: trees.group, moving: [living.group, scenes.group, highlights, indoors.doors.group, blades], beyond: beyond.group },
+    stageParts,
     controller,
     () => pipeline.grid,
     (v, fine) => {
-      statues.select(walk.on ? { ...v, camera: walk.camera, horizon: stage?.horizon } : v, statueHidden, shownStatue, fine, walk.on && (facade.active || nearDom(walk.at.x, walk.at.z)), holdingVeil);
+      const walking = !!street?.walk.on;
+      statues.select(walking ? { ...v, camera: street!.walk.camera, horizon: stage?.horizon } : v, statueHidden, shownStatue, fine, walking && (street!.facade.active || nearDom(street!.walk.at.x, street!.walk.at.z)), holdingVeil);
       living.settleParked(v.zoom, v.target);
     },
     cutaway,
@@ -491,7 +517,10 @@ async function init() {
       chimneys.push(...b.chimneys);
       b.replaced.forEach((id) => skipped.add(id));
       if (work.kind === 'furniture' || work.kind === 'walk') {
-        if (b.panels) streetPanels(b.panels);
+        if (b.panels) {
+          if (street) street.streetPanels(b.panels);
+          else pendingPanels = b.panels;
+        }
         streets[work.kind] = b;
         if (streets.furniture && streets.walk) {
           laid({ ...streets.furniture, walk: streets.walk.walk });
@@ -506,16 +535,17 @@ async function init() {
     strip: (piece) => painter.strip(piece),
     hang: (picture, pixels, small, seen) => painter.hang(picture, pixels, small, seen),
     views: (): View[] => {
-      if (walk.on || walkTarget) {
-        const { x, z } = walk.on ? walk.at : walkTarget!, azimuth = walk.on ? walk.azimuth : walkTarget!.azimuth;
+      const walking = !!street?.walk.on;
+      if (walking || walkTarget) {
+        const { x, z } = walking ? street!.walk.at : walkTarget!, azimuth = walking ? street!.walk.azimuth : walkTarget!.azimuth;
         const disc = (reach: number) => (px: number, pz: number, r: number) => Math.hypot(px - x, pz - z) < reach + r;
         // the picture is about as high as it is far away
         const dot = (far: number) => far * painter.dot(660);
         // Facade replaces the cathedral's outside within its fetch zone on foot
         const skip = nearDom(x, z) ? (s: Section) => s.work.id.startsWith('stephansdom/') : undefined;
         let fx = -Math.sin(azimuth), fz = -Math.cos(azimuth);
-        if (walk.on) {
-          const e = walk.camera.matrixWorld.elements, flat = Math.hypot(e[8], e[10]) || 1;
+        if (walking) {
+          const e = street!.walk.camera.matrixWorld.elements, flat = Math.hypot(e[8], e[10]) || 1;
           fx = -e[8] / flat;
           fz = -e[10] / flat;
         }
@@ -571,13 +601,20 @@ async function init() {
     document.getElementById('tour-nav')!.hidden = true;
   };
 
+  let highlightSeq = 0;
   const showBuildingCard = (b: BuildingRecord, bIdx: number) => {
     clearHighlight();
     hideStatueParts();
     const lm = landmarkOf(b);
     const lit = lm ? raisedBuildings.flatMap((o, i) => (landmarkOf(o) === lm ? [i] : [])) : [bIdx];
-    activeHighlight = createHighlight(lit.map((i) => raisedBuildings[i]), lit);
-    highlights.add(activeHighlight);
+    const seq = ++highlightSeq;
+    const applyHighlight = (fn: (buildings: BuildingRecord[], indices: number[]) => THREE.Mesh) => {
+      if (seq !== highlightSeq || inspectorEl.hidden) return;
+      activeHighlight = fn(lit.map((i) => raisedBuildings[i]), lit);
+      highlights.add(activeHighlight);
+    };
+    if (createHighlight) applyHighlight(createHighlight);
+    else void loadHighlighter().then(applyHighlight);
     if (lm) {
       inspKicker.textContent = lm.kicker;
       inspTitle.textContent = lm.name;
@@ -856,15 +893,25 @@ async function init() {
   });
 
   const tourBtn = document.getElementById('btn-tour')!;
-  const tour = new Tour(controller, (on) => {
-    tourBtn.classList.toggle('active', on);
-    if (!on) return;
-    clearFollow();
-    inspectorEl.hidden = true;
-    leaveStatue();
-    clearHighlight();
+  let tour: Tour | null = null;
+  let tourP: Promise<Tour> | null = null;
+  const loadTour = () => (tourP ??= import('./tour').then(({ Tour: T }) => {
+    tour = new T(controller, (on) => {
+      tourBtn.classList.toggle('active', on);
+      if (!on) return;
+      clearFollow();
+      inspectorEl.hidden = true;
+      leaveStatue();
+      clearHighlight();
+    });
+    const tw = (window as unknown as Record<string, Record<string, unknown>>).__tinyWien;
+    if (tw) tw.tour = tour;
+    return tour;
+  }));
+  tourBtn.addEventListener('click', () => {
+    if (tour) tour.set(!tour.on);
+    else void loadTour().then((t) => t.set(true));
   });
-  tourBtn.addEventListener('click', () => tour.set(!tour.on));
 
   // Clock, season, weather
   const clock = document.getElementById('clock') as HTMLInputElement;
@@ -879,6 +926,7 @@ async function init() {
     clockLabel.textContent = `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
     choose('mood-btn', (b) => b.dataset.mood === mood);
   };
+  let christmasP: Promise<void> | null = null;
   /** leaves, café gardens and other things that come and go with the year */
   const dressFor = (s: Season) => {
     trees.setSeason(s);
@@ -892,9 +940,17 @@ async function init() {
     const advent = s === 'winter';
     if (advent === !!christmas?.group.visible) return;
     if (!christmas) {
-      seasonal.add((christmas = buildChristmas(data)).group);
-      painter.welcome(christmas.instanced);
-      canvases.collect(christmas.group);
+      if (!christmasP) {
+        christmasP = import('./geometry/christmas').then(({ buildChristmas }) => {
+          seasonal.add((christmas = buildChristmas(data)).group);
+          painter.welcome(christmas.instanced);
+          canvases.collect(christmas.group);
+          christmas.group.visible = atmosphere.season === 'winter';
+          christmas.setNight(THREE.MathUtils.clamp(atmosphere.look.lamps, 0, 1));
+          if (shown) grid.setLamps(shining());
+        });
+      }
+      return;
     }
     christmas.group.visible = advent;
     if (shown) grid.setLamps(shining());
@@ -944,10 +1000,22 @@ async function init() {
   cutBtn.addEventListener('click', toggleCut);
   if (new URLSearchParams(location.search).get('cut') === '0') toggleCut();
   // the photo from above; nothing is flattened meanwhile, so that all of it can be compared
-  const satellite = new Satellite(document.getElementById('canvas-wrap')!, data.meta.center);
+  let satellite: Satellite | null = null;
+  let satP: Promise<Satellite> | null = null;
+  const loadSatellite = () => (satP ??= import('./satellite').then(({ Satellite: S }) => {
+    satellite = new S(document.getElementById('canvas-wrap')!, data.meta.center);
+    const tw = (window as unknown as Record<string, Record<string, unknown>>).__tinyWien;
+    if (tw) tw.satellite = satellite;
+    return satellite;
+  }));
   const mix = document.getElementById('satellite-mix') as HTMLInputElement;
   let cutBefore = false;
   const setSatellite = (on: boolean) => {
+    if (!on && !satellite) return;
+    if (!satellite) {
+      void loadSatellite().then(() => setSatellite(on));
+      return;
+    }
     if (on === satellite.on) return;
     satellite.on = on;
     if (on) cutBefore = cutaway.enabled;
@@ -956,26 +1024,49 @@ async function init() {
     document.getElementById('btn-satellite')!.classList.toggle('active', on);
     document.getElementById('satellite-bar')!.hidden = !on;
   };
-  document.getElementById('btn-satellite')!.addEventListener('click', () => setSatellite(!satellite.on));
+  document.getElementById('btn-satellite')!.addEventListener('click', () => setSatellite(!satellite?.on));
   mix.addEventListener('input', () => (document.getElementById('satellite-share')!.textContent = `${mix.value} %`));
 
-  // on foot through the streets
-  const walk = new Walk(canvas, living.grid, (x, z, on) => {
-    const floor = indoors.floor(x, walk.at.y, z);
-    if (floor !== null) return floor;
-    const low = belowFloor(x, z, walk.at.y);
-    if (low !== null) return low;
-    const y = on.height(x, z, on.free(x, z, ROAD | TRACK) ? 0.32 : 0.2);
-    return y + standingLift(x, y, z);
-  }, (x, z, from) => indoors.free(x, z, from) ?? belowFree(x, z, from.y), belowStand);
-  const mapCanvas = document.getElementById('minimap') as HTMLCanvasElement;
-  const minimap = new Minimap(mapCanvas, data, roadsDetail, allBuildings, data.landmarks);
-  roadsDetail = null;
+  const ensureStreet = (): Promise<StreetRuntime> => (streetInitP ??= (eagerStreetMod ?? import('./streetMode')).then(({ createStreetMode }) => {
+    const rt = createStreetMode({
+      renderer, canvas, mapCanvas, data, roadsDetail, allBuildings, raisedBuildings, footprints, skip,
+      eavesOf: (i) => (eavesCache ? eavesCache[i] : eavesMin(roofs, roofOf[i], buildingBase(i))),
+      noHorizon: params.has('allhouses'),
+      sceneTarget: () => pipeline.sceneTarget,
+      grid: () => pipeline.grid,
+      lights: { sun, sky: skyLight, direction: atmosphere.light },
+      preparePart: (part) => (pipeline.prepare(scene, controller.camera, part), compiled(renderer)),
+      trees, sections,
+      onBeyondLamps: (at) => {
+        const those = lamps.filter((l) => l.reach > 12);
+        lamps.push(...at.filter((p) => those.every((l) => Math.hypot(l.x - p.x, l.z - p.z) > 17)).map((p) => ({ ...p, color: '#ffe6c4', power: 9, reach: 25, down: true })));
+        grid.setLamps(shining());
+      },
+      onBeyondTouch: () => stage?.touch('shape'),
+      livingGrid: living.grid,
+      pendingPanels,
+    });
+    pendingPanels = [];
+    roadsDetail = null;
+    eavesCache = null;
+    street = rt;
+    stageParts.moving.push(rt.indoors.doors.group);
+    stageParts.beyond = rt.beyond.group;
+    pipeline.prepare(scene, controller.camera, rt.indoors.doors.group);
+    if (shown) painter.sendMoving();
+    painter.horizon = rt.horizon;
+    rt.walk.onHold = (held) => document.body.classList.toggle('looking', held);
+    rt.walk.onLeave = () => setWalk(false);
+    const tw = (window as unknown as Record<string, Record<string, unknown>>).__tinyWien;
+    if (tw) Object.assign(tw, { walk: rt.walk, indoors: rt.indoors, facade: rt.facade });
+    return rt;
+  }));
+
   const walkBar = document.getElementById('walk-bar')!;
   const streetSign = document.getElementById('walk-street')!;
   const streetName = (x: number, z: number): string => {
     // one street over the other
-    if (underBridge(x, z)) return walk.at.y < groundHeight(x, z) - 3 ? 'Tiefer Graben' : 'Hohe Brücke';
+    if (street?.underBridge(x, z)) return street.walk.at.y < groundHeight(x, z) - 3 ? 'Tiefer Graben' : 'Hohe Brücke';
     let best = '', least = 16;
     for (const road of data.roads) {
       if (!road.name) continue;
@@ -993,6 +1084,12 @@ async function init() {
   let was = 0, spared = 0;
   let cutOnMap = false;
   const setWalk = (on: boolean, x = controller.view.x, z = controller.view.z, azimuth = controller.view.azimuth, floor?: number) => {
+    if (!on && !street) return;
+    if (!street) {
+      void ensureStreet().then(() => setWalk(on, x, z, azimuth, floor));
+      return;
+    }
+    const { walk, indoors, facade, minimap, loadBelow, belowKnown } = street;
     if (on === walk.on) return;
     if (on && !belowKnown()) {
       // quays and subways have to be known before one can stand on them
@@ -1002,7 +1099,7 @@ async function init() {
     if (on) {
       setSatellite(false);
       clearFollow();
-      tour.set(false);
+      tour?.set(false);
       if (!walk.enter(x, z, azimuth, floor)) return;
       walkTarget = null;
       requestInteriors(walk.at.x, walk.at.z, 0);
@@ -1047,14 +1144,12 @@ async function init() {
     document.body.classList.toggle('on-foot', on);
     document.body.classList.toggle('looking', on && walk.held);
   };
-  walk.onHold = (held) => document.body.classList.toggle('looking', held);
-  walk.onLeave = () => setWalk(false);
   document.getElementById('btn-walk')!.addEventListener('click', () => setWalk(true));
   document.getElementById('walk-leave')!.addEventListener('click', () => setWalk(false));
   window.addEventListener('keydown', (e) => {
-    if (e.code === 'KeyG' && !e.ctrlKey && !e.metaKey && !e.altKey) setWalk(!walk.on);
+    if (e.code === 'KeyG' && !e.ctrlKey && !e.metaKey && !e.altKey) setWalk(!street?.walk.on);
   });
-  document.getElementById('btn-tilt')!.addEventListener('click', () => (satellite.on ? setSatellite(false) : controller.toggleTilt()));
+  document.getElementById('btn-tilt')!.addEventListener('click', () => (satellite?.on ? setSatellite(false) : controller.toggleTilt()));
   document.getElementById('btn-reset')!.addEventListener('click', () => {
     clearFollow();
     controller.reset();
@@ -1126,28 +1221,26 @@ async function init() {
     return c;
   })() : null;
 
-  (window as unknown as Record<string, unknown>).__tinyWien = { sections, scenes, controller, cutaway, living, applyMood, setClock, setSeason, setWeather, atmosphere, grid, stage, satellite, G, SCANS, pipeline, data, scene, renderer, tour, walk, setWalk, indoors, facade, statues, loading };
+  (window as unknown as Record<string, unknown>).__tinyWien = { sections, scenes, controller, cutaway, living, applyMood, setClock, setSeason, setWeather, atmosphere, grid, stage, satellite, G, SCANS, pipeline, data, scene, renderer, tour, walk: null, setWalk, indoors: null, facade: null, statues, loading };
 
   // the parts may come in now; what is in view has to stand before the picture gives way to the city
   const initAt = performance.now();
   pipeline.prepare(scene, controller.camera);
   painter.prepare(pipeline.sceneTarget);
+  const roofOf = roofKeys(allBuildings);
   await covered;
   if (!loading.covers) builders.shipment?.view(sections.whenNeeded());
+  let walkStreet: StreetRuntime | null = null;
   if (wantsWalk) {
     holdBackgroundCitizens(true);
-    void loadBelow();
+    walkStreet = await ensureStreet();
+    void walkStreet.loadBelow();
     void figures.then(() => shapeCitizens(true));
   }
   go();
-  const roofOf = roofKeys(allBuildings);
-  // a house somebody can walk through does not hide what lies behind it
-  const passable = new Set(WALKS.flatMap((w) => w.open.flatMap((ring) => ring.flatMap(([x, z]) => footprints.at(x, z)))));
-  const byPlan = (i: number): boolean => !skip.has(i) && !passable.has(i);
-  painter.horizon = params.has('allhouses') ? null : new Horizon(raisedBuildings, byPlan, (i) => eavesMin(roofs, roofOf[i], buildingBase(i)));
   const walkBehind = walkPreview ? painter.horizon?.from(Math.round(walkPreview.position.x / 6) * 6, walkPreview.position.y, Math.round(walkPreview.position.z / 6) * 6) ?? null : null;
-  if (walkPreview) {
-    facade.update(walkPreview.position, walkPreview, walkBehind, true);
+  if (walkPreview && walkStreet) {
+    walkStreet.facade.update(walkPreview.position, walkPreview, walkBehind, true);
     statues.select({ camera: walkPreview, horizon: painter.horizon, zoom: 7.9, target: walkPreview.position, azimuth: walkTarget!.azimuth, elevation: 0.3 }, statueHidden, shownStatue, false, nearDom(walkTarget!.x, walkTarget!.z), true);
   } else if (placeStart) {
     const s = controller.state;
@@ -1168,7 +1261,7 @@ async function init() {
   const rehearse = async () => {
     await makeStands(wantsWalk ? undefined : middle());
     await living.peopled.catch(console.error);
-    for (const part of [scene, living.parked, indoors.doors.group]) pipeline.prepare(scene, controller.camera, part);
+    for (const part of [scene, living.parked, ...(street ? [street.indoors.doors.group] : [])]) pipeline.prepare(scene, controller.camera, part);
     await compiled(renderer);
     if (walkPreview) {
       const e = walkPreview.matrixWorld.elements, flat = Math.hypot(e[8], e[10]) || 1;
@@ -1201,9 +1294,9 @@ async function init() {
     const look = () => {
       sections.look();
       if (!early) statues.look(host.views(), wantsWalk ? 28 : controller.zoom, false, placeStart);
-      if (walkPreview) {
-        facade.update(walkPreview.position, walkPreview, walkBehind, true);
-        statues.select({ camera: walkPreview, horizon: painter.horizon, zoom: 7.9, target: walkPreview.position, azimuth: walkTarget!.azimuth, elevation: 0.3 }, statueHidden, shownStatue, facade.ready, facade.active || nearDom(walkTarget!.x, walkTarget!.z), true);
+      if (walkPreview && street) {
+        street.facade.update(walkPreview.position, walkPreview, walkBehind, true);
+        statues.select({ camera: walkPreview, horizon: painter.horizon, zoom: 7.9, target: walkPreview.position, azimuth: walkTarget!.azimuth, elevation: 0.3 }, statueHidden, shownStatue, street.facade.ready, street.facade.active || nearDom(walkTarget!.x, walkTarget!.z), true);
       } else if (placeStart) {
         const s = controller.state;
         statues.select({ zoom: s.zoom, target: s.target, azimuth: s.azimuth, elevation: s.elevation }, statueHidden, shownStatue, false, false, true);
@@ -1231,6 +1324,8 @@ async function init() {
   });
   loading.add(0, wantsWalk ? 'Stepping into the street…' : 'Turning on the light…');
   await rehearsal;
+  if (christmasP) await christmasP;
+  if (satP) await satP;
   const late = !sections.whole;
   if (late) {
     stands = await makeStands();
@@ -1240,6 +1335,9 @@ async function init() {
       cutaway.adopt(m);
       masses.add(m);
     }
+  }
+  if (!walkStreet && !params.has('allhouses')) {
+    eavesCache = raisedBuildings.map((b, i) => (b.isPart || b.h < 7 || skip.has(i) ? null : eavesMin(roofs, roofOf[i], buildingBase(i))));
   }
   freeRoofs(roofs);
   roofs = null;
@@ -1252,7 +1350,7 @@ async function init() {
   await breath();
   pipeline.prepare(scene, controller.camera);
   // its doors belong to the church and not to the map
-  pipeline.prepare(scene, controller.camera, indoors.doors.group);
+  if (walkStreet) pipeline.prepare(scene, controller.camera, walkStreet.indoors.doors.group);
   painter.sendMoving();
   await Promise.all([compiled(renderer), painter.ready, leaves]);
 
@@ -1262,18 +1360,19 @@ async function init() {
     const on = living.grid()!;
     return groundHeight(x,z) + on.height(x,z,on.free(x,z,ROAD | TRACK) ? 0.32 : 0.2);
   };
-  let updateInteriors: ReturnType<typeof interiors> | undefined;
+  let updateInteriors: ReturnType<StreetRuntime['interiors']> | undefined;
   function requestInteriors(x: number, z: number, dt: number) {
-    if (walk.on && document.body.dataset.ready === "1" && living.grid())
-      (updateInteriors ??= interiors(renderer, pavement))(x, z, dt, atmosphere.look.windows, walk.azimuth);
+    if (street?.walk.on && document.body.dataset.ready === "1" && living.grid())
+      (updateInteriors ??= street.interiors(renderer, pavement))(x, z, dt, atmosphere.look.windows, street.walk.azimuth);
   }
   const startWalk = async () => {
-    await loadBelow();
+    const sm = await ensureStreet();
+    await sm.loadBelow();
     if (!statueParam && !(view && presets[view]) && params.has('x') && params.has('z')) {
       const x = Number(params.get('x')), z = Number(params.get('z')), az = controller.view.azimuth;
-      for (const hall of indoors.halls) {
+      for (const hall of sm.indoors.halls) {
         const floor = await hall.arrival(x, z);
-        if (walk.on) return;
+        if (sm.walk.on) return;
         if (floor !== null) return setWalk(true, x, z, az, floor);
       }
     }
@@ -1307,12 +1406,13 @@ async function init() {
     courier.live = true;
     holdBackgroundCitizens(false);
     setProgramsLive(true);
+    void ensureStreet();
     if (early) statues.look(host.views(), controller.zoom, false);
     painter.covered = !loading.over;
     builders.ease(false);
     builders.release();
     builders.shipment?.rest();
-    if (walk.on) statues.select({ camera: walk.camera, horizon: painter.horizon, zoom: 7.9, target: walk.at, azimuth: walk.azimuth, elevation: 0.3 }, statueHidden, shownStatue, facade.ready, facade.active || nearDom(walk.at.x, walk.at.z), false);
+    if (street?.walk.on) statues.select({ camera: street.walk.camera, horizon: painter.horizon, zoom: 7.9, target: street.walk.at, azimuth: street.walk.azimuth, elevation: 0.3 }, statueHidden, shownStatue, street.facade.ready, street.facade.active || nearDom(street.walk.at.x, street.walk.at.z), false);
     if (placeStart && !params.has('plain')) void fetchScans(renderer, 'data/surfaces/', ['asphalt', 'granite', 'guss', 'plaster', 'aged', 'mossy', 'flaking', 'runs', 'stone', 'lawn', 'soil'], () => painter.touch('look'));
     void seenAll();
   };
@@ -1362,7 +1462,7 @@ async function init() {
   let shone = 0, working = false;
   /** one frame from within the streets */
   const lately: number[] = [];
-  let cachedBehindKey = '', cachedBehind: ReturnType<Horizon['from']> | null = null;
+  let cachedBehindKey = '', cachedBehind: ReturnType<NonNullable<typeof painter.horizon>['from']> | null = null;
   const behindFor = (pos: THREE.Vector3) => {
     if (!painter.horizon) return null;
     const sx = Math.round(pos.x / 6) * 6, sy = Math.round(pos.y / 1.5), sz = Math.round(pos.z / 6) * 6;
@@ -1371,6 +1471,7 @@ async function init() {
     return cachedBehind;
   };
   const stroll = (dt: number, gap: number) => {
+    const { walk, indoors, facade, minimap, readPanels } = street!;
     if (!holdingVeil) {
       lately.push(gap);
       if (lately.length === 50) {
@@ -1439,8 +1540,9 @@ async function init() {
   const settled = () => {
     frameCount++;
     if (holdingVeil) {
-      const nearDone = walk.on
-        ? sections.stands() && statues.nearReady && citizensNearReady() && (indoors.holds(walk.camera.position) || facade.nearReady(walk.camera, behindFor(walk.camera.position)))
+      const walking = !!street?.walk.on;
+      const nearDone = walking
+        ? sections.stands() && statues.nearReady && citizensNearReady() && (street!.indoors.holds(street!.walk.camera.position) || street!.facade.nearReady(street!.walk.camera, behindFor(street!.walk.camera.position)))
         : sections.stands() && statues.nearReady;
       nearDrawn = nearDone ? nearDrawn + 1 : 0;
       const now = performance.now();
@@ -1450,8 +1552,8 @@ async function init() {
       // Whoever opens the page in front of the cathedral must not see its
       // statues hang in the air: the city has no other walls for it there.
       // Nothing opens before it stands; a minute is for assets that never come.
-      const standing = !walk.on || indoors.holds(walk.camera.position) || !facade.wanted(walk.camera.position) || facade.ready;
-      if ((standing && (nearDrawn >= 2 || (late && (!walk.on || citizensNearReady(true))) || now - holdStart > 25000)) || now - holdStart > 60000) {
+      const standing = !walking || street!.indoors.holds(street!.walk.camera.position) || !street!.facade.wanted(street!.walk.camera.position) || street!.facade.ready;
+      if ((standing && (nearDrawn >= 2 || (late && (!walking || citizensNearReady(true))) || now - holdStart > 25000)) || now - holdStart > 60000) {
         loading.open(clearAround(controller.state, sections.missing()));
         releaseBackground();
       }
@@ -1469,6 +1571,8 @@ async function init() {
       document.body.dataset.ready = '1';
       sections.opened();
       since = performance.now();
+      void loadTour();
+      void loadHighlighter();
       // for whoever goes for a walk: the clouds and the people lie at hand
       setTimeout(() => void fetch('./data/sky/cumulus.bin', { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {}).then(() => shapeCitizens()), 5000);
     }
@@ -1484,25 +1588,26 @@ async function init() {
       void startWalk();
     }
     if (frameCount % 120 === 60) canvases.release();
+    const walking = !!street?.walk.on;
     if (frameCount % 6 === 0) {
       const views = host.views();
       if (views[0].near) builders.ready();
       if (builders.pending) {
         const v = controller.state;
-        const pose = walk.on ? [walk.at.x, walk.at.z, walk.azimuth, walk.tilt] : [v.target.x, v.target.z, v.zoom, v.azimuth, v.elevation];
+        const pose = walking ? [street!.walk.at.x, street!.walk.at.z, street!.walk.azimuth, street!.walk.tilt] : [v.target.x, v.target.z, v.zoom, v.azimuth, v.elevation];
         const key = pose.map(n => n.toFixed(4)).join(' ');
         if (key !== resting) [resting, since] = [key, now];
       }
       sections.look(now - since >= 1000);
-      statues.look(views, walk.on ? 28 : Math.max(controller.zoom, controller.heading.zoom), loading.over, holdingVeil);
+      statues.look(views, walking ? 28 : Math.max(controller.zoom, controller.heading.zoom), loading.over, holdingVeil);
     }
     living.update(dt);
     christmas?.update(dt);
     scenes.update(dt, controller.view, fountainHidden);
     if (cutaway.update(dt, controller.view)) painter.touch('cut');
     if (trees.keepClear(cutaway.focus, controller.view)) painter.regrow();
-    beyond.update(walk.on && loading.over, atmosphere.look, atmosphere.season);
-    if (walk.on) {
+    street?.beyond.update(walking && loading.over, atmosphere.look, atmosphere.season);
+    if (walking) {
       stroll(dt, gap);
       loading.update(dt);
       settled();
@@ -1516,7 +1621,7 @@ async function init() {
         controller.flyTo(target.x + target.fx * ahead, target.z + target.fz * ahead, followMode === 'pigeon' ? 1.85 : 2.9);
       }
     }
-    tour.update(dt, followMode === 'none' && inspectorEl.hidden && !document.hidden);
+    tour?.update(dt, followMode === 'none' && inspectorEl.hidden && !document.hidden);
     controller.grid = pipeline.grid;
     controller.update(dt);
     atmosphere.update(dt, controller.camera, controller.zoom, cutaway.open);
@@ -1541,7 +1646,7 @@ async function init() {
     pipeline.setEyes(dark(), 0);
     pipeline.setView(v.zoom, v.elevation, 660 / v.zoom, { x: v.x * Math.cos(v.azimuth) - v.z * Math.sin(v.azimuth), y: (-v.x * Math.sin(v.azimuth) - v.z * Math.cos(v.azimuth)) * Math.sin(v.elevation) }, atmosphere.time, controller.camera, atmosphere.look.background);
     pipeline.render((target) => painter.draw(target, controller.camera));
-    satellite.update(controller.camera, Number(mix.value) / 100, v.y);
+    satellite?.update(controller.camera, Number(mix.value) / 100, v.y);
     loading.update(dt);
     settled();
   };

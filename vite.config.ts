@@ -220,19 +220,142 @@ function packData(shared: Record<string, string>): Plugin {
   };
 }
 
+/** Keeps large worker-only/street-only JSON tables and helpers out of the opening main bundle without duplicating source data. */
+function leanBundles(): Plugin {
+  const V_WIEN = '\0virtual:wien-axis', V_POND = '\0virtual:pond-axis', V_FLORA_META = '\0virtual:flora-meta';
+  const V_LM_META = '\0virtual:landmarks-meta', V_LM_WALKS = '\0virtual:landmarks-walks';
+  const V_PART_OF = '\0virtual:part-of', V_SHOP_GLOW = '\0virtual:shop-glow', V_STANDING_BIKES = '\0virtual:standing-bikes';
+  const readJson = (rel: string) => JSON.parse(readFileSync(resolve(rel), 'utf8'));
+  const stripWalks = () => {
+    const dir = resolve('src/geometry/landmarks');
+    const out: Array<[string, Record<string, unknown>]> = [];
+    for (const f of readdirSync(dir).sort()) {
+      if (!f.endsWith('.json')) continue;
+      const obj = JSON.parse(readFileSync(join(dir, f), 'utf8')) as Record<string, unknown>;
+      const { walks: _w, ...meta } = obj;
+      out.push([f.slice(0, -5), meta]);
+    }
+    return `export const LANDMARK_META = ${JSON.stringify(out)};`;
+  };
+  const allWalks = () => {
+    const dir = resolve('src/geometry/landmarks');
+    const heroWalks = readJson('src/geometry/heroes/walks.json') as Record<string, unknown>;
+    const list: unknown[] = [...Object.values(heroWalks)];
+    for (const f of readdirSync(dir).sort()) {
+      if (!f.endsWith('.json')) continue;
+      const obj = JSON.parse(readFileSync(join(dir, f), 'utf8')) as { walks?: unknown };
+      if (obj.walks) list.push(obj.walks);
+    }
+    return `export const ALL_WALKS = ${JSON.stringify(list)};`;
+  };
+  return {
+    name: 'lean-bundles',
+    enforce: 'pre',
+    resolveId(source, importer) {
+      if (source === V_WIEN || source === V_POND || source === V_FLORA_META || source === V_LM_META || source === V_LM_WALKS || source === V_PART_OF || source === V_SHOP_GLOW || V_STANDING_BIKES === source) return source;
+      if (!importer) return undefined;
+      const imp = importer.replaceAll('\\', '/');
+      if (imp.endsWith('/src/geometry/scenes/fountains.ts')) {
+        if (source === '../landmarks/wienfluss/plan.json') return V_WIEN;
+        if (source === '../landmarks/stadtpark-teich/plan.json') return V_POND;
+      }
+      if (source.endsWith('/flora/models.json') || source === './models.json') {
+        if (imp.includes('/src/geometry/') && !imp.endsWith('/flora.worker.ts')) {
+          const target = source === './models.json' ? imp.endsWith('/flora/load.ts') || imp.endsWith('/flora/materials.ts') : true;
+          if (target) return V_FLORA_META;
+        }
+      }
+      return undefined;
+    },
+    load(id) {
+      if (id === V_WIEN) {
+        const p = readJson('src/geometry/landmarks/wienfluss/plan.json');
+        return `export const axis = ${JSON.stringify(p.axis)}; export const edge = ${JSON.stringify(p.edge)};`;
+      }
+      if (id === V_POND) {
+        const p = readJson('src/geometry/landmarks/stadtpark-teich/plan.json');
+        return `export default ${JSON.stringify({ axis: p.axis, edge: p.edge, level: p.level })};`;
+      }
+      if (id === V_FLORA_META) {
+        const p = readJson('src/geometry/flora/models.json') as { models: Array<Record<string, unknown>>; leaves: unknown; barks: unknown };
+        return `export default ${JSON.stringify({ ...p, models: p.models.map(({ branches: _b, ...rest }) => rest) })};`;
+      }
+      if (id === V_LM_META) return stripWalks();
+      if (id === V_LM_WALKS) return allWalks();
+      if (id === V_PART_OF) {
+        return `import * as THREE from 'three';
+export function partOf(p, w, h) {
+  const [sx, sy] = [w / p.z, h / p.w];
+  return new THREE.Matrix4().set(sx, 0, 0, sx * (1 - (2 * p.x + p.z) / w), 0, sy, 0, sy * (1 - (2 * p.y + p.w) / h), 0, 0, 1, 0, 0, 0, 0, 1);
+}`;
+      }
+      if (id === V_SHOP_GLOW) {
+        return `import { note } from ${JSON.stringify(resolve('src/render/recipes.ts'))};
+import { mark } from ${JSON.stringify(resolve('src/render/shading.ts'))};
+export function ownGlow(mat) {
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\\n  totalEmissiveRadiance *= vColor;');
+  };
+  note(mat, 'ownGlow');
+  mat.customProgramCacheKey = () => 'own-glow';
+  return mat;
+}
+export function flapping(mat) {
+  mark(mat, 'G_FLEX');
+  note(mat, 'flap');
+  return mat;
+}`;
+      }
+      if (id === V_STANDING_BIKES) return 'export const standingBikes = [];';
+      return undefined;
+    },
+    transform(code, id) {
+      const p = id.replaceAll('\\', '/');
+      if (p.endsWith('/src/geometry/heroes.ts')) {
+        return code
+          .replace(/import heroWalks from '\.\/heroes\/walks\.json';/, `import { LANDMARK_META } from ${JSON.stringify(V_LM_META)};\nimport { ALL_WALKS } from ${JSON.stringify(V_LM_WALKS)};`)
+          .replace(/export const LANDMARK_FILES[^;]+;/, 'export const LANDMARK_FILES = LANDMARK_META;')
+          .replace(/export const WALKS[^;]+;/, 'export const WALKS = ALL_WALKS;');
+      }
+      if (p.endsWith('/src/render/stage.ts')) {
+        return code.replace(/import\s*\{\s*partOf\s*\}\s*from\s*'\.\/nave';/, `import { partOf } from ${JSON.stringify(V_PART_OF)};`);
+      }
+      if (p.endsWith('/src/geometry/parcel.ts') || p.endsWith('/src/render/samples.ts')) {
+        return code.replace(/import\s*\{\s*flapping\s*,\s*ownGlow\s*\}\s*from\s*'(?:\.|\.\.\/geometry)\/shopfronts';/, `import { flapping, ownGlow } from ${JSON.stringify(V_SHOP_GLOW)};`);
+      }
+      if (p.endsWith('/src/geometry/inscription.ts')) {
+        const atlas = readJson('src/geometry/inscription.json') as { width: number; height: number };
+        return code
+          .replaceAll('${atlas.width}', String(atlas.width))
+          .replaceAll('${atlas.height}', String(atlas.height))
+          .replace(/const cells: Record<string, number\[\]> = atlas\.cells;/, '')
+          .replaceAll('cells[', '(atlas.cells as Record<string, number[]>)[')
+      }
+      if (p.endsWith('/src/geometry/life/traffic.ts')) {
+        return code.replace(/import\s*\{\s*standingBikes\s*\}\s*from\s*'\.\.\/streetscape';/, `import { standingBikes } from ${JSON.stringify(V_STANDING_BIKES)};`);
+      }
+      if (p.endsWith('/src/geometry/streetscape.ts')) {
+        return code.replace(/export const standingBikes[^=]+=\s*\[\];/, `import { standingBikes } from ${JSON.stringify(V_STANDING_BIKES)};\nexport { standingBikes };`);
+      }
+      return undefined;
+    },
+  };
+}
+
 export default defineConfig(({ command }) => {
   const fronts = frontsIndex();
+  const lean = leanBundles();
   const shared = command === 'build' ? duplicates() : {};
   const buildId = command === 'build' ? build() : '';
   const filesId = command === 'build' ? filesHash(buildId) : '';
   return {
     base: './',
     build: { rollupOptions: { input: { city: 'index.html', demel: 'demo/demel/index.html' } } },
-    plugins: [fronts, packData(shared)],
+    plugins: [fronts, lean, packData(shared)],
     // none while developing: a worker would bring back the shapes of yesterday's code
     define: { __SHARED_FILES__: JSON.stringify(shared), __BUILD__: JSON.stringify(buildId), __FILES__: JSON.stringify(filesId) },
     // workers load the landmarks and street fronts one by one
-    worker: { format: 'es', plugins: () => [fronts, {
+    worker: { format: 'es', plugins: () => [fronts, lean, {
       // Vite normally drops worker entry exports. The fallback on the
       // page imports the same module by URL and needs this one export.
       name: 'builder-fallback',
