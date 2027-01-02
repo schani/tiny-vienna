@@ -486,7 +486,7 @@ function dress(kind: string, usual: () => THREE.MeshStandardMaterial): THREE.Mes
     m = new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#ffdd9e', emissiveIntensity: 1.35, roughness: 0.42 });
     mark(m, 'G_CLEAN', 'G_NO_SNOW');
   }
-  else if (kind === 'terrazzo' || kind === 'teavault') m = teaSurface(kind === 'teavault');
+  else if (kind === 'terrazzo' || kind === 'teavault' || kind === 'teaglass' || kind === 'teastock') m = teaSurface(kind);
   else if (kind === 'sash') m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 });
   else if (kind === 'stain') {
     m = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
@@ -510,14 +510,14 @@ export function frontMeshes(parts: Array<{ part: Part; index: number }>): { list
   for (const { part, index } of parts) {
     for (const mesh of meshes(part, none, '', dress, { greens, index, paint: frontPaint })) {
       const g = mesh.geometry, fine = (mesh.userData.fine as number | undefined) ?? 0, mat = mesh.material as THREE.Material;
-      if (mat.defines?.PASSAGE_LIGHT !== undefined) {
+      if (mat.defines?.PASSAGE_LIGHT !== undefined || mat.defines?.TEA_GLASS !== undefined || mat.defines?.TEA_STOCK !== undefined) {
         const pos = g.getAttribute('position'), uv = new Float32Array(pos.count * 2);
         for (let i = 0; i < pos.count; i++) uv[2 * i + 1] = pos.getY(i);
         g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
       }
       g.setAttribute('aBld', new THREE.BufferAttribute(new Uint16Array(g.getAttribute('position').count).fill(index + 1), 1));
       const key = `${mat.uuid} ${fine}`;
-      if (mat === skins.get('stain') || mat === skins.get('clear')) mesh.castShadow = false;
+      if (mat === skins.get('teaglass') || mat === skins.get('stain') || mat === skins.get('clear')) mesh.castShadow = false;
       const lot = lots.get(key);
       if (lot) lot.geos.push(g);
       else lots.set(key, { mat, fine, shadow: mesh.castShadow, geos: [g] });

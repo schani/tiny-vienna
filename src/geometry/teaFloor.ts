@@ -8,10 +8,18 @@ import { ways } from './throughWays';
 // the first reflection is a case or one of the four pendants, never
 // the buildings across the street. Intersect their planes in metres.
 // No environment capture or additional texture is needed.
-export function teaSurface(vault: boolean) {
+export function teaSurface(kind: string) {
+  const vault = kind === 'teavault';
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: vault ? 0.88 : 0.29 });
   mark(material, 'G_CLEAN', 'G_NO_SNOW');
   if (vault) material.defines = { ...material.defines, TEA_VAULT: '' };
+  if (kind === 'teaglass' || kind === 'teastock') {
+    const glass = kind === 'teaglass';
+    material.defines = { ...material.defines, USE_UV: '', [glass ? 'TEA_GLASS' : 'TEA_STOCK']: '' };
+    material.transparent = glass;
+    material.depthWrite = !glass;
+    material.roughness = glass ? 0.08 : 0.52;
+  }
   const way = ways.find((w) => w.finish === 'tea');
   if (!way) return material;
   const [[x, z], [u, v]] = way.path;
@@ -36,7 +44,39 @@ export function teaLight(material: THREE.MeshStandardMaterial, x: number, z: num
       float offsetTea = floorTea.y - 0.68;
       float nearTea = clamp(floor(offsetTea / pitchTea), 0., 3.);
       vec2 deltaTea = vec2(floorTea.x, offsetTea - (nearTea + 0.5) * pitchTea);
-      #ifdef TEA_VAULT
+      #if defined(TEA_GLASS)
+      // Reflect into the covered hall. First intersect the opposite case
+      // plane, then test the upper barrel and the pendant row on the way.
+      vec3 beamTea = -normalize(eyeTea);
+      float crossTea = max(.001, abs(dot(beamTea.xz, acrossTea)));
+      float farTea = 2. * teaRoom.x / crossTea;
+      float alongTea = dot(beamTea.xz, forwardTea);
+      float zTea = floorTea.y + farTea * alongTea;
+      float yTea = vUv.y + farTea * beamTea.y;
+      float spanTea = (teaRoom.y - 2.5) * .25;
+      float cellTea = fract((zTea - 1.25) / spanTea);
+      float insetTea = min(cellTea, 1. - cellTea) * spanTea;
+      float shelvesTea = smoothstep(.89,.96,yTea) * (1.-smoothstep(2.36,2.43,yTea))
+        * smoothstep(.06,.11,insetTea) * smoothstep(1.22,1.31,min(zTea,teaRoom.y-zTea));
+      float deckTea = smoothstep(.02,.08,abs(fract((yTea-1.226)/.396+.5)-.5));
+      vec3 seenTea = vec3(.048,.021,.011) + vec3(.55,.28,.1)*shelvesTea*deckTea;
+      if (beamTea.y > .001) {
+        float toTop = (2.78-vUv.y)/beamTea.y;
+        float atTop = floorTea.y + toTop*alongTea;
+        if (toTop < farTea && min(atTop,teaRoom.y-atTop) > 0.) {
+          seenTea = vec3(.52,.31,.12);
+          float atLamp = floorTea.y + .5*farTea*alongTea;
+          float slot = clamp(floor((atLamp-.68)/pitchTea),0.,3.);
+          vec2 off = vec2(atLamp-.68-(slot+.5)*pitchTea,vUv.y+.5*farTea*beamTea.y-teaRoom.z-.23);
+          seenTea += vec3(2.,1.65,1.2)*exp(-dot(off,off)*38.);
+        }
+      }
+      outgoingLight = seenTea;
+      diffuseColor.a = .04+.22*pow(1.-min(1.,crossTea),5.);
+      #elif defined(TEA_STOCK)
+      // Shielded strip just below the case cornice.
+      outgoingLight += diffuseColor.rgb * vec3(.96,.69,.39) / (1.+.75*pow(2.42-vUv.y,2.));
+      #elif defined(TEA_VAULT)
       // Distance to the globe below the crown. Derive the vertical
       // offset from the barrel itself, independent of the terrain datum.
       float rTea = teaRoom.x + 0.144;

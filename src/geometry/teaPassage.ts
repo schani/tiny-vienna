@@ -8,10 +8,36 @@ const red = 'marble#824838', brass = 'metal#b39153', wood = 'sash#552d20', dark 
 const ivory = '#ead9b7', stucco = '#ddc8a2', bronze = 'metal#45352a';
 const room = 1 + interiors.findIndex((entry) => entry.slug === 'schoenbichler');
 
+// The photograph resolves the illuminated casework but not individual
+// products. Alternate groups of caddies and wrapped packets on the decks.
+function stock(bay: number, p: Part, a: number, b: number) {
+  const paint = ['#7d3229', '#245149', '#ad793c', '#4b372d', '#465762', '#b99761'];
+  p.flat('teastock#613423', a, b, 0.91, 2.42, 0.016);
+  for (let j = 0; j < 3; j++) {
+    const y = 1.226 + j * 0.396, count = 5 + (bay * 5 + j) % 4;
+    p.box(wood, a, b, y - 0.035, y, 0.017, 0.136, true);
+    p.box(brass, a, b, y - 0.019, y - 0.009, 0.136, 0.139);
+    for (let k = 0; k < count; k++) {
+      const pick = bay * 7 + j * 3 + Math.floor(k / 3);
+      const x = a + 0.11 + (k + 0.5) * (b - a - 0.22) / count;
+      const top = y + 0.193 + (pick % 5) * 0.028;
+      const tin = 'teastock' + paint[pick % paint.length];
+      if (pick % 3) {
+        p.lathe(tin, [[0.052, y], [0.052, top]], x, 0.075, 10);
+        p.lathe(brass, [[0.055, top], [0.055, top + 0.014], [0, top + 0.014]], x, 0.075, 10);
+      } else {
+        p.box(tin, x - 0.067, x + 0.067, y, top, 0.034, 0.117, true);
+        p.box('teastock#d1ad72', x - 0.068, x + 0.068, top - 0.027, top, 0.117, 0.12);
+      }
+    }
+  }
+}
+
 // A deep, panelled base carries each pair of panes. Behind the outer
 // glass a foreground shelf of caddies stands in front of the shop bake.
 function casework(p: Part, width: number, side: number) {
   const bays = 4, span = width / bays;
+  let qty = side > 0 ? 8 : 0;
   p.box(dark, 0, width, 0.23, 0.89, -0.01, 0.15, true);
   for (const [y, h, d, m] of [
     [0.23, 0.12, 0.195, dark], [0.35, 0.032, 0.17, wood], [0.82, 0.055, 0.17, wood],
@@ -30,13 +56,17 @@ function casework(p: Part, width: number, side: number) {
     const unit: [number, number] = [a, b];
     const seed = 0.09 + 0.21 * i + side * 0.04;
     for (const [lo, hi] of [[a, mid], [mid, b]]) {
-      p.shop('food', lo, hi, 0.91, 2.42, 0.014, { frame: wood, unit, model: room, seed });
+      // There is one shop counter. A negative seed flags a display
+      // behind a second, indoor sheet of glass (see shopRooms).
+      if (side > 0 && i === bays - 1)
+        p.shop('food', lo, hi, 0.91, 2.42, 0.014, { frame: wood, unit, model: room, seed: -seed });
+      else stock(qty++, p, lo, hi);
       p.box(wood, lo + 0.025, hi - 0.025, 0.4, 0.785, 0.15, 0.158, true);
       for (const y of [0.415, 0.75]) p.box(dark, lo + 0.05, hi - 0.05, y, y + 0.019, 0.158, 0.17, true);
     }
     p.box(brass, mid - 0.012, mid + 0.012, 0.9, 2.43, 0.014, 0.14, true);
-    p.box('lamp#ffdf9f', a, b, 2.39, 2.416, 0.03, 0.113, true);
-    p.flat('display#b8a889', a, b, 0.91, 2.42, 0.144);
+    p.box('pendant#ffdf9f', a, b, 2.39, 2.416, 0.03, 0.113, true);
+    p.flat('teaglass#b8a889', a, b, 0.91, 2.42, 0.144);
     const tins: Mat[] = ['sash#2c302e', 'sash#822e27', 'sash#28413a', 'sash#be9951'];
     const pick = side > 0 ? bays - 1 - i : i + 2;
     const count = 3 + (pick % 4);

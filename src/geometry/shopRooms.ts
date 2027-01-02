@@ -1565,7 +1565,7 @@ if ( follow && !isOrthographic && vInterior > 0. && length(vEye) < 22. ) {
   }
 }
 if ( follow && share<1. ) {
-  sSeed = vShop.z;
+  sSeed = abs(vShop.z);
   sA = sHash( vec2( sSeed * 811.0, 1.5 ) );
   sB = sHash( vec2( sSeed * 677.0, 8.5 ) );
   sRun = vec2( floor( vShop.w / 4096.0 ), mod( vShop.w, 4096.0 ) ) * 0.01;
@@ -1649,7 +1649,8 @@ if ( follow && share<1. ) {
 if (share>0.) { room=mix(room,captured,share); sWhere=mix(sWhere,capturedDistance,share); }
 if ( making ) { gl_FragColor = vec4( room, follow ? sMark( mine, sWhere ) : 0.0 ); return; }
 #ifdef G_PANES
-if ( vInterior>0. && iCount>0 && !isOrthographic ) {
+// Negative seed marks a case with its own separate indoor glass.
+if ( vInterior>0. && vShop.z>=0. && iCount>0 && !isOrthographic ) {
   // One fixed normal per sheet, including the glass above a door.
   float transom = door && size.y > 2.7 ? step(2.25, pane.y) : 0.;
   vec2 sheet = floor(vec2(vRoom.w, vShop.x) * 100. + .5);

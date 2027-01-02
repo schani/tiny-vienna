@@ -60,22 +60,23 @@ try {
       const { parcel } = M.pack(group, lit, false);
       meshes += parcel.meshes.length;
       materials += parcel.materials.length;
-      // Round-trip the two texture-free materials that first failed the
+      // Round-trip the texture-free passage materials that can fail the
       // bake. Unrelated stock textures stay in the worker in this test.
-      const tea = parcel.materials.filter((m) => m.recipes.some(([name]) => name === 'teaLight'));
-      if (tea.length) {
-        const { materials: restored } = M.unpack({ ...parcel, materials: tea, geometries: [], meshes: [], textures: [] });
+      const lights = parcel.materials.filter((m) => m.recipes.some(([name]) => name === 'teaLight' || name === 'passageLight'));
+      if (lights.length) {
+        const { materials: restored } = M.unpack({ ...parcel, materials: lights, geometries: [], meshes: [], textures: [] });
         for (const m of restored) {
           assert(m.customProgramCacheKey(), 'lost shader when unpacking');
-          seen.add('TEA_VAULT' in m.defines ? 'vault' : 'floor');
+          const kind = ['TEA_VAULT', 'TEA_STOCK', 'TEA_GLASS', 'PASSAGE_LIGHT'].find(key => key in m.defines);
+          seen.add(kind === 'PASSAGE_LIGHT' ? way.finish : kind ?? 'floor');
         }
       }
     } catch (cause) {
       throw new Error('Cannot pack row ' + i + ', OSM ' + way.osm + ' (' + way.houses.join(', ') + ')', { cause });
     }
   }
-  assert.deepEqual([...seen].sort(), ['floor', 'vault']);
-  console.log(rows.length, 'passages,', meshes, 'meshes,', materials, 'packed materials, both tea lighting recipes');
+  assert.deepEqual([...seen].sort(), ['TEA_GLASS', 'TEA_STOCK', 'TEA_VAULT', 'domherren', 'floor', 'orderGate', 'singer']);
+  console.log(rows.length, 'passages,', meshes, 'meshes,', materials, 'packed materials, seven lighting variants');
 } finally {
   await stop();
   rmSync(dir, { recursive: true, force: true });
