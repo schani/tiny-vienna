@@ -28,7 +28,7 @@ export async function paint(pixel: (u: number, v: number, grain: number) => numb
   return texture;
 }
 export function veins(kind: string) {
-  const parallel = kind === 'banana' || kind === 'fern' || kind === 'palm' || kind==='caryota' || kind==='dracaena',
+  const parallel = kind === 'banana' || kind === 'fern' || kind === 'palm' || kind === 'caryota' || kind === 'dracaena',
     marble = kind === 'pothos';
   return paint((u, v, n) => {
     const s = 2 * u - 1,
@@ -48,21 +48,21 @@ export function veins(kind: string) {
       : 0;
     // Calathea zebrina has feathered pale bands along the secondary
     // veins. Caryota's pleats diverge from the petiolule at the narrow end.
-    if(kind==='calathea'){
-      const band=.5+.5*Math.cos(2*pi*(8.3*t+warp*1.9+.13*n))
-      const light=141+86*band**1.5+rib*76+patches*4+13*n
-      return [light*(.86+.21*band),light,light*(.88-.19*band)]
+    if (kind === 'calathea') {
+      const band = 0.5 + 0.5 * Math.cos(2 * pi * (8.3 * t + warp * 1.9 + 0.13 * n));
+      const light = 141 + 86 * band ** 1.5 + rib * 76 + patches * 4 + 13 * n;
+      return [light * (0.86 + 0.21 * band), light, light * (0.88 - 0.19 * band)];
     }
-    if(kind==='caryota'||kind==='dracaena'){
-      const stripes=Math.sin(s*49+2*v)+.48*Math.sin(137*s+v*6)
-      const cream=kind==='dracaena'?Math.exp(-Math.pow((x-.38+.05*Math.sin(7*v))*9,2))*48:0
-      const light=199+17*stripes+10*n+rib*42+patches*2
-      return [light+cream,light+cream*.8,light-cream*.49]
+    if (kind === 'caryota' || kind === 'dracaena') {
+      const stripes = Math.sin(s * 49 + 2 * v) + 0.48 * Math.sin(137 * s + v * 6);
+      const cream = kind === 'dracaena' ? Math.exp(-Math.pow((x - 0.38 + 0.05 * Math.sin(7 * v)) * 9, 2)) * 48 : 0;
+      const light = 199 + 17 * stripes + 10 * n + rib * 42 + patches * 2;
+      return [light + cream, light + cream * 0.8, light - cream * 0.49];
     }
-    if(kind==='fig'){
-      const net = Math.sin(127*v+5*Math.sin(s*14))+Math.sin(83*s+8*Math.sin(16*v))
-      const light=197+36*Math.exp(-lateral*33)+rib*54+patches*4+12*n+net*5
-      return [light+10,light,light-11]
+    if (kind === 'fig') {
+      const net = Math.sin(127 * v + 5 * Math.sin(s * 14)) + Math.sin(83 * s + 8 * Math.sin(16 * v));
+      const light = 197 + 36 * Math.exp(-lateral * 33) + rib * 54 + patches * 4 + 12 * n + net * 5;
+      return [light + 10, light, light - 11];
     }
     if (kind === 'alocasia') {
       const vein = Math.exp(-lateral * 47) * 0.49 + Math.exp(-x * 67) * 0.77;

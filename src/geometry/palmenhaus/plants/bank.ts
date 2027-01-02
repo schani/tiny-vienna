@@ -86,15 +86,23 @@ export function bank(b: Batch, m: Surface, site: Site) {
     const top = offset(o, 1.3, 0.102, h * 0.81);
     b.rod(o, top, 0.09, 0x948751);
     // Persistent petiole scars and the fruit cluster below the crown.
-    for(let i=1;i<=35;i++){
-      const at=o.clone().lerp(top,i/36)
-      b.rod(at,offset(at,i*2.4,.006,.019),.094-.029*i/36,i%3?0x987548:0xb69364,.96)
+    for (let i = 1; i <= 35; i++) {
+      const at = o.clone().lerp(top, i / 36);
+      b.rod(at, offset(at, i * 2.4, 0.006, 0.019), 0.094 - (0.029 * i) / 36, i % 3 ? 0x987548 : 0xb69364, 0.96);
     }
-    for(let i=0;i<6;i++){
-      const base=offset(top,2.4*i,.055,-.33-.055*i)
-      const fruit=offset(base,2.4*i,.113,-.112)
-      b.rod(base,fruit,.011,0x8a953a)
-      b.put('papaya fruit',()=>new T.SphereGeometry(1,10,7),b.solid,fruit,new V(.083,.144,.083),new T.Quaternion().setFromUnitVectors(new V(0,-1,0),fruit.clone().sub(base).normalize()),i===5?0xabb241:0x618335)
+    for (let i = 0; i < 6; i++) {
+      const base = offset(top, 2.4 * i, 0.055, -0.33 - 0.055 * i);
+      const fruit = offset(base, 2.4 * i, 0.113, -0.112);
+      b.rod(base, fruit, 0.011, 0x8a953a);
+      b.put(
+        'papaya fruit',
+        () => new T.SphereGeometry(1, 10, 7),
+        b.solid,
+        fruit,
+        new V(0.083, 0.144, 0.083),
+        new T.Quaternion().setFromUnitVectors(new V(0, -1, 0), fruit.clone().sub(base).normalize()),
+        i === 5 ? 0xabb241 : 0x618335,
+      );
     }
     for (let j = 0; j < 14; j++) {
       const t = j / 14,

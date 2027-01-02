@@ -1,4 +1,4 @@
-import {PerspectiveCamera,Frustum,Matrix4} from "three";
+import { PerspectiveCamera, Frustum, Matrix4 } from 'three';
 import { build } from 'esbuild';
 import assert from 'node:assert/strict';
 // Count the full set of submitted glasshouse meshes, before view frustum
@@ -17,22 +17,23 @@ const {
   dispose,
 } = await import('data:text/javascript;base64,' + Buffer.from(script.outputFiles[0].contents).toString('base64'));
 const g = await grow({ checkpoint: async () => {} });
-const frustum=new Frustum(), camera=new PerspectiveCamera(90,1,.085,2500)
-function count(x, y, z, inside = true, yaw = undefined) { 
-  if(yaw!==undefined){
-    camera.position.set(x,y,z)
-    camera.rotation.set(0,yaw,0)
-    camera.updateMatrixWorld()
-    frustum.setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+const frustum = new Frustum(),
+  camera = new PerspectiveCamera(90, 1, 0.085, 2500);
+function count(x, y, z, inside = true, yaw = undefined) {
+  if (yaw !== undefined) {
+    camera.position.set(x, y, z);
+    camera.rotation.set(0, yaw, 0);
+    camera.updateMatrixWorld();
+    frustum.setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   }
   update(g, 5, 0, x, y, z, inside);
   let triangles = 0,
     draws = 0,
     instances = 0;
   g.traverseVisible((m) => {
-    if (!m.isMesh || (yaw!==undefined&&!frustum.intersectsObject(m))) return;
-    if(['fig','calathea','caryota','dracaena'].includes(m.name)) {
-      assert(!m.castShadow&&m.material.alphaTest===0&&m.material.transparent===false)
+    if (!m.isMesh || (yaw !== undefined && !frustum.intersectsObject(m))) return;
+    if (['fig', 'calathea', 'caryota', 'dracaena'].includes(m.name)) {
+      assert(!m.castShadow && m.material.alphaTest === 0 && m.material.transparent === false);
     }
     triangles += (m.geometry.index.count / 3) * m.count;
     instances += m.count;
@@ -63,12 +64,19 @@ for (const [name, x, y, z] of [
 }
 // Sample the four faces of each official tour viewpoint. The ceiling
 // below includes the little shadow hulls and even the obscured far beds.
-let visible=0
-for (const [x,y,z] of [[-51.04,2.47,-6.08],[-41.85,2.46,-6.82],[-37,2.48,-5.9],[-45,2.48,.1],[-50,5.49,-5.37],[-54.9,5.47,-4.85]]){
- for(let i=0;i<16;i++)visible=Math.max(visible,count(x,y,z,true,i*Math.PI/8).triangles)
+let visible = 0;
+for (const [x, y, z] of [
+  [-51.04, 2.47, -6.08],
+  [-41.85, 2.46, -6.82],
+  [-37, 2.48, -5.9],
+  [-45, 2.48, 0.1],
+  [-50, 5.49, -5.37],
+  [-54.9, 5.47, -4.85],
+]) {
+  for (let i = 0; i < 16; i++) visible = Math.max(visible, count(x, y, z, true, (i * Math.PI) / 8).triangles);
 }
-console.log('Peak in 96 views',visible)
-assert(visible<=710000)
+console.log('Peak in 96 views', visible);
+assert(visible <= 710000);
 // Test every instance (both inside and outside batches), even if hidden
 // at the current viewing position. Section coordinates are the steelwork
 // survey used by the exterior model, in metres along Z then Y.

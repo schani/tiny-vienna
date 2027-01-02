@@ -138,7 +138,7 @@ export async function understory(group: T.Group, checkpoint: () => Promise<void>
     if (!bed) beds.set(id, (bed = new Batch()));
     const pos = new V(x, y, z),
       q = new T.Quaternion().setFromAxisAngle(new V(0, 1, 0), yaw);
-    const radius=k==="fig"?Math.min(1.37,s):s
+    const radius = k === 'fig' ? Math.min(1.37, s) : s;
     bed.put(
       k,
       () => models.get(k)!,
