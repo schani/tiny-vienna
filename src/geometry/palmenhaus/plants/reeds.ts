@@ -96,7 +96,7 @@ export async function screens(b: Batch, fig: T.Material) {
           v = new V(
             x + 0.48 * t + 0.09 * Math.sin(8 * t + j),
             y - t * len * (1 - 0.23 * j),
-            z - .42*t + .17*Math.cos(j*2+6*t),
+            z - 0.42 * t + 0.17 * Math.cos(j * 2 + 6 * t),
           );
         b.rod(prev, v, 0.007, 0x5c5c33);
         const q = new T.Quaternion().setFromEuler(new T.Euler(2.47, Math.PI, 0.82 * R() - 0.41, 'YXZ'));
@@ -109,25 +109,28 @@ export async function screens(b: Batch, fig: T.Material) {
 
   // The large lounge tree is rooted in the divider planter. Its fork
   // and the supporting woody stems on the return pier belong to the room.
-  const fork=new V(-30.7,4.32,-.89)
-  function shootAt(p:T.Vector3,yaw:number,tilt:number,s:number,colour:number){
-    const q=new T.Quaternion().setFromEuler(new T.Euler(tilt,yaw,.44*R()-.22,'YXZ'))
-    b.put('creeping fig',()=>shoot('fig',7),fig,p,new V(s,s,s),q,colour)
+  const fork = new V(-30.7, 4.32, -0.89);
+  function shootAt(p: T.Vector3, yaw: number, tilt: number, s: number, colour: number) {
+    const q = new T.Quaternion().setFromEuler(new T.Euler(tilt, yaw, 0.44 * R() - 0.22, 'YXZ'));
+    b.put('creeping fig', () => shoot('fig', 7), fig, p, new V(s, s, s), q, colour);
   }
-  for(let i=0;i<14;i++){
-    const a=i*2.4,r=.52+.66*R()
-    const branch=offset(fork,a,r,.18+.67*R())
-    b.rod(fork,branch,.034,0x544835)
-    for(let k=0;k<6;k++){
-      const yaw=a+1.92*(R()-.5),p=offset(branch,yaw,.24+.46*R(),R()*.89-.29)
-      p.x=Math.max(-31.40,p.x)
-      b.rod(branch,p,.012,0x565039)
-      shootAt(p,yaw,k<3?.4+R():1.9+.88*R(),.7+.49*R(),k%2?0xd5dea3:0xacc594)
+  for (let i = 0; i < 14; i++) {
+    const a = i * 2.4,
+      r = 0.52 + 0.66 * R();
+    const branch = offset(fork, a, r, 0.18 + 0.67 * R());
+    b.rod(fork, branch, 0.034, 0x544835);
+    for (let k = 0; k < 6; k++) {
+      const yaw = a + 1.92 * (R() - 0.5),
+        p = offset(branch, yaw, 0.24 + 0.46 * R(), R() * 0.89 - 0.29);
+      p.x = Math.max(-31.4, p.x);
+      b.rod(branch, p, 0.012, 0x565039);
+      shootAt(p, yaw, k < 3 ? 0.4 + R() : 1.9 + 0.88 * R(), 0.7 + 0.49 * R(), k % 2 ? 0xd5dea3 : 0xacc594);
     }
   }
-  for(let i=0;i<81;i++){
-    const a=2.4*i,h=.99+i*.063
-    const base=offset(new V(-27.14,h,3.4),a,.32,0)
-    shootAt(base,a,.51+R()*.83,.45+R()*.52,i%4?0x889d6a:0xb1c881)
+  for (let i = 0; i < 81; i++) {
+    const a = 2.4 * i,
+      h = 0.99 + i * 0.063;
+    const base = offset(new V(-27.14, h, 3.4), a, 0.32, 0);
+    shootAt(base, a, 0.51 + R() * 0.83, 0.45 + R() * 0.52, i % 4 ? 0x889d6a : 0xb1c881);
   }
 }
