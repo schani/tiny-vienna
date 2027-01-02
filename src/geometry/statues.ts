@@ -1,3 +1,4 @@
+import { statueSwitchPixels } from './statueBytes';
 import { statueReliefs } from './statueRelief';
 import { sharedFile } from '../sharedFile';
 import { cityFile, need } from '../need';
@@ -132,7 +133,7 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
     const bounds = new THREE.Box3(new THREE.Vector3(...near.lo), new THREE.Vector3(...near.hi)).applyMatrix4(g.matrixWorld);
     const size = Math.max(...near.hi.map((v, i) => v - near.lo[i])) * g.scale.x;
     // A few flat reliefs have no far scan. Ask for them at 32 pixels across.
-    slots.push({ r, g, centre, bounds, detail: size / (far.n ? 2.4 * Math.sqrt(far.n) : 32) });
+    slots.push({ r, g, centre, bounds, detail: size / statueSwitchPixels(far) });
     group.add(g);
   }
   group.traverse((o) => {

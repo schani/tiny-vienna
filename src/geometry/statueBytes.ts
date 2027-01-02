@@ -3,6 +3,8 @@ import { MeshoptDecoder } from 'meshoptimizer/decoder';
 export interface StatueLod {
   /** where it begins in its file, and how long its four parts are there: places, directions, colours, indices */
   off: number;
+  /** Largest projected span in device pixels tested for this far mesh. */
+  px?: number;
   len: [number, number, number, number];
   n: number;
   i: number;
@@ -24,4 +26,9 @@ export function statueBytes(coded: Uint8Array, l: StatueLod): ArrayBuffer {
     else MeshoptDecoder.decodeIndexBuffer(room, count, bytes, part);
   }
   return into.buffer;
+}
+
+/** Retain the original switch for works that have not yet been measured. */
+export function statueSwitchPixels(far: StatueLod): number {
+  return far.px ?? (far.n ? 2.4 * Math.sqrt(far.n) : 32);
 }
