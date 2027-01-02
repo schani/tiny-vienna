@@ -65,6 +65,10 @@ export const patina = `
 // The seam sits just in from the rolled edge. Folds fan out from the piping,
 // disappearing at distance as the pixel footprint overtakes the seam width.
 export const upholstery = `
+  if(q.z< -5.0 && q.z> -5.5){
+    float strip=abs(dot(normal,normalize(vViewPosition)));
+    outgoingLight+=vec3(.49,.25,.18)*brDusk*pow(1.-abs(strip-.37),17.);
+  }
   vec2 brHem=min(brUV,1.-brUV);
   float brEdge=min(brHem.x,brHem.y);
   float brFoot=fwidth(brEdge);
@@ -80,6 +84,20 @@ export const upholstery = `
 // panels behind the bottles. The mirror image follows the viewer.
 export const barFinish = `
   if(q.z < -5.77 && abs(q.x)<8.55){
+    // Soft bottle-neck silhouettes at the bottom of the panel above
+    // each cabinet. The upper part is beyond the reach of its shelf light.
+    if(q.y>2.59 && q.y<3.16 && q.z< -8.1){
+      float bottle=floor(q.x*8.+.5);
+      float height=2.81+.086*sin(bottle*4.73);
+      float span=.045-.024*smoothstep(height-.05,height+.02,q.y);
+      float across=abs(q.x-bottle*.125);
+      float neck=(1.-smoothstep(span-.019,span+.019,across))*(1.-smoothstep(height+.05,height+.13,q.y));
+      outgoingLight*=1.-.38*neck*brDusk;
+    }
+    if(q.z> -5.84 && q.y>1.006 && q.y<1.12){
+      float highlight=exp(-14000.*pow(abs(q.y-1.086),2.));
+      outgoingLight+=vec3(.35,.21,.088)*brDusk*highlight;
+    }
     vec3 brV=q-brEye;
     vec3 brMirror=q.y>2.6 ? vec3(brV.xy,-brV.z):vec3(brV.x,-brV.y,brV.z);
     float brT=q.y>2.6 ? (-6.1-q.z)/max(.001,brMirror.z):(2.19-q.y)/max(.001,brMirror.y);

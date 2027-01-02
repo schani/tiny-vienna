@@ -1,17 +1,18 @@
 import * as T from 'three';
 import { Kit } from './kit';
 const gold = 0xdca659,
-  oak = 0x613220,
+  oak = 0x472319,
   steel = 0xafa9a0;
 export async function counter(k: Kit, checkpoint: () => Promise<void>) {
   k.box('oak', oak, 0, 0.53, -6.24, 16.77, 0.99, 0.612, 0.017);
   k.box('metal', gold, 0, 1.038, -6.22, 16.9, 0.041, 0.853, 0.01);
   k.box('lacquer', 0x753e24, 0, 1.084, -6.22, 16.92, 0.064, 0.87, 0.018);
-  k.rod('lacquer', 0x83411e, -8.44, 1.066, -5.801, 8.44, 1.066, -5.801, 0.048);
+  k.rod('lacquer', 0x76361b, -8.44, 1.062, -5.776, 8.44, 1.062, -5.776, 0.054, 1, 20);
   for (const y of [0.049, 0.963]) k.box('light', 0xffe8cc, 0, y, -5.928, 16.68, 0.032, 0.028);
   k.rod('metal', gold, -8.37, 0.185, -5.724, 8.37, 0.185, -5.724, 0.025);
   for (let i = -8; i <= 8; i++) {
     k.rod('metal', gold, i, 0.185, -5.724, i, 0.185, -5.95, 0.02);
+    if(i%2===0) k.box('light',0xffdca2,i,.509,-5.914,.012,.888,.013);
     k.box('oak', 0x522414, i, 0.538, -5.929, 0.016, 0.763, 0.023);
   }
   k.box('oak', oak, 0, 1.37, -8.802, 17.5, 2.74, 0.9);
@@ -19,6 +20,7 @@ export async function counter(k: Kit, checkpoint: () => Promise<void>) {
   for (let i = -8; i <= 8; i++) {
     await checkpoint();
     k.box('oak', 0x623e28, i, 4.04, -8.48, 0.991, 2.893, 0.46, 0.009);
+    k.box('oak',0x291713,i-.497,4.04,-8.254,.009,2.893,.012);
     for (const y of [3.56, 4.53]) k.box('oak', 0x2f1e19, i, y, -8.249, 0.991, 0.012, 0.006);
     for (const edge of [1.096, 2.501]) k.box('metal', 0x231f1c, i, edge, -7.952, 0.986, 0.063, 0.066);
     k.box('metal', 0x241f1b, i - 0.487, 1.797, -7.952, 0.06, 1.384, 0.067);

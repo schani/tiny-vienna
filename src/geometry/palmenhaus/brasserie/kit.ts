@@ -102,6 +102,12 @@ export class Kit {
         ${f === 'light' ? 'outgoingLight=diffuseColor.rgb*mix(.47,1.1,brDusk)*mix(1.,.078,step(8.3,-q.z));' : ''}
         ${f === 'oak' ? oakGrain : f === 'stone' ? patina : f === 'top' ? reflected : f === 'leather' ? upholstery : ''}
         ${f === 'oak' || f === 'lacquer' ? barFinish : ''}
+        ${f==='glass'?`
+          if(q.z < -5.95 && q.z> -6.62 && q.y>1.11 && q.y<1.76){
+            float glint=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.);
+            outgoingLight+=vec3(.82,.71,.52)*brDusk*(.18+glint);
+            diffuseColor.a=.33;
+          }`:''}
         ${f === 'metal' || f === 'glass' ? barRim : ''}
         ${f === 'lacquer' ? 'if(q.z < -7.97 && q.y>1.12 && q.y<2.5) outgoingLight+=diffuseColor.rgb*vec3(.77,.68,.49)*(.12+brDusk);' : ''}
         ${f === 'oak' ? 'if(q.z < -8.18 && q.y>2.6 && abs(q.x)<8.52) outgoingLight+=diffuseColor.rgb*vec3(.16,.127,.078)*brDusk;' : ''}
@@ -271,12 +277,12 @@ export class Kit {
   cyl(f: Finish, c: number, x: number, y: number, z: number, r: number, h: number, taper = 1, n = 12) {
     this.add('c' + taper + '/' + n, () => capped(taper, n), f, c, x, y, z, r, h, r);
   }
-  rod(f: Finish, c: number, x: number, y: number, z: number, X: number, Y: number, Z: number, r: number, taper = 1) {
+  rod(f: Finish, c: number, x: number, y: number, z: number, X: number, Y: number, Z: number, r: number, taper = 1,n=6) {
     const v = new T.Vector3(X - x, Y - y, Z - z),
       h = v.length();
     this.add(
-      taper === 1 ? 'rod' : 'c' + taper + '/6',
-      () => capped(taper, 6),
+      taper === 1 && n===6 ? 'rod' : 'c' + taper + '/'+n,
+      () => capped(taper, n),
       f,
       c,
       (x + X) / 2,
