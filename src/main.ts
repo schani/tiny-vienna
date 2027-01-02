@@ -25,7 +25,7 @@ import { openRoofs, prepare, recordsOf, type ContextMeta } from './geometry/hous
 import type { ShopData } from './geometry/shopfronts';
 import { eavesMin, freeRoofs, roofKeys, roofTone, type Roofs } from './geometry/roofModel';
 import { isStand } from './geometry/stands';
-import { createCutaway, depthFor, patch } from './geometry/cutaway';
+import { createCutaway, depthFor, patch, statueOwner } from './geometry/cutaway';
 import { readPanels, streetPanels } from './geometry/press';
 import { indexFootprints } from './geometry/footprints';
 import { pip, unflat, type RoadsDetail } from './geometry/streets';
@@ -248,6 +248,7 @@ async function init() {
   for (const r of statueRecords) {
     const y = r.y ?? 0.2;
     const wall = wallOf.get(r)!;
+    wallOf.set(r, statueOwner(r, wall, footprints));
     const host = wall < 0 && y > 2 ? footprints.nearest(r.x, r.z, 24) : wall;
     // on a garden wall that came with a landmark: as high as that
     const own = r.wall && wall < 0 ? landmarkLift(r.wall) : undefined;

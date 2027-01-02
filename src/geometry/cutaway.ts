@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { BuildingRecord } from '../types';
 import type { Footprints } from './footprints';
+import type { StatueRecord } from './statues';
 import { PALMENHAUS_ID, TOP } from './terrace';
 import { buildingBase, groundHeight } from './terrain';
 import { CROOKED } from '../render/crooked';
@@ -145,6 +146,39 @@ export interface Cutaway {
   show: (which: 'live' | 'held' | 'whole') => void;
 }
 
+// Scans are separate scene objects, not aBld meshes. Portico figures
+// project as far as 7.5 m from the cadastral wall (Rathausplatz 3).
+// Keep detached monuments on their own, even in the middle of a court.
+export function statueOwner(r: StatueRecord, wall: number, footprints: Footprints): number {
+  return wall < 0 && r.fixed && (r.y ?? 0) > 2 && r.wall !== 'none' ? footprints.nearest(r.x, r.z, 8) : wall;
+}
+
+// An open patch inside one house is its courtyard. Count only the first
+// wall along each spoke, grouping wings before taking the majority. The
+// two sides of a street normally belong to different houses.
+export function streetSpace(cx: number, cz: number, reach: number, footprints: Footprints, groupOf: (i: number) => number) {
+  const pts: Array<[number, number]> = [];
+  const walls = new Map<number, number>();
+  const rays = 48;
+  let court = -1;
+  for (let a = 0; a < rays; a++) {
+    const sx = Math.sin((a / rays) * Math.PI * 2);
+    const sz = Math.cos((a / rays) * Math.PI * 2);
+    for (let d = 2; d < reach; d += 2) {
+      const x = cx + sx * d, z = cz + sz * d;
+      const first = footprints.at(x, z)[0];
+      if (first !== undefined) {
+        const g = groupOf(first), count = (walls.get(g) ?? 0) + 1;
+        walls.set(g, count);
+        if (count > rays / 2) court = g;
+        break;
+      }
+      if (d % 4 === 0) pts.push([x, z]);
+    }
+  }
+  return { pts, court };
+}
+
 export function createCutaway(
   buildings: BuildingRecord[],
   footprints: Footprints,
@@ -251,17 +285,7 @@ export function createCutaway(
   const blockers = (view: { zoom: number; azimuth: number; elevation: number; x: number; z: number }): Set<number> | null => {
     if (footprints.at(view.x, view.z).length) return null;
     const reach = THREE.MathUtils.clamp(430 / view.zoom, 18, 75);
-    const pts: Array<[number, number]> = [];
-    for (let a = 0; a < 48; a++) {
-      const sx = Math.sin((a / 48) * Math.PI * 2);
-      const sz = Math.cos((a / 48) * Math.PI * 2);
-      for (let d = 2; d < reach; d += 2) {
-        const x = view.x + sx * d;
-        const z = view.z + sz * d;
-        if (footprints.at(x, z).length) break;
-        if (d % 4 === 0) pts.push([x, z]);
-      }
-    }
+    const { pts, court } = streetSpace(view.x, view.z, reach, footprints, groupOf);
     const t = Math.tan(view.elevation);
     const dx = Math.sin(view.azimuth);
     const dz = Math.cos(view.azimuth);
@@ -275,7 +299,10 @@ export function createCutaway(
     }
     const need = Math.max(2, pts.length * 0.03);
     const flat = new Set([...hits].filter(([g, c]) => c >= need && !exempt(g)).map(([g]) => g));
-    return withPieces(flat, hits, view.x, view.z, reach * 2);
+    flat.delete(court);
+    withPieces(flat, hits, view.x, view.z, reach * 2);
+    flat.delete(court);
+    return flat;
   };
 
   /** is the middle of the view on this group of buildings? */
