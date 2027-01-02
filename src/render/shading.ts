@@ -1366,7 +1366,11 @@ ${WATER_SURFACE}
   // No room behind a glass roof, railing or the return of a box.
   totalEmissiveRadiance = vec3(0.);
   if (vUv.x > -999999.) {
-    vec2 key = floor(vUv*.5+.25), pane = vUv-2.*key;
+    // Coverage of the frame omitted from a coarse pane. Preserve the
+    // room and its illumination on the uncovered fraction.
+    float steps = max(0.,floor(vUv.y/16384.+.5)), covered = steps/16.;
+    vec2 address = vUv - vec2(0.,16384.*steps);
+    vec2 key = floor(address*.5+.25), pane = address-2.*key;
     vec2 size = (mod(key,8.)+2.)*vec2(.25,.4);
     vec3 eye = (isOrthographic ? vec3(0.,0.,1.) : normalize(vViewPosition))*mat3(viewMatrix);
     vec2 slope = -vec2(dot(eye,vec3(gN.z,0.,-gN.x)),eye.y)/max(.12,dot(eye,gN));
@@ -1379,9 +1383,19 @@ ${WATER_SURFACE}
     id.y += 37.*mod(floor(vFlood.z+.5),83.);
 #endif
     vec3 indoor;
-    diffuseColor.rgb *= wRoom(pane,size,slope,id,opening,gPixel,indoor);
-    totalEmissiveRadiance = indoor;
-    gPaneShine = .054;
+    vec3 room = wRoom(pane,size,slope,id,opening,gPixel,indoor);
+    if (covered > 0.) {
+      // A rectangular rim, not a wash over the whole room. The square
+      // of the Chebyshev radius is uniform in area. Filter in that
+      // coordinate, reflecting the kernel at the edge for subpixel rails.
+      vec2 radius = abs(2.*pane-1.);
+      float r = max(radius.x,radius.y), width = clamp(4.*gPixel/size.x,.001,1.);
+      covered = clamp((covered+r*r-1.)/width+.5,max(0.,1.-2.*(1.-covered)/width),min(1.,2.*covered/width));
+      vec3 pair = floor(diffuseColor.rgb*65535.+.5);
+      diffuseColor.rgb = mix(floor(pair/256.)*room,mod(pair,256.),covered)/255.;
+    } else diffuseColor.rgb *= room;
+    totalEmissiveRadiance = indoor*(1.-covered);
+    gPaneShine = .054*(1.-covered);
   }
 #endif
   vec3 clean = diffuseColor.rgb;
@@ -1873,7 +1887,8 @@ ${WATER_LIGHT}
 #ifdef G_CASEMENT
     // Hinge tilt belongs to a leaf. It cannot change halfway up a pane
     // because the world coordinate crossed a multiple of the nominal size.
-    vec2 axis=floor(.5*vUv+.25), leaf=vUv-2.*axis;
+    vec2 address = vUv - vec2(0.,16384.*max(0.,floor(vUv.y/16384.+.5)));
+    vec2 axis=floor(.5*address+.25), leaf=address-2.*axis;
     vec2 tilt=axis*3.+step(vec2(.5,.707),leaf);
     vec2 lean=.018*(vec2(gHash(tilt),gHash(tilt+7.3))-.5)+.002*(leaf-.5);
 #else

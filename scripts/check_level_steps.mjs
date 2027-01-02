@@ -71,6 +71,7 @@ if (url) await capture();
 
 const bundle = await build({ stdin: { contents: `
   export { uncrate } from './src/render/crate';
+  export { coverDetails } from './src/geometry/coverage';
   export { thin } from './src/geometry/thin';
   export { shape } from './src/render/weld';
   export { NEAR, switchDistance } from './src/render/streetView';
@@ -113,6 +114,7 @@ function render(meshes, view, near, base) {
     if (!g) continue;
     const e = m.matrix, pos = g.arrays[0], mat = m.mat, { layout, constants } = m.userData.shape;
     const col = layout.find(a => a.name === 'color'), norm = layout.find(a => a.name === 'normal');
+    const uv = layout.find(a => a.name === 'uv');
     const ca = col && g.arrays[col.at], na = norm && g.arrays[norm.at];
     const rgb = mat.colors.color ?? [1,1,1], tint = constants.find(a => a.name === 'color')?.value ?? [1,1,1];
     const verts = new Float32Array(pos.length);
@@ -134,12 +136,27 @@ function render(meshes, view, near, base) {
       const lum = ca ? (rgb[0]*ca[o]*.3+rgb[1]*ca[o+1]*.6+rgb[2]*ca[o+2]*.1)/(ca instanceof Uint16Array?65535:1)
         : rgb[0]*tint[0]*.3+rgb[1]*tint[1]*.6+rgb[2]*tint[2]*.1;
       const light = na ? .4+.6*Math.max(0,((na[u]*s+na[u+2]*c)*.65+na[u+1]*.76)/(na instanceof Int8Array?127:1)) : 1;
-      const val = m.glass ? 38 : Math.min(255,Math.sqrt(Math.max(0,lum*light))*255);
+      const share = m.mat.defines?.G_CASEMENT !== undefined && uv ? Math.max(0, Math.round(g.arrays[uv.at][uv.stride*(i/3)+uv.offset+1]/16384))/16 : 0;
+      const val = m.glass ? 38 : Math.min(255, Math.sqrt(Math.max(0,lum*light))*255);
+      const pigment = share && (.3*(ca[o]%256)+.6*(ca[o+1]%256)+.1*(ca[o+2]%256))/255;
+      const coords = share && g.arrays[uv.at];
+      const address = n => coords[n/3*uv.stride+uv.offset+1] - 16384*16*share;
+      const origin = share && 2*Math.floor(coords[i/3*uv.stride+uv.offset]*.5+.25);
+      const sill = share && 2*Math.floor(address(i)*.5+.25);
+      const width = share && Math.min(1,4/(scale*(2+((origin/2%8)+8)%8)*.25));
       for (let r = lo; r <= hi; r++) for (let a = left; a <= right; a++) {
         const v = ((a-x)*q-(r-y)*f)/det, t = ((r-y)*b-(a-x)*d)/det;
         if (v < 0 || t < 0 || v+t > 1) continue;
         const z = verts[i+2]*(1-v-t)+verts[k+2]*v+verts[l+2]*t, at = r*w+a;
-        if (z > depth[at]) { depth[at] = z; out[at] = val; }
+        if (z <= depth[at]) continue;
+        depth[at] = z;
+        if (!share) { out[at] = val; continue; }
+        const coord = n => coords[n/3*uv.stride+uv.offset];
+        const px = (1-v-t)*coord(i)+v*coord(k)+t*coord(l)-origin;
+        const py = (1-v-t)*address(i)+v*address(k)+t*address(l)-sill;
+        const rim = 1 - 4*Math.max(Math.abs(px-.5),Math.abs(py-.5))**2;
+        const alpha = Math.max(0,1-2*(1-share)/width,Math.min(1,(share-rim)/width+.5,2*share/width));
+        out[at] = Math.min(255,Math.sqrt((38/255)**2*(1-alpha)+pigment*light*alpha)*255);
       }
     }
   }
@@ -206,6 +223,7 @@ async function audit(name) {
     m.mat = parcel.materials[m.material];
     m.glass = m.mat.defines ? Object.hasOwn(m.mat.defines, 'G_PANE') || Object.hasOwn(m.mat.defines, 'G_GLAZING')
       : built.hero.includes(m.material) || built.windows.includes(m.material);
+    if (m.glass && !m.mat.defines) m.mat.defines = { G_PANE: '', G_CASEMENT: '' };
     if (!r.coarse || !walls || m.userData.lod || process.env.ORIGINAL) continue;
     const e = m.matrix, scale = Math.max(...[0,4,8].map(i => Math.hypot(e[i],e[i+1],e[i+2])));
     const result = rebuild(r, m.fine, scale);
@@ -213,6 +231,7 @@ async function audit(name) {
     r.error = result.error;
     r.area = result.area;
   }
+  if (walls && !process.env.ORIGINAL && !process.env.NO_COVER) api.exports.coverDetails(parcel,(key,i) => byKey.get(key)[i]);
   if (!process.env.RAW) await thin(built,kind);
   for (const m of parcel.meshes) {
     const g = m.userData.shape?.coarse;

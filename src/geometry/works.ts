@@ -1,6 +1,7 @@
 import { colourLawn } from './lawnColour';
 import { panels as streetIndex, type Panel } from './press';
 import * as THREE from 'three';
+import { coverDetails } from './coverage';
 import { foldRoofs } from './standingFolds';
 import { countUses } from '../render/compact';
 import { crate, cratesReady } from '../render/crate';
@@ -168,6 +169,7 @@ export class Workshop {
     const lists = { windows: [], hero: [], globes: [], halos: [], ...extra } as Record<'windows' | 'hero' | 'globes' | 'halos', THREE.Material[]>;
     const names = Object.keys(lists) as Array<keyof typeof lists>;
     const { parcel, extra: numbers, moved, drawn, whole } = pack(group, names.flatMap((n) => lists[n]), work.kind === 'shops', have);
+    if (work.kind === 'houses' || work.kind === 'landmark') coverDetails(parcel, (key, i) => fine.get(key)!.list[i]);
     // the page needs them, if it does the work itself
     // the landmarks go on using theirs
     if (work.kind === 'houses' && typeof window === 'undefined') wipe(drawn.filter((t) => !t.name.startsWith('kit-')));
