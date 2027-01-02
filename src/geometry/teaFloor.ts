@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { note } from '../render/recipes';
 import { mark } from '../render/shading';
 import { ceiling } from './portalSection';
 import { ways } from './throughWays';
@@ -14,10 +15,16 @@ export function teaSurface(vault: boolean) {
   const way = ways.find((w) => w.finish === 'tea');
   if (!way) return material;
   const [[x, z], [u, v]] = way.path;
+  return teaLight(material, x, z, u, v, way.width / 2 - 0.144, ceiling(way) - 0.852 - 0.23);
+}
+
+// Only the measurements cross from the geometry worker to the renderer.
+export function teaLight(material: THREE.MeshStandardMaterial, x: number, z: number, u: number, v: number, half: number, height: number) {
+  note(material, 'teaLight', x, z, u, v, half, height);
   const length = Math.hypot(u - x, v - z);
   material.onBeforeCompile = (shader) => {
     shader.uniforms.teaAxis = { value: new THREE.Vector4(x, z, (u - x) / length, (v - z) / length) };
-    shader.uniforms.teaRoom = { value: new THREE.Vector3(way.width / 2 - 0.144, length, ceiling(way) - 0.852 - 0.23) };
+    shader.uniforms.teaRoom = { value: new THREE.Vector3(half, length, height) };
     shader.fragmentShader = 'uniform vec4 teaAxis;\nuniform vec3 teaRoom;\n' + shader.fragmentShader.replace(
       '#include <opaque_fragment>',
       /* glsl */ `
