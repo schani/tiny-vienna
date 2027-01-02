@@ -38,7 +38,7 @@ if (process.argv[2]) {
   const cast = source('people/people.bin');
   assert(gunzipSync(dist('people/people.bin.gz')).equals(cast));
   assert(dist('people/people.bin.head').equals(cast.subarray(0, 4 + cast.readUInt32LE(0))));
-  assert(gunzipSync(dist('people/shopfolk.bin')).equals(source('people/shopfolk.bin')));
+  assert(dist('people/shopfolk.bin').equals(source('people/shopfolk.bin')));
   const far = dist('statues.bin'), was = source('statues.bin');
   const records = JSON.parse(gunzipSync(dist('statues.json.gz')));
   const original = JSON.parse(source('statues.json'));
