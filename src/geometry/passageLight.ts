@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { note } from '../render/recipes';
-import { mark } from '../render/shading';
+import { G, mark } from '../render/shading';
 import { ceiling } from './portalSection';
 import { ways } from './throughWays';
 
@@ -24,9 +24,12 @@ export function passageSurface(osm: string) {
 export function passageLight(mat: THREE.MeshStandardMaterial, points: number[][], height: number, width: number) {
   note(mat, 'passageLight', points, height, width);
   mat.onBeforeCompile = shader => {
+    shader.uniforms.hallHorizon = G.gHorizon;
+    shader.uniforms.hallZenith = G.gZenith;
+    shader.uniforms.hallSkyPower = G.gSkyPower;
     shader.uniforms.passageSources = { value: points.map(([x, z], i) => new THREE.Vector3(x, i < 2 ? 1.6 : height, z)) };
     shader.uniforms.passageWidth = { value: width };
-    shader.fragmentShader = 'uniform vec3 passageSources[5]; uniform float passageWidth;\n' + shader.fragmentShader.replace(
+    shader.fragmentShader = 'uniform vec3 passageSources[5], hallHorizon, hallZenith; uniform float passageWidth, hallSkyPower;\n' + shader.fragmentShader.replace(
       '#include <opaque_fragment>', /* glsl */ `
       vec3 hallPoint = cameraPosition - vViewPosition * mat3(viewMatrix);
       hallPoint.y = vUv.y;
@@ -38,7 +41,7 @@ export function passageLight(mat: THREE.MeshStandardMaterial, points: number[][]
         float incidence = max(0.,dot(hallN,toLight)*inversesqrt(max(.01,d2)));
         // Broad window of daylight at either end. The diffuse return off
         // the opposing plaster also reaches faces turned away from it.
-        if (i<2) hallFill += (.09 + .18*incidence) * (gHorizon + gZenith) * gSkyPower
+        if (i<2) hallFill += (.09 + .18*incidence) * (hallHorizon + hallZenith) * hallSkyPower
                           / (1. + d2/(2.2*passageWidth));
         else hallFill += vec3(.29,.18,.085) * (.28+.72*incidence) / (.85+d2);
       }
