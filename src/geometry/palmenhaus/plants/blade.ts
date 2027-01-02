@@ -50,7 +50,7 @@ export function blade(kind: Blade, variant: number) {
             u = side * f,
             edge = f ** 3;
           const dry = variant > 1 && f === 1 && (t > 0.91 || cut || wave > 0.83);
-          const x = u * width * (1 + 0.015 * edge * wave + skew * 0.07 * side * t - drop * edge * 2);
+          const x = u * width * (1 + (banana ? 0.042 : 0.015) * edge * wave + skew * 0.07 * side * t - drop * edge * 2);
           const z =
             t +
             (heart ? -0.24 * Math.sin(pi * f * 0.8) * Math.sin(pi * Math.sqrt(t)) * (1 - t) + 0.04 * f * f : 0) +
@@ -60,8 +60,8 @@ export function blade(kind: Blade, variant: number) {
           const y =
             ridge * Math.min(1, t * 40) -
             curl * t * t * (0.55 + 0.45 * t) +
-            Math.abs(x) * (0.057 - 0.053 * f + twist * side * t * 0.17) +
-            edge * (fern ? 0.015 : 0.006) * wave -
+            Math.abs(x) * ((banana ? 0.091 : 0.057) - 0.053 * f + twist * side * t * 0.17) +
+            edge * (fern ? 0.015 : banana ? 0.013 : 0.006) * wave -
             drop * f * f * width;
           pos.push(x + skew * 0.14 * t * t, y, z);
           uv.push((1 + u) / 2, kind === 'pothos' ? 0.58 * t + variant * 0.133 : t);
@@ -89,7 +89,7 @@ export function blade(kind: Blade, variant: number) {
     }
   }
   const g = shape(pos, idx, uv, rgb);
-  g.userData.far = fold(g, rows, banana || fern || heart);
+  g.userData.far = fold(g, rows, banana ? 17 : fern ? 8 : heart ? 5 : 2);
   return g;
 }
 export function leaf(

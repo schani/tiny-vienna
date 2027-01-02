@@ -98,7 +98,7 @@ export async function foliage(b: Batch, sites: Site[]) {
           (R() - 0.5) * 0.79,
           reach * (musa ? 0.94 + 0.31 * t : 1 + 0.51 * t),
           reach * (musa ? 0.351 : 0.237),
-          t > 0.81 ? 0xa1c751 : musa ? 0x4f8a55 : 0x9cc550,
+          t > 0.81 ? 0x829f5c : musa ? 0x4f8a55 : 0x9cc550,
           0.72 + R() * 0.48,
         );
       }

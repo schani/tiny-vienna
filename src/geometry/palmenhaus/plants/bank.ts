@@ -84,11 +84,19 @@ export function bank(b: Batch, m: Surface, site: Site) {
   }
   if (kind === 'papaya') {
     const top = offset(o, 1.3, 0.102, h * 0.81);
-    b.rod(o, top, 0.09, 0x948751);
-    // Persistent petiole scars and the fruit cluster below the crown.
-    for (let i = 1; i <= 35; i++) {
-      const at = o.clone().lerp(top, i / 36);
-      b.rod(at, offset(at, i * 2.4, 0.006, 0.019), 0.094 - (0.029 * i) / 36, i % 3 ? 0x987548 : 0xb69364, 0.96);
+    // Diamond scars left by the spiralling petioles. The stem bows
+    // toward the window, with the last section upright under the fruit.
+    let prev=o
+    for(let i=1;i<=40;i++){
+      const t=i/40,r=.084-.029*t
+      const at=offset(o.clone().lerp(top,t),.4,.135*Math.sin(pi*t),0)
+      b.rod(prev,at,r, i%5?0x948e7f:0x88816f,.992)
+      for(let j=0;j<2;j++){
+        const a=i*2.399+j*pi
+        const q=new T.Quaternion().setFromEuler(new T.Euler(.07,a,.785,'YXZ'))
+        b.put('leaf scar',()=>new T.OctahedronGeometry(1),b.solid,offset(at,a,r*.94,-.019),new V(.032,.039,.009),q,i%3?0x776e60:0xaca490)
+      }
+      prev=at
     }
     for (let i = 0; i < 6; i++) {
       const base = offset(top, 2.4 * i, 0.055, -0.33 - 0.055 * i);

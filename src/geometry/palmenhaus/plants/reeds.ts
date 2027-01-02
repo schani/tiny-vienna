@@ -77,7 +77,7 @@ export async function screens(b: Batch, fig: T.Material) {
             R() - 0.5,
             0.19 + 0.12 * R(),
             0.042 + R() * 0.026,
-            k < 8 ? 0x6e994a : 0x9db75a,
+            k < 8 ? 0x658057 : 0x819854,
           );
         }
       }
@@ -97,12 +97,12 @@ export async function screens(b: Batch, fig: T.Material) {
         const t = k / n,
           v = new V(
             x + 0.48 * t + 0.09 * Math.sin(8 * t + j),
-            y - t * len * (1 - 0.18 * j),
-            z - (z > 4 ? 0.42 : 0) * t + 0.17 * Math.cos(j * 2 + 6 * t),
+            y - t * len * (1 - 0.23 * j) * (z>3&&z<4?.79:1),
+            z - (z > 4 ? 0.42 : 0) * t + (z>4?.17:.46) * Math.cos(j * 2 + 6 * t),
           );
         b.rod(prev, v, 0.007, 0x5c5c33);
         const q = new T.Quaternion().setFromEuler(new T.Euler(2.47, z > 4 ? Math.PI : 1.57, 0.82 * R() - 0.41, 'YXZ'));
-        const s = 0.52 + 0.35 * R();
+        const s = 0.39 + 0.42 * R();
         b.put('creeping fig', () => shoot('fig', 7), fig, v, new V(s, s, s * 0.7), q, 0xddebb8);
         prev = v;
       }

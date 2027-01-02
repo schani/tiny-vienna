@@ -18,14 +18,14 @@ export function shoot(kind: Species, pairs = 10) {
     uv.push(u, t);
     rgb.push(c.r, c.g, c.b);
   };
-  const wood = new T.Color(0x827442);
+  const wood = new T.Color(0x575842);
   function stem(a: T.Vector3, b: T.Vector3, r: number) {
     const start = p.length / 3;
     const q = new T.Quaternion().setFromUnitVectors(new V(0, 1, 0), b.clone().sub(a).normalize());
     for (let i = 0; i < 3; i++) {
       const d = offset(new V(), (i * Math.PI * 2) / 3, r, 0).applyQuaternion(q);
-      point(a.clone().add(d), 0.5, 0.77, wood);
-      point(b.clone().addScaledVector(d, 0.72), 0.5, 0.81, wood);
+      point(a.clone().add(d), 0.5, 0.33, wood);
+      point(b.clone().addScaledVector(d, 0.72), 0.5, 0.38, wood);
       const j = start + 2 * i,
         k = start + ((2 * i + 2) % 6);
       idx.push(j, j + 1, k, k, j + 1, k + 1);
@@ -87,12 +87,12 @@ export function shoot(kind: Species, pairs = 10) {
   const o = new V();
   if (kind === 'fig') {
     const top = new V(0.06, 1, 0.04);
-    stem(o, top, 0.015);
+    stem(o, top, 0.005);
     for (let i = 0; i < 7; i++) {
       const a = i * 2.4,
         b = o.clone().lerp(top, 0.18 + 0.111 * i),
         tip = offset(b, a, 0.36 - 0.025 * i, 0.22);
-      stem(b, tip, 0.005);
+      stem(b, tip, 0.0023);
       for (let j = 0; j < pairs; j++)
         blade(
           b.clone().lerp(tip, 0.11 + j * (0.88 / (pairs - 1))),
@@ -118,7 +118,7 @@ export function shoot(kind: Species, pairs = 10) {
             0.22 - 0.62 * R(),
             0.23 + 0.1 * R(),
             0.196,
-            0x7e9f55,
+            0x708c55,
           );
       }
   } else {
@@ -137,7 +137,7 @@ export function shoot(kind: Species, pairs = 10) {
         0.08 + 1.38 * t,
         cane ? 0.71 - 0.18 * t : 0.38 + 0.16 * R(),
         cane ? 0.118 : 0.235,
-        cane ? 0x809951 : 0x9ac46e,
+        cane ? 0x788c59 : 0x9ac46e,
       );
     }
   }

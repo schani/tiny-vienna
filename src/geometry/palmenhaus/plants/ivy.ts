@@ -9,9 +9,9 @@ import { shoot } from './understory';
 export async function ivy(group: T.Group) {
   const b = new Batch(),
     R = random(66479),
-    mat = await sprig();
+    mat = await sprig(true);
   const piers = [-9.4, -5.65, 5.65, 9.4].map((x) => [x, 4.74, 0.95, 0.232, 4.15]);
-  piers.push([-9.35, -0.65, 1.77, 0.15, 6.6], [9.35, -0.65, 1.77, 0.15, 6.6], [10.6, 4.91, 0.95, 0.081, 5.65]);
+  piers.push([-9.35, -0.65, 1.77, 0.15, 6.6], [9.35, -0.65, 1.77, 0.15, 6.6], [10.6, 4.54, 0.95, 0.081, 5.65]);
   for (const [dx, z, y, r, h] of piers) {
     const x = dx - 16.95,
       tree = z < 0;
@@ -23,7 +23,7 @@ export async function ivy(group: T.Group) {
       for (let i = 1; i <= n; i++) {
         const u = a + 0.21 * Math.sin(j + i * 0.68);
         const v = offset(new V(x, y + i * 0.237, z), u, r * 0.96, 0);
-        b.rod(prev, v, 0.0075, 0x625c32);
+        b.rod(prev, v, 0.0055, 0x56533d);
         const scale = 0.34 + R() * 0.22;
         const q = new T.Quaternion().setFromEuler(
           new T.Euler(0.77 + 0.37 * R(), tree ? u : Math.PI + (u - Math.PI) * 0.18, 0.49 * R() - 0.245, 'YXZ'),

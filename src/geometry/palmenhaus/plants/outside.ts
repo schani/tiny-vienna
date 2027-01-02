@@ -141,13 +141,10 @@ function presence(root: T.Group) {
           // blue skylight in the shaded leaves below it.
           diffuseColor.rgb *= vec3(1.15,1.,.69);
           if (!gl_FrontFacing) diffuseColor.rgb *= vec3(1.28,1.13,.97);
-          #if NUM_DIR_LIGHTS > 0
-            // Forward scattering is strongest when the eye looks along
-            // the incident ray. Keep the reflected sky visible on wax.
-            float glow = pow(max(0.,dot(-normalize(vViewPosition),directionalLights[0].direction)),3.);
-            totalEmissiveRadiance += diffuseColor.rgb * directionalLights[0].color *
-                 vec3(.54,.35,.09) * (.023 + glow*.29) * (gl_FrontFacing ? .42 : 1.);
-          #endif
+          // G_LEAF supplies transmission. Keep shaded surfaces cool
+          // green with some diffuse bounce from the surrounding soil.
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb,vec3(.27,.61,.12))),.105);
+
         `,
         );
       }

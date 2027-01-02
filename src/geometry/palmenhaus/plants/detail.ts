@@ -1,13 +1,12 @@
 import * as T from 'three';
 
-// Collapse a full leaf onto its two folded halves. The same five control
+// Collapse a full leaf onto its two folded halves. The same sparse control
 // vertices drive both meshes. Interpolate UV, normal and colour as well as
 // position so that even a variegated leaf keeps its markings through the switch.
-export function fold(source: T.BufferGeometry, rows: number[][], wide: boolean) {
+export function fold(source: T.BufferGeometry, rows: number[][], n: number) {
   const idx: number[] = [],
     vertices: number[] = [],
     weights: number[][] = [];
-  const n = wide ? 4 : 2;
   for (const row of rows) {
     const base = vertices.length;
     for (let i = 0; i <= n; i++) {
