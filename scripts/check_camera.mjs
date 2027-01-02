@@ -41,15 +41,19 @@ const opening = shader.match(/ground \*= smoothstep\( ([\d.]+), ([\d.]+), wide/)
 const foreground = (aperture, lower) => lower * smooth(...opening, aperture);
 const short = Number(shader.match(/vShort = ([\d.]+) \//)[1]);
 const [mid, roadMid] = shader.match(/vMid = mix\(([\d.]+), ([\d.]+)/).slice(1).map(Number);
-function ev(y, aperture, count, lower = 0) {
+const cloudShort = Number(shader.match(/vShort = mix\(vShort, ([\d.]+)/)[1]);
+function ev(y, aperture, count, lower = 0, cloud = 0) {
   const open = Math.max(1, aperture), exposure = Math.min(1, aperture);
   const knee = 0.25 + 0.025 * Math.max(0, open - 1.5);
   const b = y * 0.86 * exposure;
   const long = exposure * open * (b + knee) / (knee + open * b);
   const ground = smooth(...area, foreground(aperture, lower));
-  const bound = limit + (road - limit) * ground * (1 - smooth(...ease, aperture));
+  const sky = cloud * (1 - smooth(1, 2.6, aperture));
+  const base = limit + (road - limit) * ground * (1 - smooth(...ease, aperture));
+  const bound = base + (cloudShort - base) * sky;
+  const fast = short + (cloudShort - short) * sky;
   const weight = Math.max(ground, intervals.reduce((sum, [a, b]) => sum + 0.5 * smooth(a, b, count), 0));
-  return Math.log2(long + (Math.min(long, Math.max(short, bound * long)) - long) * weight * y ** 3 / (y ** 3 + (mid + (roadMid - mid) * ground) ** 3));
+  return Math.log2(long + (Math.min(long, Math.max(fast, bound * long)) - long) * weight * y ** 3 / (y ** 3 + (mid + (roadMid - mid) * ground) ** 3));
 }
 for (const [view, eye, score] of [
   ['Graben', 1.39, 0.136], ['Graben down', 0.93, 0.22], ['Heldenplatz', 1.02, 0.075],
@@ -161,3 +165,31 @@ for (const mask of [clear, person, cloud]) {
   assert.ok(smooth(...area, coverage(0, mask)) > 0.95, mask.name);
   console.log('Ring ±6°', mask.name, 'minimum foreground fraction', low.toFixed(3));
 }
+
+// Brightest sky samples at the Oper tram shelter and Stephansplatz,
+// 15:00, summer. A single specular peak must not close the aperture.
+const cloudBand = shader.match(/hot \+= smoothstep\( ([\d.]+), ([\d.]+)/).slice(1).map(Number);
+const fraction = shader.match(/float protect = day \* smoothstep\( ([\d.]+), ([\d.]+)/).slice(1).map(Number);
+const skyShare = values => smooth(...fraction, values.reduce((sum, y) => sum + smooth(...cloudBand, y), 0) / 256);
+const shelter = skyShare([2.838, 2.825, 2.263, 1.870, 1.779, 1.604, 1.379, 1.248, 1.222, 1.218]);
+assert.equal(shelter, 1);
+assert.equal(skyShare([1.395, .490, .458]), 0);
+assert.equal(skyShare([3]), 0);
+assert.match(shader, /blendSrc: THREE.ConstantAlphaFactor, blendDst: THREE.OneMinusConstantAlphaFactor/);
+const dayRate = Number(shader.match(/const rate = THREE.MathUtils.lerp\([\d.]+, ([\d.]+)/)[1]);
+// Turn from the dark lane towards the shelter, then back. The state
+// must approach each target without a reversal or a jump in exposure.
+for (const reverse of [false, true]) {
+  let last;
+  for (let frame = 0; frame <= 360; frame++) {
+    const t = Math.exp(-dayRate * frame / 60), coverage = reverse ? t : 1 - t;
+    const aperture = 8.35 - 7.35 * coverage;
+    const stops = ev(1.85, aperture, .09369 * coverage, 0, coverage);
+    if (frame) {
+      const delta = (stops - last) * (reverse ? 1 : -1);
+      assert.ok(delta >= -1e-7 && delta < .08, 'turn at frame ' + frame + ', EV ' + delta);
+    }
+    last = stops;
+  }
+}
+console.log('Cloud protection leaves isolated glints alone and settles smoothly on turning.');

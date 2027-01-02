@@ -188,22 +188,32 @@ const SHADE = 0.2;
 /** how far they open at most, by day and at dusk, which has to stay dark. Fitted to 71 photographs of these streets: walls and paving come to L 41 on them, to 29 on the darkest tenth */
 const WIDEST = [1.25, 9];
 /**
- * Eyes that get used to the shade of a narrow street: how much wider they open for what was drawn last, without the sky.
+ * Eyes that get used to the shade of a narrow street: how much wider they open for what was drawn last. The sky limits highlights but does not set middle grey.
  * Laid thinly over what they were, in one pixel of its own, so that nothing has to come back from the graphics card.
  */
 const EYES = /* glsl */ `
 uniform highp sampler2D tDepth, tColor;
-uniform float uShare, uMost;
+uniform float uMost;
 void main() {
   vec2 size = vec2( textureSize( tColor, 0 ) );
   float sum = 0.0, n = 0.0, highlights = 0.0, ground = 0.0;
+  float day = smoothstep( 1.25, 9.0, uMost );
+  float skyLight = 0.0, hot = 0.0;
   for ( int k = 0; k < ${METER * METER}; k ++ ) {
     ivec2 p = ivec2( ( vec2( float( k % ${METER} ), float( k / ${METER} ) ) + 0.5 ) / ${METER.toFixed(1)} * size );
-    if ( texelFetch( tDepth, p, 0 ).r > 0.99999 ) continue;
     vec4 sampleLight = texelFetch( tColor, p, 0 );
     vec3 c = min( sampleLight.rgb, vec3( 4.0 ) );
     float luminance = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
-    sum += log2( max( luminance, 0.001 ) );
+    if ( texelFetch( tDepth, p, 0 ).r > 0.99999 ) {
+      // Meter bright cloud separately. A sliver of sky in a lane should
+      // not overwhelm the dark walls. Count against the entire frame.
+      skyLight += smoothstep( 0.55, 1.0, luminance );
+      hot += smoothstep( 1.2, 1.8, luminance );
+      continue;
+    }
+    vec2 offset = vec2( p ) / size - 0.5;
+    float weight = 1.0 + day * ( 0.5 - 3.0 * dot( offset, offset ) );
+    sum += weight * log2( max( luminance, 0.001 ) );
     highlights += smoothstep( 0.45, 0.70, luminance );
     // A grey road in sun can fill the foreground without a single
     // highlight. Count directly lit midtones in the lower frame. Alpha
@@ -213,7 +223,7 @@ void main() {
     float below = 1.0 - smoothstep( 0.32, 0.56, float( p.y ) / size.y );
     ground += below * neutral * smoothstep( 0.55, 0.80, sampleLight.a )
       * smoothstep( 0.145, 0.215, luminance ) * ( 1.0 - smoothstep( 0.265, 0.36, luminance ) );
-    n += 1.0;
+    n += weight;
   }
   // in a deep lane there is nothing bright left that would hold them back
   float mean = exp2( sum / max( n, 1.0 ) );
@@ -221,8 +231,10 @@ void main() {
   float wide = n < ${(METER * METER * 0.02).toFixed(1)} ? 1.0 : clamp( pow( want, 0.8 ) * pow( max( 1.0, want / 2.0 ), 0.6 ), 1.0, uMost );
   // Close at most one stop on a bright square. Keep a dead band around
   // middle grey and leave dusk and artificial light at their own exposure.
-  float day = smoothstep( 1.25, 9.0, uMost );
   wide *= mix( 1.0, clamp( 0.28 / mean, 0.5, 1.0 ), day );
+  float protect = day * smoothstep( 0.005, 0.02, hot / ${(METER * METER).toFixed(1)} );
+  wide = mix( wide, min( wide, 1.0 ), protect );
+  highlights += day * skyLight;
   // Count bright surfaces against the full frame. A few glints in a
   // narrow lane should not close the aperture. Filter the fraction
   // over time before choosing the exposure in the vertex shader.
@@ -230,7 +242,7 @@ void main() {
   // aperture of a dark lane and the paving of the previous bright square
   // can combine to give a brief exposure change on entering the lane.
   ground *= smoothstep( 1.60, 1.90, wide );
-  gl_FragColor = vec4( wide, vec2( highlights, ground ) / ${(METER * METER).toFixed(1)}, uShare );
+  gl_FragColor = vec4( wide, vec2( highlights, ground ) / ${(METER * METER).toFixed(1)}, protect );
 }`;
 
 /**
@@ -273,7 +285,11 @@ export class Pipeline {
     this.enlargeMat = new THREE.ShaderMaterial({ ...over, uniforms: { tImage: { value: null }, uDetail: { value: 1 } }, fragmentShader: enlarge });
     this.smoothMat = new THREE.ShaderMaterial({ ...over, uniforms: { uMapEdge: { value: false }, tOutside: { value: null }, uRadius: { value: 0 }, uClean: { value: false }, tPicture: { value: null }, uTexel: { value: new THREE.Vector2() }, tDepth: { value: null }, uBefore: { value: new THREE.Matrix4() }, uOpen: { value: 0 }, uSamples: { value: 1 }, tNormal: { value: null }, uMoving: wind.uMoving }, fragmentShader: SMOOTH });
     this.probeMat = new THREE.ShaderMaterial({ ...over, uniforms: { tDepth: { value: null }, uAt: { value: new THREE.Vector2() }, uStep: { value: 1 } }, fragmentShader: DEPTHS });
-    this.eyesMat = new THREE.ShaderMaterial({ ...over, transparent: true, uniforms: { tDepth: { value: null }, tColor: { value: null }, uShare: { value: 1 }, uMost: { value: WIDEST[0] } }, fragmentShader: EYES });
+    // Use the constant blend factor for time so the fourth channel can
+    // integrate the clipped fraction on exactly the same time scale.
+    this.eyesMat = new THREE.ShaderMaterial({ ...over, transparent: true,
+      blending: THREE.CustomBlending, blendSrc: THREE.ConstantAlphaFactor, blendDst: THREE.OneMinusConstantAlphaFactor,
+      uniforms: { tDepth: { value: null }, tColor: { value: null }, uMost: { value: WIDEST[0] } }, fragmentShader: EYES });
     this.postMat = new THREE.ShaderMaterial({
       ...over,
       vertexShader: /* glsl */ `
@@ -283,7 +299,7 @@ export class Pipeline {
         varying vec2 vUv;
         void main() {
           vUv = uv;
-          vec3 meter = texelFetch(tEyes, ivec2(0), 0).rgb;
+          vec4 meter = texelFetch(tEyes, ivec2(0), 0);
           float aperture = mix(1.0, max(0.5, meter.r), uAdapt);
           vExposure = uExposure * min(aperture, 1.0);
           vOpen = max(aperture, 1.0);
@@ -299,6 +315,11 @@ export class Pipeline {
           vLimit = mix(0.535887, 0.435275, ground * (1.0 - smoothstep(2.6, 6.0, aperture)));
           vMid = mix(0.175, 0.163, ground);
           vShort = 0.565 / min(aperture, 1.0);
+          // The same 1.2 stop limit used on bright paving protects a large
+          // sunlit cloud. Fade it out before the lens opens deep in a lane.
+          float sky = meter.a * (1.0 - smoothstep(1.0, 2.6, aperture));
+          vShort = mix(vShort, 0.435 / min(aperture, 1.0), sky);
+          vLimit = mix(vLimit, 0.435, sky);
           gl_Position = vec4(position.xy, 0.0, 1.0);
         }`,
       uniforms: {
@@ -1071,7 +1092,7 @@ ${NOOK_AT}
     if (!this.drawn) return;
     // In daylight let a passing pedestrian move the meter only slowly.
     const rate = THREE.MathUtils.lerp(2.2, 1.25, THREE.MathUtils.smoothstep(this.postMat.uniforms.uAdapt.value, 0.76, 0.97));
-    this.eyesMat.uniforms.uShare.value = this.opened ? 1 - Math.exp(-dt * rate) : 1;
+    this.eyesMat.blendAlpha = this.opened ? 1 - Math.exp(-dt * rate) : 1;
     this.opened = true;
     this.quad.material = this.eyesMat;
     this.renderer.setRenderTarget(this.eyes);
