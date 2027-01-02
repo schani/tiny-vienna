@@ -439,6 +439,85 @@ function returnBay(p: Part, x0: number, x1: number) {
   }
 }
 
+/** The plaster lining of the Schmetterlinghaus returns into the two end
+ * walls. The bridge in tour view 6r passes within 12 cm of the long wall.
+ * Sections are [z, y], from the cornice to the foot of the roof lantern. */
+function butterflyCove(p: Part, g: Glass, a: number, b: number, ribs: number[]) {
+  const base = BACK + 0.35;
+  const profile: Pt2[] = [[base, 7.08], [-9.39, 7.46], [-9.21, 7.98], [-8.88, 8.5],
+    [-8.4, 9.05], [-7.75, 9.59], [-6.96, 10.07], [-5.97, 10.52], [RIDGE[0], RIDGE[1] - 0.15]];
+  strap(p, PLASTER, a, b, profile, 0.064, -0.064);
+  p.box(PLASTER, a, b, 7.015, 7.105, base, base + 0.091, true);
+  p.box(PLASTER, a, b, 6.957, 7.019, base, base + 0.047, true);
+  const trim = '#ece7dd';
+  for (const x of ribs) {
+    strap(p, trim, x - 0.085, x + 0.085, profile, 0.048);
+    p.box(trim, x - 0.138, x + 0.138, 6.87, 6.97, base, base + 0.085, true);
+    p.limb(trim, [x, 6.56, base], [x, 6.87, base], 0.028, 0.093, 8);
+  }
+  const stations = [a, ...ribs, b];
+  p.detail(0.075, () => {
+    for (let i = 1; i < stations.length; i++) {
+      const l = stations[i - 1], r = stations[i];
+      const n = Math.max(1, Math.round((r - l) / 0.82));
+      for (let j = 0; j < n; j++) {
+        const x = l + (j + 0.5) * (r - l) / n;
+        const rim = (k: number, rad: number, depth: number): V3 => {
+          const angle = k * Math.PI / 8, dy = rad * Math.sin(angle);
+          return [x + rad * Math.cos(angle), 7.727 + dy, -9.296 + 0.346 * dy + depth];
+        };
+        for (let k = 0; k < 16; k++) {
+          p.quad(trim, rim(k, 0.155, 0.01), rim(k, 0.197, 0.038), rim(k + 1, 0.197, 0.038), rim(k + 1, 0.155, 0.01));
+        }
+      }
+      for (const h of [2, 4, 7]) {
+        const [z, y] = profile[h];
+        p.limb(trim, [l + 0.12, y, z], [r - 0.12, y, z], 0.025, 0.025, 5);
+      }
+      for (const x of [l + 0.14, (l + r) / 2, r - 0.14]) strap(p, trim, x - 0.019, x + 0.019, profile.slice(2, 8), 0.025);
+    }
+  });
+  // Tour 6b and 7l. The dark, narrow arched lights look into the masonry
+  // returns, above the path. Each has two vertical bars and a fanlight.
+  for (const side of [-1, 1]) {
+    const x = side < 0 ? a + 0.056 : b - 0.056;
+    const q = new Part(), pane = new Glass();
+    const r = 0.88, y = 6.94, sill = 4.71;
+    q.flat(PLASTER, -1.37, 1.37, sill - 0.13, 8.25, 0);
+    q.flat('#3e3b36', -r, r, sill, y, 0.015);
+    q.arc('#3e3b36', 0, y, 0, r, 0.012, 0.015, 0, Math.PI, 18);
+    q.arc(trim, 0, y, r, r + 0.105, 0, 0.12, 0, Math.PI, 18);
+    pane.flat(-r, r, sill, y, 0.038, 3, 1);
+    for (const t of [-1, 1]) {
+      const u = t * r;
+      q.box(trim, u - 0.05, u + 0.05, sill, y, 0, 0.12, true);
+      q.box(trim, u / 3 - 0.026, u / 3 + 0.026, sill, y + 0.83, 0.036, 0.09, true);
+    }
+    q.box(trim, -r, r, y - 0.035, y + 0.035, 0.032, 0.11, true);
+    q.box(trim, -1.04, 1.04, sill - 0.11, sill, 0, 0.18, true);
+    p.add(q, x, 0, -7.86, -side * Math.PI / 2);
+    g.add(pane, x, 0, -7.86, -side * Math.PI / 2);
+  }
+}
+
+/** The long edges overlap on the outside of the roof. Put the edge 4 mm
+ * clear of the course below and lap by 32 mm. The bars carry the ends. */
+function lappedLights(p: Part, g: Glass, a: number, b: number) {
+  const cols = Math.round((b - a) / 0.54);
+  for (let i = 2; i + 1 < WING.length; i++) {
+    const [z, y] = WING[i], [v, h] = WING[i + 1];
+    const d = Math.hypot(v - z, h - y);
+    const lip = (x: number): V3 => [x, y - (0.032 * (h - y) + 0.004 * (v - z)) / d,
+      z + (0.004 * (h - y) - 0.032 * (v - z)) / d];
+    for (let j = 0; j < cols; j++) {
+      const x = a + (b - a) * j / cols, u = a + (b - a) * (j + 1) / cols;
+      g.quad(lip(x), lip(u), [u, h, v], [x, h, v], 0, 0, 0, 0);
+      if (j) p.limb(IRON, [x, y, z], [x, h, v], 0.028, 0.028, 4);
+    }
+    p.detail(0.012, () => p.limb('house#b3b8ad', lip(a), lip(b), 0.006, 0.006, 4));
+  }
+}
+
 /** x0 is the end at the pavilion's side of the double rib, the bays run towards the hall */
 function wing(p: Part, g: Glass, lamp: Part, dir: 1 | -1) {
   // built for the wing beside the Schmetterlinghaus, mirrored on the hall for the other
@@ -457,7 +536,8 @@ function wing(p: Part, g: Glass, lamp: Part, dir: 1 | -1) {
       g.sheet(x0, x1, WING.slice(0, 2), Math.round(w / 0.7), 0.7);
       g.sheet(x0, x1, WING.slice(1, 3), Math.round(w / 0.36), 0.9);
     }
-    g.sheet(x0, x1, WING.slice(2), Math.round(w / 0.54), 0.62);
+    if (dir > 0) lappedLights(p, g, x0, x1);
+    else g.sheet(x0, x1, WING.slice(2), Math.round(w / 0.54), 0.62);
     for (const y of porch ? [3.2] : [1.02, 2.3, 3.2]) p.box(IRON, x0, x1, y - 0.07, y + 0.07, 2.6, 2.74);
     if (!porch) for (const i of range(3)) festoon(p, IRON, x0 + (w * i) / 3, x0 + (w * (i + 1)) / 3, 3.1, 0.24, 2.72, 0.09);
   }
@@ -602,8 +682,11 @@ function wing(p: Part, g: Glass, lamp: Part, dir: 1 | -1) {
   }
   // The public greenhouse and entrance have independent walkable floors.
   if (dir > 0) {
+    const lining = p.tint.length;
+    butterflyCove(p, g, w0, w1, ribs);
     p.flat(PLASTER, w0, w1, 0, 8.35, BACK + 0.35);
     p.on([w0, 1], [w0, BACK + 0.35], (q, l) => q.flat(PLASTER, 7.25, l, 0, 8.35, 0.05));
+    for (let i = lining; i < p.tint.length; i++) p.tint[i] = 'house' + p.tint[i].slice(p.tint[i].indexOf('#'));
     return;
   }
   // rooms: floor and lit back wall
@@ -1511,6 +1594,7 @@ function glazingBars(p: Part, g: Glass) {
  * 7 and 11). Split the finish by face normal, keeping one physical rib. */
 function enamel(p: Part) {
   const paint = 'metal#' + INSIDE_IRON.toString(16).padStart(6, '0');
+  const ivory = paint.replace('metal', 'house');
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
   const v = p.pos;
   for (let i = 0; i < p.tint.length; i++) {
@@ -1521,6 +1605,15 @@ function enamel(p: Part) {
     const x = (a.x + b.x + c.x) / 3 - HALL;
     const y = (a.y + b.y + c.y) / 3;
     const z = (a.z + b.z + c.z) / 3 - ARCH_Z;
+    if (x + HALL > NORTH + PAV && x < -HALL_END - 0.06 && y > 0.89) {
+      // On the room side the cheeks of the rolled bars are ivory too.
+      const dz = z + ARCH_Z;
+      const up = Math.max(0, y - 2);
+      const n = b.sub(a).cross(c.sub(a));
+      if (dz > -5 && Math.hypot(dz + 6.55, up) < 9.32 &&
+          n.z * (dz + 6.55) + n.y * up < 0.25 * n.length()) p.tint[i] = ivory;
+      continue;
+    }
     if (x + HALL > 27.8 && x + HALL < 43.65 && y > 0.7 && z > BACK - ARCH_Z) {
       p.tint[i] = p.tint[i] === IRON_DARK ? 'metal#48664a' : 'metal#799778';
       continue;
@@ -1533,7 +1626,7 @@ function enamel(p: Part) {
     const outer = end ? n.x * x : leaf ? n.x * -x : n.z * z + n.y * up;
     // Keep the external maintenance walks, ridge railings and gutters green.
     if (!end && !leaf && (Math.hypot(z, up) > R + 0.28 && (Math.abs(z) > LANTERN + 0.1 || y > lanternTop(Math.min(Math.abs(z), LANTERN)) + 0.07))) continue;
-    if (outer < 0) p.tint[i] = paint;
+    if (outer < 0.1 * n.length()) p.tint[i] = paint;
   }
 }
 
@@ -1561,6 +1654,12 @@ export function buildPalmenhaus(data: CityData, emissiveMaterials: THREE.MeshSta
     const q = new Part();
     q.add(o, ORIGIN[0], 0.2 + RAISE, ORIGIN[1], TURN);
     return meshes(q, data, PALMENHAUS_ID, (kind, usual) => {
+      if (kind === 'house') {
+        const lining = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.77 });
+        mark(lining, 'G_CLEAN', 'G_NO_SNOW');
+        lining.defines = { ...lining.defines, G_GLASSHOUSE: '' };
+        return lining;
+      }
       if (kind !== 'stain') return usual();
       const wash = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false,
         roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
@@ -1597,15 +1696,17 @@ export function buildPalmenhaus(data: CityData, emissiveMaterials: THREE.MeshSta
   const clear = new THREE.Color('#809199'), lime = new THREE.Color('#d2d4c5');
   for (let i = 0; i < g.pos.length; i += 18) {
     const x = g.pos[i], y = g.pos[i + 1], z = g.pos[i + 2];
-    const washed = x > 27.8 && x < 32.15 && y === 2.3 && z === 2.6;
-    const rgb = washed ? lime : clear;
+    const tropical = x >= -66.6 && x < HALL - HALL_END && z > RIDGE[0];
+    const lap = tropical && y > 3.15 && g.uv[i / 3 * 2 + 2] === 0;
+    const washed = (tropical || (x > 27.8 && x < 32.15)) && y === 2.3 && z === 2.6;
+    const rgb = washed || lap ? lime : clear;
     const k = 0.96 + 0.04 * Math.sin(23 * x + 7 * y);
     for (let j = 0; j < 6; j++) {
       const t = (i / 3 + j) * 4;
       tones[t] = rgb.r * k;
       tones[t + 1] = rgb.g * k;
       tones[t + 2] = rgb.b * k;
-      tones[t + 3] = washed ? 0.62 : 0.32;
+      tones[t + 3] = washed ? 0.62 : lap ? 0.43 + 0.115 * Math.cos(x * 31 + y * 7) : 0.32;
     }
   }
   geo.setAttribute('color', new THREE.BufferAttribute(tones, 4));
