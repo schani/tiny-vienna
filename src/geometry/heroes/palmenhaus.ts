@@ -1555,7 +1555,7 @@ function fountainCheek(p: Part, len: number, left: number, right: number) {
   const fromLeft = left > right, sign = fromLeft ? 1 : -1;
   const x = (d: number) => fromLeft ? d : len - d;
   const upper = Math.max(left, right), fall = Math.abs(left - right) / len;
-  const colors = ['#b69a77', '#b69e7b', '#baaa8d', '#a99375', '#b69e80', '#b5a186'];
+  const colors = ['#b29770', '#c8ac81', '#c4b698', '#8e785f', '#b29267', '#a09278'];
   const height = 0.243;
   let previous = len;
   for (let j = 0; j < 13; j++) {
@@ -1572,15 +1572,35 @@ function fountainCheek(p: Part, len: number, left: number, right: number) {
     if (stop <= 0.085) break;
     for (let a = 0, i = 0; a < stop; i++) {
       const seed = (i * 31 + j * 23 + sign * 7) * 0.89;
-      const w = (i === 0 && j % 2 ? 0.45 : 0.97) + 0.118 * Math.sin(seed);
+      const w = (i === 0 && j % 2 ? 0.38 : 0.78) + 0.169 * Math.sin(seed);
       const b = a + w > stop - 0.25 ? stop : a + w;
       const lo = Math.min(x(a), x(b)), hi = Math.max(x(a), x(b));
       const z = 0.231 + 0.006 * Math.cos(seed);
-      p.box(colors[(i * 5 + j * 7 + Math.floor(2 + Math.sin(seed))) % colors.length],
-        lo + 0.005, hi - 0.005, y + 0.006, y + height - 0.005, 0.172, z, true);
+      const material = 'sandstone' + colors[(i * 5 + j * 7 + Math.floor(2 + Math.sin(seed))) % colors.length];
+      const l = lo + 0.007, r = hi - 0.007;
+      p.box('#6d6254', l, r, y + 0.006, y + height - 0.005, 0.172, z - 0.012, true);
+      const point = (i: number, k: number): V3 => [l + (r - l) * i / 4,
+        y + 0.006 + (height - 0.011) * k / 2 + 0.003 * Math.cos(i * 31 + seed),
+        z + 0.007 * Math.cos(21 * i + k * 47 + seed)];
+      for (let n = 0; n < 4; n++) for (let v = 0; v < 2; v++)
+        p.quad(material, point(n, v), point(n + 1, v), point(n + 1, v + 1), point(n, v + 1),
+          0.72 + 0.27 * Math.min(1, j * 0.4) + 0.048 * Math.sin(seed + n * 51 + v));
       a = b;
     }
   }
+  // Small tufts rooted in damp joints at the granite foot.
+  p.detail(0.06, () => {
+    for (const u of [0.24, 1.56, 2.21, 4.75, 5.13]) for (let k = 0; k < 13; k++) {
+      const a = 4.81 * k + u, dx = Math.cos(a) * 0.116;
+      const y = G + 0.019, z = 0.295 + 0.04 * Math.sin(a);
+      const root: V3 = [x(u) + dx * 0.31, y, z];
+      const tip: V3 = [x(u) + dx, y + 0.085 + 0.054 * Math.sin(a * 3), z + 0.07];
+      const mid: V3 = [root[0] + dx * 0.46, y + 0.058, z + 0.043];
+      const m = k % 2 ? '#61723a' : '#445335';
+      p.limb(m, root, mid, 0.005, 0.016, 4);
+      p.limb(m, mid, tip, 0.016, 0.001, 4);
+    }
+  });
   // A beaded sill and pairs of opposed volutes. Each scroll has a recessed
   // eye, a growing roll and a tail following the rake of the coping.
   const edge = (d: number, h: number, z: number): V3 => [x(d), upper - d * fall + h, z];
