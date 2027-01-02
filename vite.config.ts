@@ -223,7 +223,14 @@ export default defineConfig(({ command }) => {
     // none while developing: a worker would bring back the shapes of yesterday's code
     define: { __SHARED_FILES__: JSON.stringify(shared), __BUILD__: JSON.stringify(buildId), __FILES__: JSON.stringify(filesId) },
     // workers load the landmarks and street fronts one by one
-    worker: { format: 'es', plugins: () => [fronts] },
+    worker: { format: 'es', plugins: () => [fronts, {
+      // Vite normally drops worker entry exports. The fallback on the
+      // page imports the same module by URL and needs this one export.
+      name: 'builder-fallback',
+      options(options) {
+        if (String(options.input).endsWith('/builder.worker.ts')) options.preserveEntrySignatures = 'allow-extension';
+      },
+    }] },
     server: {
       port: 5173,
       open: false,

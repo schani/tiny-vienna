@@ -1,3 +1,4 @@
+import builderUrl from './builder.worker.ts?worker&url';
 import { breath } from '../render/breath';
 import { cutCover, layCover, type Cover } from './cover';
 import { pictures } from './parcel';
@@ -78,7 +79,7 @@ export class Builders {
 
   private hire(n: number): typeof this.list {
     return Array.from({ length: n }, () => {
-      const worker = new Worker(new URL('./builder.worker.ts', import.meta.url), { type: 'module' }), at = new Set<number>(), owes = new Set<number>();
+      const worker = new Worker(builderUrl, { type: 'module' }), at = new Set<number>(), owes = new Set<number>();
       worker.onmessage = ({ data }: MessageEvent<Answer>) => {
         if (data === 'awake') return;
         if ('first' in data || 'kept' in data || 'error' in data) owes.delete(data.n);
@@ -288,7 +289,8 @@ export class Builders {
   /** Where canvases cannot be used in workers the page does it all. */
   private async here(): Promise<void> {
     if (this.bench) return;
-    this.bench = import('./works').then(({ Workshop }) => {
+    this.bench = import(/* @vite-ignore */ builderUrl)
+      .then((entry: typeof import('./builder.worker')) => entry.workshop()).then(({ Workshop }) => {
       const [open, site] = this.told as [Ask & { do: 'open' }, Ask & { do: 'site' }];
       const shop = new Workshop(open);
       shop.setSite(site.site);

@@ -8,7 +8,8 @@ import { shows, type Section } from './sections';
 import { EVERYWHERE } from './shipped';
 import { fetchKept } from './store';
 import { thin } from './thin';
-import { strides, type Built, type Work } from './works';
+import type { Built, Work } from './works';
+import { strides } from './drawers';
 
 /** Behind ?bake, for scripts/bake_parts.mjs: no picture is drawn. Parts are built one by one as it asks for them, and it gets them small enough for the way over the net. */
 
