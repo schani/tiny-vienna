@@ -6,6 +6,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'scripts'))
+from pack_interior_depth import encode_exact
+
 out = Path(sys.argv[1])
 out.mkdir(parents=True, exist_ok=True)
 meta = json.loads(Path('room.json').read_text())
@@ -22,7 +25,7 @@ if sys.argv[2] == 'close':
         for canvas, prefix in [(day, ''), (lamp, 'lamp')]:
             canvas.paste(Image.open(f'{prefix}{i+29}.png'), (x,y))
         depth[y:y+400,x:x+480] = np.asarray(Image.open(f'z{i+29}.png'))[::-1]
-    Image.fromarray(depth).save(out/'range.webp', format='WEBP', lossless=True, quality=100, method=6)
+    (out/'range.webp').write_bytes(encode_exact(depth))
     day.save('day.png')
     lamp.save('lamp.png')
     sys.exit(0)
@@ -64,6 +67,6 @@ guide = np.maximum(0, np.sqrt(dist)-np.linalg.norm([w,h,d])/n)
 for i, layer in enumerate(guide):
     x, y = i%40*n, atlas_h+(i//40)*n
     depth[y:y+n, x:x+n] = np.floor(layer*255/max(w,h,d))
-Image.fromarray(depth).save(out/'range.webp', format='WEBP', lossless=True, quality=100, method=6)
+(out/'range.webp').write_bytes(encode_exact(depth))
 day.save('day.png')
 lamp.save('lamp.png')

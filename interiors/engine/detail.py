@@ -7,6 +7,9 @@ import sys
 import numpy as np
 from PIL import Image
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'scripts'))
+from pack_interior_depth import encode_exact
+
 wide = Path(sys.argv[1])
 room = json.loads(Path('room.json').read_text())
 other = json.loads((wide / 'room.json').read_text())
@@ -73,7 +76,7 @@ for prefix, name in [('z', 'depth'), ('', 'day'), ('lamp', 'lamp')]:
         atlas[y:y+800, x:x+960] = depth_sheet(view) if prefix == 'z' else view
     if prefix == 'z':
         for j, sl in enumerate(np.split(atlas, 4)):
-            Image.fromarray(sl).save(out / f'range{j}.webp', format='WEBP', lossless=True, quality=100, method=6)
+            (out / f'range{j}.webp').write_bytes(encode_exact(sl))
     elif 'depth-only' not in sys.argv:
         for j, img in enumerate(np.split(atlas, 4)):
             Image.fromarray(img).save(f'{name}{j}.png')

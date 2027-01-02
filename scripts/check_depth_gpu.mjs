@@ -1,6 +1,6 @@
 // GPU WebGL2 bit-exactness and main-thread task check for lossless WebP depth maps
 // and exact RGBA SDF atlases (interiors base/detail, U-Bahn stations, inscription.webp).
-// Usage: node scripts/check_depth_gpu.mjs [--webp-dir <dir>]
+// Usage: node scripts/check_depth_gpu.mjs [--webp-dir <dir>] [--raw-dir <unconverted-interiors>] [--shops-only]
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -13,6 +13,8 @@ import { build, stop } from 'esbuild';
 const args = process.argv.slice(2);
 const dirIdx = args.indexOf('--webp-dir');
 const webpDir = dirIdx >= 0 ? args[dirIdx + 1] : 'public/data/interiors';
+const rawIndex = args.indexOf('--raw-dir');
+const rawDir = rawIndex >= 0 ? args[rawIndex + 1] : 'public/data/interiors';
 const ubahnOnly = args.includes('--ubahn-only');
 
 const depthBundle = await build({
@@ -87,7 +89,7 @@ const server = createServer((req, res) => {
     }
     const mShopGz = /^\/shop-gz\/([^/]+)\/(range\.gz|detail\/range\.gz)$/.exec(url);
     if (mShopGz) {
-      const p = `public/data/interiors/${mShopGz[1]}/${mShopGz[2]}`;
+      const p = `${rawDir}/${mShopGz[1]}/${mShopGz[2]}`;
       const buf = existsSync(p) ? readFileSync(p) : gitFile('next95', p);
       res.writeHead(200, { 'content-type': 'application/octet-stream' });
       res.end(buf);
@@ -95,7 +97,7 @@ const server = createServer((req, res) => {
     }
     const mShopRaw = /^\/shop-raw\/([^/]+)\/(base|detail)$/.exec(url);
     if (mShopRaw) {
-      const p = `public/data/interiors/${mShopRaw[1]}/${mShopRaw[2] === 'detail' ? 'detail/range.gz' : 'range.gz'}`;
+      const p = `${rawDir}/${mShopRaw[1]}/${mShopRaw[2] === 'detail' ? 'detail/range.gz' : 'range.gz'}`;
       const gz = existsSync(p) ? readFileSync(p) : gitFile('next95', p);
       res.writeHead(200, { 'content-type': 'application/octet-stream' });
       res.end(gunzipSync(gz));
@@ -148,11 +150,11 @@ const browser = await chromium.launch({
   args: ['--use-angle=gl-egl', '--enable-gpu', '--ignore-gpu-blocklist'],
 });
 
-try {
+checks: try {
   const page = await browser.newPage();
   await page.goto(`http://127.0.0.1:${port}/`);
 
-  // 1. GPU readback bit-exactness for ALL 30 shop rooms (base + 4 detail slices)
+  // 1. GPU readback bit-exactness for all shop rooms (base + 4 detail slices)
   if (!ubahnOnly) {
   const shopResult = await page.evaluate(async (slugs) => {
     const gl = document.getElementById('c').getContext('webgl2', { antialias: false, alpha: true });
@@ -206,6 +208,7 @@ try {
     return { rooms: slugs.length, totalPixels };
   }, rooms);
   console.log(`PASS interiors GPU readback: ${shopResult.rooms} rooms, ${shopResult.totalPixels} pixels, 0 mismatches`);
+  if (args.includes('--shops-only')) break checks;
 
   // 2. Alternating A/B main-thread frame-gap & upload timing (base + detail)
   const timing = await page.evaluate(async () => {
