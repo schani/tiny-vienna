@@ -431,7 +431,11 @@ class Outside {
       const span = 80 * Math.hypot(veil.y, veil.z);
       if (at - span >= 1) cloudKey = '1';
       else if (at + span <= 0.04) cloudKey = 'm';
-      else cloudKey = `v${Math.round(THREE.MathUtils.clamp(at, 0.04, 1) * 250)},${Math.round(veil.y * 10000)},${Math.round(veil.z * 10000)}`;
+      else {
+        const s = Math.sqrt(THREE.MathUtils.clamp(at, 0.04, 1));
+        const g = 2400 / s;
+        cloudKey = `v${Math.round(s * 120)},${Math.round(veil.y * g)},${Math.round(veil.z * g)}`;
+      }
     } else if (G.gClouds.value > 0.01) {
       cloudKey = `c${Math.round(G.gClouds.value * 200)},${Math.round(G.gDrift.value.x * 10)},${Math.round(G.gDrift.value.y * 10)}`;
     }
