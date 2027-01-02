@@ -496,6 +496,15 @@ function pavilion(p: Part, g: Glass, butterflies: boolean) {
 // ---------------------------------------------------------------- the low glass wings
 
 const RIDGE = WING[WING.length - 1];
+// The first piece above the transom is about a metre long. Subdivide its
+// straight chord as installed, preserving the rib and the glazed return.
+const wingLights: Pt2[] = [];
+for (let i = 2; i < WING.length - 1; i++) {
+  const [z, y] = WING[i], [v, h] = WING[i + 1];
+  const n = i === 2 ? 3 : i < 6 ? 2 : 1;
+  for (let j = 0; j < n; j++) wingLights.push([z + (v - z) * j / n, y + (h - y) * j / n]);
+}
+wingLights.push(RIDGE);
 
 /** The panes in the bottom register pivot about their upper edge. At the
  * ventilator the brass stay bridges the gap between frame and sash. */
@@ -616,7 +625,7 @@ function lappedLights(p: Part, g: Glass, a: number, b: number, section: Pt2[], c
       // The lower edge bows down between the bars. Both sides use the
       // same transparent triangles, including the overlapping strip.
       const lip = (t: number): V3 => {
-        const fall = 0.029 + (0.014 + 0.006 * seed) * 4 * t * (1 - t);
+        const fall = 0.029 + (0.026 + 0.007 * seed) * 4 * t * (1 - t);
         const depth = 0.006 + 0.003 * seed;
         return [x + t * (u - x), y - (fall * (h - y) + depth * (v - z)) / d,
           z + (depth * (h - y) - fall * (v - z)) / d];
@@ -626,7 +635,7 @@ function lappedLights(p: Part, g: Glass, a: number, b: number, section: Pt2[], c
       g.quad(left, low, [mid, h, v], [x, h, v], seed, -1, seed, -1);
       g.quad(low, right, [u, h, v], [mid, h, v], seed, -1, seed, -1);
       if (j) p.limb(IRON, [x, y, z], [x, h, v], 0.028, 0.028, 4);
-      const edge = (pt: V3): V3 => [pt[0], pt[1] + 0.009 * (h - y) / d, pt[2] + 0.009 * (v - z) / d];
+      const edge = (pt: V3): V3 => [pt[0], pt[1] + 0.013 * (h - y) / d, pt[2] + 0.013 * (v - z) / d];
       p.detail(0.009, () => {
         p.quad('#bac4bf', left, low, edge(low), edge(left));
         p.quad('#bac4bf', low, right, edge(right), edge(low));
@@ -653,7 +662,7 @@ function wing(p: Part, g: Glass, lamp: Part, dir: 1 | -1) {
       g.sheet(x0, x1, WING.slice(0, 2), Math.round(w / 0.7), 0.7);
       g.sheet(x0, x1, WING.slice(1, 3), Math.round(w / 0.36), 0.9);
     }
-    lappedLights(p, g, x0, x1, WING.slice(2), Math.round(w / 0.54));
+    lappedLights(p, g, x0, x1, wingLights, Math.round(w / 0.48));
     for (const y of porch ? [3.2] : [1.02, 2.3, 3.2]) p.box(IRON, x0, x1, y - 0.07, y + 0.07, 2.6, 2.74);
     if (!porch) for (const i of range(3)) festoon(p, IRON, x0 + (w * i) / 3, x0 + (w * (i + 1)) / 3, 3.1, 0.24, 2.72, 0.09);
   }
@@ -807,7 +816,33 @@ function wing(p: Part, g: Glass, lamp: Part, dir: 1 | -1) {
   }
   // The stone pavilion stops short of the back wall. Close that last
   // return from inside, visible obliquely through the recessed lights.
-  p.on([w1, BACK + 0.35], [w1, PAV_Z - PAV + 0.02], (q, len) => q.flat(PLASTER, 0, len, 0, 8.35, 0));
+  // Plaster the full return, covering the backs of the rough corner blocks.
+  // The stone keys project 16 cm into the greenhouse.
+  p.on([w1 - 0.19, BACK + 0.35], [w1 - 0.19, face], (q, len) => {
+    q.flat('plaster#abaea0', 0, len, 0, 8.35, 0);
+    q.box(IRON_DARK, 0, len, 6.73, 6.89, 0, 0.075, true);
+  });
+  p.box(IRON_DARK, w1 - 0.203, w1, 1.11, 7.09, face - 0.04, face + 0.056, true);
+  // Two palms stand just inside the return. The smaller one fans out
+  // below the cross-brace, distinct from the taller wintering trees.
+  for (const [cx, cz, height] of [[33.93, -1.2, 2.32], [31.01, -0.9, 1.36]]) {
+    p.limb('#63523a', [cx, 0.9, cz], [cx, height, cz], 0.077, 0.04, 8);
+    for (let j = 0; j < 12; j++) {
+      const a = j * 2.4, c = Math.cos(a), s = Math.sin(a), l = 1.12 + 0.55 * Math.cos(j * 13);
+      const at = (t: number, w: number): V3 => [cx + c * t * l - s * w,
+        height + 1.18 * t - (0.89 + 0.56 * Math.sin(49 * j)) * t * t - 0.82 * Math.abs(w), cz + s * t * l + c * w];
+      for (let i = 0; i < 10; i++) {
+        const t = i / 10;
+        p.limb('#4d6634', at(t, 0), at(t + 0.1, 0), 0.013, 0.011, 4);
+        if (i < 1) continue;
+        for (const side of [-1, 1]) {
+          const m = ['#29482d', '#325536', '#475f32'][j % 3];
+          const a = at(t, 0), b = at(t + 0.114, 0), c = at(t + 0.21, side * 0.28 * Math.sin(t * Math.PI));
+          p.tri(m, a, b, c); p.tri(m, b, a, c, 0.78);
+        }
+      }
+    }
+  }
   // rooms: floor and lit back wall
   lamp.volume([
     [w0, 2.5], [jamb, 2.5], [jamb, face - 0.01], [w1, face - 0.01],
