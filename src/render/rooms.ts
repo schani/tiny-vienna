@@ -1,6 +1,7 @@
 import { showArt } from '../geometry/shopArt';
 import { drawShopFolk, shopFolk } from '../geometry/shopFolk';
 import { interiorRevision } from './interiorShader';
+import { G } from './shading';
 import * as THREE from 'three';
 import type { Pass } from './cumulus';
 
@@ -121,6 +122,11 @@ export class RoomView {
   private fine = true;
   private stillFrames = 0;
   private lastState = '';
+  private cloudKey = '';
+  private refreshLeft = 0;
+  private band = 0;
+  private figuresOdd = -1;
+  private readonly eye = new THREE.Vector3();
   private readonly was = new THREE.Matrix4();
   private readonly now = new THREE.Matrix4();
   private readonly lens = new THREE.Matrix4();
@@ -160,12 +166,51 @@ export class RoomView {
     const still = this.known && this.fine && state === this.lastState && this.now.elements.every((v, i) => Math.abs(v - this.was.elements[i]) < 1e-7);
     this.lastState = state;
     if (still) this.stillFrames++;
-    else this.stillFrames = 0;
+    else {
+      this.stillFrames = 0;
+      this.refreshLeft = 0;
+      this.band = 0;
+      this.figuresOdd = -1;
+    }
 
-    // Once both parities have been rendered for a still camera and unchanged light, refresh 1/6th of the screen per frame in place (full screen every 12 frames: zero spikes, smooth cloud/shopFolk updates).
+    // Once both parities have been rendered for a still camera and unchanged light, only cloud shadow drift can change a shop interior.
+    // Reuse the finished picture while cloud light is steady; when a cloud edge passes, sweep 1/6th of the screen per frame in place.
     const BANDS = 6;
     const patch = this.stillFrames >= 2;
-    const band = patch ? (this.stillFrames - 2) % (BANDS * 2) : 0;
+    this.eye.setFromMatrixPosition(camera.matrixWorld);
+    const sun = G.gRoomSun.value, veil = G.gVeil.value;
+    let cloudKey = '0';
+    if (sun.r + sun.g + sun.b > 0.002) {
+      if (veil.w > 0.5) {
+        const at = veil.x + veil.y * this.eye.x + veil.z * this.eye.z;
+        const span = 50 * Math.hypot(veil.y, veil.z);
+        if (at - span >= 1) cloudKey = '1';
+        else if (at + span <= 0.04) cloudKey = 'm';
+        else cloudKey = `v${Math.round(THREE.MathUtils.clamp(at, 0.04, 1) * 150)},${Math.round(veil.y * 4000)},${Math.round(veil.z * 4000)}`;
+      } else if (G.gClouds.value > 0.01) {
+        cloudKey = `c${Math.round(G.gClouds.value * 100)},${Math.round(G.gDrift.value.x * 1.5)},${Math.round(G.gDrift.value.y * 1.5)}`;
+      } else {
+        cloudKey = '1';
+      }
+    }
+    let band = 0;
+    if (patch) {
+      if (cloudKey !== this.cloudKey) {
+        this.cloudKey = cloudKey;
+        this.refreshLeft = BANDS * 2;
+      }
+      if (this.refreshLeft <= 0) {
+        roomView.uSeen.value = this.pictures[1].texture;
+        roomView.uSeenAs.value.x = 2;
+        return;
+      }
+      band = this.band;
+      this.band = (this.band + 1) % (BANDS * 2);
+      this.refreshLeft--;
+    } else {
+      this.cloudKey = cloudKey;
+      this.refreshLeft = 0;
+    }
     const odd = patch ? (band >= BANDS ? 1 : 0) : (this.odd = 1 - this.odd);
     const e = camera.projectionMatrix.elements;
     roomView.uSeen.value = frame.depthTexture;
@@ -185,9 +230,14 @@ export class RoomView {
     } else this.fresh.scissorTest = false;
     // The six successive bands share a camera, light state and parity. Reuse the same visibility
     // buffer for all six instead of transforming every triangle again for each narrow strip.
-    if (shopFolk.uShopFolkHere.value && (!patch || band % BANDS === 0)) {
-      this.figures ??= new THREE.WebGLRenderTarget(w, rows, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
-      drawShopFolk(renderer, camera, panes, this.figures);
+    if (shopFolk.uShopFolkHere.value) {
+      if (!patch || !this.figures || this.figuresOdd !== odd) {
+        this.figures ??= new THREE.WebGLRenderTarget(w, rows, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+        drawShopFolk(renderer, camera, panes, this.figures);
+        this.figuresOdd = odd;
+      } else {
+        shopFolk.uShopFolk.value = this.figures.texture;
+      }
     }
     renderer.setRenderTarget(this.fresh);
     renderer.clear();
@@ -257,5 +307,9 @@ export class RoomView {
     this.known = false;
     this.stillFrames = 0;
     this.lastState = '';
+    this.cloudKey = '';
+    this.refreshLeft = 0;
+    this.band = 0;
+    this.figuresOdd = -1;
   }
 }
