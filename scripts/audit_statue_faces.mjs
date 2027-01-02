@@ -1,4 +1,4 @@
-// node scripts/audit_statue_faces.mjs <output folder> [--all | statue id ...]
+// node scripts/audit_statue_faces.mjs <output folder> [--all [start count] | statue id ...]
 // No arguments after the folder selects the cathedral. For new subjects, pick
 // centres on the 290 x 335 overview and pass id:x,y as often as needed.
 // Orthographic, 1.5 m equivalent at 900 CSS pixels high, 62 degree FOV, DPR 2.
@@ -46,7 +46,7 @@ dom-tympanon 64 151
 dom-tympanon 224 151
 `.trim().split('\n').map(line => line.split(' '));
 const selection = !args.length ? cathedral : args[0] === '--all'
-  ? catalogue.map(r => [r.id]) : args.map(arg => arg.split(/[:,]/));
+  ? catalogue.slice(Number(args[1] ?? 0), Number(args[1] ?? 0) + Number(args[2] ?? catalogue.length)).map(r => [r.id]) : args.map(arg => arg.split(/[:,]/));
 for (const [id, x, y] of selection) {
   if (!centres.has(id)) centres.set(id, []);
   if (x !== undefined) {
