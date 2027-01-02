@@ -506,7 +506,9 @@ void main() {
     // Runoff collects along the short folded lips of the memorial covers.
     if ( P.x < -32. && P.y < 5.7 && P.z > 7.9 && P.z < 21. ) {
       float run = grit( P * vec3( 0.18, 0.13, 1. ), 2.3 ).r;
-      s.base *= mix( vec3(.74,.75,.74), vec3(1.04,1.28,1.19), smoothstep(.34,.66,run) );
+      // A grey-brown bloom on the folded metal, verdigris only at the drips.
+      s.base = mix( vec3(.185,.159,.128), vec3(.112,.134,.118), smoothstep(.48,.72,run) )
+        * ( .79 + .36 * patch_.g + .2 * ( cloud.r - .5 ) );
     }
     float seam = abs( fract( q.x / 0.6 ) - 0.5 ) * 0.6, soft = max( wide * 0.7, 0.001 );
     seam = 0.3 - seam;
