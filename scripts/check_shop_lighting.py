@@ -10,6 +10,7 @@ from pathlib import Path
 import sys
 
 import numpy as np
+from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from check_shop_colour import root, unpack
@@ -17,8 +18,11 @@ from check_shop_colour import root, unpack
 
 def wall(room, folder):
     # iRect(2,2). Depth is stored bottom up and light top down.
-    raw = gzip.decompress((folder/'range.gz').read_bytes())
-    code = np.frombuffer(raw, 'u1').reshape(-1, 1920)[168:1008:2, 270:1620:2]
+    if (folder/'range.webp').exists():
+        code = np.asarray(Image.open(folder/'range.webp').convert('L'), dtype=np.uint8)[168:1008:2, 270:1620:2]
+    else:
+        raw = gzip.decompress((folder/'range.gz').read_bytes())
+        code = np.frombuffer(raw, 'u1').reshape(-1, 1920)[168:1008:2, 270:1620:2]
     j, i = np.mgrid[0:840:2, 0:1350:2]
     ratio = (code/255.)**2
     h = 1.68+((j+.5)/840*room['h']+room['sill']-1.68)*(1+ratio)

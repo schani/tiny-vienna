@@ -72,7 +72,8 @@ for prefix, name in [('z', 'depth'), ('', 'day'), ('lamp', 'lamp')]:
         view = np.concatenate((np.asarray(low)[::-1], np.asarray(high)[::-1]))
         atlas[y:y+800, x:x+960] = depth_sheet(view) if prefix == 'z' else view
     if prefix == 'z':
-        compress('range.gz', atlas.tobytes())
+        for j, sl in enumerate(np.split(atlas, 4)):
+            Image.fromarray(sl).save(out / f'range{j}.webp', format='WEBP', lossless=True, quality=100, method=6)
     elif 'depth-only' not in sys.argv:
         for j, img in enumerate(np.split(atlas, 4)):
             Image.fromarray(img).save(f'{name}{j}.png')

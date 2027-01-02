@@ -93,19 +93,32 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
       w.postMessage({ id, base, source, format: astc ? 31 : 6 }, [source]);
     });
   }
-  const range = (data: Response) => roomData(data, width * (height + 96));
+  const bitmapOpts: ImageBitmapOptions = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' };
+  const rangeBytes = (data: Response) => roomData(data, width * (height + 96));
+  const rangeImage = (data: Response) => data.blob().then((b) => createImageBitmap(b, bitmapOpts));
+  const isDepthWebp = (shop: (typeof list)[number]) => Boolean((shop as { depthWebp?: boolean }).depthWebp);
   async function load(id: number, slot: number, k: number, priority: RequestPriority) {
     active.set(slot, id);
     const close = slot === slots;
     const shop = list[id];
+    const webp = isDepthWebp(shop);
     const replace = residents[slot] !== id;
     const dir = new URL('../interiors/' + shop.slug + (close ? '/close/' : '/'), base).href;
+    let rangeBitmap: ImageBitmap | undefined;
     try {
       decoder();
-      const [bytes, images] = await Promise.all([
-        replace ? need(dir + 'range.gz', range, { priority }) : undefined,
+      const [depthData, images] = await Promise.all([
+        replace
+          ? webp
+            ? need(dir + 'range.webp', rangeImage, { priority })
+            : need(dir + 'range.gz', rangeBytes, { priority })
+          : undefined,
         need(dir + (k ? 'lamp.ktx2' : 'day.ktx2'), (r) => r.arrayBuffer(), { priority }).then(decode),
       ]);
+      if (depthData && !(depthData instanceof Uint8Array)) {
+        rangeBitmap = depthData;
+        if (rangeBitmap.width !== width || rangeBitmap.height !== height + 96) throw Error('Incomplete room data');
+      }
       const block = astc ? 6 : 4;
       for (let l = 0; l < levels; l++)
         if (images[l]?.byteLength !== Math.ceil((width >> l) / block) * Math.ceil((height >> l) / block) * 16)
@@ -118,7 +131,7 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
           await next();
           depth = alloc(u.iDepth.value, false);
         }
-        if (bytes) {
+        if (depthData) {
           await next();
           if (close) { u.iNear.value.set(0, 0, 0, 0); u.iDetail.value = 0; }
           else u.iRoom.value[slot].set(0, 0, 0, 0);
@@ -126,7 +139,15 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
           gl.bindTexture(target, depth);
           gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
           gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-          gl.texSubImage3D(target, 0, 0, 0, slot, width, height + 96, 1, gl.RED, gl.UNSIGNED_BYTE, bytes);
+          if (depthData instanceof Uint8Array) {
+            gl.texSubImage3D(target, 0, 0, 0, slot, width, height + 96, 1, gl.RED, gl.UNSIGNED_BYTE, depthData);
+          } else {
+            gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+            gl.texSubImage3D(target, 0, 0, 0, slot, width, height + 96, 1, gl.RED, gl.UNSIGNED_BYTE, depthData);
+            gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.BROWSER_DEFAULT_WEBGL);
+            depthData.close();
+            rangeBitmap = undefined;
+          }
           renderer.state.unbindTexture();
         }
         await next();
@@ -155,6 +176,7 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
       retry.set(close ? -id - 1 : id, performance.now() + 30000);
       console.warn('Interior unavailable', shop.slug, e);
     } finally {
+      rangeBitmap?.close();
       active.delete(slot);
       dirty = true;
     }
@@ -180,16 +202,22 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
         if (wanted !== id) return pair;
         return pair.concat(await Promise.all([2, 3].map(tile)));
       }
-      const ranges = () => replace && wanted === id ? read('range.gz', width * height * 4) : undefined;
+      const webp = isDepthWebp(list[id]);
+      const ranges = () =>
+        replace && wanted === id
+          ? webp
+            ? Promise.all([0, 1, 2, 3].map((n) => need(dir + 'range' + n + '.webp', (r) => r.blob(), { priority: 'high' })))
+            : read('range.gz', width * height * 4)
+          : undefined;
       const tags = () => replace && wanted === id && list[id].cards ? read('cards.gz', width * 96 + 1152) : undefined;
       // At the pane, enqueue the complete current view in one turn. Waiting
       // for a decode between requests puts each behind more street traffic.
-      const [tiles, bytes, cards] = looking
+      const [tiles, depthData, cards] = looking
         ? await Promise.all([lightTiles(), ranges(), tags()])
         : [await lightTiles(), await ranges(), await tags()];
       if (wanted !== id || tiles.length !== 4) return;
       const upload = uploads.then(async () => {
-        if (bytes) {
+        if (depthData) {
           u.iNear.value.set(0, 0, 0, 0);
           residents[start] = -1;
           u.iPrint.value = 0;
@@ -197,15 +225,33 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
         }
         for (let i = 0; i < 4; i++) {
           const slot = start + i;
-          if (bytes) {
-            await next();
-            gl.bindTexture(target, depth);
-            gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-            gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-            gl.texSubImage3D(target, 0, 0, 0, slot, width, height, 1, gl.RED, gl.UNSIGNED_BYTE,
-              bytes.subarray(i * width * height, (i + 1) * width * height));
-            if (!i && cards) gl.texSubImage3D(target, 0, 0, height, slot, width, 96, 1, gl.RED, gl.UNSIGNED_BYTE, cards.subarray(1152));
-            renderer.state.unbindTexture();
+          if (depthData) {
+            if (depthData instanceof Uint8Array) {
+              await next();
+              gl.bindTexture(target, depth);
+              gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+              gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+              gl.texSubImage3D(target, 0, 0, 0, slot, width, height, 1, gl.RED, gl.UNSIGNED_BYTE,
+                depthData.subarray(i * width * height, (i + 1) * width * height));
+              if (!i && cards) gl.texSubImage3D(target, 0, 0, height, slot, width, 96, 1, gl.RED, gl.UNSIGNED_BYTE, cards.subarray(1152));
+              renderer.state.unbindTexture();
+            } else {
+              const slice = await createImageBitmap(depthData[i], bitmapOpts);
+              try {
+                if (slice.width !== width || slice.height !== height) throw Error('Incomplete room data');
+                await next();
+                gl.bindTexture(target, depth);
+                gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+                gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+                gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+                gl.texSubImage3D(target, 0, 0, 0, slot, width, height, 1, gl.RED, gl.UNSIGNED_BYTE, slice);
+                gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.BROWSER_DEFAULT_WEBGL);
+                if (!i && cards) gl.texSubImage3D(target, 0, 0, height, slot, width, 96, 1, gl.RED, gl.UNSIGNED_BYTE, cards.subarray(1152));
+                renderer.state.unbindTexture();
+              } finally {
+                slice.close();
+              }
+            }
           }
           await next();
           gl.bindTexture(target, light);

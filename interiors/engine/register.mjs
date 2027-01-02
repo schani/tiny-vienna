@@ -67,9 +67,12 @@ for (const dir of readdirSync(base).sort()) {
   const projection = [w * scale, h * scale];
   const ratio = projection[0] / w / (projection[1] / h);
   if (!(ratio >= 0.9 && ratio <= 1.1)) throw Error('Distorted projection at ' + slug);
-  const fine = existsSync(base + dir + '/detail/range.gz');
+  const baseWebp = existsSync(base + dir + '/range.webp');
+  const fineWebp = existsSync(base + dir + '/detail/range0.webp');
+  const fine = fineWebp || existsSync(base + dir + '/detail/range.gz');
   const cards = fine && existsSync(base + dir + '/detail/cards.gz');
-  const close = fine || existsSync(base + dir + '/close/range.gz');
+  const close = fine || existsSync(base + dir + '/close/range.webp') || existsSync(base + dir + '/close/range.gz');
+  const depthWebp = baseWebp && (!fine || fineWebp);
   if (close) {
     const eye = a.y0 + ((1.7 - a.y0) * h) / ((top ?? a.y1) - a.y0);
     // Legacy captures all used a fixed eye at 1.70 metres.
@@ -86,6 +89,7 @@ for (const dir of readdirSync(base).sort()) {
     close,
     fine,
     cards,
+    ...(depthWebp ? { depthWebp: true } : {}),
     nx,
     nz,
     x: x0 + (x1 - x0) * at - nx * recess + nz * (along[slug] ?? 0),

@@ -83,12 +83,20 @@ def captures(folder, room, light):
     cards=gzip.decompress((detail/'cards.gz').read_bytes()) if room.get('cards',False) else bytes(1152+1920*96)
     inputs=folder/'captures'
     with inputs.open('wb') as f:
-        f.write(gzip.decompress((path/'range.gz').read_bytes()))
-        data=gzip.decompress((detail/'range.gz').read_bytes())
-        tile=1920*1200
-        for k in range(4):
-            f.write(data[k*tile:(k+1)*tile])
-            f.write(cards[1152:] if k==0 else bytes(1920*96))
+        if (path/'range.webp').exists():
+            f.write(np.asarray(Image.open(path/'range.webp').convert('L'), dtype=np.uint8).tobytes())
+        else:
+            f.write(gzip.decompress((path/'range.gz').read_bytes()))
+        if (detail/'range0.webp').exists():
+            for k in range(4):
+                f.write(np.asarray(Image.open(detail/f'range{k}.webp').convert('L'), dtype=np.uint8).tobytes())
+                f.write(cards[1152:] if k==0 else bytes(1920*96))
+        else:
+            data=gzip.decompress((detail/'range.gz').read_bytes())
+            tile=1920*1200
+            for k in range(4):
+                f.write(data[k*tile:(k+1)*tile])
+                f.write(cards[1152:] if k==0 else bytes(1920*96))
         f.write(unpack(path/(light+'.ktx2')).tobytes())
         for k in range(4):
             f.write(unpack(detail/f'{light}{k}.ktx2').tobytes())

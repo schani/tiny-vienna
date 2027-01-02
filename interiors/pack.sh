@@ -40,7 +40,7 @@ if [[ $mode == detail ]]; then
   if [[ -z ${OUTPUT:-} ]]; then
     cd "$repo"
     node "$src/engine/register.mjs"
-    rm -f "$outdir/close/"{day.ktx2,lamp.ktx2,range.gz,room.json}
+    rm -f "$outdir/close/"{day.ktx2,lamp.ktx2,range.gz,range.webp,room.json}
   fi
   exit 0
 fi
@@ -48,14 +48,14 @@ fi
 for light in day lamp; do
   "$scratch/room.sh" 780 nice "$basis" -max_threads 4 -xuastc_ldr_6x6 -xuastc_arith -effort 2 -quality 89 -mipmap -output_file "$out/$light.ktx2" "$light.png"
 done
-bytes=$(stat -c %s "$out"/{range.gz,day.ktx2,lamp.ktx2} | awk '{n+=$1} END {print n}')
+bytes=$(stat -c %s "$out"/{range.webp,day.ktx2,lamp.ktx2} | awk '{n+=$1} END {print n}')
 if [[ "$mode" == close ]]; then
-  bytes=$((bytes + $(stat -c %s "${outdir%/close}"/{range.gz,day.ktx2,lamp.ktx2} | awk '{n+=$1} END {print n}')))
+  bytes=$((bytes + $(stat -c %s "${outdir%/close}"/{range.webp,day.ktx2,lamp.ktx2} | awk '{n+=$1} END {print n}')))
 fi
 echo "$bytes bytes"
 test "$bytes" -le 5000000
 mkdir -p "$outdir"
-cp "$out"/{day.ktx2,lamp.ktx2,range.gz} "$outdir/"
+cp "$out"/{day.ktx2,lamp.ktx2,range.webp} "$outdir/"
 metadata "$outdir"
 if [[ -z ${OUTPUT:-} ]]; then
   cd "$repo"

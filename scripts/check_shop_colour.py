@@ -33,6 +33,10 @@ def correspondences(room, folder):
     w, h = room['projection']
     d = room['d']
     def depth(base):
+        if (base/'range.webp').exists():
+            return np.asarray(Image.open(base/'range.webp').convert('L'), dtype=np.uint8)
+        if (base/'range0.webp').exists():
+            return np.vstack([np.asarray(Image.open(base/f'range{k}.webp').convert('L'), dtype=np.uint8) for k in range(4)])
         return np.frombuffer(gzip.decompress((base/'range.gz').read_bytes()),
                              dtype=np.uint8).reshape(-1, 1920)
     far, near = depth(folder), depth(folder/'detail')

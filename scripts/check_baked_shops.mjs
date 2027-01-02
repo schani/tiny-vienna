@@ -1,7 +1,7 @@
 // node scripts/check_baked_shops.mjs [slug ...]
 // Check every registered capture. Apply the 6 MB delivery budget to the selected additions.
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { build } from 'esbuild';
 
@@ -21,6 +21,26 @@ async function checkData(file, length) {
     assert(plain.equals(bytes), file);
   }
 }
+function checkLosslessWebp(file, width, height) {
+  const b = readFileSync(file);
+  assert.equal(b.toString('ascii', 0, 4), 'RIFF', file);
+  assert.equal(b.toString('ascii', 8, 12), 'WEBP', file);
+  let pos = 12, sawVp8l = false;
+  while (pos + 8 <= b.length) {
+    const cc = b.toString('ascii', pos, pos + 4);
+    const sz = b.readUInt32LE(pos + 4);
+    assert(!['ICCP', 'EXIF', 'XMP ', 'VP8 '].includes(cc), file + ' unexpected chunk ' + cc);
+    if (cc === 'VP8L') {
+      assert.equal(b[pos + 8], 0x2f, file);
+      const bits = b.readUInt32LE(pos + 9);
+      assert.equal((bits & 0x3fff) + 1, width, file + ' width');
+      assert.equal(((bits >> 14) & 0x3fff) + 1, height, file + ' height');
+      sawVp8l = true;
+    }
+    pos += 8 + sz + (sz & 1);
+  }
+  assert(sawVp8l, file + ' missing VP8L');
+}
 await assert.rejects(roomData(new Response(new Uint8Array(10)), 12), /Incomplete room data/);
 
 const rooms = JSON.parse(readFileSync('src/geometry/interiors.json', 'utf8'));
@@ -36,8 +56,16 @@ for (const room of rooms) {
   assert(fine && room.close, slug + ' missing near capture');
   const root = base + slug + '/';
   for (const dir of ['', 'detail/']) {
-    const range = root + dir + 'range.gz';
-    await checkData(range, 1920 * (dir ? 4800 : 1296));
+    if (room.depthWebp) {
+      if (dir) {
+        for (const tile of [0, 1, 2, 3]) checkLosslessWebp(root + dir + 'range' + tile + '.webp', 1920, 1200);
+      } else {
+        checkLosslessWebp(root + 'range.webp', 1920, 1296);
+      }
+    } else {
+      assert(existsSync(root + dir + 'range.gz'), root + dir + 'range.gz missing');
+      await checkData(root + dir + 'range.gz', 1920 * (dir ? 4800 : 1296));
+    }
     if (dir && room.cards) await checkData(root + dir + 'cards.gz', 1920 * 96 + 1152);
     for (const light of ['day', 'lamp']) {
       for (const tile of dir ? [0, 1, 2, 3] : ['']) {
