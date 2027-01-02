@@ -6,7 +6,7 @@ import { trees } from './plan';
 // Only the polished horizontal tops pay for this approximation.
 export const reflected = `
   vec3 brRay=normalize(q-brEye);
-  float brFresnel=.045+.86*pow(1.-abs(brRay.y),5.);
+  float brFresnel=.073+.81*pow(1.-abs(brRay.y),5.);
   brRay.y=abs(brRay.y);
   float brT=min((12.4-q.y)/max(.01,brRay.y),(5.05-q.z)/max(.01,brRay.z));
   vec3 brHit=q+brT*brRay;
@@ -28,6 +28,8 @@ export const reflected = `
     .join('\n')}
   vec3 brScene=mix(vec3(.12,.087,.042),vec3(1.55,1.44,1.29),brSky);
   brScene=mix(brScene,vec3(.043,.089,.018),brCover);
+  float vein=sin(q.x*26.+q.z*34.+sin(q.z*12.)+2.*sin(q.x*6.));
+  outgoingLight*=.93+.052*vein+.082*smoothstep(.98,1.,vein);
   outgoingLight=mix(outgoingLight,brScene*(1.-.92*brDusk),brFresnel);
 `;
 
@@ -87,6 +89,6 @@ export const barRim = `
     float brRim=pow(1.-brN,3.);
     float brStrip=pow(max(0.,1.-abs(brN-.79)),22.);
     float brTube=smoothstep(1.87,2.28,q.y)*step(-6.2,q.z);
-    outgoingLight+=vec3(1.,.78,.48)*brDusk*smoothstep(-8.42,-7.38,q.z)*(.031+.29*brRim+.33*brStrip+brTube*.39);
+    outgoingLight+=vec3(1.,.78,.48)*brDusk*smoothstep(-8.10,-7.46,q.z)*(.031+.29*brRim+.33*brStrip+brTube*.7);
   }
 `;

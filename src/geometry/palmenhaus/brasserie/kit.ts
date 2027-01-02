@@ -89,7 +89,7 @@ export class Kit {
         outgoingLight+=diffuseColor.rgb*(vec3(1.,.81,.58)*brBounce+
           vec3(1.,.72,.52)*brWarm*(1.-.62*metalnessFactor));
         ${f === 'linen' ? 'outgoingLight+=diffuseColor.rgb*vec3(.37,.33,.26)*(1.-brDusk);' : ''}
-        ${f === 'light' ? 'outgoingLight=diffuseColor.rgb*mix(.47,1.1,brDusk)*mix(1.,.117,step(8.3,-q.z));' : ''}
+        ${f === 'light' ? 'outgoingLight=diffuseColor.rgb*mix(.47,1.1,brDusk)*mix(1.,.078,step(8.3,-q.z));' : ''}
         ${f === 'oak' ? oakGrain : f === 'stone' ? patina : f === 'top' ? reflected : f === 'leather' ? upholstery : ''}
         ${f === 'oak' || f === 'lacquer' ? barFinish : ''}
         ${f === 'metal' || f === 'glass' ? barRim : ''}
@@ -199,7 +199,7 @@ export class Kit {
       () =>
         new T.LatheGeometry(
           [new T.Vector2(0.036, 0), new T.Vector2(0.036, 0.69), new T.Vector2(0.015, 0.8), new T.Vector2(0.015, 1)],
-          9,
+          8,
         ),
       'lacquer',
       c,
@@ -261,12 +261,12 @@ export class Kit {
   cyl(f: Finish, c: number, x: number, y: number, z: number, r: number, h: number, taper = 1, n = 12) {
     this.add('c' + taper + '/' + n, () => capped(taper, n), f, c, x, y, z, r, h, r);
   }
-  rod(f: Finish, c: number, x: number, y: number, z: number, X: number, Y: number, Z: number, r: number) {
+  rod(f: Finish, c: number, x: number, y: number, z: number, X: number, Y: number, Z: number, r: number, taper = 1) {
     const v = new T.Vector3(X - x, Y - y, Z - z),
       h = v.length();
     this.add(
-      'rod',
-      () => capped(1, 6),
+      taper === 1 ? 'rod' : 'c' + taper + '/6',
+      () => capped(taper, 6),
       f,
       c,
       (x + X) / 2,

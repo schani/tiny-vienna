@@ -35,13 +35,13 @@ export async function contact(checkpoint: () => Promise<void>) {
     await checkpoint();
   }
   for (const { x, z } of tables) {
-    shadow(x, z, 0.08, 0.08, 0.61, 0.83);
-    shadow(x, z, 0, 0, 0.34, 0.88);
+    shadow(x, z, 0.066, 0.066, 0.53, 0.78);
+    shadow(x, z, 0, 0, 0.27, 0.86);
   }
   await checkpoint();
   for (const { x, z, kind } of seats) {
     if (kind !== 'bench')
-      shadow(x - centre, z, 0.075, 0.075, kind === 'stool' ? 0.29 : 0.42, kind === 'stool' ? 0.43 : 0.75);
+      shadow(x - centre, z, 0.075, 0.075, kind === 'stool' ? 0.26 : 0.36, kind === 'stool' ? 0.41 : 0.64);
   }
   for (const [x, z] of trees) shadow(x, z, 0.16, 0.16, 0.57, 0.96);
   shadow(0, -6.23, 8.31, 0.29, 0.55, 0.88);
