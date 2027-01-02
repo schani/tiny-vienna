@@ -374,42 +374,111 @@ function lionPort(s: Sculpt, R: number, st: string, m: string) {
   }, 0.0165);
 }
 
+/** Jointed stone steps. Turn each recessed joint over the worn nose,
+ * fading it under the next riser. The central disk closes the tread. */
+function fountainStep(s: Sculpt, ring: P2, i: number, stone: string, round = false) {
+  const top = (i+1) * .16;
+  const cuts: Array<[number, number, number]> = [];
+  let length = 0;
+  const pitch = round ? 1.17 + .019 * i : 1.28;
+  let next = pitch * (i % 2 ? .41 : .81);
+  ring.forEach(([x,z], j) => {
+    const [u,v] = ring[(j+1)%ring.length];
+    const span = Math.hypot(u-x,v-z);
+    cuts.push([x,z,0]);
+    while (next < length+span) {
+      const d = next-length;
+      if (d>.026 && d<span-.026) for (const w of [-.014, 0, .014]) {
+        const t = (d+w)/span;
+        cuts.push([x+(u-x)*t, z+(v-z)*t, w===0 ? .007 : 0]);
+      }
+      next += pitch;
+    }
+    length += span;
+  });
+  const rows: V3[][] = [[0,-.16],[0,-.014],[.005,-.005],[.016,0],[.43,0]].map(([inset,h]) => {
+    const row = cuts.map(([x,z,joint]): V3 => {
+      const k = 1 - (inset + (h<0 ? joint : 0)) / Math.hypot(x,z);
+      return [x*k, top+h-(h>-.01 ? joint : 0), z*k];
+    });
+    return [...row,row[0]];
+  });
+  // Close on the axis. The last row has a single welded point.
+  rows.push(rows[0].map((): V3 => [0,top,0]));
+  const mesh = s['hard'], start = mesh.pos.length;
+  net(s, rows, {far:true, front:null, m:stone, crease:38});
+  const joints = new Set<string>();
+  const key = (x: number, y: number, z: number) => [x,y,z].map(v=>Math.round(v*1e4)).join();
+  for (const row of rows.slice(0,-1)) cuts.forEach((cut,j) => {
+    if (cut[2]) joints.add(key(...row[j]));
+  });
+  for (let j=start; j<mesh.pos.length; j+=3) {
+    if (joints.has(key(mesh.pos[j],mesh.pos[j+1],mesh.pos[j+2]))) {
+      for (let k=0;k<3;k++) mesh.col[j+k] = Math.round(mesh.col[j+k]*.59);
+    }
+  }
+}
+
 /** Graben fountain (J. M. Fischer, 1804): moulded octagonal basin, pedestal with two reliefs and two spouting lions, lead saint with a boy. */
 function grabenFountain(s: Sculpt, saint: 'josef' | 'leopold') {
   const st = '#e4e3df';
   const lead = '#5a6060';
   const br = '#4c5252';
   s.nearTris = saint === 'leopold' ? 112000 : 125000;
-  [3.95, 3.6, 3.25].forEach((r, i) => s.frustum(ngon(r, 8), ngon(r, 8), i * .16, (i + 1) * .16, '#b4b2ae', 'top'));
-  // leopoldsbrunnen/5 and josefsbrunnen/0. The broad hollow below the
-  // rolled rim ends on a bead. Only the foot breaks forward at the joints.
+  [3.95, 3.6, 3.25].forEach((r, i) => fountainStep(s, ngon(r, 8), i, '#b4b2ae'));
+  // Profile at the middle of the front return, from the two Graben
+  // photographs. Radii here describe the plain face, measured out to
+  // its virtual corner. The projecting strips add 7 cm on the outside.
   const profile: P2 = [
-    [2.98,.48], [2.98,.555], [2.94,.585], [2.92,.65], [2.85,.69],
-    [2.83,.73], [2.86,.758], [2.86,.809], [2.835,.833], [2.785,.852],
-    [2.745,.915], [2.735,1.035], [2.756,1.142], [2.811,1.257], [2.88,1.355],
-    [2.88,1.393], [2.955,1.418], [2.969,1.468], [2.956,1.506], [2.927,1.518],
-    [2.63,1.518], [2.60,1.492], [2.60,1.39], [2.60,.48], [2.98,.48],
+    [2.91,.48], [2.91,.637], [2.896,.655], [2.85,.663],
+    [2.85,.676], [2.901,.696], [2.924,.731], [2.921,.758], [2.898,.786],
+    [2.84,.80], [2.812,.842], [2.81,.875], [2.833,.905],
+    [2.857,.95], [2.863,1.035], [2.849,1.115], [2.826,1.19],
+    [2.825,1.227], [2.845,1.267], [2.852,1.287], [2.844,1.312],
+    [2.812,1.336], [2.777,1.355], [2.771,1.386], [2.81,1.413],
+    [2.88,1.432], [2.898,1.451], [2.898,1.505], [2.884,1.518],
+    [2.63,1.518], [2.60,1.492], [2.60,1.476], [2.60,1.46], [2.60,1.444], [2.60,1.39], [2.60,.48], [2.91,.48],
   ];
   const M = s['hard'], start = M.pos.length;
   // Sweep a continuous section without internal caps. The narrow strips
   // at slab ends carry the darker runs where water spills from the joints.
-  const cuts = [0, .022, .09, .32, .65, .91, .978];
+  const half = [0, .014, .072, .112, .117, .12, .124, .129, .169, .18, .184, .19, .218, .29, .37, .436];
+  const cuts = [...half, .5, ...half.slice(1).reverse().map(t => 1 - t)];
   net(s, profile.map(([r, y]) => {
     const ring = ngon(r, 8);
     const row = ring.flatMap(([x, z], i) => cuts.map((t): V3 => {
       const [u, v] = ring[(i + 1) % 8];
-      const joint = Math.min(t, 1 - t);
-      const k = 1 + (y < .69 && joint < .09 ? .013 : 0);
+      const end = Math.min(t, 1 - t);
+      // The coping breaks forward over each pilaster. Return square
+      // to the panel with a worn arris. Leave the water side continuous.
+      const rise = r < 2.7 ? 0 : end < .114 ? .07 : end < .119 ? .063 : end < .122 ? .009 : 0;
+      const wear = Math.sin(y * 29 + i * 4.5 + t * 13);
+      const seam = r > 2.7 && Math.abs(end - .184) < .001 ? .005 + .003 * wear : 0;
+      const k = 1 + (rise - seam) / r;
       return [(x + t * (u - x)) * k, y, (z + t * (v - z)) * k];
     }));
     return [...row, row[0]];
   }), { far: true, front: null, m: st, crease: 33 });
   for (let i = start; i < M.pos.length; i += 3) {
     const x = M.pos[i], y = M.pos[i + 1], z = M.pos[i + 2];
-    const a = Math.atan2(x, z) * 4 / Math.PI, d = Math.abs(a - Math.floor(a) - .5);
-    const run = Math.exp(-d * 55) * (23 + 10 * Math.sin(Math.floor(a) * 4.7 + (saint === 'josef' ? 1 : 0)));
-    const wash = 33 * Math.exp(-((y - .84) ** 2) * 430) + 18 * Math.exp(-((y - 1.391) ** 2) * 910);
-    for (let k = 0; k < 3; k++) M.col[i + k] -= Math.round(wash + run * (y > 1.5 ? .23 : 1));
+    const a = Math.atan2(x, z) * 4 / Math.PI, bay = Math.round(a);
+    const rot = (a - bay) * Math.PI / 4;
+    const end = .5 - Math.abs(Math.tan(rot)) / (2 * Math.tan(Math.PI / 8));
+    const phase = bay * 4.7 + (saint === 'josef' ? 1 : 0);
+    const inside = Math.hypot(x, z) * Math.cos(rot) < 2.49;
+    const lime = inside ? 26 * Math.exp(-(((y - 1.462) / .013) ** 2)) : 0;
+    // Dark seam through the slab beside the return and a narrow trail
+    // along the vertical shoulder. Both feed the groove above the roll.
+    const fall = Math.max(0, 1.445 - y);
+    const erosion = Math.sin(phase + 39 * y + (rot > 0 ? 2 : 0));
+    const fill = .65 + .35 * Math.sin(phase * 3 + 21 * y + erosion);
+    const seam = (96 + 14 * Math.sin(phase)) * fill * Math.exp(-Math.abs(end - .184) * (215 + 97 * erosion));
+    const run = (41 + 15 * Math.cos(phase) + 19 * erosion) * Math.exp(-Math.abs(end - .12) * 108);
+    const drip = Math.max(0, Math.sin(phase + 57 * a) * .55 + Math.sin(phase + 31 * a) * .45);
+    const wash = inside ? 18 : 55 * Math.exp(-((y - .833) ** 2) * 455)
+      + 80 * Math.exp(-((y - 1.382) ** 2) * 382)
+      + (y > 1.44 ? .32 : 1) * (seam + run * Math.exp(-fall * 1.7) + 43 * drip * Math.exp(-fall * 4));
+    for (let k = 0; k < 3; k++) M.col[i + k] = Math.max(40, M.col[i + k] - Math.round(wash - lime));
   }
   s.water(ngon(2.6, 8), 1.452);
   // pedestal: plain foot, band of running waves, die, leaf moulding, baluster cornice
@@ -909,16 +978,55 @@ export default works(
         const right = q.concat(q.map(([x, z]): [number, number] => [x, -z]).reverse());
         return right.concat(right.map(([x, z]): [number, number] => [-x, z]).reverse()).filter(([x, z], i, l) => { const p = l[(i + l.length - 1) % l.length]; return Math.hypot(x - p[0], z - p[1]) > 1e-3; });
       };
-      const plan = round([...arc(2.62, 74, 14), cp(0, 0.13), cp(0.38, 0.13), cp(0.38, 0), cp(1.6, 0), cp(1.6, 0.13), cp(2.0, 0.13), [cp(2.0, 0.13)[0], 2.3], [3.93, 2.3]]);
-      const inner = round([...arc(2.28, 74, 14), cp(0, -0.95), cp(0.38, -0.95), cp(0.38, -0.95 + 1e-2), cp(1.52, -0.94), cp(1.52, -0.95), cp(1.6, -0.95), [3.59, 2.4], [3.58, 2.38]]);
-      const foot = round([...arc(2.62, 80, 14), [4.05, 3.72]]);
-      for (let i = 0; i < 4; i++) { const o = offset(foot, 1.42 - i * 0.36); s.frustum(o, o, i * 0.16, (i + 1) * 0.16, '#909190'); }
+      // Five broad voussoirs across the centre and two ends. The
+      // three narrow stations at a joint follow the full profile.
+      const angles = Array.from({length:15}, (_,i) => i * 74/14)
+        .concat(...[12.8, 38.4, 64].map(a => [a-.29,a,a+.29])).sort((a,b) => a-b);
+      const endArc = (r: number): P2 => angles.map(a => [r*Math.sin(a*deg), 3.4+r*Math.cos(a*deg)]);
+      const plan = round([...endArc(2.62), cp(0, 0.13), cp(0.38, 0.13), cp(0.38, 0), cp(1.6, 0), cp(1.6, 0.13), cp(2.0, 0.13), [cp(2.0, 0.13)[0], 2.3], [3.93, 2.3]]);
+      const inner = round([...endArc(2.28), cp(0, -0.95), cp(0.38, -0.95), cp(0.38, -0.95 + 1e-2), cp(1.52, -0.94), cp(1.52, -0.95), cp(1.6, -0.95), [3.59, 2.4], [3.58, 2.38]]);
+      // A circular flight in front of each bulge, with a short return
+      // onto the straight steps under the reclining river figures.
+      for (let i = 0; i < 4; i++) {
+        const d = 1.42 - i * .36, r = 2.62 + d;
+        const z = 3.855 + .95 * d, back = 3.56 + .8 * d;
+        // End each concentric arc at its own landing. Offsetting
+        // the re-entrant corner would fold the last few treads back.
+        const angle = Math.acos((z - 3.4) / r) / deg;
+        const o = round([...arc(r, angle, 20), [3.08 + d, z], [3.08 + d, back], [4.05 + d, back]]);
+        fountainStep(s, o, i, '#909190', true);
+      }
       const y0 = 0.64;
-      // Neuer Markt, 0.jpg: the rolled edge is a narrow line above
-      // the water. Keep the central bronze at the same surveyed height.
-      moulded(s, plan, [[.06, 0], [.06, .12], [.03, .15], [.03, .19], [-.05, .24], [-.1, .33],
-        [-.09, .44], [-.02, .54], [.05, .61], [.06, .665], [.03, .705], [-.04, .72],
-        [-.04, .758], [.037, .786], [.065, .818], [.065, .853], [.03, .88]], y0, st, false);
+      // Neuer Markt, Thomas Ledl. The front course rises past the
+      // low roll, swells under the neck, then turns back at the lip.
+      // Keep the landing under the bronzes flush with the water rim.
+      const section: P2 = [[.038, 0], [.038, .126], [.026, .145], [.028, .157],
+        [.06, .177], [.071, .221], [.06, .249], [.029, .27], [.025, .323],
+        [.045, .409], [.09, .512], [.115, .562], [.119, .61], [.105, .657],
+        [.074, .679], [-.012, .697], [-.034, .719], [-.034, .755],
+        [.025, .777], [.062, .797], [.071, .829], [.065, .855], [.03, .88]];
+      const wall = s['hard'], first = wall.pos.length;
+      net(s, section.map(([d, h]) => {
+        const ring = offset(plan, d);
+        const row = ring.map(([x, z], i): V3 => {
+          const [a, b] = plan[i];
+          const roundEnd = Math.abs(b) > 4.08;
+          const angle = Math.atan2(Math.abs(a), Math.abs(b)-3.4) / deg;
+          const joint = roundEnd && Math.abs(angle % 25.6 - 12.8) < .01 && h < .88 ? .006 : 0;
+          // Straight seats have a shorter die above their plinth.
+          const lift = roundEnd ? 0 : .10 * Math.sin(h / .88 * Math.PI);
+          return [x - Math.sign(x)*joint*Math.sin(angle*deg), y0 + h + lift, z - Math.sign(z)*joint*Math.cos(angle*deg)];
+        });
+        return [...row, row[0]];
+      }), { far: true, front: null, m: st, crease: 36 });
+      for (let i = first; i < wall.pos.length; i += 3) {
+        const h = wall.pos[i + 1] - y0;
+        const dark = 32 * Math.exp(-((h - .724) ** 2) * 530) + 20 * Math.exp(-((h - .161) ** 2) * 1000);
+        const z = Math.abs(wall.pos[i+2])-3.4;
+        const angle = Math.atan2(Math.abs(wall.pos[i]), z) / deg;
+        const seam = z > .68 && Math.abs(angle % 25.6 - 12.8) < .13 ? 51 : 0;
+        for (let k = 0; k < 3; k++) wall.col[i+k] = Math.max(32, wall.col[i+k] - Math.round(dark + seam));
+      }
       const rim = y0 + .88;
       const wy = rim - .04;
       const edge = offset(plan, 0.03);
@@ -948,7 +1056,7 @@ export default works(
       moulded(s, oct, [[0, 0.7], [0.03, 0.73], [0.08, 0.77], [0.08, 0.82], [0.02, 0.84]], py, ps);
       s.lathe([[0.6, py + 0.82], [0.6, py + 0.9], [0.57, py + 0.93], [0.55, py + 1.0], [0.5, py + 1.03], [0.44, py + 1.05], [0.44, py + 1.12], [0, py + 1.12]], ps, 40);
       const vy = py + 1.1;
-      s.tone = '#5d8a7b';
+      s.tone = '#647f76';
       s.piece(() => {
         // scrolls on the four arms
         for (const a of [0, 90, 180, 270]) s.at({ pos: [0, py, 0], ry: a }, () => s.detail(() => {
