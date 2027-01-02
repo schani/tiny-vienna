@@ -202,7 +202,7 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
     const groups = [...byOff.entries()].sort((a, b) => a[0] - b[0]);
     const runs: Array<{ from: number; to: number; groups: Array<[number, Slot[]]> }> = [];
     for (const entry of groups) {
-      const [off, list] = entry, l = list[0].shape.lods[1], last = runs[runs.length - 1], to = off + codedOf(l);
+      const [off, list] = entry, l = list[0].shape.lods[1], last = runs[runs.length - 1], to = off + (l.packed ?? codedOf(l));
       if (last && off - last.to < BETWEEN && to - last.from <= SPAN) {
         last.to = Math.max(last.to, to);
         last.groups.push(entry);
@@ -217,7 +217,10 @@ export function buildStatues(records: StatueRecord[], arrived: (far: THREE.Mesh[
           const [bin] = await Promise.all([farPart(run.from, run.to, urgent), MeshoptDecoder.ready]);
           for (const [off, list] of run.groups) {
             if (due()) await breath();
-            const l = list[0].shape.lods[1], decoded = statueBytes(new Uint8Array(bin, off - run.from, codedOf(l)), l);
+            const l = list[0].shape.lods[1];
+            const block = new Uint8Array(bin, off - run.from, l.packed ?? codedOf(l));
+            const coded = l.packed ? new Uint8Array(await new Response(new Blob([block]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()) : block;
+            const decoded = statueBytes(coded, l);
             list.forEach((slot, idx) => {
               const m = statueMesh(idx ? decoded.slice(0) : decoded, l, slot.r.id === 'herkules' ? 0.6 : undefined, finish(slot.r), false);
               m.userData.record = slot.r;

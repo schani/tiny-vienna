@@ -3,6 +3,8 @@ import { MeshoptDecoder } from 'meshoptimizer/decoder';
 export interface StatueLod {
   /** where it begins in its file, and how long its four parts are there: places, directions, colours, indices */
   off: number;
+  /** Stored length of a separately deflated far mesh, if smaller. */
+  packed?: number;
   /** Largest projected span in device pixels tested for this far mesh. */
   px?: number;
   len: [number, number, number, number];

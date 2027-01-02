@@ -4,7 +4,7 @@ import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, s
 import { readFile, unlink, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
-import { deflateRaw, gzip } from 'node:zlib';
+import { deflateRaw, deflateRawSync, inflateRawSync, gzip } from 'node:zlib';
 import { buildSync } from 'esbuild';
 import { defineConfig, type Plugin } from 'vite';
 import { duplicates } from './scripts/duplicates.mjs';
@@ -157,6 +157,28 @@ function packData(): Plugin {
         await writeFile(people + '.head', raw.subarray(0, 4 + raw.readUInt32LE(0)));
         await writeFile(people + '.gz', await promisify(gzip)(raw, { level: 9 }));
         await unlink(people);
+      }
+      // Keep the far catalogue range-addressable. Compress independently
+      // only when the transfer saving justifies opening an inflater.
+      const far = join(out, 'data/statues.bin'), list = join(out, 'data/statues.json');
+      if (existsSync(far) && existsSync(list)) {
+        const raw = await readFile(far), records = JSON.parse(await readFile(list, 'utf8'));
+        const blocks: Buffer[] = [];
+        let offset = 0;
+        for (const { lods: [, lod] } of records) {
+          const bytes = lod.len.reduce((a: number, b: number) => a + b, 0);
+          const src = raw.subarray(lod.off, lod.off + bytes);
+          const packed = bytes > 1024 ? deflateRawSync(src, { level: 9 }) : src;
+          lod.off = offset;
+          if (bytes - packed.length > 1024) {
+            if (!inflateRawSync(packed).equals(src)) throw new Error('Bad far statue block');
+            lod.packed = packed.length;
+          }
+          blocks.push(lod.packed ? packed : src);
+          offset += lod.packed ?? bytes;
+        }
+        await writeFile(far, Buffer.concat(blocks));
+        await writeFile(list, JSON.stringify(records));
       }
       const roadsJson = join(out, 'data/roads-detail.json');
       if (existsSync(roadsJson)) {
