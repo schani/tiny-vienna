@@ -1408,7 +1408,6 @@ export class Stage {
             still.state = job.state;
             still.cast = job.cast;
             still.at = performance.now();
-            this.copiedValid = false;
           }
           this.stillJob = null;
           me.key = '';
@@ -1434,7 +1433,7 @@ export class Stage {
       const narrow = !me.water.length && G.gMirrorAt.value.w === 0
         && this.shadowFrustumBox(still.light.shadow.matrix, camera, SHADED + stillDist + 10, still.light.shadow.mapSize.x, this.shadowClipBox);
       const clipBox = narrow ? this.shadowClipBox : null;
-      this.copyShadows(still.light, all.light, eye, clipBox);
+      this.copyShadows(still.light, all.light);
       const swaying = grove.shades.sway({ x: still.x, z: still.z, r: SWAYING }, texelsOf(still));
       if (!clipBox || (clipBox[2] > clipBox[0] && clipBox[3] > clipBox[1])) {
         this.castShadows(all.light, [...this.parts.moving, ...swaying], false, clipBox);
@@ -1844,49 +1843,24 @@ export class Stage {
     renderer.setRenderTarget(null);
   }
 
-  /** the part of a shadow map within some 60 m, into another of the same aim */
-  private copyShadows(from: THREE.DirectionalLight, to: THREE.DirectionalLight, eye: THREE.Vector3, clipBox: [number, number, number, number] | null = null): void {
+  /** Copies the full static shadow map into the combined moving+static shadow map.
+   * On tile-based Apple GPUs a full-target blit replaces the depth buffer cleanly
+   * without a read-modify-write tile load or dropping depth compression. */
+  private copyShadows(from: THREE.DirectionalLight, to: THREE.DirectionalLight): void {
     const { renderer } = this;
     const gl = renderer.getContext() as WebGL2RenderingContext;
     const frame = (l: THREE.DirectionalLight) => (renderer.properties.get(this.maps.get(l)!) as { __webglFramebuffer: WebGLFramebuffer }).__webglFramebuffer;
     const size = from.shadow.mapSize.x;
-    const at = this.copyAt.copy(eye).applyMatrix4(from.shadow.matrix);
-    const half = Math.ceil((62 / (2 * SHADED)) * size);
-    const x = Math.round(at.x * size), y = Math.round(at.y * size);
-    const el = from.shadow.matrix.elements;
-    let same = this.copiedValid;
-    if (same) {
-      for (let i = 0; i < 16; i++) if (el[i] !== this.copiedMatrix[i]) { same = false; break; }
-    }
-    if (!same) {
-      for (let i = 0; i < 16; i++) this.copiedMatrix[i] = el[i];
-      this.copiedValid = true;
-    }
-    // once whole, so that nothing is missing further off
-    let x0 = same ? Math.max(0, x - half) : 0;
-    let y0 = same ? Math.max(0, y - half) : 0;
-    let x1 = same ? Math.min(size, x + half) : size;
-    let y1 = same ? Math.min(size, y + half) : size;
-    if (same && clipBox) {
-      x0 = Math.max(x0, clipBox[0]);
-      y0 = Math.max(y0, clipBox[1]);
-      x1 = Math.min(x1, clipBox[2]);
-      y1 = Math.min(y1, clipBox[3]);
-      if (x1 <= x0 || y1 <= y0) return;
-    }
     renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, frame(from));
     renderer.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, frame(to));
-    gl.disable(gl.SCISSOR_TEST);
-    gl.blitFramebuffer(x0, y0, x1, y1, x0, y0, x1, y1, gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+    renderer.state.setScissorTest(false);
+    gl.blitFramebuffer(0, 0, size, size, 0, 0, size, size, gl.DEPTH_BUFFER_BIT, gl.NEAREST);
     renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
     renderer.setRenderTarget(null);
   }
-  private copiedValid = false;
-  private readonly copiedMatrix = new Float32Array(16);
   private readonly shadowClipMatrix = new THREE.Matrix4();
   private readonly shadowClipBox: [number, number, number, number] = [0, 0, 0, 0];
   private readonly shadowScissor = new THREE.Vector4();
-  private readonly copyAt = new THREE.Vector3();
   private readonly walkSpot = new THREE.Vector3();
   private readonly doorFrustum = new THREE.Frustum();
   private readonly doorMatrix = new THREE.Matrix4();
