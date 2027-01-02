@@ -16,7 +16,7 @@ const load = async (base: string, code?: string, wasmBinary?: ArrayBuffer): Prom
   return b;
 };
 
-self.onmessage = async ({ data: { id, base, file, format, source, code, wasmBinary } }: MessageEvent<{ id: number; base: string; file: string; format: number; source?: ArrayBuffer; code?: string; wasmBinary?: ArrayBuffer }>) => {
+self.onmessage = async ({ data: { id, base, file, format, source, maxLevels, code, wasmBinary } }: MessageEvent<{ id: number; base: string; file: string; format: number; source?: ArrayBuffer; maxLevels?: number; code?: string; wasmBinary?: ArrayBuffer }>) => {
   try {
     if (code) {
       await (basis ??= load(base, code, wasmBinary));
@@ -26,7 +26,8 @@ self.onmessage = async ({ data: { id, base, file, format, source, code, wasmBina
     const f = new b.KTX2File(new Uint8Array(bytes));
     if (!f.startTranscoding()) throw new Error('not a picture');
     const levels: Uint8Array[] = [];
-    for (let l = 0; l < f.getLevels(); l++) {
+    const count = Math.min(maxLevels ?? Infinity, f.getLevels());
+    for (let l = 0; l < count; l++) {
       const to = new Uint8Array(f.getImageTranscodedSizeInBytes(l, 0, 0, format));
       if (!f.transcodeImage(to, l, 0, 0, format, 0, -1, -1)) throw new Error('level');
       levels.push(to);

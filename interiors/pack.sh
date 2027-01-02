@@ -46,7 +46,7 @@ if [[ $mode == detail ]]; then
 fi
 "$scratch/room.sh" 450 nice "${PYTHON:-$engine/env/bin/python}" -I "$src/engine/pack.py" "$out" "$mode"
 for light in day lamp; do
-  "$scratch/room.sh" 780 nice "$basis" -max_threads 4 -xuastc_ldr_6x6 -xuastc_arith -effort 2 -quality 89 -mipmap -output_file "$out/$light.ktx2" "$light.png"
+  "$scratch/room.sh" 780 nice "$basis" -max_threads 4 -xuastc_ldr_6x6 -xuastc_arith -effort 2 -quality 89 -mipmap -mip_smallest 120 -output_file "$out/$light.ktx2" "$light.png"
 done
 bytes=$(stat -c %s "$out"/{range.webp,day.ktx2,lamp.ktx2} | awk '{n+=$1} END {print n}')
 if [[ "$mode" == close ]]; then

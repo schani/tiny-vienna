@@ -85,12 +85,12 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
     }
     return worker;
   }
-  async function decode(source: ArrayBuffer) {
+  async function decode(source: ArrayBuffer, maxLevels: number) {
     const w = await decoder();
     const id = ++sequence;
     return new Promise<Uint8Array[]>((resolve, reject) => {
       pending.set(id, { resolve, reject });
-      w.postMessage({ id, base, source, format: astc ? 31 : 6 }, [source]);
+      w.postMessage({ id, base, source, format: astc ? 31 : 6, maxLevels }, [source]);
     });
   }
   const bitmapOpts: ImageBitmapOptions = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' };
@@ -113,7 +113,7 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
             ? need(dir + 'range.webp', rangeImage, { priority })
             : need(dir + 'range.gz', rangeBytes, { priority })
           : undefined,
-        need(dir + (k ? 'lamp.ktx2' : 'day.ktx2'), (r) => r.arrayBuffer(), { priority }).then(decode),
+        need(dir + (k ? 'lamp.ktx2' : 'day.ktx2'), (r) => r.arrayBuffer(), { priority }).then((b) => decode(b, levels)),
       ]);
       if (depthData && !(depthData instanceof Uint8Array)) {
         rangeBitmap = depthData;
@@ -192,7 +192,7 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
     try {
       const tile = async (n: number) => {
         const [pixels] = await need(dir + (k ? 'lamp' : 'day') + n + '.ktx2', r => r.arrayBuffer(),
-          { priority: replace ? 'high' : 'low' }).then(decode);
+          { priority: replace ? 'high' : 'low' }).then((b) => decode(b, 1));
         if (pixels?.length !== width * height * 16 / (astc ? 36 : 16)) throw Error('Incomplete detail image');
         return pixels;
       };
