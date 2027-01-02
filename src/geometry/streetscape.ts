@@ -427,33 +427,58 @@ function buildLamps(
   instanced(group, pole, bodyMat, byKind.pole || [], true, 'lamps-pole');
   instanced(group, poleGlow, glow, byKind.pole || [], false);
 
-  // "Maiglöckchen": anthracite mast on a fluted cast base, swan neck with a bell lantern
-  // (reference/streets/graben/furn-3.jpg, kohlmarkt/furn-6.jpg)
-  const M = '#1e1f21';
-  const swan = (k: Kit, g: Kit, h: number, sgn: number) => {
-    k.tube([[0, h - 0.25, 0], [0, h + 0.2, 0.06 * sgn], [0, h + 0.62, 0.3 * sgn], [0, h + 0.68, 0.6 * sgn], [0, h + 0.5, 0.84 * sgn], [0, h + 0.33, 0.9 * sgn]], 0.065, M)
-      .tube([[0, h - 0.1, 0.03 * sgn], [0, h + 0.12, 0.24 * sgn], [0, h + 0.36, 0.26 * sgn], [0, h + 0.4, 0.12 * sgn], [0, h + 0.28, 0.1 * sgn]], 0.025, M)
-      .turn([[0.27, h + 0.06], [0.28, h + 0.09], [0.2, h + 0.17], [0.09, h + 0.24], [0.07, h + 0.33], [0.03, h + 0.38]], M, 0, 0, 0.9 * sgn)
-      .turn([[0.02, h - 0.46], [0.05, h - 0.43], [0.02, h - 0.4]], M, 0, 0, 0.9 * sgn);
-    g.turn([[0.02, h - 0.41], [0.1, h - 0.38], [0.17, h - 0.24], [0.2, h - 0.05], [0.2, h + 0.07]], '#ffffff', 0, 0, 0.9 * sgn);
+  // Graben/furn-3: 76 pixels across the lip, 55 of dark metal, 8 of
+  // glass, 193 between the parallel ends. Neuer Markt/furn-2: 39/38/4.
+  // The street survey distinguishes pedestrian, Opera and twin masts.
+  const M = '#263533';
+  const swan = (k: Kit, g: Kit, h: number, sign: number, span: number, cap: number) => {
+    const z = sign * span, spring = h + cap + 0.13;
+    const arch: P3[] = [[0, spring - 0.19, 0]];
+    for (let i = 0; i <= 12; i++) {
+      const angle = i * Math.PI / 12;
+      arch.push([0, spring + span * 0.5 * Math.sin(angle), z * 0.5 * (1 - Math.cos(angle))]);
+    }
+    arch.push([0, h + cap - 0.02, z]);
+    k.tube(arch, 0.053, M, false, 31)
+      .turn([[0.202, h + 0.024], [0.226, h + 0.008], [0.253, h], [0.266, h + 0.006], [0.268, h + 0.018], [0.26, h + 0.032], [0.238, h + 0.04], [0.222, h + 0.084], [0.188, h + 0.144], [0.139, h + 0.191], [0.087, h + 0.216], [0.089, h + 0.234]], M, 0, 0, z)
+      .turn([[0.087, h + 0.23], [0.103, h + 0.24], [0.103, h + 0.258], [0.087, h + 0.27], [0.078, h + cap - 0.067], [0.059, h + cap - 0.024], [0.03, h + cap], [0.024, h + cap]], '#1e2929', 0, 0, z);
+    g.turn([[0, h - 0.056], [0.082, h - 0.051], [0.146, h - 0.034], [0.187, h - 0.01], [0.208, h + 0.024]], '#f5f3ea', 0, 0, z);
   };
   const maigMast = (h: number) => {
-    const k = new Kit()
-      .turn([[0.27, 0], [0.27, 0.08], [0.23, 0.13], [0.2, 0.16], [0.17, 1.12], [0.2, 1.17], [0.2, 1.22], [0.12, 1.3], [0.1, 1.42], [0.115, 1.46], [0.095, 1.52], [0.07, h * 0.62], [0.085, h * 0.62 + 0.03], [0.065, h * 0.62 + 0.08], [0.05, h - 0.2], [0.07, h - 0.17], [0.05, h - 0.12], [0.02, h + 0.02]], M);
-    for (let i = 0; i < 12; i++) {
-      const a = (i * Math.PI) / 6;
-      k.bar([Math.sin(a) * 0.2, 0.18, Math.cos(a) * 0.2], [Math.sin(a) * 0.172, 1.1, Math.cos(a) * 0.172], 0.035, '#2b2c2e');
-    }
-    return k;
+    const k = new Kit().turn([[0.263, 0], [0.27, 0.007], [0.27, 0.067], [0.266, 0.08], [0.23, 0.13], [0.2, 0.16]], M);
+    // Twelve concave flutes in one casting. Fade to the full diameter
+    // at the mouldings. The coarse mesh keeps the same end circles.
+    const flute = (n: number) => {
+      const profile = [[0.2, 0.16, 0], [0.198, 0.195, 1], [0.172, 1.082, 1], [0.17, 1.12, 0]];
+      const g = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), n);
+      const pos = g.attributes.position, colors = [];
+      for (let i = 0; i < pos.count; i++) {
+        const j = Math.floor(i / profile.length), [r, , weight] = profile[i % profile.length];
+        const groove = n > 24 ? weight * Math.max(0, Math.cos(24 * Math.PI * j / n)) : 0;
+        // Match the neighbouring 24-sided mouldings exactly at both seams.
+        const offset = ((j % 4) - 2) * Math.PI / 48;
+        const scale = n > 24 && !weight ? Math.cos(Math.PI / 24) / Math.cos(offset) : 1 - 0.014 * groove / r;
+        pos.setXYZ(i, pos.getX(i) * scale, pos.getY(i), pos.getZ(i) * scale);
+        const paint = new THREE.Color(M).multiplyScalar(1 - 0.35 * groove);
+        if (n > 24 && weight && j % 19 === 7) paint.lerp(new THREE.Color('#73684e'), 0.22);
+        colors.push(paint.r, paint.g, paint.b);
+      }
+      g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      g.computeVertexNormals();
+      return g;
+    };
+    k.add(flute(96), null, 0, 0, 0, 0, 0, 0, 1, 1, 1, flute(7));
+    return k.turn([[0.17, 1.12], [0.19, 1.152], [0.2, 1.17], [0.2, 1.212], [0.195, 1.224], [0.12, 1.3], [0.1, 1.42], [0.115, 1.46], [0.095, 1.52], [0.07, h * 0.62], [0.085, h * 0.62 + 0.03], [0.065, h * 0.62 + 0.08], [0.05, h - 0.2], [0.07, h - 0.17], [0.05, h - 0.12], [0.047, h], [0.024, h + 0.02]], M);
   };
-  // single arm; the same at 10 m round the Oper (philharmonikerstrasse/furn-1..3.jpg);
-  // two arms on Neuer Markt and Albertinaplatz (neuer-markt/furn-4.jpg)
-  for (const [kind, h, arms] of [['ped', 7.3, [1]], ['ped1', 9.6, [1]], ['ped2', 9.6, [1, -1]]] as Array<[string, number, number[]]>) {
+  // Philharmonikerstraße/furn-1: tall single arm, shorter reach than
+  // Graben. Neuer Markt and Albertinaplatz have a pair on each shaft.
+  for (const [kind, h, span, cap, arms] of [['ped', 7.3, 1.36, 0.39, [1]], ['ped1', 9.6, 0.99, 0.47, [1]], ['ped2', 9.6, 0.97, 0.52, [1, -1]]] as const) {
     if (!byKind[kind]) continue;
-    const body = maigMast(h), bells = new Kit();
-    for (const sgn of arms) swan(body, bells, h, sgn);
+    const body = maigMast(h + cap + 0.13), bells = new Kit();
+    for (const sign of arms) swan(body, bells, h, sign, span, cap);
     instanced(group, body, bodyMat, byKind[kind], true, 'lamps-' + kind);
-    instanced(group, bells, glow, byKind[kind], false);
+    const light = instanced(group, bells, glow, byKind[kind], false, 'bowls-' + kind);
+    if (light) light.userData.shades = arms.map((sign) => [0, h + 0.012, span * sign]);
   }
 
   // Ringstraße: tall slim mast in the allee, long sweeping arm over the carriageway (opernring/furn-5.jpg)
@@ -640,21 +665,6 @@ function buildSeatingAndBins(group: THREE.Group, data: StreetscapeData, isClear:
     (binXf[v] ||= []).push([x, gy(x, z), z, yaw]);
   }
   bins(group, binXf, hash);
-  // the drum's rim rises from the front to the back
-  const slant = (r: number, y0: number, y1: number, rise: number, open: boolean, n: number) => {
-    const g = new THREE.CylinderGeometry(r, r, y1 - y0, n, 1, open).translate(0, (y0 + y1) / 2, 0);
-    const at = g.getAttribute('position');
-    for (let i = 0; i < at.count; i++) if (at.getY(i) > (y0 + y1) / 2) at.setY(i, y1 - (at.getZ(i) / r) * rise);
-    g.computeVertexNormals();
-    return g;
-  };
-  const steelBin = new Kit()
-    .cyl(0.195, 0.195, 0.08, '#2e3032', 0, 0.04, 0)
-    .add(slant(0.21, 0.08, 0.96, 0.09, true, 40), '#bcc1c4', 0, 0, 0, 0, 0, 0, 1, 1, 1, slant(0.21, 0.08, 0.96, 0.09, true, 10))
-    .add(slant(0.206, 0.5, 0.955, 0.09, false, 40), '#d3d7d9', 0, 0, 0, 0, 0, 0, 1, 1, 1, slant(0.206, 0.5, 0.955, 0.09, false, 10))
-    .add(new THREE.CircleGeometry(0.105, 32).rotateX(-Math.PI / 2).scale(1, 1, 0.8), '#1c1d1f', 0, 0.962, 0, 0.405)
-    .add(new THREE.TorusGeometry(0.105, 0.008, 8, 32).rotateX(Math.PI / 2).scale(1, 1, 0.8), '#9ba1a5', 0, 0.962, 0, 0.405);
-  instanced(group, steelBin, bodyMat, binXf.steel || [], true, 'bin-steel');
 }
 
 // -----------------------------------------------------------------------------
@@ -1651,13 +1661,63 @@ function lozenges(): THREE.BufferGeometry {
 
 /** bentwood chair with a round seat */
 function woodenChair(): Kit {
+  // Thonet No. 14. The single stretcher meets all four legs just
+  // below the seat. The back and its insert enter the raised rim.
+  const wood = '#3e291d', edge = '#714a2e';
   const k = new Kit()
-    .turn([[0.19, 0.435], [0.205, 0.445], [0.205, 0.465], [0.19, 0.475], [0.001, 0.47]], '#8a6040', 0, 0, 0.01)
-    .tube([[-0.17, 0, -0.24], [-0.17, 0.45, -0.17], [-0.17, 0.72, -0.2], [-0.12, 0.88, -0.235], [0, 0.92, -0.25], [0.12, 0.88, -0.235], [0.17, 0.72, -0.2], [0.17, 0.45, -0.17], [0.17, 0, -0.24]], 0.028, '#4a3222')
-    .tube([[-0.09, 0.46, -0.17], [-0.09, 0.7, -0.2], [0, 0.82, -0.23], [0.09, 0.7, -0.2], [0.09, 0.46, -0.17]], 0.02, '#4a3222')
-    .ring(0.15, 0.016, '#4a3222', 0, 0.24, 0, 0, 0);
-  for (const x of [-0.17, 0.17]) k.bar([x, 0, 0.19], [x * 0.82, 0.44, 0.14], 0.03, '#4a3222');
+    .turn([[0, 0.433], [0.185, 0.433], [0.201, 0.438], [0.205, 0.446], [0.205, 0.467]], wood)
+    .turn([[0.205, 0.467], [0.204, 0.473], [0.199, 0.478], [0.188, 0.478], [0.182, 0.473]], edge)
+    .turn([[0.182, 0.473], [0.178, 0.47], [0.12, 0.466], [0, 0.465]], '#503221', 0, 0, 0, 1, 1, 24)
+    .tube([[-0.128, 0.442, -0.138], [-0.176, 0.652, -0.206], [-0.175, 0.82, -0.236], [-0.117, 0.898, -0.245], [0, 0.924, -0.25], [0.117, 0.898, -0.245], [0.175, 0.82, -0.236], [0.176, 0.652, -0.206], [0.128, 0.442, -0.138]], 0.029, wood, false, 36)
+    .tube([[-0.118, 0.459, -0.143], [-0.147, 0.693, -0.203], [-0.11, 0.784, -0.218], [0, 0.821, -0.226], [0.11, 0.784, -0.218], [0.147, 0.693, -0.203], [0.118, 0.459, -0.143]], 0.019, wood, false, 26)
+    .add(new THREE.TorusGeometry(0.184, 0.009, 6, 36), wood, 0, 0.346, 0, Math.PI / 2, 0, 0, 1, 1, 1, new THREE.TorusGeometry(0.184, 0.009, 3, 12));
+  for (const x of [-1, 1]) for (const z of [-1, 1]) {
+    const leg = (sides: number, steps: number) => {
+      const g = new THREE.CylinderGeometry(0.016, 0.01, 0.453, sides, steps);
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const y = p.getY(i) + 0.2265, flare = (1 - y / 0.453) ** 2;
+        p.setXYZ(i, p.getX(i) + x * (0.128 + 0.037 * flare), y, p.getZ(i) + z * (0.13 + (z < 0 ? 0.058 : 0.024) * flare));
+      }
+      g.computeVertexNormals();
+      return g;
+    };
+    k.add(leg(8, 5), wood, 0, 0, 0, 0, 0, 0, 1, 1, 1, leg(4, 2));
+  }
   return k;
+}
+
+// Café Central, IMZ photograph cafe_central_einblicke_melange_kipferl-1:
+// on each oval tray the teaspoon bridges the water glass beside the cup.
+function coffeeTable(): Kit {
+  const table = new Kit()
+    .turn([[0.205, 0], [0.21, 0.004], [0.21, 0.01], [0.206, 0.014], [0.08, 0.035], [0.046, 0.046], [0.028, 0.06], [0.026, 0.7], [0.07, 0.722]], C.chair)
+    .pad(0.674, 0.018, 0.674, 0.007, '#706457', 0, 0.729, 0)
+    .pad(0.68, 0.013, 0.68, 0.006, C.tableTop, 0, 0.7425, 0);
+  // Incomplete coffee rings and pastry flakes between the settings.
+  for (const [x, z, a] of [[-0.046, 0.157, 0.9], [0.024, -0.174, 2.4]]) {
+    table.add(new THREE.RingGeometry(0.028, 0.0294, 24, 1, a, 4.7), '#c7ad91', x, 0.7493, z, -Math.PI / 2);
+  }
+  for (const [x, z, r] of [[-0.061, 0.106, 0.002], [0.034, -0.101, 0.003], [0.047, -0.105, 0.0016], [0.065, -0.148, 0.002]]) {
+    table.add(new THREE.IcosahedronGeometry(r), '#b5844e', x, 0.7496, z, x * 7, z, 0, 1, 0.67, 1.4);
+  }
+  const china = '#f1eee6';
+  for (const sign of [-1, 1]) {
+    const x = sign * 0.2,
+      z = -sign * 0.05;
+    const tray = '#b2a898', trayHeight = 0.002, glass = sign * 0.18;
+    table
+      .turn([[0.132, 0.749], [0.15, 0.757], [0.149, 0.76], [0.143, 0.759], [0.129, 0.751], [0, 0.751]], tray, glass, 0, -0.01 * sign, 0.77, 1.1, 40)
+      .turn([[0.036, 0.749], [0.057, 0.75], [0.075, 0.759], [0.074, 0.762], [0.05, 0.755], [0, 0.754]], china, x, trayHeight, z, 1, 1, 20)
+      .turn([[0.024, 0.754], [0.029, 0.756], [0.037, 0.776], [0.041, 0.808], [0.04, 0.81], [0.037, 0.81], [0.036, 0.8]], china, x, trayHeight, z, 1, 1, 20)
+      .turn([[0.036, 0.801], [0.033, 0.8], [0, 0.8]], '#4a2c1a', x, trayHeight, z, 1, 1, 20)
+      .tube([[x + sign * 0.038, 0.802, z], [x + sign * 0.055, 0.804, z], [x + sign * 0.058, 0.789, z], [x + sign * 0.035, 0.775, z]], 0.006, china, false, 9)
+      .turn([[0.026, 0.749], [0.03, 0.848], [0.028, 0.849], [0.027, 0.83]], '#cfdcdf', glass, trayHeight, -2 * z)
+      .turn([[0.027, 0.831], [0.024, 0.83], [0, 0.83]], '#a6b8bc', glass, trayHeight, -2 * z)
+      .bar([glass - 0.069 * sign, 0.852, 0.108 * sign], [glass + 0.037 * sign, 0.852, 0.108 * sign], 0.003, tray)
+      .turn([[0, 0.85], [0.012, 0.853], [0.013, 0.855], [0, 0.852]], tray, glass + 0.05 * sign, 0, 0.108 * sign, 1.45);
+  }
+  return table;
 }
 
 /** Round tables for two in the courtyards; `ang`: direction of the first chair. */
@@ -1786,17 +1846,14 @@ function buildSchanigarten(group: THREE.Group, data: StreetscapeData, isClear: (
       });
   }
 
-  instanced(group, new Kit().turn([[0.21, 0], [0.21, 0.012], [0.08, 0.035], [0.028, 0.06], [0.026, 0.7], [0.07, 0.72]], C.chair).pad(0.68, 0.028, 0.68, 0.012, C.tableTop, 0, 0.735, 0)
-    // coffee and a glass of water for two
-    .cyl(0.075, 0.05, 0.012, '#f1eee6', -0.2, 0.756, 0.05).cyl(0.04, 0.028, 0.05, '#f1eee6', -0.2, 0.787, 0.05).cyl(0.034, 0.034, 0.004, '#4a2c1a', -0.2, 0.813, 0.05).cyl(0.03, 0.026, 0.1, '#cfdcdf', -0.18, 0.8, -0.1)
-    .cyl(0.075, 0.05, 0.012, '#f1eee6', 0.2, 0.756, -0.05).cyl(0.04, 0.028, 0.05, '#f1eee6', 0.2, 0.787, -0.05).cyl(0.034, 0.034, 0.004, '#4a2c1a', 0.2, 0.813, -0.05).cyl(0.03, 0.026, 0.1, '#cfdcdf', 0.18, 0.8, 0.1), linen, tables, true, 'sg-tables');
+  instanced(group, coffeeTable(), linen, tables, true, 'sg-tables');
   // white cloth to the knees over a table for four, washed every week: no dust of the street on it
   instanced(group, new Kit().add(drape(0.45, 0.24, 52), '#e9e7e1', 0, 0.765, 0, 0, 0, 0, 1, 1, 1, drape(0.45, 0.24, 8))
     .turn([[0.24, 0], [0.24, 0.02], [0.03, 0.05], [0.03, 0.74]], C.chair).cyl(0.036, 0.026, 0.13, '#cfdcdf', 0.05, 0.83, 0.06).cyl(0.075, 0.05, 0.012, '#d9d5cb', 0.24, 0.772, 0.1).cyl(0.075, 0.05, 0.012, '#d9d5cb', -0.24, 0.772, -0.1), linen, cloths, true, 'sg-cloths');
   // anthracite metal armchair with a slatted back (kohlmarkt/furn-7.jpg)
   const metal = new Kit().pad(0.43, 0.022, 0.42, 0.01, '#4a4643', 0, 0.45, 0);
   for (const x of [-0.2, 0.2]) {
-    metal.tube([[x, 0, 0.21], [x, 0.44, 0.19], [x, 0.64, 0.17], [x, 0.66, 0.08], [x, 0.66, -0.2]], 0.024, C.chair).tube([[x, 0, -0.24], [x, 0.44, -0.19], [x, 0.83, -0.27]], 0.024, C.chair);
+    metal.tube([[x, 0, 0.21], [x, 0.44, 0.19], [x, 0.64, 0.17], [x, 0.66, 0.08], [x, 0.66, -0.236]], 0.024, C.chair).tube([[x, 0, -0.24], [x, 0.44, -0.19], [x, 0.83, -0.27]], 0.024, C.chair);
   }
   for (let i = 0; i < 4; i++) metal.pad(0.4, 0.045, 0.014, 0.005, '#4a4643', 0, 0.56 + i * 0.08, -0.215 - i * 0.016, 0, -0.2);
   instanced(group, metal, bodyMat, chairs[0], true, 'sg-chairs');

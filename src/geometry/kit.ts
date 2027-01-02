@@ -117,10 +117,10 @@ export class Kit {
     return this.add(new THREE.SphereGeometry(r, n, Math.ceil(n * 0.7)), color, x, y, z, 0, 0, 0, 1, sy, 1, new THREE.SphereGeometry(r, r < 0.2 ? 6 : 10, r < 0.2 ? 4 : 7));
   }
 
-  /** profile [radius, height] from bottom to top, turned about the axis */
-  turn(profile: Array<[number, number]>, color: string, x = 0, y = 0, z = 0, sx = 1, sz = 1): this {
+  /** profile [radius, height] from bottom to top, turned about the axis. Give adjoining rings the same segment count to keep seams closed. */
+  turn(profile: Array<[number, number]>, color: string, x = 0, y = 0, z = 0, sx = 1, sz = 1, segments?: number): this {
     const r = Math.max(...profile.map((p) => p[0]));
-    return this.add(turned(profile, sides(r)), color, x, y, z, 0, 0, 0, sx, 1, sz, turned(plain(profile), fewSides(r)));
+    return this.add(turned(profile, segments ?? sides(r)), color, x, y, z, 0, 0, 0, sx, 1, sz, turned(plain(profile), fewSides(r)));
   }
 
   /** straight round rod of thickness `t` */

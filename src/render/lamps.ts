@@ -14,6 +14,16 @@ export function cityLamps(ground: THREE.Object3D, globes: THREE.Material[], shop
     mesh.geometry.computeBoundingSphere();
     for (let i = 0; i < mesh.count; i++) {
       mesh.getMatrixAt(i, m);
+      // There is one source inside each shade. On double-arm posts the
+      // bounding sphere centre lies in the iron mast between the lamps.
+      const shades = mesh.userData.shades as [number, number, number][] | undefined;
+      if (shades) {
+        for (const at of shades) {
+          p.fromArray(at).applyMatrix4(m).applyMatrix4(mesh.matrixWorld);
+          out.push({ x: p.x, y: p.y, z: p.z, color: '#ffe6c4', power: 9 / shades.length, reach: 25, down: true, shielded: true });
+        }
+        continue;
+      }
       p.copy(mesh.geometry.boundingSphere!.center).applyMatrix4(m).applyMatrix4(mesh.matrixWorld);
       const up = p.y - streetAt(p.x, p.z);
       // tall and hung lamps throw their light down, lanterns all round

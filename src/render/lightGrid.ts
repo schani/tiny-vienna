@@ -20,6 +20,8 @@ export interface GridLamp {
   reach: number;
   /** shines downwards only */
   down?: boolean;
+  /** A solid shade cuts the beam off at the lip. */
+  shielded?: boolean;
 }
 
 const LAYERS = 16;
@@ -182,7 +184,11 @@ flat in vec4 vAt;
 flat in vec4 vColor;
 uniform bool uDirection;
 void main() {
-  vec3 p = outside( centre() );
+  vec3 here = centre();
+  // Trilinear sampling reaches the next layer. Keep both samples dark
+  // above the metal lip, including on a wall beside a tall street light.
+  if ( vColor.a > 1.5 && ( uLayer + 1.5 ) / ${LAYERS.toFixed(1)} > cell( vec3( here.x, vAt.y - .012, here.z ) ).z ) discard;
+  vec3 p = outside( here );
   vec3 to = vAt.xyz - p;
   float d = length( to );
   float reach = vAt.w;
@@ -196,8 +202,8 @@ void main() {
   vec3 dir = to / max( d, 0.3 );
   float fade = 1.0 - d / reach;
   float l = seen * fade * fade / ( 1.0 + d * d * 0.09 );
-  float down = abs( vColor.a );
-  if ( vColor.a > 0.0 ) l *= smoothstep( -0.3, 0.35, dir.y ) * 1.2;
+  if ( vColor.a > 1.5 ) l *= smoothstep( 0.0, 0.48, dir.y ) * 1.2;
+  else if ( vColor.a > 0.0 ) l *= smoothstep( -0.3, 0.35, dir.y ) * 1.2;
   vec3 c = vColor.rgb * l;
   float grey = dot( c, vec3( 0.333 ) );
   result = uDirection ? vec4( dir * grey, grey ) : vec4( c, 1.0 );
@@ -602,7 +608,7 @@ void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop
     lamps.forEach((l, i) => {
       at.set([l.x, l.y, l.z, l.reach], i * 4);
       c.set(l.color);
-      col.set([c.r * l.power, c.g * l.power, c.b * l.power, l.down ? 1 : -1], i * 4);
+      col.set([c.r * l.power, c.g * l.power, c.b * l.power, l.shielded ? 2 : l.down ? 1 : -1], i * 4);
     });
     lampGeo.setAttribute('iAt', new THREE.InstancedBufferAttribute(at, 4));
     lampGeo.setAttribute('iColor', new THREE.InstancedBufferAttribute(col, 4));

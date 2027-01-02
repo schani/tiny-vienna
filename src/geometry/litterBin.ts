@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mark } from '../render/shading';
 import { Kit, type P3, type Xf, instanced } from './kit';
 import { printMat } from './press';
 
@@ -156,9 +157,87 @@ function bucket(k: Kit, z: number, y: number) {
   return k;
 }
 
+// Graben, reference/streets/graben/furn-10.jpg. A rolled lip and an
+// elliptical throat in the sloping top, open down to the inner pan.
+// Each ring is [horizontal radius, depth radius, central height, slope].
+function steelDrum() {
+  const kit = new Kit().add(new THREE.CylinderGeometry(0.195, 0.191, 0.08, 64), '#2e3032', 0, 0.04, 0, 0, 0, 0, 1, 1, 1, new THREE.CylinderGeometry(0.195, 0.191, 0.08, 12));
+  const slope = 0.09 / 0.21;
+  const part = (color: string, far: number[], rings: number[][]) => {
+    const turned = (n: number, profile: number[][]) => {
+      const g = new THREE.LatheGeometry(
+        profile.map(([r, , y]) => new THREE.Vector2(r, y)),
+        n,
+      );
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const [r, d, y, s] = profile[i % profile.length];
+        const z = (p.getZ(i) * d) / r, x = p.getX(i);
+        // Shallow impacts in the exposed lower sheet, away from the seams.
+        const dent = y > 0.1 && y < 0.6 ? Math.exp(-(((x - 0.13) / 0.05) ** 2 + ((z - 0.164) / 0.047) ** 2 + ((y - 0.28) / 0.051) ** 2)) : 0;
+        p.setXYZ(i, x * (1 - 0.033 * dent), y - z * s, z * (1 - 0.033 * dent));
+      }
+      g.computeVertexNormals();
+      // Average across the seam of the deformed cylinder.
+      const v = g.attributes.normal,
+        end = n * profile.length;
+      for (let i = 0; i < profile.length; i++) {
+        const avg = new THREE.Vector3()
+          .fromBufferAttribute(v, i)
+          .add(new THREE.Vector3().fromBufferAttribute(v, i + end))
+          .normalize();
+        for (const j of [i, i + end]) v.setXYZ(j, avg.x, avg.y, avg.z);
+      }
+      return g;
+    };
+    kit.add(turned(64, rings), color, 0, 0, 0, 0, 0, 0, 1, 1, 1, turned(12, far.map((i) => rings[i])));
+  };
+  part('#bcc1c4', [0, 2, 6, 8], [
+    [0.193, 0.193, 0.08, 0],
+    [0.206, 0.206, 0.08, 0],
+    [0.21, 0.21, 0.084, 0],
+    [0.21, 0.21, 0.18, 0],
+    [0.21, 0.21, 0.28, 0],
+    [0.21, 0.21, 0.38, 0],
+    [0.21, 0.21, 0.952, slope],
+    [0.209, 0.209, 0.958, slope],
+    [0.205, 0.205, 0.96, slope],
+  ]);
+  part('#d3d7d9', [0, 5], [
+    [0.205, 0.205, 0.96, slope],
+    [0.115, 0.092, 0.96, slope],
+    [0.11, 0.087, 0.965, slope],
+    [0.105, 0.084, 0.966, slope],
+    [0.101, 0.08, 0.962, slope],
+    [0.1, 0.079, 0.955, slope],
+  ]);
+  part('#343538', [0, 2, 3], [
+    [0.1, 0.079, 0.955, slope],
+    [0.1, 0.079, 0.9, slope],
+    [0.192, 0.192, 0.84, slope],
+    [0.192, 0.192, 0.24, 0],
+  ]);
+  kit.add(new THREE.CylinderGeometry(0.192, 0.192, 0.008, 64), '#242526', 0, 0.236, 0, 0, 0, 0, 1, 1, 1, new THREE.CylinderGeometry(0.192, 0.192, 0.008, 12));
+  // Ragged strip of paper left where an adhesive label was torn off.
+  const paper = new THREE.CylinderGeometry(0.2106, 0.2106, 0.026, 14, 1, true, 0.02, 0.31);
+  const pos = paper.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const a = i % 15;
+    pos.setY(i, pos.getY(i) + a * 0.0011 + Math.sin(7.71 * i) * 0.006 - (i < 15 ? a * 0.0008 : 0));
+  }
+  kit.add(paper, '#d2c4a7', 0, 0.612, 0);
+  return kit;
+}
+
 export function bins(group: THREE.Group, sites: Record<string, Xf[]>, pick: (x: number, z: number) => number) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.49, metalness: 0.08 });
   mat.defines = { ...mat.defines, G_CLEAN: '' };
+  if (sites.steel?.length) {
+    const steel = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.54, roughness: 0.35 });
+    mark(steel, 'G_CLEAN', 'G_INOX');
+    steel.defines.G_DRUM = '';
+    instanced(group, steelDrum(), steel, sites.steel, true, 'bin-steel');
+  }
   for (const kind of ['post', 'wall', 'lamp']) {
     const list = sites[kind] ?? [];
     if (!list.length) continue;

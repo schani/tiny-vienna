@@ -25,7 +25,10 @@ try {
     export { buildFlights } from './src/geometry/stairFlights';
     export { approach } from './src/geometry/stairwell';
     export { stairCells } from './src/geometry/stairInk';
+    export { cityLamps } from './src/render/lamps';
+    export { shapesIn } from './src/render/detail';
     export { bins } from './src/geometry/litterBin';
+    export { coffeeTable, woodenChair, buildLamps } from './src/geometry/streetscape';
     export { Group, Raycaster, Vector3, Mesh, PlaneGeometry, MeshStandardMaterial } from 'three';
     export { lettered } from './src/geometry/shopLetters';
     export { patch } from './src/geometry/cutaway';
@@ -37,8 +40,16 @@ try {
     platform: 'node',
     outfile,
     bundle: true,
+    plugins: [{
+      name: 'furniture',
+      setup(b) {
+        b.onLoad({ filter: /\/streetscape\.ts$/ }, ({ path }) => ({
+          loader: 'ts', contents: readFileSync(path, 'utf8') + '\nexport { coffeeTable, woodenChair, buildLamps };',
+        }));
+      },
+    }],
   });
-  const { Kit, buildFlights, approach, stairCells, cellOf, SHEET, posterId, posterLayout, scaleOf, panels, bins, Group, Raycaster, Vector3, Mesh, PlaneGeometry, MeshStandardMaterial, lettered, patch, unify } = await import(pathToFileURL(outfile));
+  const { cityLamps, shapesIn, coffeeTable, woodenChair, buildLamps, Kit, buildFlights, approach, stairCells, cellOf, SHEET, posterId, posterLayout, scaleOf, panels, bins, Group, Raycaster, Vector3, Mesh, PlaneGeometry, MeshStandardMaterial, lettered, patch, unify } = await import(pathToFileURL(outfile));
   const { historic, plateHistory, plateShape, castLines, blueRows, blueLines } = await import(pathToFileURL(outfile));
   const { signs } = JSON.parse(readFileSync('public/data/streetscape.json'));
   // The normal fallback to old-style type would hide a missing plate glyph.
@@ -204,6 +215,69 @@ try {
   const hits = new Raycaster(origin, axis.negate()).intersectObject(group, true);
   assert(hits.length && hits[0].distance > 0.7, 'blocked basket mouth or missing interior');
   console.log('Throat clear, first surface at', hits[0].distance.toFixed(3), 'm');
+  // The Graben drum has a real throat. Look for the pan through the
+  // centre, then a sloping, solid annulus all around it.
+  const drum = new Group();
+  bins(drum, { steel: [[0, 0, 0, 0]] }, () => 0);
+  drum.updateMatrixWorld(true);
+  const down = (x, z) => new Raycaster(new Vector3(x, 1.68, z), new Vector3(0, -1, 0)).intersectObject(drum, true)[0]?.point.y;
+  assert(Math.abs(down(0, 0) - 0.24) < 0.001, 'steel drum has a blocked throat or missing pan');
+  for (let k = 0; k < 16; k++) {
+    const x = 0.155 * Math.cos(k * Math.PI / 8), z = 0.155 * Math.sin(k * Math.PI / 8);
+    assert(Math.abs(down(x, z) - (0.96 - z * 0.09 / 0.21)) < 0.001, 'hole in the sloping rim');
+  }
+  // Look down through both cup and glass mouths. The liquid must sit
+  // below the rim and above the cloth. Probe the stretcher between legs.
+  const table = new Mesh(coffeeTable().shape(), new MeshStandardMaterial());
+  const chair = new Mesh(woodenChair().shape(), new MeshStandardMaterial());
+  const height = (mesh, x, z, from = 1.5) => new Raycaster(new Vector3(x, from, z), new Vector3(0, -1, 0)).intersectObject(mesh)[0]?.point.y;
+  for (const sign of [-1, 1]) {
+    assert(Math.abs(height(table, sign * 0.201, -sign * 0.05) - 0.802) < 0.001, 'blocked coffee cup');
+    assert(height(table, sign * 0.238, -sign * 0.05) > 0.808, 'missing porcelain rim');
+    assert(Math.abs(height(table, sign * 0.181, sign * 0.1) - 0.832) < 0.001, 'blocked water glass');
+    assert(Math.abs(height(chair, sign * 0.184, 0, 0.405) - 0.354) < 0.003, 'missing horizontal stretcher');
+  }
+  const triangles = (g) => (g.index?.count ?? g.attributes.position.count) / 3;
+  function cost(name, shapes) {
+    const count = (level) => shapes.reduce((n, s) => n + triangles(s[level]), 0);
+    console.log(name, count('near'), 'near,', count('far'), 'far triangles');
+  }
+  cost('Graben bin', [shapesIn(drum.children[0])]);
+  assert(triangles(shapesIn(drum.children[0]).far) <= 250, 'coarse bin exceeds 250 triangles');
+  for (const make of [coffeeTable, woodenChair]) {
+    const k = make();
+    cost(make.name, [{ near: k.shape(), far: k.far() }]);
+  }
+  for (const [kind, h, span, n] of [['ped', 7.3, 1.36, 1], ['ped1', 9.6, 0.99, 1], ['ped2', 9.6, 0.97, 2]]) {
+    const lamps = new Group(), light = new MeshStandardMaterial();
+    buildLamps(lamps, { lamps: [[kind, 0, 0, 0]] }, () => true, light, new MeshStandardMaterial());
+    lamps.updateMatrixWorld(true);
+    const mast = lamps.getObjectByName('lamps-' + kind), glass = lamps.getObjectByName('bowls-' + kind);
+    cost(kind, [shapesIn(mast), shapesIn(glass)]);
+    // A coarse lamp must retain both the arch crest and the broad lip.
+    const { near, far } = shapesIn(mast);
+    for (const g of [near, far]) {
+      g.computeBoundingBox();
+      const pos = g.attributes.position;
+      let radius = 0;
+      for (let i = 0; i < pos.count; i++) {
+        if (Math.abs(pos.getY(i) - h) < 0.1 && Math.abs(pos.getZ(i) - span) < 0.1) radius = Math.max(radius, Math.abs(pos.getX(i)));
+      }
+      assert(radius > 0.235 && radius < 0.275, 'missing lamp shade rim');
+    }
+    assert(Math.abs(near.boundingBox.max.y - far.boundingBox.max.y) < 0.035, 'arch changes height with distance');
+    // The gap between the opal bell and shade used to expose the sky.
+    const cover = new Raycaster(new Vector3(0.236, 6, span), new Vector3(0, 1, 0)).intersectObject(mast);
+    assert(cover.length, 'open underside of the bell lamp');
+    glass.geometry.computeBoundingBox();
+    const { min, max } = glass.geometry.boundingBox;
+    assert(max.y - min.y < 0.085 && Math.abs(min.y - h + 0.056) < 0.001, 'oversized glass');
+    const lights = cityLamps(lamps, [light], [], () => 0.2);
+    assert.equal(lights.length, n);
+    for (const [i, l] of lights.entries()) {
+      assert(l.down && l.shielded && Math.abs(l.y - h - 0.212) < 0.001 && Math.abs(l.z - (i ? -span : span)) < 0.001, 'source outside the shade');
+    }
+  }
   // City materials get their bend in two passes, sometimes in different
   // frames. Ink and its backing must be attached to the same building.
   group.add(new Mesh(new PlaneGeometry(), lettered(new MeshStandardMaterial())));

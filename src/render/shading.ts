@@ -1312,6 +1312,16 @@ vec3 gEven = normal;
   float hSheet = gW.y - gStreet( gW.xz ) - .2;
   float clouds = gNoise( plane * 5.2 ) - .5;
   float marks = gNoise( plane * vec2( 27., 3.5 ) ) - .5;
+#ifdef G_DRUM
+  // Longitudinal brushing and runoff below the rolled edge. Texture
+  // derivatives filter the narrow tracks as the bin recedes.
+  vec2 along = vec2( dot( gW.xz, vec2(.79,.61) ), gW.y );
+  vec2 tracks = texture( gGrain, along * vec2( 2.8, .013 ) ).rg;
+  float run = smoothstep( .54, .79, tracks.g ) * smoothstep( .24, .84, hSheet + .16 * clouds );
+  float wall = 1. - smoothstep( .08, .6, abs( gN.y ) );
+  diffuseColor.rgb *= 1. + wall * ( .36 * ( tracks.r - .5 ) - .24 * run );
+  roughnessFactor += wall * ( .12 * run + .18 * ( tracks.r - .5 ) );
+#endif
   float foot = 1. - smoothstep( .15, .55, hSheet + .18 * clouds );
   float hands = 1. - smoothstep( .02, .21, abs( hSheet - 1.09 ) );
   float oil = hands * smoothstep( .32, .72, gNoise( plane * vec2( 15., 28. ) ) );
