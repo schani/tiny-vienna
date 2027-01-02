@@ -50,8 +50,8 @@ export function borderField(sides?: number[][]) {
  * otherwise darken the distant house for many pixels on either side. */
 export const gather = /* glsl */ `
 uniform sampler2D tPicture;
-vec4 outside(ivec2 p) {
-  vec4 c = texelFetch(tPicture, min(p, textureSize(tPicture, 0) - 1), 0);
+vec4 outside(ivec2 p, ivec2 lim) {
+  vec4 c = texelFetch(tPicture, min(p, lim), 0);
   // Sky has a reserved code and a known weight, so on the sky side we
   // can tell whether any of the far layer has spread into this pixel.
   float weight = c.a == 1.0 ? 0.75 : min(1.0, c.a * 16.0);
@@ -59,7 +59,8 @@ vec4 outside(ivec2 p) {
 }
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy) * 2;
-  gl_FragColor = 0.25 * (outside(p) + outside(p + ivec2(1, 0)) + outside(p + ivec2(0, 1)) + outside(p + 1));
+  ivec2 lim = textureSize(tPicture, 0) - 1;
+  gl_FragColor = 0.25 * (outside(p, lim) + outside(p + ivec2(1, 0), lim) + outside(p + ivec2(0, 1), lim) + outside(p + 1, lim));
 }
 `;
 

@@ -87,19 +87,24 @@ bool streak() {
   return true;
 }
 /** how far a leaf or a bough there has gone while the shutter was open, in pixels; see WRITE_SPEED of the trees */
-vec2 speedAt( vec2 p ) {
-  vec4 n = texelFetch( tNormal, clamp( ivec2( p ), ivec2( 0 ), textureSize( tNormal, 0 ) / uSamples - 1 ) * uSamples, 0 );
+vec2 speedAt( vec2 p, ivec2 maxNorm ) {
+  vec4 n = texelFetch( tNormal, clamp( ivec2( p ), ivec2( 0 ), maxNorm ) * uSamples, 0 );
   vec3 v = n.rgb * 2.0 - 1.0;
   return n.a <= 0.0 || abs( v.z ) > 0.02 || dot( v, v ) > 0.55 ? vec2( 0.0 ) : v.xy * ${SPEED.most} / uTexel;
 }
 /** leaves and boughs smear along their own way, over what stands still behind them, and not over what is in front */
 bool blown() {
   if ( ! uMoving ) return false;
-  vec2 here = gl_FragCoord.xy, own = speedAt( here ), way = own;
+  ivec2 maxNorm = textureSize( tNormal, 0 ) / uSamples - 1;
+  vec2 here = gl_FragCoord.xy, own = speedAt( here, maxNorm ), way = own;
   float shift = fract( 52.9829189 * fract( dot( here, vec2( 0.06711056, 0.00583715 ) ) ) ), most = dot( own, own );
+  float a0 = shift * 1.04719755;
+  vec2 rot = vec2( cos( a0 ), sin( a0 ) );
+  const mat2 step60 = mat2( 0.5, 0.8660254, -0.8660254, 0.5 );
   for ( int i = 0; i < 6; i ++ ) {
-    float a = ( float( i ) + shift ) * 1.0472, r = i % 2 == 0 ? 4.0 : 11.0;
-    vec2 v = speedAt( here + r * vec2( cos( a ), sin( a ) ) );
+    float r = i % 2 == 0 ? 4.0 : 11.0;
+    vec2 v = speedAt( here + r * rot, maxNorm );
+    rot = step60 * rot;
     float l = dot( v, v );
     if ( l > most && l > r * r ) { most = l; way = v; }
   }
@@ -107,7 +112,7 @@ bool blown() {
   float mine = length( own ), depth = texelFetch( tDepth, ivec2( here ) * uSamples, 0 ).r, all = 1.0;
   vec3 c = at( vec2( 0.0 ) ), sum = c * c;
   for ( int i = 0; i < 10; i ++ ) {
-    vec2 o = way * ( ( float( i ) + shift ) / 10.0 - 0.5 ), v = speedAt( here + o );
+    vec2 o = way * ( ( float( i ) + shift ) / 10.0 - 0.5 ), v = speedAt( here + o, maxNorm );
     float far_ = length( o ) - 0.7;
     // it passed over here, or this pixel passed over it
     bool passed = length( v ) * 0.5 > far_ && ( mine > 1.0 || texelFetch( tDepth, ivec2( here + o ) * uSamples, 0 ).r < depth );
@@ -119,16 +124,20 @@ bool blown() {
   gl_FragColor = vec4( sqrt( sum / all ), 1.0 );
   return true;
 }
+vec3 fetchPic( ivec2 p, ivec2 last ) { return texelFetch( tPicture, clamp( p, ivec2( 0 ), last ), 0 ).rgb; }
 void inFocus( vec3 mid ) {
   if ( streak() || blown() ) return;
   if ( uClean ) { gl_FragColor = vec4( mid, 1.0 ); return; }
+  ivec2 here = ivec2( gl_FragCoord.xy ), last = textureSize( tPicture, 0 ) - 1;
   float m = luma( mid );
-  float n = luma( at( vec2( 0.0, 1.0 ) ) ), s = luma( at( vec2( 0.0, - 1.0 ) ) ), e = luma( at( vec2( 1.0, 0.0 ) ) ), w = luma( at( vec2( - 1.0, 0.0 ) ) );
+  float n = luma( fetchPic( here + ivec2( 0, 1 ), last ) ), s = luma( fetchPic( here + ivec2( 0, - 1 ), last ) ),
+        e = luma( fetchPic( here + ivec2( 1, 0 ), last ) ), w = luma( fetchPic( here + ivec2( - 1, 0 ), last ) );
   float hi = max( m, max( max( n, s ), max( e, w ) ) ), lo = min( m, min( min( n, s ), min( e, w ) ) );
   float range = hi - lo;
   gl_FragColor = vec4( mid, 1.0 );
   if ( range < max( 0.035, hi * 0.11 ) ) return;
-  float ne = luma( at( vec2( 1.0, 1.0 ) ) ), nw = luma( at( vec2( - 1.0, 1.0 ) ) ), se = luma( at( vec2( 1.0, - 1.0 ) ) ), sw = luma( at( vec2( - 1.0, - 1.0 ) ) );
+  float ne = luma( fetchPic( here + ivec2( 1, 1 ), last ) ), nw = luma( fetchPic( here + ivec2( - 1, 1 ), last ) ),
+        se = luma( fetchPic( here + ivec2( 1, - 1 ), last ) ), sw = luma( fetchPic( here + ivec2( - 1, - 1 ), last ) );
   float across = abs( n + s - 2.0 * m ) * 2.0 + abs( ne + se - 2.0 * e ) + abs( nw + sw - 2.0 * w );
   float along = abs( e + w - 2.0 * m ) * 2.0 + abs( ne + nw - 2.0 * n ) + abs( se + sw - 2.0 * s );
   bool flat_ = across >= along;
@@ -183,24 +192,31 @@ void main() {
 
 /** how bright the scene is, in so many places each way: the logarithm, and whether it is more than sky */
 const METER = 16;
+const EYES_ROWS = 4;
 /** brightness of a view that needs no getting used to */
 const SHADE = 0.2;
 /** how far they open at most, by day and at dusk, which has to stay dark. Fitted to 71 photographs of these streets: walls and paving come to L 41 on them, to 29 on the darkest tenth */
 const WIDEST = [1.25, 9];
 /**
- * Eyes that get used to the shade of a narrow street: how much wider they open for what was drawn last. The sky limits highlights but does not set middle grey.
- * Laid thinly over what they were, in one pixel of its own, so that nothing has to come back from the graphics card.
+ * First pass of the exposure meter: 16x4 parallel threads, each summing 4 of the 16x16 grid samples
+ * so the GPU does not stall on 256 serial uncached fetches on a single thread.
  */
-const EYES = /* glsl */ `
+const EYES_SAMPLE = /* glsl */ `
+precision highp float;
+precision highp int;
 uniform highp sampler2D tDepth, tColor;
 uniform float uMost;
+layout( location = 0 ) out vec4 outSums;
+layout( location = 1 ) out vec4 outSky;
 void main() {
+  ivec2 tile = ivec2( gl_FragCoord.xy );
   vec2 size = vec2( textureSize( tColor, 0 ) );
   float sum = 0.0, n = 0.0, highlights = 0.0, ground = 0.0;
   float day = smoothstep( 1.25, 9.0, uMost );
   float skyLight = 0.0, hot = 0.0;
-  for ( int k = 0; k < ${METER * METER}; k ++ ) {
-    ivec2 p = ivec2( ( vec2( float( k % ${METER} ), float( k / ${METER} ) ) + 0.5 ) / ${METER.toFixed(1)} * size );
+  int baseRow = tile.y * ${METER / EYES_ROWS};
+  for ( int r = 0; r < ${METER / EYES_ROWS}; r ++ ) {
+    ivec2 p = ivec2( ( vec2( float( tile.x ), float( baseRow + r ) ) + 0.5 ) / ${METER.toFixed(1)} * size );
     vec4 sampleLight = texelFetch( tColor, p, 0 );
     vec3 c = min( sampleLight.rgb, vec3( 4.0 ) );
     float luminance = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
@@ -225,6 +241,26 @@ void main() {
       * smoothstep( 0.145, 0.215, luminance ) * ( 1.0 - smoothstep( 0.265, 0.36, luminance ) );
     n += weight;
   }
+  outSums = vec4( sum, n, highlights, ground );
+  outSky = vec4( skyLight, hot, 0.0, 0.0 );
+}`;
+/**
+ * Eyes that get used to the shade of a narrow street: how much wider they open for what was drawn last. The sky limits highlights but does not set middle grey.
+ * Laid thinly over what they were, in one pixel of its own, so that nothing has to come back from the graphics card.
+ */
+const EYES = /* glsl */ `
+uniform highp sampler2D tSums, tSky;
+uniform float uMost;
+void main() {
+  float day = smoothstep( 1.25, 9.0, uMost );
+  vec4 sums = vec4( 0.0 );
+  vec2 sky = vec2( 0.0 );
+  for ( int y = 0; y < ${EYES_ROWS}; y ++ ) for ( int x = 0; x < ${METER}; x ++ ) {
+    sums += texelFetch( tSums, ivec2( x, y ), 0 );
+    sky += texelFetch( tSky, ivec2( x, y ), 0 ).xy;
+  }
+  float sum = sums.x, n = sums.y, highlights = sums.z, ground = sums.w;
+  float skyLight = sky.x, hot = sky.y;
   // in a deep lane there is nothing bright left that would hold them back
   float mean = exp2( sum / max( n, 1.0 ) );
   float want = ${SHADE} / mean;
@@ -273,6 +309,8 @@ export class Pipeline {
   private readonly probe = new THREE.WebGLRenderTarget(PROBE, PROBE, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
   /** the shade in corners and under things */
   private readonly nooks = new Nooks();
+  private readonly eyesSampleMat: THREE.RawShaderMaterial;
+  private readonly eyesWork: THREE.WebGLRenderTarget;
   private readonly eyesMat: THREE.ShaderMaterial;
   private readonly eyes = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
   private opened = false;
@@ -292,23 +330,41 @@ export class Pipeline {
     this.probeMat = new THREE.ShaderMaterial({ ...over, uniforms: { tDepth: { value: null }, uAt: { value: new THREE.Vector2() }, uStep: { value: 1 } }, fragmentShader: DEPTHS });
     // Use the constant blend factor for time so the fourth channel can
     // integrate the clipped fraction on exactly the same time scale.
+    const workType = this.renderer.extensions.has('EXT_color_buffer_float') ? THREE.FloatType : THREE.HalfFloatType;
+    this.eyesWork = new THREE.WebGLRenderTarget(METER, EYES_ROWS, { count: 2, type: workType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
+    this.eyesSampleMat = new THREE.RawShaderMaterial({
+      glslVersion: THREE.GLSL3,
+      vertexShader: 'in vec3 position; void main() { gl_Position = vec4( position.xy, 0.0, 1.0 ); }',
+      fragmentShader: EYES_SAMPLE,
+      depthTest: false,
+      depthWrite: false,
+      uniforms: { tDepth: { value: null }, tColor: { value: null }, uMost: { value: WIDEST[0] } },
+    });
     this.eyesMat = new THREE.ShaderMaterial({ ...over, transparent: true,
       blending: THREE.CustomBlending, blendSrc: THREE.ConstantAlphaFactor, blendDst: THREE.OneMinusConstantAlphaFactor,
-      uniforms: { tDepth: { value: null }, tColor: { value: null }, uMost: { value: WIDEST[0] } }, fragmentShader: EYES });
+      uniforms: { tSums: { value: this.eyesWork.textures[0] }, tSky: { value: this.eyesWork.textures[1] }, uMost: { value: WIDEST[0] } }, fragmentShader: EYES });
     this.postMat = new THREE.ShaderMaterial({
       ...over,
       vertexShader: /* glsl */ `
         uniform highp sampler2D tEyes;
-        uniform float uExposure, uAdapt;
-        varying float vExposure, vOpen, vHighlights, vShort, vLimit, vMid;
+        uniform float uExposure, uAdapt, uNightFactor;
+        uniform vec2 uReach, uLens, uResolution;
+        varying float vExposure, vOpen, vHighlights, vShort, vLimit, vMid, vMid3, vKnee, vReachNum, vReachDen;
+        varying vec2 vInvRes2;
+        varying vec3 vTint;
         varying vec2 vUv;
         void main() {
           vUv = uv;
+          vReachNum = uReach.x * uReach.y;
+          vReachDen = uReach.y - uReach.x;
+          vInvRes2 = 2.0 * uLens / uResolution;
           vec4 meter = texelFetch(tEyes, ivec2(0), 0);
           float aperture = mix(1.0, max(0.5, meter.r), uAdapt);
           vExposure = uExposure * min(aperture, 1.0);
           vOpen = max(aperture, 1.0);
           if (vOpen > 9.0) vOpen = 9.0 * exp2((vOpen - 9.0) / 3.0);
+          vKnee = 0.25 + 0.025 * max(0.0, min(vOpen, 24.0) - 1.5);
+          vTint = mix(vec3(1.0), mix(vec3(1.03, 1.0, 0.94), vec3(1.06, 1.0, 0.88), uNightFactor), smoothstep(1.3, 4.5, vOpen));
           // A sunlit wall calls for half the correction of a sunlit square.
           float bright = 0.5 *
             (smoothstep(0.006, 0.036, meter.g) + smoothstep(0.082, 0.14, meter.g));
@@ -321,6 +377,7 @@ export class Pipeline {
           vLimit = mix(0.535887, 0.435275, ground * (1.0 - smoothstep(2.6, 6.0, aperture)));
           vLimit += 0.29 * max(0.0, 1.0 - 9.0 / vOpen);
           vMid = mix(0.175, 0.163, ground);
+          vMid3 = vMid * vMid * vMid;
           vShort = 0.565 / min(aperture, 1.0);
           // The same 1.2 stop limit used on bright paving protects a large
           // sunlit cloud. Fade it out before the lens opens deep in a lane.
@@ -409,7 +466,9 @@ export class Pipeline {
         uniform mat4 uWorld, uClip;
         uniform float uFoot;
         uniform float uInside;
-        varying float vExposure, vOpen, vHighlights, vShort, vLimit, vMid;
+        varying float vExposure, vOpen, vHighlights, vShort, vLimit, vMid, vMid3, vKnee, vReachNum, vReachDen;
+        varying vec2 vInvRes2;
+        varying vec3 vTint;
         uniform vec3 uEye, uZenith;
         uniform vec2 uReach, uLens;
 
@@ -446,20 +505,20 @@ export class Pipeline {
         // by the same amount preserves hue. Only darkened pixels lose chroma.
         vec3 daylightPrint(vec3 c) {
           vec3 rgb = mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
-          const mat3 xyz = mat3(0.4124564, 0.2126729, 0.0193339,
-                                0.3575761, 0.7151522, 0.1191920,
-                                0.1804375, 0.0721750, 0.9503041);
-          const mat3 srgb = mat3(3.2404542, -0.9692660, 0.0556434,
-                                -1.5371385,  1.8760108, -0.2040259,
-                                -0.4985314,  0.0415560, 1.0572252);
-          const vec3 white = vec3(0.95047, 1.0, 1.08883);
-          vec3 v = xyz * rgb / white;
+          // xyz / white and srgb * white folded into constant matrices (D65 white = 0.95047, 1.0, 1.08883)
+          const mat3 xyzW = mat3(0.4339499, 0.2126729, 0.0177566,
+                                 0.3762098, 0.7151522, 0.1094680,
+                                 0.1898403, 0.0721750, 0.8727754);
+          const mat3 srgbW = mat3(3.0799545, -0.9212583, 0.0528874,
+                                 -1.5371385,  1.8760108, -0.2040259,
+                                 -0.5428160,  0.0452475, 1.1511385);
+          vec3 v = xyzW * rgb;
           vec3 f = mix(7.787037 * v + 16.0 / 116.0, pow(v, vec3(1.0 / 3.0)), step(vec3(0.00885645), v));
           float L = max(116.0 * f.y - 16.0, 0.0);
           float M = printLightness(L);
           f = (M + 16.0) / 116.0 + (f - f.y) * clamp(M / max(L, 1.0), 0.8, 1.0);
           v = mix((f - 16.0 / 116.0) / 7.787037, f * f * f, step(vec3(6.0 / 29.0), f));
-          rgb = clamp(srgb * (white * v), 0.0, 1.0);
+          rgb = clamp(srgbW * v, 0.0, 1.0);
           return mix(12.92 * rgb, 1.055 * pow(rgb, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), rgb));
         }
 
@@ -489,20 +548,17 @@ export class Pipeline {
           // eyes and cameras draw the shade up and leave walls in the sun and the sky nearly as they are
           float luminance = dot(hdr, vec3(0.2126, 0.7152, 0.0722));
           float bright = luminance * vExposure;
-          float knee = 0.25 + 0.025 * max(0.0, min(vOpen, 24.0) - 1.5);
-          float gain = vOpen * (bright + knee) / (knee + vOpen * bright);
+          float gain = vOpen * (bright + vKnee) / (vKnee + vOpen * bright);
           if (highlights > 0.0) {
             // Blend the two exposures in scene light before the camera
             // response. Keep the long exposure in shade. Limit the short
             // one to 0.9 EV below it, up to 1.2 EV for a sunlit road.
             float y3 = luminance * luminance * luminance;
-            float weight = y3 / (y3 + vMid * vMid * vMid);
+            float weight = y3 / (y3 + vMid3);
             gain = mix(gain, clamp(vShort, vLimit * gain, gain), highlights * weight);
           }
           gain += shade * max(0.0, wide - gain);
-          hdr *= gain;
-          // where all light comes from the blue of the sky, white is taken for white after a while: a part of the blue goes
-          hdr *= mix(vec3(1.0), mix(vec3(1.03, 1.0, 0.94), vec3(1.06, 1.0, 0.88), uNightFactor), smoothstep(1.3, 4.5, vOpen));
+          hdr *= gain * vTint;
           if (uInside >= 1.0) return linearToSRGB(acesFilm(hdr * (1.12 * vExposure)));
           vec3 c = agx(hdr * vExposure);
           return uInside > 0.0 ? mix(c, linearToSRGB(acesFilm(hdr * (1.12 * vExposure))), uInside) : c;
@@ -527,25 +583,30 @@ export class Pipeline {
           p = clamp(p, ivec2(0), ivec2(uResolution) - 1) * uSamples;
           Pixel o = Pixel(vec3(0.0), 2.0, 0.0, false, false, false, false);
           ivec2 at = p;
-          for (int y = 0; y < uSamples; y++)
-            for (int x = 0; x < uSamples; x++) {
-              float d = texelFetch(tDepth, p + ivec2(x, y), 0).r;
-              if (d < o.depth) {
-                o.depth = d;
-                at = p + ivec2(x, y);
+          if (uSamples == 1) {
+            o.depth = texelFetch(tDepth, p, 0).r;
+          } else {
+            for (int y = 0; y < uSamples; y++)
+              for (int x = 0; x < uSamples; x++) {
+                float d = texelFetch(tDepth, p + ivec2(x, y), 0).r;
+                if (d < o.depth) {
+                  o.depth = d;
+                  at = p + ivec2(x, y);
+                }
               }
-            }
+          }
           vec4 n = texelFetch(tNormal, at, 0);
           // what moves in the wind has the shortest, see WRITE_SPEED of the trees
           vec3 way = n.rgb * 2.0 - 1.0;
-          o.leafy = dot(way, way) < 0.55 && n.a > 0.0;
-          o.normal = o.leafy ? vec3(0.0, 0.0, 1.0) : normalize(way);
+          float way2 = dot(way, way);
+          o.leafy = way2 < 0.55 && n.a > 0.0;
+          o.normal = o.leafy ? vec3(0.0, 0.0, 1.0) : way * inversesqrt(max(way2, 1e-12));
           o.gloss = 1.0 - n.a;
           // see G_SHARP in render/shading.ts
           // Baked shop interiors encode a normal of length 0.85.
-          o.captured = abs(dot(way, way) - 0.7225) < 0.017;
-          o.sharp = !o.captured && dot(way, way) < 0.8;
-          o.narrow = !o.captured && dot(way, way) < 0.94;
+          o.captured = abs(way2 - 0.7225) < 0.017;
+          o.sharp = !o.captured && way2 < 0.8;
+          o.narrow = !o.captured && way2 < 0.94;
           return o;
         }
         /** light that comes from all around is weaker in corners; alpha: the share of light that comes straight */
@@ -556,12 +617,12 @@ export class Pipeline {
         }
         // The foreground meter sees only paving below the walker. A black
         // coat, doorway or shop sign must not open the shutter for the road.
+        vec3 gWorldPos = vec3(0.0);
         float foreground(Pixel p) {
           if (uFoot < 0.5 || p.captured || p.depth >= 0.99999 || vOpen >= 6.5) return 0.0;
-          vec4 h = uWorld * vec4(vec3(vUv, p.depth) * 2.0 - 1.0, 1.0);
           // The world up axis in view space, undoing the projection.
           float up = dot(p.normal, vec3(uClip[1].xy * uLens, -uClip[1].w));
-          return smoothstep(0.5, 1.25, uEye.y - h.y / h.w) * smoothstep(0.5, 0.9, up)
+          return smoothstep(0.5, 1.25, uEye.y - gWorldPos.y) * smoothstep(0.5, 0.9, up)
             * (1.0 - smoothstep(3.8, 6.5, vOpen)) * (1.0 - smoothstep(0.0, 0.24, max(uInside, uNightFactor)));
         }
 
@@ -582,6 +643,18 @@ export class Pipeline {
         }
         vec3 colorAt(ivec2 p, float foregroundWeight) {
           p = clamp(p, ivec2(0), ivec2(uResolution) - 1) * uSamples;
+          if (uSamples == 1) {
+            vec4 sampleLight = texelFetch(tColor, p, 0);
+            float sun = clamp(sampleLight.a, 0.0, 1.0);
+            float shade = foregroundWeight * (1.0 - smoothstep(0.55, 0.84, sun));
+            float wide = 0.0;
+            if (shade > 0.0) {
+              float value = dot(sampleLight.rgb, vec3(0.2126, 0.7152, 0.0722));
+              shade *= 1.0 - smoothstep(0.05, 0.095, value);
+              if (shade > 0.0) wide = localExposure(value);
+            }
+            return tonemapColor(sampleLight.rgb * mix(nook, 1.0, sun), shade, wide);
+          }
           vec3 c = vec3(0.0);
           for (int y = 0; y < uSamples; y++)
             for (int x = 0; x < uSamples; x++) {
@@ -635,7 +708,7 @@ export class Pipeline {
           return tonemapColor(uHorizon * (1.0 - 0.7 * uNightFactor));
         }
 
-        float metres(float d) { return uReach.x * uReach.y / (uReach.y - d * (uReach.y - uReach.x)); }
+        float metres(float d) { return vReachNum / (uReach.y - d * vReachDen); }
 ${NOOK_AT}
         /** the same from eye height: follows the ray that wet ground throws back */
         vec3 mirrorAhead(vec2 at, float depth, float ripple) {
@@ -655,7 +728,7 @@ ${NOOK_AT}
         }
 
         /** where something is, seen from the eye */
-        vec3 spot(vec2 q, float d) { return vec3((q / uResolution * 2.0 - 1.0) * uLens, -1.0) * metres(d); }
+        vec3 spot(vec2 q, float d) { return vec3(q * vInvRes2 - uLens, -1.0) * metres(d); }
         /**
          * Nothing real has an edge like a knife. Light turns round it over some centimetres, so what both sides get is mixed there;
          * where nothing lies behind, the surface turns away from the viewer.
@@ -663,8 +736,8 @@ ${NOOK_AT}
         vec3 rounded(vec2 q, Pixel p, vec3 col) {
           vec3 here = spot(q, p.depth);
           float wide = -here.z * 2.0 * uLens.y / uResolution.y;
-          vec4 w = uWorld * vec4(vec3(q / uResolution, p.depth) * 2.0 - 1.0, 1.0);
-          w.xyz /= w.w;
+          if (wide > (p.narrow ? 0.0096 : 0.0496)) return col;
+          vec3 w = gWorldPos;
           vec2 stone = vec2(w.x + 0.62 * w.z, w.y + 0.45 * w.z - 0.3 * w.x);
           float radius = p.narrow ? 0.006 : mix(0.022, 0.031, smoothstep(0.45, 1.55, uEye.y - w.y));
           radius *= 0.72 + 0.56 * patches(stone * 3.7);
@@ -727,10 +800,13 @@ ${NOOK_AT}
           vec2 css = place / uRatio;
           Pixel pC = pixel(at);
           if (!pC.captured && uInside == 0.0) highlights = vHighlights;
+          if (pC.depth < 1.0) {
+            vec4 h = uWorld * vec4(vec3(vUv, pC.depth) * 2.0 - 1.0, 1.0);
+            gWorldPos = h.xyz / h.w;
+          }
           float radius = 0.0, dissolve = 0.0;
           if (uOutside && pC.depth < 1.0) {
-            vec4 h = uWorld * vec4(vec3(vUv, pC.depth) * 2.0 - 1.0, 1.0);
-            float beyond = textureLod(tBorder, (h.xz / h.w - uBorder.xy) * uBorder.zw, 0.0).r * 255.0 - 40.0;
+            float beyond = textureLod(tBorder, (gWorldPos.xz - uBorder.xy) * uBorder.zw, 0.0).r * 255.0 - 40.0;
             if (uFoot > 0.5) radius = smoothstep(3.0, 185.0, beyond);
             else {
               // The cut model ends on a ledge. Fade it to the same paper
@@ -755,12 +831,11 @@ ${NOOK_AT}
             float shift = uRatio * mix(0.6, 1.4, 1.0 - pC.gloss) * sin(css.y * 0.8 + uTime * 3.1 + 1.5 * sin(css.x * 0.05 + uTime));
             if (uFoot > 0.5) {
               // a film of water on uneven stone: what it mirrors is drawn out towards the eye, and strongest far ahead
-              vec4 h = uWorld * vec4(vec3(vUv, pC.depth) * 2.0 - 1.0, 1.0);
-              vec3 eye = h.xyz / h.w - uEye;
+              vec3 eye = gWorldPos - uEye;
               float c = abs(normalize(eye).y), dull = 1.0 - pC.gloss;
               // Fixed to the paving. A drop changes the reflected direction
               // on the two sides of the ring with opposite signs.
-              vec2 q = h.xz / h.w * 3.1, cell = floor(q);
+              vec2 q = gWorldPos.xz * 3.1, cell = floor(q);
               vec2 offset = fract(q) - 0.5 - 0.36 * (vec2(hash(cell), hash(cell + 33.0)) - 0.5);
               float age = fract(uTime * 1.7 + hash(cell + 19.0));
               float range = length(offset), crest = (range - 0.39 * age) * 25.0;
@@ -1008,9 +1083,15 @@ ${NOOK_AT}
     u.uWorld.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
     this.crosswind(camera, time);
     u.uClip.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-    // after a hitch the last frame says nothing about how things move
-    blur.uOpen.value = this.before && gap < 0.2 ? Math.min(1.5, SHUTTER / Math.max(gap, 0.004)) : 0;
-    if (this.before) blur.uBefore.value.multiplyMatrices(this.before, u.uWorld.value);
+    // after a hitch the last frame says nothing about how things move; when standing still skip the streak depth read
+    let moved = false;
+    if (this.before) {
+      const a = this.before.elements, b = u.uClip.value.elements;
+      for (let i = 0; i < 16; i++) if (Math.abs(a[i] - b[i]) > 1e-7) { moved = true; break; }
+    }
+    blur.uOpen.value = moved && gap < 0.2 ? Math.min(1.5, SHUTTER / Math.max(gap, 0.004)) : 0;
+    if (moved && this.before) blur.uBefore.value.multiplyMatrices(this.before, u.uWorld.value);
+    else blur.uBefore.value.identity();
     if (this.display && this.before) {
       // At walking speed, keep the linear footprint. A narrow kernel makes
       // subpixel details pulse as they cross the sample grid. Fade over a
@@ -1041,7 +1122,8 @@ ${NOOK_AT}
   setEyes(exposure: number, inside: number, adapt = 0) {
     const day = THREE.MathUtils.smoothstep(adapt, 0.76, 0.97);
     this.postMat.uniforms.uAdapt.value = adapt;
-    this.eyesMat.uniforms.uMost.value = THREE.MathUtils.lerp(WIDEST[0], WIDEST[1], day);
+    const most = THREE.MathUtils.lerp(WIDEST[0], WIDEST[1], day);
+    this.eyesSampleMat.uniforms.uMost.value = this.eyesMat.uniforms.uMost.value = most;
     // sunlit walls came out a quarter of a stop brighter than on photographs
     this.postMat.uniforms.uExposure.value = exposure * THREE.MathUtils.lerp(1, 0.86, day);
     this.postMat.uniforms.uInside.value = inside;
@@ -1086,8 +1168,8 @@ ${NOOK_AT}
     u.tNormal.value = this.smoothMat.uniforms.tNormal.value = this.sceneTarget.textures[1];
     u.tDepth.value = this.probeMat.uniforms.tDepth.value = this.smoothMat.uniforms.tDepth.value = depthTexture;
     this.smoothMat.uniforms.uSamples.value = samples;
-    this.eyesMat.uniforms.tDepth.value = depthTexture;
-    this.eyesMat.uniforms.tColor.value = this.sceneTarget.textures[0];
+    this.eyesSampleMat.uniforms.tDepth.value = depthTexture;
+    this.eyesSampleMat.uniforms.tColor.value = this.sceneTarget.textures[0];
     u.uResolution.value.set(w, h);
     u.uSamples.value = samples;
     u.uRatio.value = ratio;
@@ -1110,7 +1192,7 @@ ${NOOK_AT}
 
   /** Picking and the walking camera do not render the opening map. */
   prepareControls(): void {
-    for (const [mat, target] of [[this.probeMat, this.probe], [this.eyesMat, this.eyes], [this.gatherMat, this.outside]] as const) {
+    for (const [mat, target] of [[this.probeMat, this.probe], [this.eyesSampleMat, this.eyesWork], [this.eyesMat, this.eyes], [this.gatherMat, this.outside]] as const) {
       this.quad.material = mat;
       request(this.renderer, this.postScene, this.postCamera, target);
     }
@@ -1141,10 +1223,13 @@ ${NOOK_AT}
     const rate = THREE.MathUtils.lerp(2.2, 1.25, THREE.MathUtils.smoothstep(this.postMat.uniforms.uAdapt.value, 0.76, 0.97));
     this.eyesMat.blendAlpha = this.opened ? 1 - Math.exp(-dt * rate) : 1;
     this.opened = true;
-    this.quad.material = this.eyesMat;
-    this.renderer.setRenderTarget(this.eyes);
     const clears = this.renderer.autoClear;
     this.renderer.autoClear = false;
+    this.quad.material = this.eyesSampleMat;
+    this.renderer.setRenderTarget(this.eyesWork);
+    this.renderer.render(this.postScene, this.postCamera);
+    this.quad.material = this.eyesMat;
+    this.renderer.setRenderTarget(this.eyes);
     this.renderer.render(this.postScene, this.postCamera);
     this.renderer.autoClear = clears;
     this.renderer.setRenderTarget(null);
