@@ -14,6 +14,7 @@ await build({
     resolveDir: join(root, 'src'),
     contents: `
   ${GROUND}
+  export { WALL_LEVEL } from './geometry/facadeSheets';
   export { buildBuildings } from './geometry/buildings';
   export { openRoofs } from './geometry/houseWorks';
   export { painted } from './palette';
@@ -50,7 +51,11 @@ globalThis.Path2D = class {};
 // Front geometry also needs finite text metrics when it lays out shop names.
 const ctx = new Proxy({
   createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-  getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+  // readPier uses the canvas dimensions to turn the red channel into
+  // corner relief. Supply the wall plane in the absence of a rasterizer.
+  getImageData: (x, y, w, h) => ({
+    width: w, height: h, data: new Uint8ClampedArray(w * h * 4).fill(Math.round(M.WALL_LEVEL * 255)),
+  }),
   measureText: t => ({ width: t.length * 50, actualBoundingBoxLeft: 0, actualBoundingBoxRight: t.length * 50,
     actualBoundingBoxAscent: 70, actualBoundingBoxDescent: 20 }),
 }, { get: (o, k) => o[k] ?? (() => ctx) });
@@ -184,6 +189,8 @@ async function collect(group, kind, things = false) {
         vertex(a, j);
         vertex(b, j + 1);
         vertex(c, j + 2);
+        if (!Number.isFinite(a.x + a.y + a.z + b.x + b.y + b.z + c.x + c.y + c.z))
+          throw Error('Non-finite vertex in ' + name + ' at ' + j);
         const x0 = Math.min(a.x, b.x, c.x),
           x1 = Math.max(a.x, b.x, c.x),
           z0 = Math.min(a.z, b.z, c.z),
