@@ -54,6 +54,13 @@ export const bring = async (file: string): Promise<Blob | null> => {
   }
 };
 
+/** The independent furniture files stay compressed in storage and in
+ * transit to the worker. Native decompression happens as it reads them. */
+export async function bringFine(file: string): Promise<Blob | null> {
+  const blob = await bring(file);
+  return blob && file.endsWith('.gz') ? blob.slice(0, blob.size, 'application/gzip') : blob;
+}
+
 /** Parts that are not tied to a place: every view needs them. */
 export const EVERYWHERE = ['shops', 'furniture', 'walk', 'ground'];
 /** `when`: 0 the city cannot open without it, 1 it is in view, 2 it can wait until the city is open */

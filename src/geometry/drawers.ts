@@ -81,17 +81,21 @@ export async function unwrapPart(work: Work, blob: Blob, common: Blob | null, ha
   }
 }
 
+const unpackBlob = (blob: Blob) => blob.type === 'application/gzip'
+  ? new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+  : blob.arrayBuffer();
+
 /** The fine shapes of a piece; `blob` if the storage did not take them. Null if they are gone. */
 export async function fetchFine(mark: string, work: string, key: string, blob: Blob | null): Promise<Fine | null> {
   await cratesReady;
-  const bytes = (await blob?.arrayBuffer()) ?? (await fetchKept(`${mark}/${work}/${key}`));
+  const bytes = blob ? await unpackBlob(blob) : (await fetchKept(`${mark}/${work}/${key}`));
   return bytes && uncrate<Fine>(bytes);
 }
 
 /** The pixels of a large picture, in the same way; `small`: only its small copy, `curved` if its colours are sRGB */
 export async function fetchPicture(mark: string, key: string, blob: Blob | null, small: { width: number; height: number; curved: boolean } | null): Promise<Uint8Array | null> {
   await cratesReady;
-  const bytes = (await blob?.arrayBuffer()) ?? (await fetchKept(`${mark}/${key}`));
+  const bytes = blob ? await unpackBlob(blob) : (await fetchKept(`${mark}/${key}`));
   if (!bytes) return null;
   const all = new Uint8Array((await uncrate<Uint8Array>(bytes)).buffer as ArrayBuffer);
   return small ? shrink(all, small.width, small.height, small.curved).data : all;

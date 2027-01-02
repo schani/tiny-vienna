@@ -250,7 +250,8 @@ async function checkParts(dist, baseline) {
     }
     for (const p of pieces) {
       if (id === 'furniture' && !baseline) {
-        const bytes = await read(files[p.key]);
+        const file = files[p.key], raw = await read(file);
+        const bytes = file.endsWith('.gz') ? gunzipSync(raw) : raw;
         const [notes, text] = JSON.parse(bytes.subarray(8, 8 + bytes.readUInt32LE(0)));
         assert.equal(JSON.parse(text).length, p.count, p.key);
         assert.equal(notes.reduce((sum,n) => sum + n.length * globalThis[n.$].BYTES_PER_ELEMENT, 0), p.bytes, p.key);

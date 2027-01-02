@@ -11,7 +11,7 @@ import http from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
-import { deflateRaw } from 'node:zlib';
+import { deflateRaw, gzip, gunzipSync } from 'node:zlib';
 
 const dist = resolve(process.argv[2] ?? 'dist'), AT_ONCE = Number(process.argv[3] ?? 4);
 /** windows, wide by high, whose opening view is to be there soon */
@@ -128,7 +128,9 @@ try {
       const crates = [[id, await read(id, true)]];
       const { files } = JSON.parse(opened(crates[0][1]).text);
       if (files) for (const file of new Set(Object.values(files))) {
-        await writeFile(join(dist, 'parts', file), await read(file));
+        const raw = await read(file), packed = await promisify(gzip)(raw, { level: 9 });
+        if (!file.endsWith('.gz') || !gunzipSync(packed).equals(raw)) throw new Error('Invalid furniture file ' + file);
+        await writeFile(join(dist, 'parts', file), packed);
       }
       for (const name of new Set(picturesOf(crates[0][1]))) crates.push([name, await read(name)]);
       made.set(id, { crates, took, cost: costOf(crates[0][1]) });

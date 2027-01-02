@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { nearEntrance } from './stationRange';
-import { bring } from './shipped';
+import { bringFine } from './shipped';
 import { breath, due } from '../render/breath';
 import type { Area } from '../render/detail';
 import { free } from '../render/free';
@@ -440,7 +440,7 @@ export class Sections {
     p.state = 'coming';
     const seen = () => !small && this.tells(this.host.views()[0], p), order = () => (small ? 0 : -4000);
     const file = this.files.get(`picture ${p.mark}`);
-    const pixels = await this.builders.picture(`picture ${p.mark}`, p.blob ?? (file ? await bring(file) : null), small ? { ...p.size, curved: p.textures[0].colorSpace === THREE.SRGBColorSpace } : null, order).catch(() => null);
+    const pixels = await this.builders.picture(`picture ${p.mark}`, p.blob ?? (file ? await bringFine(file) : null), small ? { ...p.size, curved: p.textures[0].colorSpace === THREE.SRGBColorSpace } : null, order).catch(() => null);
     if (pixels) await this.put(order, () => this.host.hang(p, pixels, small, seen));
     // without it in the storage it stays as it is
     p.state = !pixels ? 'lost' : small ? 'small' : 'large';
@@ -458,7 +458,7 @@ export class Sections {
     p.state = 'coming';
     this.held += p.note.bytes;
     const file = this.files.get(p.key);
-    const blob = p.blob ?? (file ? await bring(file) : null);
+    const blob = p.blob ?? (file ? await bringFine(file) : null);
     const fine = direct ?? await this.builders.fine(p.section.work.id, p.key, blob, () => this.rank(p)).catch(() => null);
     if (!fine) {
       // the browser has cleared its storage: built once more

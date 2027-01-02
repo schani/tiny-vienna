@@ -101,7 +101,7 @@ export function bake(builders: Builders, list: Section[], mark: string, clear: (
           const data = await fetchKept(`${mark}/${name.startsWith('picture ') ? '' : key + '/'}${name}`);
           if (!data) throw new Error('Missing furniture piece ' + name);
           const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
-          const file = Array.from(digest.slice(0, 10), n => n.toString(16).padStart(2, '0')).join('') + '.bin';
+          const file = Array.from(digest.slice(0, 10), n => n.toString(16).padStart(2, '0')).join('') + '.bin.gz';
           built.files[name] = file;
           files.set(file, data);
         }
