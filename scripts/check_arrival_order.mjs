@@ -157,6 +157,11 @@ for (const [name, x, z, az] of JUMPS) {
   assert.equal(sent[1].work, 'houses nearQ');
   assert.deepEqual(sent[1].first, ['houses nearQ -1 -3']);
   assert.notEqual(sent[1].worker, sent[0].worker, 'nearQ must use the free worker, never double-queue behind farA');
+  // Completing fast-first must NOT immediately re-launch a full build while still moving.
+  builders.list[sent[1].worker].owes.clear();
+  builders.take(builders.list[sent[1].worker].at, { n: 2, first: [['houses nearQ -1 -3', []]] });
+  assert.equal(got.length, 1, 'onFirst callback must receive delivered fine geometry');
+  assert.equal(sent.length, 2, 'completing fast-first must defer the full cache build, not launch it immediately');
   // Urgent <= 30m fine read preempts distant fine read.
   const fineSent = [];
   builders.list[1].owes.clear();
@@ -166,6 +171,72 @@ for (const [name, x, z, az] of JUMPS) {
   void builders.fine('w', 'near-30m-piece', null, () => -7995);
   await new Promise(r => setImmediate(r));
   assert.equal(fineSent[0], 'near-30m-piece', 'urgent <=30m fine read must dispatch before distant fine read');
+
+  // With 3 workers at rest (REST=3), still run at most 1 background spare build so 2 workers stay free.
+  const b3 = new Builders();
+  const sent3 = [];
+  b3.list = [0, 1, 2].map((id) => ({
+    at: new Set(), owes: new Set(),
+    worker: { postMessage: (j) => sent3.push({ worker: id, do: j.do, work: j.work?.id ?? j.key }) },
+  }));
+  b3.make(farA, () => 100, true);
+  b3.make(farB, () => 200, true);
+  b3.make(nearQ, () => 300, true);
+  await new Promise(r => setImmediate(r));
+  b3.background(true, new Set());
+  assert.equal(sent3.length, 1, 'at most one background spare build may run at a time with 3 workers');
+
+  // Never trap a fast fine read on a worker stuck in a multi-second build,
+  // and wake waiting fine reads on 'kept' even when no more builds are pending.
+  b3.waiting.length = 0;
+  b3.list[1].owes.add(991); b3.list[2].owes.add(992);
+  void b3.fine('w', 'far-fine', null, () => -4900);
+  void b3.fine('w', 'near-fine', null, () => -7990);
+  await new Promise(r => setImmediate(r));
+  assert.equal(sent3.length, 1, 'fine reads must wait in queue while every worker is busy building');
+  b3.list[2].owes.delete(992);
+  b3.take(b3.list[2].at, { n: 992, kept: {} });
+  assert.equal(sent3[1]?.work, 'near-fine', 'near <=30m fine read must dispatch first once a worker frees up');
+  assert.equal(sent3[1]?.worker, 2, 'fine read must dispatch to the worker that freed up first');
+}
+
+// 4. Post-opening Sections.focus & look: never treat 145 m prefetch as urgent
+// full build, never let unkept wall textures disable first(), and hold off >30m
+// kept fetches while <=30m kept pieces are still pending.
+{
+  const builders = new Builders();
+  let bgArgs = null;
+  Object.defineProperty(builders, 'alone', { value: false });
+  builders.list = [0, 1].map(() => ({ at: new Set(), owes: new Set(), worker: { postMessage() {} } }));
+  builders.background = (still, needed, keys) => { bgArgs = { still, needed, keys }; };
+  const fineAsked = [];
+  builders.fine = (_w, key) => { fineAsked.push(key); return new Promise(() => {}); };
+  const v0 = { x: 0, z: 0, near: true, pixel: 0, dot: () => 0, area: (px, pz, r) => Math.hypot(px, pz) < 40 + r };
+  const v1 = { x: 0, z: 0, near: true, radius: 145, pixel: 0, dot: () => 0, area: (px, pz, r) => Math.hypot(px, pz) < 145 + r };
+  const host = { views: () => [v0, v1], land() {}, furnish: async () => {}, hang: async () => {}, strip() {} };
+  const sNear = { work: { kind: 'houses', id: 'houses near', records: [], box: [-10, -10, 10, 10] }, x: 0, z: 0, reach: 15, records: [] };
+  const sPrefetch = { work: { kind: 'houses', id: 'houses 100m', records: [], box: [90, -10, 110, 10] }, x: 100, z: 0, reach: 15, records: [] };
+  const sec = new Sections(builders, [sNear, sPrefetch], host, 1.6e8);
+  sec.opened();
+  const mk = (key, section, box, kept) => ({
+    key, section, note: { key, box, error: 0.1, upTo: Infinity, top: 25, bytes: 1e6, count: 1 },
+    x: (box[0] + box[2]) / 2, z: (box[1] + box[3]) / 2, r: 15,
+    spots: [[(box[0] + box[2]) / 2, (box[1] + box[3]) / 2, 15, 25]],
+    state: 'away', blob: null, kept, last: 0, lastAt: 0,
+  });
+  sec.pieces.push(
+    mk('near-unkept', sNear, [-5, -5, 5, 5], false),
+    mk('far-unkept-100m', sPrefetch, [90, -5, 110, 5], false),
+    mk('near-kept', sNear, [-5, -5, 5, 5], true),
+    mk('far-kept-100m', sPrefetch, [90, -5, 110, 5], true),
+  );
+  // Simulate an unkept large wall texture owned by sNear.
+  sec.walls.set({ kept: false, state: 'small', below: 1, size: { width: 512, height: 512 }, last: 0, mark: 'm', textures: [] }, [sNear]);
+  sec.look(false);
+  assert(bgArgs.needed.has(sNear.work), 'unkept <=30m piece must be marked needed');
+  assert(!bgArgs.needed.has(sPrefetch.work), '145m prefetch piece must NOT be marked urgent needed');
+  assert.deepEqual(bgArgs.keys.get(sNear.work), ['near-unkept'], 'unkept wall texture must NOT disable fast-first post-opening');
+  assert.deepEqual(fineAsked, ['near-kept'], 'must hold off >30m kept fetches while <=30m kept pieces are pending');
 }
 
 console.log('Arrival order checks passed across all 6 jump targets and worker queue scenarios.');

@@ -288,7 +288,7 @@ export class Sections {
       const firstSeen = needs(v0, first.fine.p);
       const firstClose = edgeOf(first.fine.p, v0.x, v0.z) <= 30;
       // Do not hold a piece at arm's length behind a 64 MB batch of distant uploads.
-      const limit = firstClose ? 16e6 : BATCH;
+      const limit = firstClose ? 12e6 : v0.near ? 16e6 : BATCH;
       const group = [first];
       let bytes = first.fine.p.note.bytes;
       while (bytes < limit) {
@@ -397,24 +397,24 @@ export class Sections {
       if (p && p.state === 'away' && fine.length === p.note.count) void this.fetch(p, fine);
     };
     if (v.near) {
-      const prefetch = !this.opening && views.length > 1 ? views[1] : null;
       for (const p of this.pieces) {
         if (p.kept || p.state !== 'away') continue;
         const inNow = needs(v, p);
         const close30 = !this.opening && v.pixel <= p.note.upTo && !v.skip?.(p.section) && !p.note.entrances && edgeOf(p, v.x, v.z) <= 30;
-        const inPrefetch = !inNow && !close30 && prefetch && needs(prefetch, p);
-        if (!inNow && !close30 && !inPrefetch) continue;
+        if (!inNow && !close30) continue;
         const w = p.section.work;
-        if (inNow || close30) {
-          if (!keys.has(w)) keys.set(w, []);
-          keys.get(w)!.push(p.key);
-        }
+        if (!keys.has(w)) keys.set(w, []);
+        keys.get(w)!.push(p.key);
         detail.set(w, (detail.get(w) ?? 0) + p.note.bytes);
       }
-      for (const [p, [owner]] of this.walls) if (!p.kept && this.tells(v, p) && owner && 'work' in owner) {
-        const w = (owner as Section).work;
-        keys.delete(w); // The large picture needs the normal storage path.
-        detail.set(w, (detail.get(w) ?? 0) + p.size.width * p.size.height * 4);
+      // During opening, stands() waits for large wall pictures so those parts take the full storage path.
+      // After opening, deliver fine geometry immediately via first() and let the deferred cache build store the pictures.
+      if (this.opening) {
+        for (const [p, [owner]] of this.walls) if (!p.kept && this.tells(v, p) && owner && 'work' in owner) {
+          const w = (owner as Section).work;
+          keys.delete(w);
+          detail.set(w, (detail.get(w) ?? 0) + p.size.width * p.size.height * 4);
+        }
       }
     }
     if (!this.opening) {
@@ -429,13 +429,18 @@ export class Sections {
     const views = this.host.views(), now = performance.now();
     if ((this.opening || this.builders.pending || this.pieces.some((p) => !p.kept)) && !this.builders.alone) this.focus(views, still);
     this.clock++;
+    const v0 = views[0];
+    const holdFar = v0.near && this.pieces.some((p) => p.kept && (p.state === 'away' || p.state === 'coming') && edgeOf(p, v0.x, v0.z) <= 30 && views.some((v) => needs(v, p)));
     for (const v of views) {
       if (!v.near) continue;
       for (const p of this.pieces) {
         if (!needs(v, p)) continue;
         p.last = this.clock;
         p.lastAt = now;
-        if (p.state === 'away' && p.kept) void this.fetch(p);
+        if (p.state === 'away' && p.kept) {
+          if (holdFar && edgeOf(p, v0.x, v0.z) > 30) continue;
+          void this.fetch(p);
+        }
       }
     }
     this.hang(views);

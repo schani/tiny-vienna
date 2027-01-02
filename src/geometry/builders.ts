@@ -224,8 +224,8 @@ export class Builders {
         }
         if (!view && ask.do === 'build' && ask.spare && !this.needed.has(ask.work)) {
           // Do not burn workers on far background cache rebuilds while moving or while near pieces wait.
-          if (!this.still || this.needed.size > 0) return Infinity;
-          // Keep one worker free for instant Cache Storage reads and sudden jumps when >= 2 workers exist.
+          if (!this.still || this.needed.size > 0 || this.storing !== undefined) return Infinity;
+          // Keep at least one worker free for instant Cache Storage reads and sudden jumps when >= 2 workers exist.
           if (crew.length >= 2 && idle.length <= 1) return Infinity;
           return 10000 + order();
         }
@@ -237,6 +237,8 @@ export class Builders {
       for (const i of next) {
         // a worker that builds does nothing else for seconds: what only has to be unwrapped or fetched goes to another
         const { do: kind } = waiting[i].ask;
+        // Never trap a fast Cache Storage read behind a worker stuck in a multi-second build; wait for the first worker that finishes.
+        if ((kind === 'fine' || kind === 'picture') && !idle.length) continue;
         const able = (view || kind !== 'build' || orders[i] >= 10000) && idle.length ? idle : crew;
         free = able.reduce((a, b) => (load(b) < load(a) ? b : a));
         // A second build in a worker waits for the first one to finish
@@ -253,7 +255,8 @@ export class Builders {
       const { ask } = job;
       if (ask.do === 'unwrap') ask.have = [...pictures];
       if (ask.do === 'build') {
-        if (this.deferred.delete(ask.work) && !view && !this.needed.has(ask.work)) this.storing = ask.n;
+        this.deferred.delete(ask.work);
+        if (!view && ask.spare && !this.needed.has(ask.work)) this.storing = ask.n;
         if (view && ask.spare && !ask.first) ask.first = view.keys.get(ask.work);
         else if (!view && ask.spare && this.neededKeys?.get(ask.work)?.length) ask.first = this.neededKeys.get(ask.work);
         ask.have = [...pictures];
@@ -275,7 +278,7 @@ export class Builders {
     if ('kept' in answer) {
       this.kept.get(answer.n)?.({ blobs: answer.kept, pieces: answer.pieces || null });
       this.kept.delete(answer.n);
-      if (this.first || this.pending) this.hand();
+      if (this.waiting.length) this.hand();
       return;
     }
     at.delete(answer.n);
@@ -289,6 +292,7 @@ export class Builders {
       // of view can bring it forward again before opening.
       const { work } = job.ask;
       this.first?.detail.delete(work);
+      this.needed.delete(work);
       this.neededKeys?.delete(work);
       for (const [key, fine] of answer.first) (this.first?.receive ?? this.onFirst)?.(work, key, fine);
       this.deferred.add(work);

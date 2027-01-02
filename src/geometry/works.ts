@@ -289,14 +289,16 @@ export class Workshop {
         byBuilding.set(i, square(sx / ring.length, sz / ring.length, tile, SQUARE / 2));
       }
     }
-    foldRoofs(group);
+    if (!only || [...only].some((k) => k.includes('/folds '))) foldRoofs(group);
     const displays = this.raise(group, footprints, new Set(wanted), 'house', (m) =>
       tile
         ? quarterBy(m, tile, SQUARE / 2, m.name === 'front' ? 0 : 2000, byBuilding!).forEach(([q, key]) => {
             put(q, `${id} ${key}`, fine, this.site.cell, 'sole', true, only);
           })
-        : put(m, id, fine, this.site.cell, 'sole', true, only)
+        : put(m, id, fine, this.site.cell, 'sole', true, only),
+      !only,
     );
+    if (only) return { group, extra: { windows: emissiveMaterials, hero: kitMaterials }, lamps: [], chimneys: [] };
     const chimneys = chimneyTops.map((c) => {
       const building = footprints.nearest(c.x, c.z, 3);
       return { ...c, y: c.y + buildingBase(building), building };
@@ -321,22 +323,22 @@ export class Workshop {
         return mat;
       });
     });
-    const displays = this.raise(stands, footprints, new Set(records.keys()), 'house', finish);
+    const displays = this.raise(stands, footprints, new Set(records.keys()), 'house', finish, !only);
     const replaced = new Set(this.site.replaced);
     const hero: THREE.MeshStandardMaterial[] = [];
     const fronts = buildHeroShopfronts(data.buildings, shops, (b) => replaced.has(b.id), hero);
-    displays.push(...displayLights(fronts, buildingBase, groundHeight));
+    if (!only) displays.push(...displayLights(fronts, buildingBase, groundHeight));
     raiseBuildings(fronts, 'landmark', finish);
     group.add(stands, fronts);
-    return { group, extra: { windows: [...lit, ...emissiveMaterials], hero }, lamps: [...displays, ...cityLamps(new THREE.Group(), [], [group], groundHeight)] };
+    return { group, extra: { windows: [...lit, ...emissiveMaterials], hero }, lamps: only ? [] : [...displays, ...cityLamps(new THREE.Group(), [], [group], groundHeight)] };
   }
 
-  private raise(group: THREE.Group, footprints: Footprints, own: Set<number>, kind: 'house', finish: (m: THREE.Mesh) => void): GridLamp[] {
+  private raise(group: THREE.Group, footprints: Footprints, own: Set<number>, kind: 'house', finish: (m: THREE.Mesh) => void, lamps = true): GridLamp[] {
     group.updateMatrixWorld(true);
     group.traverse((o) => {
       if ((o as THREE.Mesh).isMesh) tagMesh(o as THREE.Mesh, (x, z) => footprints.nearest(x, z, 6, own));
     });
-    const displays = displayLights(group, buildingBase, groundHeight);
+    const displays = lamps ? displayLights(group, buildingBase, groundHeight) : [];
     raiseBuildings(group, kind, finish);
     return displays;
   }
@@ -363,10 +365,10 @@ export class Workshop {
       });
     });
     mergeStatic(group);
-    foldRoofs(group);
-    const displays = displayLights(group, buildingBase, groundHeight);
-    if (hero.settledLamps) displays.push(...hero.settledLamps);
-    for (const l of hero.lamps ?? []) displays.push({ ...l, y: l.y + buildingBase(footprints.nearest(l.x, l.z, 24, own)) });
+    if (!only || [...only].some((k) => k.includes('/folds '))) foldRoofs(group);
+    const displays = only ? [] : displayLights(group, buildingBase, groundHeight);
+    if (!only && hero.settledLamps) displays.push(...hero.settledLamps);
+    if (!only) for (const l of hero.lamps ?? []) displays.push({ ...l, y: l.y + buildingBase(footprints.nearest(l.x, l.z, 24, own)) });
     raiseBuildings(group, 'landmark');
     group.updateMatrixWorld(true);
     countUses(group);
@@ -407,6 +409,7 @@ export class Workshop {
         put(m, work.id, fine, this.site.cell, 'shared', true, only);
       }
     }
+    if (only) return { group, lamps: [], extra: { hero: [] }, replaced: [], steam: [] };
     return {
       group,
       lamps: [...displays, ...(work.id === 'iconic/w202489567' ? [[-109.25, 223.45], [-111.7, 226.7], [-112.8, 221.6]].map(([x, z]) => ({
@@ -446,15 +449,40 @@ export class Workshop {
         if (o.name === 'lamps-bowl' && globes.length === 1) globes.push((o as THREE.Mesh).material as THREE.MeshStandardMaterial);
         if (o.name === 'lamps-wall') tagMesh(o as THREE.Mesh, (x, z) => footprints.nearest(x, z, 2));
       });
-      const panels = streetIndex(group);
+      const panels = only ? undefined : streetIndex(group);
       await this.lay(group, 'furniture', fine, null, true, only);
-      return { group, panels, extra: { globes, halos: [lampHaloMat] }, lamps: cityLamps(group, globes, [], thingGround), seats, chairs };
+      return { group, panels, extra: { globes, halos: [lampHaloMat] }, lamps: only ? [] : cityLamps(group, globes, [], thingGround), seats, chairs };
     } finally {
       setStreetscapeSurfaces(null);
     }
   }
 
   private async lay(group: THREE.Group, name: string, fine: Pieces, tile: Tile | null = null, things = false, only?: Set<string>): Promise<void> {
+    if (only) {
+      const needQuarters = [...only].some((k) => k.startsWith(`${name} `));
+      const drop: THREE.Object3D[] = [];
+      group.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh || m.children.length) return;
+        const lod = m.userData.lod as Lod | undefined;
+        if (m.name === 'curbs' && lod) {
+          const expected = lod.upTo ? `${name}/${lod.block ?? ''} ${lod.upTo}` : name;
+          if (!only.has(expected)) drop.push(m);
+          return;
+        }
+        const room = m.userData.enclosure as string | undefined;
+        if (room?.startsWith('hall ')) {
+          const expected = lod?.upTo ? `${room}/${lod.block ?? ''} ${lod.upTo}` : room;
+          if (!only.has(expected)) drop.push(m);
+          return;
+        }
+        if ((m as THREE.InstancedMesh).isInstancedMesh) return;
+        if (!needQuarters || m.name === 'shop-glow' || m.name === 'inscription' || (!m.userData.entrance && m.name !== 'name-plate-letters' && !isDense(m, DENSE))) {
+          drop.push(m);
+        }
+      });
+      for (const o of drop) o.removeFromParent();
+    }
     group.updateMatrixWorld(true);
     await drape(group, (m) => {
       colourLawn(m);
@@ -479,6 +507,52 @@ export class Workshop {
   }
 }
 
+/** True if every normal of `m` packs to `[0, 127, 0, 0]` (where weld.ts collapses street normals to a constant). */
+function isFlatUpNormal(m: THREE.Mesh): boolean {
+  const n = m.geometry.getAttribute('normal');
+  if (!n || (n as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute) return true;
+  const a = n.array;
+  if (a instanceof Int8Array && n.itemSize === 4) {
+    for (let i = 0; i < a.length; i += 4) if (a[i] !== 0 || a[i + 1] !== 127 || a[i + 2] !== 0 || a[i + 3] !== 0) return false;
+    return a.length > 0;
+  }
+  if (a instanceof Float32Array && n.itemSize === 3) {
+    for (let i = 0; i < a.length; i += 3) if (Math.round(a[i] * 127) !== 0 || Math.round(a[i + 1] * 127) !== 127 || Math.round(a[i + 2] * 127) !== 0) return false;
+    return a.length > 0;
+  }
+  return true;
+}
+
+/** True if `m`'s normal attribute carries authored front-lock flags in byte 3. */
+function hasNormalFlags(m: THREE.Mesh): boolean {
+  const n = m.geometry.getAttribute('normal');
+  if (!n || !(n.array instanceof Int8Array) || n.itemSize !== 4) return false;
+  const a = n.array;
+  for (let i = 3; i < a.length; i += 4) if (a[i] >= -1 && a[i] <= 3 && a[i] !== 0) return true;
+  return false;
+}
+
+/** True if at least one triangle is mathematically guaranteed to survive grid coarsening. */
+function hasGuaranteedCoarse(m: THREE.Mesh, cell: number): boolean {
+  const pos = m.geometry.getAttribute('position');
+  if (!pos || (pos as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute) return false;
+  const idx = m.geometry.index?.array;
+  const p = pos.array;
+  const n = Math.floor((idx ? idx.length : pos.count) / 3);
+  const thr = cell * 2.5;
+  for (let t = 0; t < n; t++) {
+    const i0 = (idx ? idx[t * 3] : t * 3) * 3;
+    const i1 = (idx ? idx[t * 3 + 1] : t * 3 + 1) * 3;
+    const i2 = (idx ? idx[t * 3 + 2] : t * 3 + 2) * 3;
+    if (
+      Math.max(Math.abs(p[i0] - p[i1]), Math.abs(p[i0 + 1] - p[i1 + 1]), Math.abs(p[i0 + 2] - p[i1 + 2])) >= thr &&
+      Math.max(Math.abs(p[i1] - p[i2]), Math.abs(p[i1 + 1] - p[i2 + 1]), Math.abs(p[i1 + 2] - p[i2 + 2])) >= thr &&
+      Math.max(Math.abs(p[i2] - p[i0]), Math.abs(p[i2 + 1] - p[i0 + 1]), Math.abs(p[i2 + 2] - p[i0 + 2])) >= thr
+    ) return true;
+  }
+  return false;
+}
+
 /** Makes a finished mesh small, and puts its fine shape to those of its piece. */
 function put(m: THREE.Mesh, piece: string, fine: Pieces, cell: number, rights: Rights, walls = false, only?: Set<string>): void {
   const entrance = m.userData.entrance as [number, number] | undefined;
@@ -489,8 +563,9 @@ function put(m: THREE.Mesh, piece: string, fine: Pieces, cell: number, rights: R
   const lod = m.userData.lod as Lod | undefined;
   const expectedKey = lod?.upTo ? `${piece}/${lod.block ?? ''} ${lod.upTo}` : piece;
   if (only && !only.has(expectedKey)) return;
-  gauge(m);
   const mat = m.material as THREE.Material;
+  if (only && !local && recipesOf(mat).some(([name]) => name === 'letters' || name === 'engraved')) return;
+  if (!only) gauge(m);
   if (mat.defines?.USE_UV === undefined && !recipesOf(mat).length && !Object.values(mat).some((v) => (v as THREE.Texture | null)?.isTexture)) m.geometry.deleteAttribute('uv');
   m.updateMatrixWorld(true);
   // Compute the world bounds before shape consumes the prototype arrays.
@@ -503,13 +578,20 @@ function put(m: THREE.Mesh, piece: string, fine: Pieces, cell: number, rights: R
     task.coarse.front = m.name === 'front';
     task.coarse.pane = mat.defines?.G_CASEMENT !== undefined;
   }
+  // During urgent direct delivery (`first()`), result.coarse is discarded; skip building it whenever
+  // result.near is unaffected and coarse is guaranteed non-empty so piece count stays exact.
+  const skipCoarse = !!only && !!task.coarse && !task.coarse.pane && !task.coarse.enclosure
+    && !(task.coarse.street && isFlatUpNormal(m))
+    && !(task.coarse.front && hasNormalFlags(m))
+    && (!!task.coarse.street || !!lod?.upTo || (walls && !!m.geometry.getAttribute('aShop')) || hasGuaranteedCoarse(m, task.coarse.cell));
+  if (skipCoarse) task.coarse = null;
   const result: Result = shape(task);
   m.userData.shape = result;
   if (lod) m.userData.steps = `${piece}/${lod.block ?? ''}`;
   // what has no twin stays with the page, unless a coarser level of the same block stands in for it
   // letters stay as well: they lie where they do in the picture that comes with them
   if (!result.near) return;
-  if (!local && !result.coarse?.chunks.length && !lod?.upTo) return;
+  if (!local && !skipCoarse && !result.coarse?.chunks.length && !lod?.upTo) return;
   if (!local && recipesOf(mat).some(([name]) => name === 'letters' || name === 'engraved')) return;
   const upTo = lod?.upTo ?? Infinity, key = lod?.upTo ? `${m.userData.steps} ${upTo}` : piece;
   const own = fine.get(key) ?? { list: [], error: 0, upTo, around: new THREE.Box3(), entrances: undefined };
@@ -529,8 +611,8 @@ function put(m: THREE.Mesh, piece: string, fine: Pieces, cell: number, rights: R
       own.around.union(bounds);
     }
   }
-  if (!bounds) for (const { box } of result.near.chunks) own.around.union(new THREE.Box3().setFromArray(box).applyMatrix4(m.matrixWorld));
-  own.error = Math.max(own.error, (result.error ?? upTo) * m.matrixWorld.getMaxScaleOnAxis());
+  if (!only && !bounds) for (const { box } of result.near.chunks) own.around.union(new THREE.Box3().setFromArray(box).applyMatrix4(m.matrixWorld));
+  if (!only) own.error = Math.max(own.error, (result.error ?? upTo) * m.matrixWorld.getMaxScaleOnAxis());
   m.userData.piece = [key, own.list.push(result.near) - 1];
   result.near = null;
   fine.set(key, own);
