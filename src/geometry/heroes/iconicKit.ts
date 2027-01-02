@@ -128,12 +128,12 @@ export class Part {
   private bent = 0;
   private width = 0;
   // -1 original detail, 0 ordinary clustering, 1 fixed surface, 2 coarse
-  // replacement. The fourth byte of the normal
+  // replacement, 3 visible in both and locked through thinning. The fourth byte of the normal
   // carries them through placement and the terrain lift to the worker.
   private level = 0;
   private readonly front = drawingFront;
   readonly levels: number[] = [];
-  version(level: -1 | 1 | 2, draw: () => void) {
+  version(level: -1 | 1 | 2 | 3, draw: () => void) {
     const old = this.level;
     this.level = old || level;
     try { draw(); } finally { this.level = old; }

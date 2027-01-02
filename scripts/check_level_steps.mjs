@@ -109,9 +109,13 @@ function direction(meshes) {
 
 // Flat shaded CPU z buffer. Project in metres, avoiding subtraction of large
 // Float32 coordinates in edge tests. Image values approximate display luma.
+// Optional training data for scripts/fronts/profiles.mjs. The authored
+// drawers have one mesh per material, in the original world coordinates.
+const features = process.env.FEATURES === '1' ? {} : null;
 function render(meshes, view, near, base) {
   const { w, h, scale, x0, y0, z0, s, c } = view;
   const out = new Uint8Array(w*h).fill(214), depth = new Float32Array(w*h).fill(-Infinity);
+  if (features && near) out.face = new Uint32Array(w*h);
   // Rain streaks use colour as shader parameters, not paint. Composite
   // the transparent pass after the wall, with the grain at its mean.
   const streak = m => m.mat?.name === 'stain' || m.mat?.defines?.G_STAIN !== undefined;
@@ -120,6 +124,7 @@ function render(meshes, view, near, base) {
   for (const m of draw) {
     const g = near || base.includes(m) ? m.fine : m.far;
     if (!g) continue;
+    if (out.face && (m.material >= 255 || g.index.length >= 0x1000000)) throw Error('Face address overflow');
     const e = m.matrix, pos = g.arrays[0], mat = m.mat, { layout, constants } = m.userData.shape;
     const col = layout.find(a => a.name === 'color'), norm = layout.find(a => a.name === 'normal');
     const uv = layout.find(a => a.name === 'uv');
@@ -170,6 +175,7 @@ function render(meshes, view, near, base) {
         }
         if (z <= depth[at]) continue;
         depth[at] = z;
+        if (out.face) out.face[at] = (m.material+1)*0x1000000+j;
         if (!share) { out[at] = val; continue; }
         const coord = n => coords[n/3*uv.stride+uv.offset];
         const px = (1-v-t)*coord(i)+v*coord(k)+t*coord(l)-origin;
@@ -186,7 +192,7 @@ function render(meshes, view, near, base) {
 // Average signed display differences over 4x4 pixels before taking magnitudes.
 // Rank by the worst 32x32 neighbourhood. An edge that moves one sample should
 // count much less than a field of stone turning dark.
-function compare(a, b, { w, h }) {
+function compare(a, b, { w, h }, mask) {
   const stride = w/4+1, sum = new Float64Array(stride*(h/4+1));
   let peak = 0, x = 0, y = 0;
   for (let j = 4; j <= h; j += 4) for (let i = 4; i <= w; i += 4) {
@@ -196,6 +202,7 @@ function compare(a, b, { w, h }) {
     sum[at] = Math.abs(delta)+sum[at-1]+sum[at-stride]-sum[at-stride-1];
     if (i < 32 || j < 32) continue;
     const score = (sum[at]-sum[at-8]-sum[at-8*stride]+sum[at-8*stride-8])/1024;
+    if (mask && score > 29) for (let k = j-32; k < j; k++) mask.fill(1,k*w+i-32,k*w+i);
     if (score > peak) { peak = score; x = i-16; y = j-16; }
   }
   return { peak, x, y, total: sum.at(-1)/255 };
@@ -344,6 +351,7 @@ async function audit(name) {
   const { id, kind, baked } = JSON.parse(read(name));
   if (!filter.test(id) || (process.env.SHOPS && kind !== 'shops' && kind !== 'houses' && kind !== 'landmark')) return;
   const num = name.slice(0,-5), built = await drawer(num), { pieces, parcel } = built;
+  if (features && !built.authored) throw Error('FEATURES needs individual authored front drawers');
   const walls = kind === 'houses' || kind === 'landmark';
   totals.parts++;
   const byKey = new Map();
@@ -429,6 +437,24 @@ async function audit(name) {
   console.log(id, pieces.length, scores.length);
 }
 
+// Include shoulders of high-error patches so a feature crossing a patch
+// boundary is not cut there. Score only the winner of each depth test.
+function recordFaces(key, ms, near, far, mask) {
+  const hits = new Map(), result = features[key] ??= [];
+  for (let n = 0; n < near.length; n++) if (mask[n] && near.face[n]) {
+    const delta = Math.abs(near[n]-far[n]);
+    if (delta > 24) hits.set(near.face[n],(hits.get(near.face[n]) || 0) + delta);
+  }
+  for (const [face,weight] of hits) {
+    const m = ms.find(m => m.material === (face >>> 24)-1);
+    if (m.glass) continue;
+    const g = m.fine, j = face & 0xffffff;
+    const { corner } = g.chunks.find(c => j >= c.from && j < c.from+c.count);
+    const points = [0,1,2].map(t => 3*(corner+g.index[j+t]));
+    result.push([weight,...points.flatMap(i => Array.from(g.arrays[0].subarray(i,i+3)))]);
+  }
+}
+
 function measure(piece, ms, base, others, manual, distance, low, high) {
   const [a,b,c,d] = piece.box, span = Math.hypot(c-a,d-b);
   const scale = Math.min(focal/distance, 3000/Math.max(span,high-low));
@@ -439,7 +465,11 @@ function measure(piece, ms, base, others, manual, distance, low, high) {
   for (const angle of angles) for (const sign of piece.angles?.length ? [1] : [1,-1]) {
     Object.assign(view,{s: sign*Math.sin(angle), c: sign*Math.cos(angle)});
     const near = render(ms,view,true,base), far = render(manual ? others : ms,view,false,base);
-    const r = compare(near,far,view);
+    const mask = features && new Uint8Array(near.length);
+    const r = compare(near,far,view,mask);
+    if (features && r.peak > 32) {
+      recordFaces(piece.key, ms, near, far, mask);
+    }
     if (!worst || r.peak > worst.peak) worst = { ...r, key:piece.key, angle, sign, distance, scale,
       crops:[crop(near,view,r),crop(far,view,r)] };
   }
@@ -450,6 +480,7 @@ function measure(piece, ms, base, others, manual, distance, low, high) {
   top.length = Math.min(top.length,30);
 }
 for (const name of fs.readdirSync(cache).filter(n => /^\d+\.json$/.test(n)).sort()) await audit(name);
+if (features) fs.writeFileSync(join(report,'features.json'), JSON.stringify(features));
 if (!scores.length) throw Error('No pieces');
 scores.sort((a,b) => b.peak-a.peak);
 const w = (2*size+12)*5, h = (size+8)*6, sheet = Buffer.alloc(w*h,30);
@@ -464,5 +495,5 @@ const limit = Number(process.env.LIMIT ?? 60);
 const middle = scores.length >> 1;
 const median = (scores[middle].peak + scores[(scores.length-1) >> 1].peak)/2;
 const failed = scores.filter(r => r.peak > limit);
-console.log({ ...totals, pieces:scores.length, median, limit, failed:failed.length, changed:scores.reduce((s,r) => s+r.total,0) });
+console.log({ ...totals, pieces:scores.length, median, limit, over32:scores.filter(r => r.peak > 32).length, failed:failed.length, changed:scores.reduce((s,r) => s+r.total,0) });
 if (failed.length || median > Number(process.env.MEDIAN ?? 30) || totals.shards) process.exitCode = 1;

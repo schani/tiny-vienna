@@ -561,7 +561,7 @@ export function shape({ id, index, parts: [first, ...rest], near, coarse }: Task
   let flags: Int8Array | undefined;
   if (normals instanceof Int8Array) for (let t = 0; t < normals.length; t += 12) {
     const role = normals[t + 3];
-    if (!role || role < -1 || role > 2) continue;
+    if (!role || role < -1 || role > 3) continue;
     flags ??= new Int8Array(normals.length / 12);
     flags[t / 12] = role;
     normals[t + 3] = normals[t + 7] = normals[t + 11] = 0;
@@ -571,7 +571,7 @@ export function shape({ id, index, parts: [first, ...rest], near, coarse }: Task
   // simplifier has seen it. Do not split a near seam at a lock.
   if (flags) result.front = true;
   if (flags && normals instanceof Int8Array) for (let i = 0; i < flags.length; i++) {
-    if (flags[i] >= 2) normals[i * 12 + 3] = normals[i * 12 + 7] = normals[i * 12 + 11] = flags[i];
+    if (flags[i] >= 2) normals[i * 12 + 3] = normals[i * 12 + 7] = normals[i * 12 + 11] = 2;
   }
   if (coarse?.street) {
     // Keep the exact perimeter. The bake removes flat interior triangles.

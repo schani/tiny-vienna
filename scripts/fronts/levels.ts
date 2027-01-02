@@ -1,3 +1,4 @@
+import { select } from './features';
 import { Greens } from '../../src/geometry/greens';
 import * as THREE from 'three';
 import { rustic } from '../../src/geometry/landmarks/palais-lieben-auspitz/members';
@@ -49,6 +50,7 @@ export async function* fronts(masonry: boolean) {
   checkArch();
   await cratesReady;
   for await (const { id, part, base, angles } of masonry ? courses() : elevations()) {
+    const profile = select(id, part, base);
     const list = [], fine = [], materials = [], hero = [];
     const box = new THREE.Box3(), per = new Map(), detail = new Map();
     for (const m of meshes(part, { buildings: [] }, '', name => new THREE.MeshStandardMaterial({ name }), { greens: new Greens(), index: -1, front: !masonry })) {
@@ -78,6 +80,6 @@ export async function* fronts(masonry: boolean) {
     const { min, max } = box;
     const pieces = [{ key: id, box: [min.x,min.z,max.x,max.z], upTo: Infinity, angles }];
     const built = { authored: true, pieces, parcel: { meshes: list, materials }, hero, windows: [] };
-    yield { id, main: await crate(built, per), fine: await crate(fine, detail) };
+    yield { id, profile, main: await crate(built, per), fine: await crate(fine, detail) };
   }
 }

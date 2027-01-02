@@ -64,8 +64,8 @@ const tower = (cx: number, cz: number, s: number): Draw => (p) => {
   const w = 0.94, half = 0.58, h = Math.asin(half / R), flat = R * Math.cos(h);
   const rows: Array<[number, number, number, number]> = [[8.9, 9.15, 11.0, 11.8], [12.95, 13.2, 15.2, 15.75], [15.75, 17.0, 19.1, 20.0], [20.0, 20.7, 22.5, 23.3]];
   for (const [y0, lo, hi, y1] of rows) {
-    for (const a of cols) on(a, flat, (q) => { const o: Win = { x: 0, w, lo, hi }; q.wall(HOF, -half, half, y0, y1, [o], 0, 0.24); q.casement(o, -0.16, WOOD, 2, 2, PANE); q.surround(HOFT, o, 0, 0.09, 0.05, 0.1); });
-    const ends = [A0, ...cols.flatMap((a) => [a - h, a + h]), A1]; for (let i = 0; i < ends.length; i += 2) turn(HOF, [[R, y0], [R, y1]], ends[i], ends[i + 1], 9);
+    for (const a of cols) on(a, flat, (q) => { const o: Win = { x: 0, w, lo, hi }; q.version(1, () => q.wall(HOF, -half, half, y0, y1, [o], 0, 0.24)); q.casement(o, -0.16, WOOD, 2, 2, PANE); q.version(1, () => q.surround(HOFT, o, 0, 0.09, 0.05, 0.1)); });
+    const ends = [A0, ...cols.flatMap((a) => [a - h, a + h]), A1]; for (let i = 0; i < ends.length; i += 2) t.version(1, () => turn(HOF, [[R, y0], [R, y1]], ends[i], ends[i + 1], 9));
   }
   const between = [...cols.slice(0, -1).map((a, i) => (a + cols[i + 1]) / 2), cols[0] - 0.29, cols[2] + 0.3];
   // storey in the bowl: piers with flat columns that end in scrolls; belt; frieze of grooved fields; ledge

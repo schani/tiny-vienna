@@ -45,7 +45,31 @@ const archFill = (q: Part, { x, k }: ArchAt, i: number): void => { const g = new
   else if (k === 'door') { g.shop('bar', -ARCH, ARCH, -0.5, 2.3, z, { frame: '#1b1c1e', unit: [-ARCH, ARCH], door: true, seed: 0.66 }); fan(g, BLACK, 2.2, z + 0.02); for (const s of [-1, 1]) g.box('metal#9a9c9e', s * 0.8 - 0.03, s * 0.8 + 0.03, -0.6, 2.3, z, 0.02, true); g.box(BLACK, -0.8, 0.8, 2.42, 3.55, 0.1, 0.5, true); g.prism(BLACK, [[-0.8, 2.42], [0.8, 2.42], [0.8, 2.9], [0.5, 3.3], [0, 3.44], [-0.5, 3.3], [-0.8, 2.9]], 0.4, 0.56); crown(g, 0, 3.12, 0.17, 0.56); g.text('#d9d6cc', "KING'S", 0, 2.76, 0.19, 0.565, 0, 7, true); g.text('#d9d6cc', 'BAR', 0, 2.55, 0.1, 0.565, 0, 7, true); }
   else { fan(g, k === 'shutter' ? '#6f716e' : '#26282a', -1.3, z); if (k === 'shutter') { for (const s of [-1, 1]) { for (const [a, b] of [[-0.2, 0.9], [1.05, 2.1]]) g.box('#5f615f', s * 0.42 - 0.3, s * 0.42 + 0.3, a, b, z, z + 0.025, true); } g.box('#4b4d4c', -0.02, 0.02, -1.2, 3.1, z, z + 0.04, true); g.box('#5f615f', -ARCH, ARCH, 2.24, 2.36, z, z + 0.05, true); } else lattice(g, ARCH, SPRING, z + 0.12); } q.add(g, x, 0, 0); };
 /** gate of wrought iron: net of curved lozenges */
-const lattice = (g: Part, w: number, spring: number, z: number): void => { const top = (x: number): number => spring + Math.sqrt(Math.max(0, w * w - x * x)), s = 0.24; g.detail(0.03, () => { for (let c = -14; c < 22; c++) for (const f of [1, -1]) { let last: V3 | null = null; for (let k = 0; k <= 40; k++) { const y = -1.2 + k * 0.12, x = f * (c * s - k * 0.12 + 0.03 * Math.sin(k * 3.14)); if (Math.abs(x) > w || y > top(x)) { last = null; continue; } const p: V3 = [x, y, z]; if (last && k % 2 === 0) { g.limb(IRON, last, p, 0.012, 0.012, 4); last = p; } else if (!last) last = p; } } }); for (const x of [-w + 0.04, 0, w - 0.04]) g.box(IRON, x - 0.03, x + 0.03, -1.3, top(x), z - 0.03, z + 0.03, true); g.box(IRON, -w, w, spring - 0.04, spring + 0.04, z - 0.03, z + 0.03, true); g.arc(IRON, 0, spring, w - 0.06, w, z - 0.03, z + 0.03, 0, Math.PI, 16); };
+const lattice = (g: Part, w: number, spring: number, z: number): void => {
+  const top = (x: number): number => spring + Math.sqrt(Math.max(0, w*w - x*x));
+  for (let c = -14; c < 22; c++) for (const f of [1, -1]) {
+    let first: V3 | undefined, last: V3 | undefined;
+    g.detail(0.03, () => {
+      for (let k = 0; k <= 40; k++) {
+        const y = -1.2 + k*0.12, x = f*(c*0.24 - k*0.12 + 0.03*Math.sin(k*3.14));
+        if (Math.abs(x) > w || y > top(x)) continue;
+        const p: V3 = [x, y, z];
+        if (!first) first = last = p;
+        else if (last && k%2 === 0) {
+          g.limb(IRON, last, p, 0.012, 0.012, 4);
+          last = p;
+        }
+      }
+    });
+    // At a distance a single diagonal spans the same two endpoints.
+    // The bar is 24 mm across, or 34 mm measured horizontally.
+    if (first && last && first !== last) {
+      const [a,b] = first, [u,v] = last;
+      g.version(2, () => g.quad(IRON, [a-.017,b,z], [a+.017,b,z], [u+.017,v,z], [u-.017,v,z]));
+      g.version(2, () => g.quad(IRON, [a+.017,b,z], [a-.017,b,z], [u-.017,v,z], [u+.017,v,z]));
+    }
+  }
+  for (const x of [-w + 0.04, 0, w - 0.04]) g.box(IRON, x - 0.03, x + 0.03, -1.3, top(x), z - 0.03, z + 0.03, true); g.box(IRON, -w, w, spring - 0.04, spring + 0.04, z - 0.03, z + 0.03, true); g.arc(IRON, 0, spring, w - 0.06, w, z - 0.03, z + 0.03, 0, Math.PI, 16); };
 /** green lantern on a scrolled arm */
 const lantern = (q: Part, x: number, y: number, m: Mat, out = 0.95): void => stamp(q, `jg lantern ${m} ${out}`, x, y, 0, (g) => { const s = new Part(); s.box(IRON, -0.03, 0.05, -0.3, 0.3, -0.03, 0.03, true); s.limb(IRON, [0, 0.14, 0], [out, 0.14, 0], 0.022, 0.022, 6); curl(s, IRON, 0.28, -0.02, 0.13, 1, -0.012, 0.012); curl(s, IRON, 0.6, 0.02, 0.09, -1, -0.012, 0.012); s.limb(IRON, [0, -0.24, 0], [out * 0.8, 0.12, 0], 0.014, 0.014, 5); s.lathe(m, [[0.02, 0.14], [0.05, 0.22], [0.03, 0.3], [0.09, 0.36], [0.1, 0.42]], out, 0, 8); s.lathe('glass#c9d0c8', [[0.1, 0.42], [0.2, 0.86]], out, 0, 6); for (let k = 0; k < 6; k++) { const a = (k * Math.PI) / 3; s.limb(m, [out + Math.sin(a) * 0.1, 0.42, Math.cos(a) * 0.1], [out + Math.sin(a) * 0.2, 0.86, Math.cos(a) * 0.2], 0.012, 0.012, 4); } s.ball('glow#efe4c4', [out, 0.62, 0], [0.05, 0.09, 0.05], 7); s.lathe(m, [[0.2, 0.84], [0.27, 0.86], [0.26, 0.9], [0.14, 1.02], [0.1, 1.04], [0.1, 1.12], [0.05, 1.2], [0.03, 1.3], [0, 1.33]], out, 0, 10); g.add(s, 0, 0, 0, -Math.PI / 2); });
 const poster = (q: Part, x: number, y0: number, y1: number, w: number, k: number): void => { q.box(BLACK, x - w / 2, x + w / 2, y0, y1, 0, 0.05, true); q.box(['#2b3a4c', '#4a2f22', '#3f3a36'][k % 3], x - w / 2 + 0.06, x + w / 2 - 0.06, y0 + 0.08, y1 - 0.08, 0.05, 0.054, true); q.ball(['#c2412b', '#c98a35', '#b4472e'][k % 3], [x, (y0 + y1) / 2 + 0.02, 0.054], [w * 0.22, (y1 - y0) * 0.2, 0.012], 10); q.text('#d8d3c4', ['KINGS', 'SCHANIGARTEN', 'SPECIALS'][k % 3], x, y1 - 0.22, k % 3 === 1 ? 0.055 : 0.08, 0.056, 0, 6.4, true); q.detail(0.02, () => { for (let i = 0; i < 3; i++) q.box('#b9b3a4', x - w * 0.28, x + w * (0.1 + 0.15 * chance(i, k)), y0 + 0.2 + i * 0.06, y0 + 0.22 + i * 0.06, 0.054, 0.056, true); }); };

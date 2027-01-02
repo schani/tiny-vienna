@@ -282,9 +282,9 @@ export function dome16(p: Part, { x0: x, y }: Place): void {
   }
   // lantern
   const v = y + 3.7;
-  p.lathe(dark, [[0.8, v], [0.86, v + 0.08], [0.8, v + 0.14], [0.5, v + 0.18]], x, cz, 16);
-  for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; p.limb(dark, [x + Math.sin(a) * 0.46, v + 0.14, cz + Math.cos(a) * 0.46], [x + Math.sin(a) * 0.4, v + 0.95, cz + Math.cos(a) * 0.4], 0.055, 0.045, 5); p.ball(dark, [x + Math.sin(a) * 0.66, v + 0.3, cz + Math.cos(a) * 0.66], [0.09, 0.2, 0.09], 6); }
-  p.lathe(dark, [[0.55, v + 0.92], [0.58, v + 1.0], [0.42, v + 1.14], [0.3, v + 1.36], [0.12, v + 1.5], [0.07, v + 1.66], [0.13, v + 1.76], [0.05, v + 1.88], [0.02, v + 2.7], [0, v + 2.72]], x, cz, 12);
+  p.version(3, () => p.lathe(dark, [[0.8, v], [0.86, v + 0.08], [0.8, v + 0.14], [0.5, v + 0.18]], x, cz, 16));
+  for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; p.version(3, () => p.limb(dark, [x + Math.sin(a) * 0.46, v + 0.14, cz + Math.cos(a) * 0.46], [x + Math.sin(a) * 0.4, v + 0.95, cz + Math.cos(a) * 0.4], 0.055, 0.045, 5)); p.ball(dark, [x + Math.sin(a) * 0.66, v + 0.3, cz + Math.cos(a) * 0.66], [0.09, 0.2, 0.09], 6); }
+  p.version(3, () => p.lathe(dark, [[0.55, v + 0.92], [0.58, v + 1.0], [0.42, v + 1.14], [0.3, v + 1.36], [0.12, v + 1.5], [0.07, v + 1.66], [0.13, v + 1.76], [0.05, v + 1.88], [0.02, v + 2.7], [0, v + 2.72]], x, cz, 12));
 }
 
 /** level roofs where the towers of the roof model stood, and behind them those that went with them; x0: left end of the front */

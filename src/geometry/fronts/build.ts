@@ -20,6 +20,7 @@ import { awning, banner, flag } from './cloth';
 import type { FrontLine, FrontMember, FrontPlan, FrontRow, FrontWindow, Pieces } from './plan';
 import { BASE_PIECES } from './basePieces';
 import { hang } from './signs';
+import { preserveProfiles } from './profiles';
 
 let defaultPieces: Pieces = BASE_PIECES;
 /** Registers the full piece table for offline tools that import pieces.ts directly. */
@@ -179,7 +180,13 @@ function dressing(q: Part, m: Mat, w: Win, r: FrontRow, bevel: number): void {
         }
       }
     }
-    if (r.rail) q.screen('iron#22252a', -half - .05, half + .05, w.lo + .03, Math.min(.95, (w.hi - w.lo) * .36), .1);
+    // A French balcony stands in front of glass. A screen averaged
+    // against plaster hides the lower pane and turns pale. Keep the
+    // handrail at its real height and leave the glazing visible below.
+    if (r.rail) {
+      const y = w.lo + .03 + Math.min(.95, (w.hi - w.lo) * .36);
+      q.flat('iron#22252a', -half - .05, half + .05, y - .06, y, .14);
+    }
   });
 }
 function elaborate(q: Part, m: Mat, w: Win, r: FrontRow): void {
@@ -523,6 +530,7 @@ function drawLevels(plan: FrontPlan, ring: Pt2[], toRing: (e: number) => number,
   for (const o of plan.members) member(p, plan, lines, o, pieces);
   plan.finish?.(p, lines);
   if (plan.drop) reachDown(p, ...plan.drop);
+  preserveProfiles(p, plan.house);
   return p;
 }
 

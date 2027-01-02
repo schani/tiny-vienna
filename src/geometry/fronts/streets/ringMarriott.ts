@@ -20,7 +20,7 @@ const open = (x: number, w: number, arch = false, hi = 8.3): Hole => ({ x, w, lo
 /** glazed storey over the stone, set back a little, with a flat roof behind */
 const glazed = (q: Part, L: number, unit: number, y1 = 28.75): void => {
   const n = Math.round(L / unit), u = L / n, z = -0.55; q.quad('#a39d92', [0, TOP + 0.02, 0.0], [L, TOP + 0.02, 0.0], [L, TOP + 0.02, -1.6], [0, TOP + 0.02, -1.6]);
-  for (let k = 0; k < n; k++) { q.pane({ x: (k + 0.5) * u, w: u * 0.62, lo: TOP + 0.15, hi: y1 - 0.12 }, z + 0.35, CAGE, 2, 1, 0.08, '#33414c'); q.box('metal#3b434a', (k + 0.18) * u, (k + 0.82) * u, y1 - 0.12, y1, z - 2.0, z + 0.45, true); for (const s of [0.18, 0.82]) q.quad('metal#4b565f', [(k + s) * u, TOP, s < 0.5 ? z : z + 0.35], [(k + s) * u, TOP, s < 0.5 ? z + 0.35 : z], [(k + s) * u, y1, s < 0.5 ? z + 0.35 : z], [(k + s) * u, y1, s < 0.5 ? z : z + 0.35]); q.pane({ x: k * u, w: u * 0.36, lo: TOP + 0.15, hi: y1 - 0.5 }, z, CAGE, 1, 1, 0.07, '#33414c'); }
+  for (let k = 0; k < n; k++) { q.pane({ x: (k + 0.5) * u, w: u * 0.62, lo: TOP + 0.15, hi: y1 - 0.12 }, z + 0.35, CAGE, 2, 1, 0.08, '#33414c'); q.box('metal#3b434a', (k + 0.18) * u, (k + 0.82) * u, y1 - 0.12, y1, z - 2.0, z + 0.45, true); for (const s of [0.18, 0.82]) q.version(3, () => q.quad('metal#4b565f', [(k + s) * u, TOP, s < 0.5 ? z : z + 0.35], [(k + s) * u, TOP, s < 0.5 ? z + 0.35 : z], [(k + s) * u, y1, s < 0.5 ? z + 0.35 : z], [(k + s) * u, y1, s < 0.5 ? z : z + 0.35])); q.pane({ x: k * u, w: u * 0.36, lo: TOP + 0.15, hi: y1 - 0.5 }, z, CAGE, 1, 1, 0.07, '#33414c'); }
   q.box('metal#8b8f90', 0, L, y1 - 0.5, y1 - 0.38, z - 3.6, z + 0.04, true);
 };
 /** wide bays: glass in three faces over three storeys, again over one, small dark window below */
