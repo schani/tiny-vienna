@@ -1482,7 +1482,13 @@ float gAbove = gW.y - gStreet( gW.xz );
   float lampD2 = dot(delta,delta);
   totalEmissiveRadiance += vec3(1.,.46,.16)*gLampOn*.065/pow(.115+lampD2,1.5);
   float grit = gNoise(plaster*128.);
-  diffuseColor.rgb *= (.97+.06*grit)*(1.-.22*smoothstep(5.83,5.96,plaster.y));
+  // The aperture narrows under the return. Soot gathers along the
+  // cornice and at the foot of the vertical cable runs, not mid-wall.
+  float cove = smoothstep(4.18,7.04,plaster.y);
+  float dust = (1.-smoothstep(1.11,1.58,plaster.y)) * gNoise(plaster*vec2(6.,2.));
+  float cable = (1.-smoothstep(.009,.047,abs(delta.x))) * (1.-step(0.,delta.y));
+  diffuseColor.rgb *= vec3(1.03,.94,.94)*(.98+.04*grit)*
+    (1.-.18*cove-.18*smoothstep(6.66,6.87,plaster.y)-.13*dust-.15*cable);
 #endif
 float gGloss = 0.0;
 /** for the ink lines, which follow the shape and not its grain */
