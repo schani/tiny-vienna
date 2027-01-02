@@ -70,6 +70,9 @@ export function details() {
   function near(source: T.Material) {
     if (decorated.has(source)) return decorated.get(source)!;
     const m = source.clone();
+    // MeshStandardMaterial.copy resets defines to STANDARD. Preserve
+    // transmission and the cuticle when the detailed blade takes over.
+    m.defines = { ...source.defines };
     decorated.set(source, m);
     m.customProgramCacheKey = () => 'glasshouse-blade';
     m.onBeforeCompile = (shader) => {
