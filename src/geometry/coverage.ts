@@ -122,7 +122,7 @@ function transfer(details: Layer[], receivers: Layer[]) {
         let panel = panels.get(id);
         if (!panel) {
           const at = (i / 3) * paint.stride + paint.offset;
-          const tint = pane ? [0, 1, 2].map((k) => Math.round(colors[at + k] / 257)) : [];
+          const tint = pane ? [0, 1, 2].map((k) => Math.round(7 * colors[at + k] / 65535)) : [];
           panels.set(id, (panel = { tint, area: 0, covered: 0, red: 0, green: 0, blue: 0 }));
         }
         panel.area += area;
@@ -148,11 +148,13 @@ function transfer(details: Layer[], receivers: Layer[]) {
         const at = i * paint.stride + paint.offset;
         const mix = (k: number, sum: number) => {
           const rgb = sum / panel.covered;
-          // For a window keep both colours. Each pane has one constant
-          // pair of RGB8 values, so interpolation cannot mix their bits.
-          colors[at + k] = pane
-            ? panel.tint[k] * 256 + Math.round(Math.min(1, rgb) * 255)
-            : Math.round(65535 * Math.min(1, rgb * ratio + (colors[at + k] / 65535) * (1 - ratio)));
+          if (pane) {
+            // packPaint stores sqrt(linear) in one byte. Reserve three
+            // bits for the room tint and five for the frame. All corners
+            // of one pane get the same code before interpolation.
+            const code = panel.tint[k] * 32 + Math.round(Math.sqrt(Math.min(1, rgb)) * 31);
+            colors[at + k] = Math.round(65535 * (code / 255) ** 2);
+          } else colors[at + k] = Math.round(65535 * Math.min(1, rgb * ratio + (colors[at + k] / 65535) * (1 - ratio)));
         };
         mix(0, panel.red);
         mix(1, panel.green);

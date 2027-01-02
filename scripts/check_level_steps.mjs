@@ -140,7 +140,8 @@ function render(meshes, view, near, base) {
       const light = na ? .4+.6*Math.max(0,((na[u]*s+na[u+2]*c)*.65+na[u+1]*.76)/(na instanceof Int8Array?127:1)) : 1;
       const share = m.mat.defines?.G_CASEMENT !== undefined && uv ? Math.max(0, Math.round(g.arrays[uv.at][uv.stride*(i/3)+uv.offset+1]/16384))/16 : 0;
       const val = m.glass ? 38 : Math.min(255, Math.sqrt(Math.max(0,lum*light))*255);
-      const pigment = share && (.3*(ca[o]%256)+.6*(ca[o+1]%256)+.1*(ca[o+2]%256))/255;
+      const paint = k => (Math.round(Math.sqrt(ca[o+k]/65535)*255)%32/31)**2;
+      const pigment = share && (.3*paint(0)+.6*paint(1)+.1*paint(2));
       const coords = share && g.arrays[uv.at];
       const address = n => coords[n/3*uv.stride+uv.offset+1] - 16384*16*share;
       const origin = share && 2*Math.floor(coords[i/3*uv.stride+uv.offset]*.5+.25);

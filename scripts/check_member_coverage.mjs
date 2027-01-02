@@ -39,11 +39,20 @@ for (const glass of [false, true]) {
     assert.equal(uv[i * 2 + 1] - (glass ? 16384 * 16 * fraction : 0), shapes[0].arrays[2][i * 2 + 1]);
     for (const channel of [0, 1, 2]) {
       const sample = rgb[4 * i + channel];
-      const mean = glass ? (fraction * (sample % 256) + (1 - fraction) * (sample >> 8)) / 255 : sample / 65535;
-      assert.ok(Math.abs(mean - [0.125, 0.125, 0.75][channel]) < 0.001);
+      const code = Math.round(255 * Math.sqrt(sample / 65535));
+      const mean = glass ? fraction * ((code % 32) / 31) ** 2 + (1 - fraction) * (code >> 5) / 7 : sample / 65535;
+      assert.ok(Math.abs(mean - [0.125, 0.125, 0.75][channel]) < 0.0011);
     }
   }
   assert.deepEqual(shapes[0], quad(0, 1, 0, 0, 0, 1));
+}
+// Both paths through packPaint (small batches keep Uint16) must decode
+// to the same two colours, including very dark frames.
+for (let code = 0; code < 256; code++) {
+  const source = Math.round(65535 * (code/255)**2);
+  const gpu = Math.round(255 * Math.sqrt(source/65535));
+  assert.equal(gpu,code);
+  assert.equal(Math.round(255 * Math.sqrt((gpu/255)**2)),code);
 }
 // Integrate the shader's subpixel rim across a square pane. Its linear
 // light average must not depend on the pixel footprint.

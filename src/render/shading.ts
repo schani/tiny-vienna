@@ -1391,8 +1391,9 @@ ${WATER_SURFACE}
       vec2 radius = abs(2.*pane-1.);
       float r = max(radius.x,radius.y), width = clamp(4.*gPixel/size.x,.001,1.);
       covered = clamp((covered+r*r-1.)/width+.5,max(0.,1.-2.*(1.-covered)/width),min(1.,2.*covered/width));
-      vec3 pair = floor(diffuseColor.rgb*65535.+.5);
-      diffuseColor.rgb = mix(floor(pair/256.)*room,mod(pair,256.),covered)/255.;
+      vec3 pair = floor(sqrt(max(diffuseColor.rgb,vec3(0.)))*255.+.5);
+      vec3 paint = mod(pair,32.)/31.;
+      diffuseColor.rgb = mix(floor(pair/32.)*room/7.,paint*paint,covered);
     } else diffuseColor.rgb *= room;
     totalEmissiveRadiance = indoor*(1.-covered);
     gPaneShine = .054*(1.-covered);
