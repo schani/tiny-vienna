@@ -1577,6 +1577,28 @@ ${WATER_SURFACE}
 {
 #ifndef G_CLEAN
   gPixel = max( length( dFdx( vViewPosition ) ), length( dFdy( vViewPosition ) ) );
+#ifdef G_SHINGLE
+  // The tread is fine grit. Outside it the larger grains stand proud.
+  vec2 bed = housePoint( gW );
+  float track = abs( bed.x - 34.22 - .14 * sin( bed.y * 1.6 ) );
+  float loose = smoothstep( .12, .38, track + .12 * ( gNoise( bed * 9. ) - .5 ) );
+  vec2 point = bed * 49.;
+  vec2 cell = floor( point ), at = fract( point );
+  float nearest = 1., colour = 0.;
+  for ( int j = -1; j <= 1; j++ ) for ( int i = -1; i <= 1; i++ ) {
+    vec2 d = vec2( float(i), float(j) ), id = cell + d;
+    vec2 delta = at - d - vec2( gHash( id ), gHash( id + .38 ) );
+    float dist = dot( delta, delta );
+    if ( dist < nearest ) {
+      nearest = dist;
+      colour = gHash( id + .75 );
+    }
+  }
+  float grit = gHash( floor( bed * 168. ) ) - .5;
+  float stones = .7 + .97 * colour - .84 * nearest;
+  float contrast = 1. - smoothstep( .005, .024, gPixel );
+  diffuseColor.rgb *= mix( 1., mix( .78 + .32 * grit, stones + .38 * grit, loose ), contrast );
+#endif
 #ifdef G_GARDEN_STONE
   // Pitting in the exposed limestone. Prefer vertical runs on the cheeks
   // and a continuous dark crust in the rain shadow of projecting ledges.
@@ -1585,7 +1607,9 @@ ${WATER_SURFACE}
     float fleck = gHash( floor( rockFace * 234. ) );
     float trace = gNoise( rockFace * vec2( 21., 2.4 ) );
     float pores = ( 1. - smoothstep( .003, .009, gPixel ) ) * smoothstep( .68, .97, fleck );
-    float crust = smoothstep( .62, .96, trace - .25 * gN.y + .23 * pores );
+    float shelter = 1. - smoothstep( -.78, -.04, gN.y );
+    float crust = smoothstep( .62, .96, trace + .38 * shelter + .23 * pores );
+    diffuseColor.rgb *= 1. - shelter * ( .16 + .29 * trace );
     diffuseColor.rgb *= 1. - ( 1. - smoothstep( .011, .028, gPixel ) ) *
       ( .37 * pores + .31 * crust + .041 * trace );
   }

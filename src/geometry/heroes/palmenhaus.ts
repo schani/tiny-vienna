@@ -982,18 +982,21 @@ function eastUrn(p: Part, x: number) {
   // Gravel and a low segmental kerb in front of the louvred return.
   const kerb = (t: number, d: number): Pt2 => [x + 0.9 + 2.15 * t, 4.36 - 1.51 * t * t - d];
   const edge = range(9).map(i => kerb(i / 8, 0.09));
-  p.volume([...edge, [x + 3.05, 1.4], [x + 0.9, 1.4]], 0.11, 0.162, 'granite#9c9586', null);
+  p.volume([...edge, [x + 3.05, 1.4], [x + 0.9, 1.4]], 0.11, 0.162, 'shingle#b8aa93', null);
   for (let i = 0; i < 8; i++) {
     const a = i / 8, b = a + 0.122;
     p.volume([kerb(a, 0), kerb(b, 0), kerb(b, 0.18), kerb(a, 0.18)], 0.11, 0.26, ROUGH, STONE);
   }
   p.detail(0.04, () => {
     const hues = ['#d2c6aa', '#6b6254', '#b7ac96', '#948977', '#ded6c8'];
-    for (let j = 0; j < 480; j++) {
+    for (let j = 0; j < 370; j++) {
       const t = (j * 0.618034) % 1, [u, v] = kerb(t, 0.21);
       const h = 1.45 + (v - 1.45) * ((Math.sin(j * 58.21) * 567.2 + 568) % 1);
-      const w = 0.031 + 0.014 * Math.sin(j * 78);
-      const tip: V3 = [u + 0.005, 0.162 + w, h];
+      // A compacted walk to the louvre. Loose stones collect at the sides.
+      const track = Math.abs(u - (x + 1.92 + .14 * Math.sin(h * 1.6)));
+      if (track < .24 + .09 * Math.sin(j)) continue;
+      const w = .007 + .016 * ((Math.sin(j * 49.6) + 1) * .5) ** 2;
+      const tip: V3 = [u + w * .22, 0.162 + w * .63, h];
       const a: V3 = [u - w, 0.16, h + w], b: V3 = [u + w, 0.16, h], c: V3 = [u - w, 0.16, h - w];
       p.tri(hues[j % 5], a, b, tip);
       p.tri(hues[j % 5], b, c, tip);
@@ -2158,6 +2161,11 @@ export function buildPalmenhaus(data: CityData, emissiveMaterials: THREE.MeshSta
     const q = new Part();
     q.add(o, ORIGIN[0], 0.2 + RAISE, ORIGIN[1], TURN);
     return meshes(q, data, PALMENHAUS_ID, (kind, usual) => {
+      if (kind === 'shingle') {
+        const bed = usual();
+        bed.defines = { ...bed.defines, G_SHINGLE: '' };
+        return bed;
+      }
       if (kind === 'cotton') {
         const cloth = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.94 });
         mark(cloth, 'G_CLEAN', 'G_CLOTH', 'G_NO_SNOW');

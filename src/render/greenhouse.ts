@@ -4,7 +4,7 @@ import { ORIGIN, TURN } from '../geometry/terrace';
 // Only compiled into the near greenhouse materials. No additional sampler.
 // scripts/conservatory/probes.mjs integrates the four cosine lobes per cell.
 export const greenhouse = /* glsl */ `
-#if defined(G_GLASSHOUSE) || defined(G_CONSERVATORY)
+#if defined(G_GLASSHOUSE) || defined(G_CONSERVATORY) || defined(G_SHINGLE)
 const vec2 garden = vec2(${Math.sin(TURN)},${Math.cos(TURN)});
 vec2 housePoint(vec3 w) {
   vec2 p = w.xz - vec2(${ORIGIN[0]},${ORIGIN[1]});
