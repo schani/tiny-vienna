@@ -1,3 +1,4 @@
+import { porchLight } from '../render/porchLight';
 import { copyMaterial } from '../render/copyMaterial';
 import { stoneScale, weatherEdges } from './statueWeather';
 import { dressPlinths } from './plinth';
@@ -19,6 +20,7 @@ statueMaterial.onBeforeCompile = (shader) => {
     .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWeather = aWeather; vMetal = aMetal; vStone = vec4( position.xz * length( modelMatrix[ 0 ].xyz ), ( mod( aCover, 8.0 ) - 1.0 ) / 6.0, floor( aCover / 8.0 ) * 0.001 );');
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', '#include <common>\n#define G_SCULPTURE\nuniform float uGlow;')
+    .replace('void main() {', `${porchLight}\nvoid main() {`)
     .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 {
   // Reliefs on the Riesentor use the city light grid, whose probes
@@ -26,11 +28,10 @@ statueMaterial.onBeforeCompile = (shader) => {
   // axes are ORIGIN and TURN from stephansdom.ts, west lip x=-33.75.
   vec2 local = mat2( 0.819152, -0.573576, 0.573576, 0.819152 ) * ( gW.xz - vec2( 219.82, -275.37 ) );
   if ( local.x > -33.75 && local.x < -30.2 && abs( local.y - .8 ) < 2.68 && gW.y < 8. ) {
-    float radial = length( vec2( local.y - .8, max( gW.y - 4.4, 0.0 ) * .69 ) );
-    float recess = smoothstep( -33.75, -32.37, local.x ) * ( 1.0 - smoothstep( 2.33, 2.68, radial ) );
-    float sky = mix( 1.0, 0.24 / ( 1.0 + 1.8 * max( 0.0, local.x + 32.7 ) ), recess );
-    reflectedLight.indirectDiffuse *= sky;
-    reflectedLight.indirectSpecular *= sky;
+    vec2 aperture = westAperture( vec3( local.x, gW.y, local.y ), inverseTransformDirection( normal, viewMatrix ).y );
+    // The city grid has already supplied the sky term. Only add the
+    // light returned by the sunlit square through this opening.
+    reflectedLight.indirectDiffuse += material.diffuseColor * aperture.y * gSunLight * gCloud( gW.xz ) * max( gSolar.y, 0. ) / PI;
   }
 }`)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>

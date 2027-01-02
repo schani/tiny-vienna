@@ -61,7 +61,7 @@ export class Hung implements Leaves {
       front.add(wall);
     }
     const [w, h, z] = is.dark;
-    this.shut = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: '#0b0907' }));
+    this.shut = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: is.heldOpen ? '#342e27' : '#0b0907' }));
     this.shut.position.set(0, h / 2, z);
     front.add(this.shut);
     this.group.traverse((o) => (o.userData.moves = 0));
