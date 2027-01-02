@@ -56,10 +56,17 @@ class Outside {
   private readonly quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
   private readonly flat = new THREE.Scene();
   private readonly inv: THREE.Matrix4;
+  private readonly center = new THREE.Vector3();
   private readonly list = new List();
   private readonly other = new List();
   private made: { g: THREE.WebGLRenderTarget; lit: THREE.WebGLRenderTarget; halves: THREE.WebGLRenderTarget[]; past: THREE.WebGLRenderTarget[]; key: string } | null = null;
   private readonly samples = new Samples();
+  private gKey = '';
+  private litKey = '';
+  private gStamps: Stamps | null = null;
+  private gSeen: [number, number, number, number] = [0, 0, 1, 1];
+  private gStampTriangles = 0;
+  private gStampDraws = 0;
   private shadeFor = '';
   private shadeOf = -1;
   private cast = 0;
@@ -76,6 +83,7 @@ class Outside {
 
   constructor(private readonly renderer: THREE.WebGLRenderer, readonly place: THREE.Matrix4, private readonly marble: DomMarble) {
     this.inv = place.clone().invert();
+    this.center.set(14, 40, 2).applyMatrix4(place);
     const gl = (this.gl = renderer.getContext() as WebGL2RenderingContext);
     this.clusters = new Clusters(gl, 3.2e6, 9.5e6);
     this.programs = {
@@ -166,6 +174,9 @@ class Outside {
     if (!m) return;
     for (const t of [m.g, m.lit, ...m.halves, ...m.past]) { t.depthTexture?.dispose(); t.dispose(); }
     this.made = null;
+    this.gKey = '';
+    this.litKey = '';
+    this.gStamps = null;
   }
   private paint(m: THREE.RawShaderMaterial, to: THREE.WebGLRenderTarget): void {
     this.quad.material = m;
@@ -394,7 +405,12 @@ class Outside {
     this.count.draws = this.list.n;
     if (!this.list.n) {
       // what it looked like before is of no use when it comes into view
-      if (!mirror) this.samples.reset();
+      if (!mirror) {
+        this.samples.reset();
+        this.gKey = '';
+        this.litKey = '';
+        this.gStamps = null;
+      }
       renderer.autoClear = auto;
       return;
     }
@@ -405,19 +421,38 @@ class Outside {
     (u.uLook.value as THREE.Matrix3).setFromMatrix4(view);
     u.uFrame.value = phase;
 
-    const seen = this.spread(clip);
-    renderer.setRenderTarget(m.g);
-    const gl = this.begin();
-    gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]);
-    gl.clearBufferuiv(gl.COLOR, 1, [32768, 32768, 32896, 65280]);
-    gl.clearBufferfv(gl.DEPTH, 0, [1]);
-    const s = this.programs.shape;
-    gl.useProgram(s.program);
-    s.matrix('uClip', clip);
-    clusters.draw(this.list, (o) => { s.matrix('uPlace', o.place); gl.uniform4f(s.of('uTint'), o.tint.x, o.tint.y, o.tint.z, o.tint.w); });
-    const st = this.stamps?.draw(mainView, this.programs.instShape, clip, 1);
-    if (st) { this.count.triangles += st.triangles; this.count.draws += st.draws; }
-    renderer.resetState();
+    const stampKey = this.stamps?.bufferKey ?? '';
+    const gKey = `${m.key}|${key}|${clusters.version}|${stampKey}`;
+    const gCached = !mirror && settled && this.gKey === gKey && this.gStamps === this.stamps;
+    const veil = G.gVeil.value;
+    let cloudKey = '1';
+    if (veil.w > 0.5) {
+      const at = veil.x + veil.y * this.center.x + veil.z * this.center.z;
+      const span = 80 * Math.hypot(veil.y, veil.z);
+      if (at - span >= 1) cloudKey = '1';
+      else if (at + span <= 0.04) cloudKey = 'm';
+      else cloudKey = `v${Math.round(THREE.MathUtils.clamp(at, 0.04, 1) * 250)},${Math.round(veil.y * 10000)},${Math.round(veil.z * 10000)}`;
+    } else if (G.gClouds.value > 0.01) {
+      cloudKey = `c${Math.round(G.gClouds.value * 200)},${Math.round(G.gDrift.value.x * 10)},${Math.round(G.gDrift.value.y * 10)}`;
+    }
+    const sunL = G.gSunLight.value, zen = G.gZenith.value, hor = G.gHorizon.value, ear = G.gEarth.value;
+    const sol = G.gSolar.value, dome = G.gDome.value;
+    const fillC = u.uFill.value as THREE.Color, fillTo = u.uFillTo.value as THREE.Vector3;
+    const skyC = u.uSkyLight.value as THREE.Color, gndC = u.uGroundLight.value as THREE.Color;
+    const marbleTex = this.marble.map.value, grainTex = u.uGrain.value as THREE.Texture | null;
+    const litKey = `${gKey}|${this.fine.toFixed(4)}|${around.night.toFixed(4)}|${around.windows.toFixed(4)}|`
+      + `${this.marble.bay.value}:${this.marble.amount.value.toFixed(4)}:${marbleTex ? marbleTex.id : 0}|`
+      + `${this.count.casts}|${u.uLampsLit.value}|${this.lampShade?.depthTexture?.id ?? 0}|${cloudKey}|${grainTex ? grainTex.id : 0}|`
+      + `${G.gSunBounceA.value?.id ?? 0},${G.gSunBounceB.value?.id ?? 0},${G.gSkyBounce.value?.id ?? 0},${G.gSky.value?.id ?? 0},${G.gGround.value?.id ?? 0},${G.gLamps.value?.id ?? 0},${G.gLampDir.value?.id ?? 0}|`
+      + `${sunL.r.toFixed(3)},${sunL.g.toFixed(3)},${sunL.b.toFixed(3)}|${G.gSkyPower.value.toFixed(3)}|`
+      + `${zen.r.toFixed(3)},${zen.g.toFixed(3)},${zen.b.toFixed(3)}|${hor.r.toFixed(3)},${hor.g.toFixed(3)},${hor.b.toFixed(3)}|${ear.r.toFixed(3)},${ear.g.toFixed(3)},${ear.b.toFixed(3)}|`
+      + `${sol.x.toFixed(3)},${sol.y.toFixed(3)},${sol.z.toFixed(3)},${sol.w.toFixed(3)}|${dome.x.toFixed(3)},${dome.y.toFixed(3)},${dome.z.toFixed(3)},${dome.w.toFixed(3)}|`
+      + `${G.gOn.value.toFixed(2)},${G.gLampOn.value.toFixed(2)},${G.gLampMix.value.toFixed(2)},${G.gSunMix.value.toFixed(2)},${G.gOpen.value.toFixed(2)},${G.gWet.value.toFixed(2)},${G.gSnow.value.toFixed(2)},${G.gFlood.value.toFixed(2)}|`
+      + `${fillC.r.toFixed(3)},${fillC.g.toFixed(3)},${fillC.b.toFixed(3)}|${fillTo.x.toFixed(3)},${fillTo.y.toFixed(3)},${fillTo.z.toFixed(3)}|`
+      + `${skyC.r.toFixed(3)},${skyC.g.toFixed(3)},${skyC.b.toFixed(3)}|${gndC.r.toFixed(3)},${gndC.g.toFixed(3)},${gndC.b.toFixed(3)}|`
+      + `${around.fog.density.toFixed(5)},${around.fog.color.r.toFixed(3)},${around.fog.color.g.toFixed(3)},${around.fog.color.b.toFixed(3)}`;
+    const litCached = gCached && this.litKey === litKey;
+    const seen = gCached ? this.gSeen : this.spread(clip);
     // the other passes go over that part of the picture only; `bare`: nothing may be left around it from before
     const within = (to: THREE.WebGLRenderTarget, bare = false) => {
       if (bare) {
@@ -431,46 +466,88 @@ class Outside {
 
     [u.tBase.value, u.tNor.value] = m.g.textures;
     u.tDepth.value = m.g.depthTexture;
-    (u.uClip.value as THREE.Matrix4).copy(clip);
-    (u.uWorld.value as THREE.Matrix4).copy(clip).invert();
-    (u.uEye.value as THREE.Vector3).copy(eye);
-    (u.uPixels.value as THREE.Vector2).set(w, h);
-    u.uWide.value = ((2 * lens.y) / h) * (0.55 + 0.45 * this.fine) * 0.8;
-    const [a, b] = m.halves, ao = passes.ao.uniforms;
-    ao.uPixels.value.set(a.width, a.height);
-    ao.uLens.value.copy(lens);
-    ao.uShift.value.copy(shift);
-    within(a);
-    within(b);
-    m.lit.scissorTest = false;
-    within(m.lit, true);
-    this.paint(passes.ao, a);
-    for (const [from, to, x, y] of [[a, b, 1 / a.width, 0], [b, a, 0, 1 / a.height]] as const) {
-      passes.blur.uniforms.tPicture.value = from.texture;
-      passes.blur.uniforms.uWay.value.set(x, y);
-      this.paint(passes.blur, to);
-    }
-    u.uAo.value = a.texture;
-    this.paint(passes.light, m.lit);
+    const [now, old] = m.past;
 
-    const T = passes.gather.uniforms, [now, old] = m.past;
-    T.tNow.value = m.lit.texture;
-    T.tBefore.value = old.texture;
-    T.uBefore.value.copy(straight).invert().premultiply(this.samples.before);
-    T.uInner.value.set(w, h);
-    T.uOuter.value.set(W, H);
-    T.uJitter.value.copy(jitter);
-    T.uFresh.value = fresh;
-    T.uCorrection.value = capture ? -1 : settled ? 1 : 0;
-    T.uLoose.value = moved ? 1.25 : 0;
-    now.scissorTest = false;
-    within(now, true);
-    this.paint(passes.gather, now);
+    if (gCached) {
+      this.count.triangles += this.gStampTriangles;
+      this.count.draws += this.gStampDraws;
+    }
+    if (!litCached) {
+      if (!gCached) {
+        renderer.setRenderTarget(m.g);
+        const gl = this.begin();
+        gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]);
+        gl.clearBufferuiv(gl.COLOR, 1, [32768, 32768, 32896, 65280]);
+        gl.clearBufferfv(gl.DEPTH, 0, [1]);
+        const s = this.programs.shape;
+        gl.useProgram(s.program);
+        s.matrix('uClip', clip);
+        clusters.draw(this.list, (o) => { s.matrix('uPlace', o.place); gl.uniform4f(s.of('uTint'), o.tint.x, o.tint.y, o.tint.z, o.tint.w); });
+        const st = this.stamps?.draw(mainView, this.programs.instShape, clip, 1);
+        this.gStampTriangles = st ? st.triangles : 0;
+        this.gStampDraws = st ? st.draws : 0;
+        if (st) { this.count.triangles += st.triangles; this.count.draws += st.draws; }
+        renderer.resetState();
+      }
+
+      (u.uClip.value as THREE.Matrix4).copy(clip);
+      (u.uWorld.value as THREE.Matrix4).copy(clip).invert();
+      (u.uEye.value as THREE.Vector3).copy(eye);
+      (u.uPixels.value as THREE.Vector2).set(w, h);
+      u.uWide.value = ((2 * lens.y) / h) * (0.55 + 0.45 * this.fine) * 0.8;
+      const [a, b] = m.halves;
+      if (!gCached) {
+        const ao = passes.ao.uniforms;
+        ao.uPixels.value.set(a.width, a.height);
+        ao.uLens.value.copy(lens);
+        ao.uShift.value.copy(shift);
+        within(a);
+        within(b);
+        this.paint(passes.ao, a);
+        for (const [from, to, x, y] of [[a, b, 1 / a.width, 0], [b, a, 0, 1 / a.height]] as const) {
+          passes.blur.uniforms.tPicture.value = from.texture;
+          passes.blur.uniforms.uWay.value.set(x, y);
+          this.paint(passes.blur, to);
+        }
+      }
+      m.lit.scissorTest = false;
+      within(m.lit, true);
+      u.uAo.value = a.texture;
+      this.paint(passes.light, m.lit);
+
+      const T = passes.gather.uniforms;
+      T.tNow.value = m.lit.texture;
+      T.tBefore.value = old.texture;
+      T.uBefore.value.copy(straight).invert().premultiply(this.samples.before);
+      T.uInner.value.set(w, h);
+      T.uOuter.value.set(W, H);
+      T.uJitter.value.copy(jitter);
+      T.uFresh.value = fresh;
+      T.uCorrection.value = capture ? -1 : settled ? 1 : 0;
+      T.uLoose.value = moved ? 1.25 : 0;
+      now.scissorTest = false;
+      within(now, true);
+      this.paint(passes.gather, now);
+    }
     // The reflection borrows the scratch target. Keep the street's history
     // and previous view intact for the next camera pass.
-    if (!mirror) {
+    if (mirror) {
+      this.gKey = '';
+      this.litKey = '';
+      this.gStamps = null;
+    } else {
       if (!settled) m.past.reverse();
       this.samples.before.copy(straight);
+      if (capture || settled) {
+        this.gKey = gKey;
+        this.gStamps = this.stamps;
+        this.gSeen = seen;
+        this.litKey = settled ? litKey : '';
+      } else {
+        this.gKey = '';
+        this.litKey = '';
+        this.gStamps = null;
+      }
     }
     const hand = passes.hand.uniforms;
     hand.tPicture.value = capture ? old.texture : now.texture;

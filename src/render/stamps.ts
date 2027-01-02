@@ -250,7 +250,10 @@ export function parseStamps(raw: ArrayBuffer, cellSize = 24): DecodedStamps {
   return { meshes, corners, indices, instances, instanceCount: totalWorld, buckets };
 }
 
+let nextStampId = 0;
+
 export class Stamps {
+  readonly id = ++nextStampId;
   private readonly vao: WebGLVertexArrayObject;
   private readonly vbo: WebGLBuffer;
   private readonly ibo: WebGLBuffer;
@@ -259,6 +262,11 @@ export class Stamps {
   private readonly buckets: Bucket[];
   private readonly planes = Array.from({ length: 6 }, () => new THREE.Vector4());
   private gone = false;
+
+  /** Changes when the stamp GPU buffers are created or disposed. */
+  get bufferKey(): string {
+    return this.gone ? '' : `${this.id}:${this.meshes.length}:${this.buckets.length}`;
+  }
 
   constructor(private readonly gl: WebGL2RenderingContext, data: DecodedStamps) {
     this.meshes = data.meshes;
