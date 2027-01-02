@@ -54,6 +54,7 @@ function shoot(kind: Species) {
           .add(a);
         point(v, 0.5 + u * 0.5, t, color.clone().multiplyScalar(0.68 + 0.48 * t + (u === 0 ? 0.08 : 0)));
       }
+      if(!i){old=j;continue;}
       if (i === 1) idx.push(old, j, j + 1, old, j + 1, j + 2);
       else if (tips) idx.push(old, j, old + 1, old + 1, j, old + 2);
       else for (let k = 0; k < 2; k++) idx.push(old + k, j + k, j + k + 1, old + k, j + k + 1, old + k + 1);
@@ -218,7 +219,7 @@ export async function understory(group: T.Group, checkpoint: () => Promise<void>
       // Cast only the soft core of the clump in the city's filtered shadow map.
       mesh.material = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
       mesh.material.onBeforeCompile = (shader) => {
-        shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', 'gl_Position=vec4(2.,2.,2.,1.);');
+        shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position=vec4(2.,2.,2.,1.);');
       };
     }
     group.add(mesh);
