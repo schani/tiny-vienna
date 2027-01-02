@@ -214,6 +214,9 @@ void main() {
   float sum = 0.0, n = 0.0, highlights = 0.0, ground = 0.0;
   float day = smoothstep( 1.25, 9.0, uMost );
   float skyLight = 0.0, hot = 0.0;
+#ifdef SUN_METER
+  vec2 lit = vec2( 0.0 );
+#endif
   int baseRow = tile.y * ${METER / EYES_ROWS};
   for ( int r = 0; r < ${METER / EYES_ROWS}; r ++ ) {
     ivec2 p = ivec2( ( vec2( float( tile.x ), float( baseRow + r ) ) + 0.5 ) / ${METER.toFixed(1)} * size );
@@ -231,6 +234,13 @@ void main() {
     float weight = 1.0 + day * ( 0.5 - 3.0 * dot( offset, offset ) );
     sum += weight * log2( max( luminance, 0.001 ) );
     highlights += smoothstep( 0.45, 0.70, luminance );
+#ifdef SUN_METER
+    // Diffuse surfaces lit by the sun retain a little indirect light.
+    // Reject emissive windows and cap the influence of isolated glints.
+    float sun = smoothstep( 0.49, 0.72, sampleLight.a ) * ( 1.0 - smoothstep( 0.94, 0.99, sampleLight.a ) )
+      * smoothstep( 0.20, 0.40, luminance );
+    lit += sun * vec2( 1.0, min( luminance, 1.0 ) );
+#endif
     // A grey road in sun can fill the foreground without a single
     // highlight. Count directly lit midtones in the lower frame. Alpha
     // holds the direct light fraction. Exclude saturated grass and leaves.
@@ -243,6 +253,9 @@ void main() {
   }
   outSums = vec4( sum, n, highlights, ground );
   outSky = vec4( skyLight, hot, 0.0, 0.0 );
+#ifdef SUN_METER
+  outSky.zw = lit;
+#endif
 }`;
 /**
  * Eyes that get used to the shade of a narrow street: how much wider they open for what was drawn last. The sky limits highlights but does not set middle grey.
@@ -254,10 +267,10 @@ uniform float uMost;
 void main() {
   float day = smoothstep( 1.25, 9.0, uMost );
   vec4 sums = vec4( 0.0 );
-  vec2 sky = vec2( 0.0 );
+  vec4 sky = vec4( 0.0 );
   for ( int y = 0; y < ${EYES_ROWS}; y ++ ) for ( int x = 0; x < ${METER}; x ++ ) {
     sums += texelFetch( tSums, ivec2( x, y ), 0 );
-    sky += texelFetch( tSky, ivec2( x, y ), 0 ).xy;
+    sky += texelFetch( tSky, ivec2( x, y ), 0 );
   }
   float sum = sums.x, n = sums.y, highlights = sums.z, ground = sums.w;
   float skyLight = sky.x, hot = sky.y;
@@ -275,6 +288,15 @@ void main() {
   wide += 3.0 * log2( 1.0 + 3.71 * dim ) * smoothstep( 8.0, 9.0, wide );
   float protect = day * smoothstep( 0.005, 0.02, hot / ${(METER * METER).toFixed(1)} );
   wide = mix( wide, min( wide, 1.0 ), protect );
+#ifdef SUN_METER
+  // Let a small patch of sun limit the long exposure gradually. A broad
+  // sunlit front sets the exposure by its own luminance. Apply the limit
+  // before temporal blending so a turn into a passage opens the eye slowly.
+  float fraction = sky.z / ${(METER * METER).toFixed(1)};
+  float litMean = sky.w / max( sky.z, 0.001 );
+  float limit = mix( 1.72, 0.70, smoothstep( 0.047, 0.097, fraction ) ) / max( litMean, 0.20 );
+  wide = mix( wide, min( wide, clamp( limit, 1.0, 3.0 ) ), day * smoothstep( 0.006, 0.028, fraction ) );
+#endif
   highlights += day * skyLight;
   // Count bright surfaces against the full frame. A few glints in a
   // narrow lane should not close the aperture. Filter the fraction
@@ -553,8 +575,15 @@ export class Pipeline {
             // Blend the two exposures in scene light before the camera
             // response. Keep the long exposure in shade. Limit the short
             // one to 0.9 EV below it, up to 1.2 EV for a sunlit road.
+#ifdef SUN_METER
+            // Compress only the part above the knee. Below it the long
+            // exposure is exact, even when bright paving fills the view.
+            float excess = max(0.0, 1.0 - 2.0 * vMid / max(luminance, 1e-5));
+            float weight = excess * excess;
+#else
             float y3 = luminance * luminance * luminance;
             float weight = y3 / (y3 + vMid3);
+#endif
             gain = mix(gain, clamp(vShort, vLimit * gain, gain), highlights * weight);
           }
           gain += shade * max(0.0, wide - gain);
@@ -1116,6 +1145,16 @@ ${NOOK_AT}
     const css = this.grid.h / this.grid.ratio / THREE.MathUtils.degToRad(camera.fov);
     u.uPan.value.set((-yaw * css) % 4096, (pitch * css) % 4096);
     u.uTime.value = time;
+  }
+
+  /** A/B trial on the same scene target. Off by default. */
+  setSunMeter(enabled: boolean) {
+    for (const material of [this.eyesSampleMat, this.eyesMat, this.postMat]) {
+      if (enabled === ('SUN_METER' in material.defines)) continue;
+      if (enabled) material.defines.SUN_METER = 1;
+      else delete material.defines.SUN_METER;
+      material.needsUpdate = true;
+    }
   }
 
   /** `exposure`: how far the eyes have opened; `inside`: 1 under a roof */
