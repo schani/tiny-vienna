@@ -32,6 +32,7 @@ import { citizensNearReady, dressCitizens, holdBackgroundCitizens, loadCitizens,
 import { loadDogs } from './geometry/life/dogs';
 import { buildLivingCity, type FollowMode } from './geometry/living';
 import { buildTrees } from './geometry/trees';
+import { preloadFlora } from './geometry/flora/load';
 import { LANDMARK_FILES, landmarkSections, REPLACED } from './geometry/heroes';
 import { Builders } from './geometry/builders';
 import { grounds, placesOf, Sections, share, squares, type Host, type Section, type View } from './geometry/sections';
@@ -134,47 +135,125 @@ async function init() {
   const inspDesc = document.getElementById('insp-desc')!;
   const inspMeta = document.getElementById('insp-meta')!;
 
-  const terrainP = loadTerrain();
-  const viewsP = need('./data/statue-views.json', (r) => r.json() as Promise<Record<string, [number, number]>>);
   const params = new URLSearchParams(location.search);
   // Preload street/hall chunk early when a direct walking or close link is opened.
   const eagerStreetMod = params.has('walk') || params.has('x') || params.has('view') ? import('./streetMode') : null;
-  const figures = Promise.all([loadDogs('./data/'), loadCitizens('./data/', params.has('walk'))]);
-  // the workers read the files themselves: as text they need no copying
-  const names: Record<FileName, string> = { city: 'innere-stadt.json', shops: 'shops.json', streetscape: 'streetscape.json', roads: __BUILD__ ? 'roads-detail.bin' : 'roads-detail.json', meta: 'context-meta.json', facades: 'facades.json', roofs: 'roofs.bin', ridges: 'ridges.json', cover: 'cover.bin', traffic: 'traffic.json', statues: 'statues.json' };
-  let patches: ReturnType<typeof packCover> | null = null;
-  const files = Object.fromEntries(await Promise.all(Object.entries(names).map(async ([k, f]) => {
-    const file = await cityFile(f).catch(() => null);
-    if (k === 'cover' && file) patches = packCover(file);
-    loading.add(0.01);
-    return [k, file] as const;
-  }))) as Files;
   // for checks on small machines: only the houses within so many metres of the view, ?x=…&z=…&around=200
-  const around = ['x', 'z', 'around'].map((k) => Number(new URLSearchParams(location.search).get(k)));
+  const around = ['x', 'z', 'around'].map((k) => Number(params.get(k)));
   const near = around[2] ? around : null;
   const cell = coarseness();
   const mark = `${cell} ${near ?? ''}`, baking = params.has('bake');
+
+  // Kick off startup fetches in critical-first order without waiting on a single barrier.
+  const coreNames: Record<Exclude<FileName, 'traffic' | 'shops'>, string> = {
+    city: 'innere-stadt.json',
+    roads: __BUILD__ ? 'roads-detail.bin' : 'roads-detail.json',
+    cover: 'cover.bin',
+    roofs: 'roofs.bin',
+    statues: 'statues.json',
+    streetscape: 'streetscape.json',
+    meta: 'context-meta.json',
+    facades: 'facades.json',
+    ridges: 'ridges.json',
+  };
+  const fetchCity = (f: string) =>
+    cityFile(f).catch(() => null).then((file) => {
+      loading.add(0.01);
+      return file;
+    });
+  const filePs = Object.fromEntries(Object.entries(coreNames).map(([k, f]) => [k, fetchCity(f)])) as Record<FileName, Promise<Blob | null>>;
+  const terrainP = loadTerrain();
+  // Defer traffic.json (1.4 MB) and shops.json (766 KB, only needed on click/local build) until critical map files are queued.
+  filePs.traffic = fetchCity('traffic.json');
+  filePs.shops = filePs.roads.then(() => fetchCity('shops.json'));
+  const figures = Promise.all([loadDogs('./data/'), loadCitizens('./data/', params.has('walk'))]);
+  let views: Record<string, [number, number]> = {};
+  let viewsLoadP: Promise<Record<string, [number, number]>> | null = null;
+  const loadViews = () => (viewsLoadP ??= need('./data/statue-views.json', (r) => r.json() as Promise<Record<string, [number, number]>>).then((v) => (views = v)).catch(() => views));
+  if (params.has('statue')) void loadViews();
+  let shopsData: ShopData | null = null;
+  let shopsLoadP: Promise<ShopData | null> | null = null;
+  const loadShops = () => (shopsLoadP ??= filePs.shops.then(async (f) => (shopsData = f ? (JSON.parse(await f.text()) as ShopData) : null)));
+
+  const patchesP = filePs.cover.then((file) => (file ? packCover(file) : null));
   // after an earlier visit the workers find all (or some) of their work done, and need not re-download cached parts
-  const [again, kept] = await Promise.all([fetchKept(`whole ${cell}`).then(Boolean), baking ? Promise.resolve(new Set<string>()) : keptParts(mark)]);
-  if (kept.size) builders.haveCached(kept);
-  if (!again && !baking && !builders.alone) builders.receive(await Shipment.open(mark, loading.covers, (share) => loading.add(0.1 * share), kept));
-  builders.tell({ do: 'open', files, around: near, landmarks: REPLACED, fonts: new URL('./fonts/', location.href).href, now: !again && !builders.shipment });
-  const read = async <T,>(f: FileName, none: T): Promise<T> => (files[f] ? (JSON.parse(await files[f].text()) as T) : none);
-  const data = await read<CityData>('city', null!);
+  const keptP = Promise.all([fetchKept(`whole ${cell}`).then(Boolean), baking ? Promise.resolve(new Set<string>()) : keptParts(mark)]);
+  const shipmentP = keptP.then(async ([again, kept]) => {
+    if (kept.size) builders.haveCached(kept);
+    if (again || baking || builders.alone) return null;
+    return Shipment.open(mark, loading.covers, (share) => loading.add(0.1 * share), kept);
+  });
+
+  // Create the WebGL context, courier and scene immediately while files download.
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  // in production builds skip synchronous getShaderInfoLog / getProgramInfoLog IPC round-trips on every program
+  renderer.debug.checkShaderErrors = !__BUILD__;
+  meter(renderer);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // what the page has to ask the driver comes before the driver gets work: later each answer would take until that is done
+  renderer.capabilities.getMaxAnisotropy();
+  for (const name of ['WEBGL_compressed_texture_s3tc', 'WEBGL_compressed_texture_s3tc_srgb', 'WEBGL_compressed_texture_astc', 'EXT_texture_compression_bptc', 'EXT_texture_filter_anisotropic', 'EXT_color_buffer_float', 'WEBGL_multi_draw']) renderer.extensions.has(name);
+  const courier = new Courier(renderer);
+
+  const scene = new THREE.Scene();
+  const sun = new THREE.DirectionalLight();
+  sun.castShadow = true;
+  scene.add(sun);
+  const skyLight = new THREE.HemisphereLight();
+  scene.add(skyLight);
+  const fill = new THREE.DirectionalLight('#b9d4f2');
+  fill.position.set(340, 260, -300);
+  scene.add(fill);
+  scene.fog = new THREE.FogExp2(0xffffff, 0.0002);
+
+  // Start uploading roof cover as soon as cover.worker finishes, in parallel with map parsing.
+  const covered = baking
+    ? Promise.resolve()
+    : Promise.all([keptP, patchesP]).then(([[again], patches]) => (patches ? showCover(renderer, Promise.resolve(patches), !again) : undefined));
+  void shipmentP.then((ship) => { if (ship) builders.receive(ship, covered); });
+
+  const readFile = async <T,>(p: Promise<Blob | null>, none: T): Promise<T> => {
+    const f = await p;
+    return f ? (JSON.parse(await f.text()) as T) : none;
+  };
+  const roadsDetailP = filePs.roads.then((f) => readRoads(f));
+  const dataP = readFile<CityData>(filePs.city, null!);
+  // Begin flora fetches & 4-worker DXT5 squeezing once the two largest startup files land.
+  if (!baking) void Promise.all([filePs.city, filePs.roads]).then(() => preloadFlora(renderer, './data/'));
+
+  let [roadsDetail] = await Promise.all([roadsDetailP, courier.ready]);
+  const pipeline = new Pipeline(renderer, roadsDetail?.features.plate?.side);
+  /** on foot everything is drawn anew in each frame: slower devices then get a coarser picture */
+  let thrift = 0;
+  const fit = () => pipeline.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio, thrift);
+  fit();
+
+  // the driver compiles the common shader programs while the remaining city files parse
+  const samples = new THREE.Scene();
+  samples.add(sampleMaterials());
+  unify(samples, patch, depthFor);
+  samples.traverse((o) => o.userData.tagged && patch((o as THREE.Mesh).material as THREE.Material));
+  scene.add(samples);
+  pipeline.prepare(scene, new THREE.OrthographicCamera());
+  scene.remove(samples);
+
+  const data = await dataP;
   await breath();
-  let roadsDetail: RoadsDetail | null = await readRoads(files.roads);
-  await breath();
-  const [statueRecords, shops, metaLoaded, views, ridges, facadesLoaded, streetscape] = await Promise.all([
-    loadStatueRecords(files.statues), read<ShopData>('shops', null!), read<ContextMeta>('meta', []),
-    viewsP,
-    read<Roofs['ridges']>('ridges', {}), read<Record<string, FacadeRecord>>('facades', {}).then(painted), read<StreetscapeData | null>('streetscape', null),
+  const [statueRecords, metaLoaded, ridges, facadesLoaded, streetscape, roofsBuf] = await Promise.all([
+    filePs.statues.then(loadStatueRecords),
+    readFile<ContextMeta>(filePs.meta, []),
+    readFile<Roofs['ridges']>(filePs.ridges, {}),
+    readFile<Record<string, FacadeRecord>>(filePs.facades, {}).then(painted),
+    readFile<StreetscapeData | null>(filePs.streetscape, null),
+    filePs.roofs.then(async (f) => (f ? maybeGunzip(await f.arrayBuffer()) : null)),
     terrainP,
   ]);
   let contextMeta: ContextMeta | null = metaLoaded;
   let facades: Record<string, FacadeRecord> | null = facadesLoaded;
   let streetscapeRef: StreetscapeData | null = streetscape;
   initStairLevels(streetscapeRef, roadsDetail);
-  let roofs: Roofs | null = openRoofs(files.roofs ? await maybeGunzip(await files.roofs.arrayBuffer()) : null, ridges);
+  let roofs: Roofs | null = openRoofs(roofsBuf, ridges);
   loading.add(0, 'Building the city…');
   prepare(data, roadsDetail, near, REPLACED);
   // the landmarks with a file of their own are listed like the others
@@ -187,47 +266,6 @@ async function init() {
     ss.setStreetscapeData(streetscapeRef, roadsDetail);
     ss.setStreetscapeSurfaces(roadsDetail, data.parks);
   }
-
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-  // in production builds skip synchronous getShaderInfoLog / getProgramInfoLog IPC round-trips on every program
-  renderer.debug.checkShaderErrors = !__BUILD__;
-  meter(renderer);
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  // what the page has to ask the driver comes before the driver gets work: later each answer would take until that is done
-  renderer.capabilities.getMaxAnisotropy();
-  for (const name of ['WEBGL_compressed_texture_s3tc', 'WEBGL_compressed_texture_s3tc_srgb', 'WEBGL_compressed_texture_astc', 'EXT_texture_compression_bptc', 'EXT_texture_filter_anisotropic', 'EXT_color_buffer_float', 'WEBGL_multi_draw']) renderer.extensions.has(name);
-  const courier = new Courier(renderer);
-
-  if (due()) await breath();
-
-  const pipeline = new Pipeline(renderer, roadsDetail?.features.plate?.side);
-  /** on foot everything is drawn anew in each frame: slower devices then get a coarser picture */
-  let thrift = 0;
-  const fit = () => pipeline.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio, thrift);
-  fit();
-
-  if (due()) await breath();
-  const scene = new THREE.Scene();
-  const sun = new THREE.DirectionalLight();
-  sun.castShadow = true;
-  scene.add(sun);
-  const skyLight = new THREE.HemisphereLight();
-  scene.add(skyLight);
-  const fill = new THREE.DirectionalLight('#b9d4f2');
-  fill.position.set(340, 260, -300);
-  scene.add(fill);
-  scene.fog = new THREE.FogExp2(0xffffff, 0.0002);
-
-  await courier.ready;
-  // the driver compiles the common shader programs while the city is being built
-  const samples = new THREE.Scene();
-  samples.add(sampleMaterials());
-  unify(samples, patch, depthFor);
-  samples.traverse((o) => o.userData.tagged && patch((o as THREE.Mesh).material as THREE.Material));
-  scene.add(samples);
-  pipeline.prepare(scene, new THREE.OrthographicCamera());
-  scene.remove(samples);
 
   if (due()) await breath();
   const freezeStatic = (obj: THREE.Object3D) => {
@@ -273,16 +311,22 @@ async function init() {
   share(landmarks, records, records.flatMap((b, i) => (heroSkipIds.has(b.id) ? [i] : [])));
   const everywhere = { x: 0, z: 0, reach: 1e4, records: [] };
   const list: Section[] = [{ work: { kind: 'shops', id: 'shops' }, ...everywhere }, { work: { kind: 'furniture', id: 'furniture' }, ...everywhere }, { work: { kind: 'walk', id: 'walk' }, ...everywhere }, ...grounds(roadsDetail), ...squares(records, skip), ...landmarks];
-  builders.tell({ do: 'site', site: { relief: getRelief(), skip, replaced: REPLACED, clearings, cell, mark } });
+  const filesAllP = Promise.all(Object.entries(filePs).map(async ([k, p]) => [k, await p] as const)).then((entries) => Object.fromEntries(entries) as Files);
+  const workersReady = Promise.all([filesAllP, keptP, shipmentP]).then(([files, [again], ship]) => {
+    builders.tell({ do: 'open', files, around: near, landmarks: REPLACED, fonts: new URL('./fonts/', location.href).href, now: !again && !ship });
+    builders.tell({ do: 'site', site: { relief: getRelief(), skip, replaced: REPLACED, clearings, cell, mark } });
+  });
   if (baking) {
-    await openPacked(patches);
+    await workersReady;
+    const patches = await patchesP;
+    if (patches) await openPacked(Promise.resolve(patches));
     return (await import('./geometry/bake')).bake(builders, list, mark, (s) => clearAround(controller.state, placesOf(s)), (wide) => seenFrom(controller.state, wide, 20));
   }
+  if (builders.alone) await workersReady;
   void tidy();
   // messages only reach a new worker once the page has been idle for a moment
   await new Promise((r) => setTimeout(r));
   if (due()) await breath();
-  const covered = showCover(renderer, patches, !again);
   const raisedBuildings = raisedRecords(allBuildings);
 
   // statues on or against a facade go with their building
@@ -332,7 +376,7 @@ async function init() {
   type Streets = Pick<Built, 'seats' | 'chairs' | 'walk'>;
   let laid!: (g: Streets) => void;
   const streets = {} as Partial<Record<Work['kind'], Built>>;
-  const living = buildLivingCity(data, read<TrafficData | null>('traffic', null), figures, new Promise<Streets>((done) => (laid = done)), (finer) => (finer ? stage?.refined() : stage?.touch('shape')));
+  const living = buildLivingCity(data, readFile<TrafficData | null>(filePs.traffic, null), figures, new Promise<Streets>((done) => (laid = done)), (finer) => (finer ? stage?.refined() : stage?.touch('shape')));
   scene.add(living.group);
 
   if (due()) await breath();
@@ -629,16 +673,20 @@ async function init() {
 
     inspKicker.textContent = b.isPart ? 'Architectural Part' : `${isStand(b) ? 'Street stand' : 'Building'} · 1. Bezirk`;
     const whole = allBuildings.flatMap((o, i) => (groupOf(i) === groupOf(bIdx) ? [o.id] : []));
-    const number = shops.numbers?.find((n) => whole.includes(n.b));
-    const address = b.address || (number ? `${number.street} ${number.hn}` : '');
-    const inside = [...new Set(shops.pois.filter((p) => whole.includes(p.b) && p.name).map((p) => p.name))];
-    inspTitle.textContent = b.name || address || (isStand(b) && inside[0]) || 'Innere Stadt Building';
-    inspDesc.textContent = [
-      b.name ? address : '',
-      inside.length ? `In this building: ${inside.slice(0, 8).join(', ')}${inside.length > 8 ? ` and ${inside.length - 8} more` : ''}.` : '',
-    ]
-      .filter(Boolean)
-      .join(' · ');
+    const fillShopInfo = (shops: ShopData | null) => {
+      const number = shops?.numbers?.find((n) => whole.includes(n.b));
+      const address = b.address || (number ? `${number.street} ${number.hn}` : '');
+      const inside = shops ? [...new Set(shops.pois.filter((p) => whole.includes(p.b) && p.name).map((p) => p.name))] : [];
+      inspTitle.textContent = b.name || address || (isStand(b) && inside[0]) || 'Innere Stadt Building';
+      inspDesc.textContent = [
+        b.name ? address : '',
+        inside.length ? `In this building: ${inside.slice(0, 8).join(', ')}${inside.length > 8 ? ` and ${inside.length - 8} more` : ''}.` : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
+    };
+    fillShopInfo(shopsData);
+    if (!shopsData) void loadShops().then((shops) => { if (seq === highlightSeq && !inspectorEl.hidden && shops) fillShopInfo(shops); });
     inspMeta.innerHTML = `
       <div><dt>Height</dt><dd>${b.h.toFixed(1)} m</dd></div>
       <div><dt>Roof</dt><dd>${b.roofShape || 'flat'}</dd></div>
@@ -1184,6 +1232,7 @@ async function init() {
   };
   const statueParam = statueRecords.find((r) => r.id === params.get('statue'));
   if (statueParam) {
+    await loadViews();
     showStatue(statueParam);
     if (params.has('az')) controller.flyTo(statueParam.x, statueParam.z, Number(params.get('zoom') || 12), Number(params.get('az')), statueExtent(statueParam).midY);
     settle();
@@ -1228,7 +1277,10 @@ async function init() {
   pipeline.prepare(scene, controller.camera);
   painter.prepare(pipeline.sceneTarget);
   const roofOf = roofKeys(allBuildings);
-  await covered;
+  const [again] = await keptP;
+  const shipment = await shipmentP;
+  if (shipment && !builders.shipment) builders.receive(shipment, covered);
+  if (placeStart || again || builders.alone || !builders.shipment) await covered;
   if (!loading.covers) builders.shipment?.view(sections.whenNeeded());
   let walkStreet: StreetRuntime | null = null;
   if (wantsWalk) {
@@ -1276,6 +1328,7 @@ async function init() {
     }
     living.update(0);
     await breath();
+    await covered;
     setLifeView(painter.liveArea(), controller.zoom < FAR_ZOOM, controller.zoom);
     await painter.rehearse(pipeline.sceneTarget);
     // A close link has no poster. seenAll never enters its cover loop, so
@@ -1313,7 +1366,7 @@ async function init() {
         if (!placeStart && builders.quiet && ++calm > 5) builders.shipment!.wider();
         // all that came with the site for this view stands, and more is needed
         if (!placeStart && builders.quiet && (++idle > 20 || loading.used)) {
-          builders.release();
+          void covered.then(() => builders.release());
           // whoever comes in close up waits for the fine shapes as well; from afar they have time until the city is open
           if (host.views()[0].near) builders.ready();
         }
@@ -1352,7 +1405,7 @@ async function init() {
   // its doors belong to the church and not to the map
   if (walkStreet) pipeline.prepare(scene, controller.camera, walkStreet.indoors.doors.group);
   painter.sendMoving();
-  await Promise.all([compiled(renderer), painter.ready, leaves]);
+  await Promise.all([compiled(renderer), painter.ready, leaves, covered]);
 
   // Use the same raised paving that carries the walker. A shop's floor
   // stays fixed at its threshold as the street rises or falls beside it.
@@ -1573,6 +1626,7 @@ async function init() {
       since = performance.now();
       void loadTour();
       void loadHighlighter();
+      void loadViews();
       // for whoever goes for a walk: the clouds and the people lie at hand
       setTimeout(() => void fetch('./data/sky/cumulus.bin', { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {}).then(() => shapeCitizens()), 5000);
     }

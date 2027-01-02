@@ -84,7 +84,7 @@ export class Shipment {
   private eager = false;
   /** Parts up to this `when` are fetched. The others would take the line and the machine from what the city opens with. */
   private until = 0;
-  private readonly before = speed();
+  private before = speed();
 
   /** null if there is none for this version, or this device is shown other shapes. `usual`: the page opens where most do; if not, `view` has to tell what comes first. */
   static async open(mark: string, usual: boolean, more: (share: number) => void, skip?: ReadonlySet<string>): Promise<Shipment | null> {
@@ -199,7 +199,7 @@ export class Shipment {
 
   /** Over a slow line the workers here build meanwhile what is large and quickly made, but not what is about to come. Before the city opens only what that waits for: the page is busy. */
   share(): void {
-    const spent = (this.busy + (this.lanes ? performance.now() - this.since : 0)) / 1000, now = this.got > KNOWN ? this.got / spent : this.before;
+    const spent = (this.busy + (this.lanes ? performance.now() - this.since : 0)) / 1000, now = this.got > KNOWN ? this.got / spent : (this.before ??= speed());
     if (!now) return;
     while (this.eager && this.hands > 0) {
       let least = 0, last = -1, bytes = this.coming;

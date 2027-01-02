@@ -99,12 +99,21 @@ export class Builders {
     });
   }
 
-  receive(shipment: Shipment | null): void {
+  receive(shipment: Shipment | null, readyForBuilds?: Promise<unknown>): void {
     this.shipment = shipment;
     if (!shipment) return;
-    // one is left to unwrap what comes
-    shipment.hands = Math.max(1, this.list.length - 1);
-    shipment.share();
+    // one is left to unwrap what comes; wait for roof cover before allowing local builds
+    const hands = Math.max(1, this.list.length - 1);
+    if (readyForBuilds) {
+      shipment.hands = 0;
+      void readyForBuilds.then(() => {
+        shipment.hands = hands;
+        shipment.share();
+      });
+    } else {
+      shipment.hands = hands;
+      shipment.share();
+    }
   }
 
   /** for all of them, before the first job: the files, and what the page has made of them */
