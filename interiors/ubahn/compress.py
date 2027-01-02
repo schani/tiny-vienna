@@ -1,5 +1,4 @@
-"""Encode the colour for ASTC/BC7 and deduplicate the depth tiles."""
-import gzip
+"""Encode the colour for ASTC/BC7 and pack the depth map losslessly."""
 import os
 from pathlib import Path
 import subprocess
@@ -11,7 +10,7 @@ from PIL import Image
 
 def compress(image, dest, work):
     basis = os.getenv('BASISU', str(Path.home()/'.cache/tw-scratch/surfaces/src/basis_universal/bin/basisu'))
-    # Flip once at build time. The last 128 rows of the source are the signs.
+    # Flip once at build time. The first 128 rows after flip are the signs.
     image = image.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
     alpha = np.asarray(image.getchannel('A'))
     tiles = alpha[128:].reshape(880, 4, 960, 4).transpose(0, 2, 1, 3).copy()
@@ -39,16 +38,19 @@ def compress(image, dest, work):
         print(len(replace), 'tiles merged, max depth error one code')
     if len(table) > min(limit,65536):
         raise ValueError('Too many distinct depth tiles for the station budget')
-    # One RG8 index per tile. R8 stores the sign distances then the dictionary.
-    raw = table.view('u1')
-    dictionary = np.pad(raw,(0,-len(raw)%1536)).reshape(-1,1536)
-    masks = np.vstack((alpha[:128,:1536],dictionary))
-    indices = ids.astype('<u2').tobytes()
-    size = len(indices)+masks.size+image.width*image.height
+    # Verify the runtime RG8 index + R8 dictionary stays within the 16 MiB GPU budget.
+    rows = 128 + (len(table) * 16 + 1535) // 1536
+    size = ids.size * 2 + rows * 1536 + image.width * image.height
     if size > 16*1024**2:
         raise ValueError(f'BC7 and depth need {size} bytes')
     print(dest, len(table), 'tiles,', size, 'GPU bytes', flush=True)
-    dest.with_suffix('.depth').write_bytes(gzip.compress(indices+masks.tobytes(),mtime=0))
+    # Pack the 128x1536 sign SDF and full 3520x3840 depth into one lossless WebP.
+    # The client deduplicates 4x4 tiles back into the same GPU dictionary layout.
+    packed = np.zeros((image.height, image.width), np.uint8)
+    packed[:128, :1536] = alpha[:128, :1536]
+    packed[128:, :] = table.view('u1').reshape(-1, 4, 4)[ids.reshape(880, 960)].transpose(0, 2, 1, 3).reshape(3520, 3840)
+    depth = dest.with_suffix('.depth.webp')
+    Image.fromarray(packed).save(depth, format='WEBP', lossless=True, quality=100, method=6)
     source = work/'colour.png'
     image.convert('RGB').save(source)
     colour = dest.with_suffix('.ktx2')
@@ -56,7 +58,7 @@ def compress(image, dest, work):
         subprocess.run([basis,'-max_threads','1','-xuastc_ldr_6x6','-xuastc_arith',
                         '-effort','2','-quality',str(quality),'-output_file',str(colour),
                         str(source)],check=True)
-        if colour.stat().st_size + dest.with_suffix('.depth').stat().st_size <= 3_000_000:
+        if colour.stat().st_size + depth.stat().st_size <= 3_000_000:
             return
     raise ValueError(f'{dest} exceeds the 3 MB station download budget')
 

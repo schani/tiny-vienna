@@ -1,6 +1,5 @@
 // Street -> landing -> passage -> street, with the same shoulder probes as Walk.go.
 // node scripts/check_stairwells.mjs
-import { gunzipSync } from 'node:zlib';
 import { execFileSync } from 'node:child_process';
 import { build, stop } from 'esbuild';
 import { readFile, unlink } from 'node:fs/promises';
@@ -65,24 +64,39 @@ if (process.argv.includes('--glyphs')) {
     if (arrangements.has(positions)) throw Error('Repeated passenger layout at '+hall);
     arrangements.add(positions);
     const name='public/data/ubahn/'+hall;
-    const ktx=await readFile(name+'.ktx2'), packed=await readFile(name+'.depth'), depth=gunzipSync(packed);
+    const ktx=await readFile(name+'.ktx2'), packed=await readFile(name+'.depth.webp');
     if(ktx.length+packed.length>3000000) throw Error('Hall download exceeds 3 MB at '+hall);
-    const w=ktx.readUInt32LE(20), h=ktx.readUInt32LE(24), base=960*880*2, tiles=base+128*1536;
+    const w=ktx.readUInt32LE(20), h=ktx.readUInt32LE(24), base=960*880*2;
+    let pos=12, sawVp8l=false, dw=0, dh=0;
+    while(pos+8<=packed.length){
+      const cc=packed.toString('ascii',pos,pos+4), sz=packed.readUInt32LE(pos+4);
+      if(['ICCP','EXIF','XMP ','VP8 '].includes(cc)) throw Error('Unexpected WebP chunk '+cc+' at '+hall);
+      if(cc==='VP8L'){
+        const bits=packed.readUInt32LE(pos+9);
+        dw=(bits&0x3fff)+1; dh=((bits>>14)&0x3fff)+1; sawVp8l=true;
+      }
+      pos+=8+sz+(sz&1);
+    }
     if(ktx.subarray(0,12).toString('hex')!=='ab4b5458203230bb0d0a1a0a' ||
-       w!==3840 || h!==3648 || ktx.readUInt32LE(40)!==1 ||
-       depth.length<=tiles || (depth.length-base)%1536)
+       w!==3840 || h!==3648 || ktx.readUInt32LE(40)!==1 || !sawVp8l || dw!==3840 || dh!==3648)
       throw Error('Invalid concourse atlas for '+hall);
-    const bc7=w*h+depth.length, astc=w/6*h/6*16+depth.length;
+    const gray=execFileSync('magick',[name+'.depth.webp','-depth','8','gray:-'],{maxBuffer:w*h+1024});
+    if(gray.length!==w*h) throw Error('Bad depth size at '+hall);
+    const seen=new Set();
+    for(let ty=0;ty<880;ty++) for(let tx=0;tx<960;tx++){
+      const o0=(128+ty*4)*w+tx*4;
+      seen.add(`${gray.readUInt32LE(o0)},${gray.readUInt32LE(o0+w)},${gray.readUInt32LE(o0+2*w)},${gray.readUInt32LE(o0+3*w)}`);
+    }
+    if(seen.size>65536) throw Error('Too many distinct depth tiles at '+hall);
+    const depthLen=base+(128+Math.ceil(seen.size*16/1536))*1536;
+    const bc7=w*h+depthLen, astc=w/6*h/6*16+depthLen;
     console.log(hall, 'GPU bytes BC7',bc7,'ASTC',astc,'download',ktx.length+packed.length);
     if(bc7>16*1024*1024) throw Error('Concourse exceeds GPU budget at '+hall);
-    for(let i=0;i<base;i+=2)
-      if(tiles+16*depth.readUInt16LE(i)>=depth.length) throw Error('Bad depth tile at '+hall);
     // Reconstruct the centre pinhole in top-down pixel order.
     const alpha=Buffer.alloc(1280*704);
     for(let y=0;y<704;y++) for(let x=0;x<1280;x++){
       const u=x+1280,v=1408+703-y;
-      const id=depth.readUInt16LE(2*((v>>2)*960+(u>>2)));
-      alpha[y*1280+x]=depth[tiles+16*id+4*(v&3)+(u&3)];
+      alpha[y*1280+x]=gray[(128+v)*w+u];
     }
     // Compare to the actual sight line. The blue stair and the
     // travertine turn close much sooner than the opera gallery.
