@@ -527,7 +527,7 @@ function ventBay(p: Part, g: Glass, x0: number, x1: number) {
 
 /** Ribs of the end bay and the recessed bed below the return window. */
 function returnBay(p: Part, x0: number, x1: number) {
-  const green = 'metal#88a588';
+  const green = '#607d5f';
   p.run([[x0, 2.67], [x1, 2.67]], [[0, 2.26], [0.14, 2.25], [0.16, 2.29], [0.16, 2.31], [0, 2.36]], green);
   for (let i = 1; i < 3; i++) {
     const x = x0 + i * (x1 - x0) / 3;
@@ -1692,10 +1692,10 @@ function fountainCheek(p: Part, len: number, left: number, right: number) {
       p.box('#6d6254', l, r, y + 0.006, y + height - 0.005, 0.172, z - 0.012, true);
       const point = (i: number, k: number): V3 => [l + (r - l) * i / 4,
         y + 0.006 + (height - 0.011) * k / 2 + 0.003 * Math.cos(i * 31 + seed),
-        z + 0.007 * Math.cos(21 * i + k * 47 + seed)];
+        z + 0.003 * Math.sin(167.7 * Math.sin(21 * i + k * 47 + seed))];
       for (let n = 0; n < 4; n++) for (let v = 0; v < 2; v++)
         p.quad(material, point(n, v), point(n + 1, v), point(n + 1, v + 1), point(n, v + 1),
-          0.72 + 0.27 * Math.min(1, j * 0.4) + 0.048 * Math.sin(seed + n * 51 + v));
+          0.72 + 0.27 * Math.min(1, j * 0.4) + 0.019 * Math.sin(seed + n * 51 + v));
       a = b;
     }
   }
@@ -1883,7 +1883,7 @@ function grotto(p: Part) {
       const w = 1.736;
       const edge = (i: number): [V3, V3, V3] => {
         const u = i / 64, x = s * (1.705 + u * w);
-        const grain = Math.sin(i * 95 + 73 * y + s);
+        const grain = Math.sin(59.31 * Math.sin(i * 95 + 73 * y + s));
         const h = 0.088 + 0.057 * grain + 0.029 * Math.cos(i * 22.5);
         const d = 0.098 + 0.025 * grain;
         return [[x, y + 0.177, 0.052], [x, y + 0.115, d], [x, y + 0.08 - h, d - 0.011]];
@@ -1891,7 +1891,7 @@ function grotto(p: Part) {
       let last = edge(0);
       for (const i of range(64)) {
         const next = edge(i + 1), [a, b] = s > 0 ? [last, next] : [next, last];
-        for (let j = 1; j <= 2; j++) q.quad(j === 1 ? '#bfa789' : '#ad9476', a[j], b[j], b[j - 1], a[j - 1], 0.91 + 0.09 * Math.sin(i * 8 + y));
+        for (let j = 1; j <= 2; j++) q.quad(j === 1 ? 'limestone#9f927d' : 'limestone#786c5c', a[j], b[j], b[j - 1], a[j - 1], 0.91 + 0.09 * Math.sin(i * 8 + y));
         last = next;
       }
     }
@@ -2011,7 +2011,7 @@ function enamel(p: Part) {
       continue;
     }
     if (x + HALL > 27.8 && x + HALL < 43.65 && y > 0.7 && z > BACK - ARCH_Z) {
-      p.tint[i] = p.tint[i] === IRON_DARK ? 'metal#48664a' : 'metal#799778';
+      p.tint[i] = p.tint[i] === IRON_DARK ? 'metal#40573f' : '#597558';
       continue;
     }
     if (Math.abs(x) > HALL_END + 0.06 || y < 0.94 || z < -R - 0.08 || z > R + 1.5) continue;
@@ -2050,6 +2050,11 @@ export function buildPalmenhaus(data: CityData, emissiveMaterials: THREE.MeshSta
     const q = new Part();
     q.add(o, ORIGIN[0], 0.2 + RAISE, ORIGIN[1], TURN);
     return meshes(q, data, PALMENHAUS_ID, (kind, usual) => {
+      if (kind === 'limestone') {
+        const stone = usual();
+        stone.defines = { ...stone.defines, G_GARDEN_STONE: '' };
+        return stone;
+      }
       if (kind === 'house') {
         const lining = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.77 });
         mark(lining, 'G_CLEAN', 'G_NO_SNOW');

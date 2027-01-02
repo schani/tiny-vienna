@@ -1548,6 +1548,19 @@ ${WATER_SURFACE}
 {
 #ifndef G_CLEAN
   gPixel = max( length( dFdx( vViewPosition ) ), length( dFdy( vViewPosition ) ) );
+#ifdef G_GARDEN_STONE
+  // Pitting in the exposed limestone. Prefer vertical runs on the cheeks
+  // and a continuous dark crust in the rain shadow of projecting ledges.
+  if ( gPixel < .028 ) {
+    vec2 rockFace = abs( gN.y ) > .77 ? gW.xz : vec2( abs( gN.z ) > abs( gN.x ) ? gW.x : gW.z, gW.y );
+    float fleck = gHash( floor( rockFace * 234. ) );
+    float trace = gNoise( rockFace * vec2( 21., 2.4 ) );
+    float pores = ( 1. - smoothstep( .003, .009, gPixel ) ) * smoothstep( .68, .97, fleck );
+    float crust = smoothstep( .62, .96, trace - .25 * gN.y + .23 * pores );
+    diffuseColor.rgb *= 1. - ( 1. - smoothstep( .011, .028, gPixel ) ) *
+      ( .53 * pores + .38 * crust + .06 * trace );
+  }
+#endif
 #ifdef G_CASEMENT
   // No room behind a glass roof, railing or the return of a box.
   totalEmissiveRadiance = vec3(0.);
@@ -2095,7 +2108,7 @@ ${WATER_LIGHT}
       n = normalize( n + nearPane * ( across * ( .026 * ( st.x - .5 ) + .014 * tone ) +
         along * ( .032 * ( st.y - .5 ) + .032 * tone + .024 * grime ) ) );
       silver = gl_FrontFacing ? .72 + .15 * tone : .55;
-      diffuseColor.a = mix( .46 + .16 * tone, .98, joint );
+      diffuseColor.a = mix( ( gl_FrontFacing ? .64 : .46 ) + .22 * tone, .98, joint );
     }
 #endif
 #ifndef OPAQUE
