@@ -129,7 +129,8 @@ export function palmenhaus(renderer: THREE.WebGLRenderer, base: number, living: 
     const x = localX(wx, wz),
       z = localZ(wx, wz);
     const result = passage(x, z, wy - origin, parts.get('butterfly')?.part, parts.get('brasserie')?.part, parts.get('exterior')?.part);
-    if (typeof result !== 'number') return result;
+    // a room that is merely free says nothing about its floor: the street decides
+    if (typeof result !== 'number') return result === false ? false : null;
     if (parts.get('plants')?.part.free(x, z) === false) return false;
     return result + origin;
   }

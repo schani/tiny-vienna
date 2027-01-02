@@ -302,7 +302,7 @@ const leafPicture = (base: string): Promise<void> => (picture ??= (async () => {
   t.onUpdate = () => {
     for (const m of mips) m.width = m.height = 0;
     c.width = c.height = 0;
-    t.onUpdate = null;
+    (t as { onUpdate: (() => void) | null }).onUpdate = null;
   };
   t.needsUpdate = true;
 })());
