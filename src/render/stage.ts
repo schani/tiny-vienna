@@ -129,6 +129,8 @@ export class Stage {
   /** two take turns close up, so that one can be redrawn while the other is in use; the third covers the whole map */
   private readonly suns: Sun[];
   private stillSpare: Sun | null = null;
+  private stillSpareIdle = 0;
+  private roomsIdleAt = 0;
   private stillJob: { sun: Sun; slices: Array<{ meshes: THREE.Mesh[]; cost: number }>; idx: number; state: string; cast: string; x: number; y: number; z: number; seen: DetailView } | null = null;
   private readonly shade = new THREE.DirectionalLight();
   private front: Layer | null = null;
@@ -408,10 +410,16 @@ export class Stage {
       const { frames, layer } = this.job;
       if (layer.draft) this.work(MOST, 40);
       else this.work(Math.min(MOST, this.speed * this.share * this.pace * Math.min(6, 1 + frames / 12)), this.pace * 0.35 * Math.min(3, 1 + frames / 24));
-    } else if (++this.rest === IDLE && this.spare) {
-      // nobody moves: the second picture is made anew when it is needed
-      this.spare.dispose();
-      this.spare = null;
+    } else if (++this.rest === IDLE) {
+      // nobody moves: spare map pictures are made anew when needed
+      if (this.spare) {
+        this.spare.dispose();
+        this.spare = null;
+      }
+      if (this.wideSpare) {
+        this.wideSpare.dispose();
+        this.wideSpare = null;
+      }
     }
   }
 
@@ -1016,6 +1024,10 @@ export class Stage {
     this.job = null;
     for (const l of [this.front, this.spare, this.wide, this.wideSpare]) l?.dispose();
     this.front = this.spare = this.wide = this.wideSpare = null;
+    this.maps.get(this.shade)?.dispose();
+    this.maps.delete(this.shade);
+    this.shade.shadow.map = null;
+    this.under.uniforms.uShade.value = null;
   }
 
   /** Paints the map anew after a walk. */
@@ -1030,10 +1042,12 @@ export class Stage {
     this.onFoot.spotFar = [];
     this.onFoot.spotInst = [];
     this.rooms.drop();
+    this.roomsIdleAt = 0;
     dropRiders();
     this.behind = null;
     this.grove.behold(null);
     this.stillJob = null;
+    this.stillSpareIdle = 0;
     if (this.stillSpare) {
       this.maps.get(this.stillSpare.light)?.dispose();
       this.maps.delete(this.stillSpare.light);
@@ -1212,6 +1226,13 @@ export class Stage {
           me.key = '';
         }
       }
+    }
+    if (this.stillJob) this.stillSpareIdle = 0;
+    else if (this.stillSpare && ++this.stillSpareIdle >= IDLE) {
+      this.maps.get(this.stillSpare.light)?.dispose();
+      this.maps.delete(this.stillSpare.light);
+      this.stillSpare = null;
+      this.stillSpareIdle = 0;
     }
     // Depth values copied from a different direction cannot be sampled
     // with today's light matrix. Never blend moving shadows into the city.
@@ -1461,6 +1482,7 @@ export class Stage {
     const frame = within ? this.doorFrustum.setFromProjectionMatrix(this.doorMatrix.copy(partOf(door!, target.width, target.height)).multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse)) : null;
     const seen = (list: THREE.Mesh[]) => (frame ? list.filter((m) => frame.intersectsObject(m)) : list);
     gl.depthRange(brim, cut);
+    let usedRooms = false;
     if (start < NEAR * 0.89) {
       const near = seen(me.near);
       const solid = this.nearSolid, panes = this.nearPanes;
@@ -1474,10 +1496,20 @@ export class Stage {
       draw(all, solid, close);
       // the rooms behind shop windows for every second dot, where they show
       if (panes.length) {
+        usedRooms = true;
+        this.roomsIdleAt = 0;
         const roomState = `${this.look}|${this.shape}|${me.arrived}|${within}|${windows.toFixed(2)}|${shopFolk.uShopFolkHere.value}|${panes.length}`;
         this.rooms.make(target, close, roomState, panes, (to) => draw(all, panes, close, to));
         draw(all, panes, close);
         this.rooms.done();
+      }
+    }
+    if (!usedRooms && this.rooms.allocated) {
+      const tNow = performance.now();
+      this.roomsIdleAt ||= tNow;
+      if (tNow - this.roomsIdleAt >= 5000) {
+        this.rooms.drop();
+        this.roomsIdleAt = 0;
       }
     }
     gl.depthRange(cut, 1);

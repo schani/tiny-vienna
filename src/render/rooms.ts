@@ -294,6 +294,11 @@ export class RoomView {
     return [scene, this.sheet, this.flat, [this.joint], new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false })];
   }
 
+  /** whether its offscreen targets are currently allocated */
+  get allocated(): boolean {
+    return !!this.fresh || !!this.figures || this.pictures.length > 0;
+  }
+
   /** not needed on the map */
   drop(): void {
     this.done();
