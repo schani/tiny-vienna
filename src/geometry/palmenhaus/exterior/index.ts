@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { pavilionCarvings } from './carving';
 import { PAVING } from '../../terrace';
 import { hallAxis, lamps, masts, steps, tables, tubs, umbrellas } from './layout';
 
@@ -55,16 +56,19 @@ export async function build(ctx: { quality: 'low' | 'high'; checkpoint(): Promis
   ceramic([[0.038, 0.068], [0, 0.068]], '#563621');
   await ctx.checkpoint();
   ceramic([[0.019, 0], [0.019, 0.008], [0.006, 0.012], [0.006, 0.022], [0.018, 0.077], [0, 0.087]], '#b3b8bc', 0.12);
+  await ctx.checkpoint();
+  await pavilionCarvings(group, ctx.quality === 'high', () => ctx.checkpoint());
   return group;
 }
 
 export function update(_group: THREE.Group, _seconds: number, _night: number) {}
 
 export function dispose(group: THREE.Group) {
-  for (const mesh of group.children) if (mesh instanceof THREE.InstancedMesh) {
-    mesh.dispose();
+  group.traverse((mesh) => {
+    if (!(mesh instanceof THREE.Mesh)) return;
+    if (mesh instanceof THREE.InstancedMesh) mesh.dispose();
     mesh.geometry.dispose();
     mesh.material.dispose();
-  }
+  });
   group.clear();
 }

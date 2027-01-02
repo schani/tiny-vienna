@@ -145,6 +145,61 @@ const block = (x0: number, x1: number, z0: number, z1: number): Pt2[] => [[x0, z
 
 // ---------------------------------------------------------------- the two pavilions
 
+/** Rustication of the pavilion. A narrow tooled margin survives all the
+ * way round the broken face, including in the shade of the entablature. */
+function rockFace(p: Part, x0: number, x1: number, y0: number, y1: number, z: number) {
+  const height = (y1 - y0) / 12;
+  let seed = x0 > 1 ? 271 : 19;
+  const noise = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  p.flat('#aaa497', x0, x1, y0, y1, z);
+  for (let j = 0; j < 12; j++) {
+    const a = y0 + j * height + 0.014, b = a + height - 0.027;
+    const m = ['hewn#d7d2c8', 'hewn#ded9cf', 'hewn#d2cfc6'][Math.floor(noise() * 3)];
+    const d = z + 0.072 + 0.025 * noise();
+    p.box(STONE, x0, x1, a, b, z, d);
+    const row = (v: number) => range(10).map((u): V3 => {
+      const rim = u === 0 || u === 9 || v === 0 || v === 6;
+      return [
+        x0 + 0.032 + (x1 - x0 - 0.064) * u / 9 + (noise() - 0.5) * 0.036,
+        a + 0.034 + (b - a - 0.068) * v / 6 + (noise() - 0.5) * 0.041,
+        rim ? d - 0.002 : d + 0.014 + noise() * 0.089,
+      ];
+    });
+    let prev = row(0);
+    for (let v = 1; v <= 6; v++) {
+      const now = row(v);
+      for (let i = 0; i < 9; i++) {
+        const shade = 0.87 + noise() * 0.13;
+        if (noise() < 0.5) p.quad(m, prev[i], prev[i + 1], now[i + 1], now[i], shade);
+        else p.quad(m, prev[i + 1], now[i + 1], now[i], prev[i], shade);
+      }
+      prev = now;
+    }
+  }
+}
+
+/** Five concentric mouldings spring from the projecting impost blocks.
+ * Pairs are radius beyond the opening and projection from the wall. */
+function archivolt(p: Part, door: Win) {
+  const r = door.w / 2, y = door.hi - r;
+  const profile: Pt2[] = [[0, 0], [0, 0.05], [0.018, 0.078], [0.05, 0.078], [0.065, 0.05],
+    [0.09, 0.052], [0.12, 0.09], [0.14, 0.092], [0.16, 0.076], [0.265, 0.083], [0.29, 0.115],
+    [0.32, 0.115], [0.335, 0.1], [0.37, 0.105], [0.402, 0.146], [0.428, 0.146], [0.44, 0.127], [0.44, 0]];
+  const at = (i: number, j: number): V3 => {
+    const [w, d] = profile[j], angle = i * Math.PI / 56;
+    return [door.x + (r + w) * Math.cos(angle), y + (r + w) * Math.sin(angle), d];
+  };
+  for (let i = 0; i < 56; i++) for (let j = 1; j < profile.length; j++)
+    p.quad(i % 8 === 0 ? ROUGH : STONE, at(i, j - 1), at(i, j), at(i + 1, j), at(i + 1, j - 1));
+  for (const s of [-1, 1]) {
+    const x = door.x + s * (r + 0.24);
+    p.box(STONE, x - 0.24, x + 0.24, 0, y, 0, 0.105);
+    p.run([[x - 0.29, 0], [x - 0.29, 0.13], [x + 0.29, 0.13], [x + 0.29, 0]],
+      [[0, y - 0.47], [0.015, y - 0.31], [0.054, y - 0.29], [0.054, y - 0.19], [0.116, y - 0.11], [0.13, y - 0.02], [0.114, y]], STONE);
+    for (const i of range(7)) p.box(ROUGH, x - 0.24 + i * 0.073, x - 0.206 + i * 0.073, y - 0.25, y - 0.18, 0.177, 0.212);
+  }
+}
+
 const PAV_DOOR: Win = { x: 0, w: 3.6, lo: 0, hi: 7.3, arch: true };
 
 /** Paired doors held against the reveals, with brass pulls on both faces.
@@ -185,8 +240,10 @@ function pavilion(p: Part, g: Glass, butterflies: boolean) {
     if (side === 0) {
       const door = { ...PAV_DOOR, x: m, w: half * 2, hi: 5.5 + half };
       archWall(f, STONE, 0, l, 0, 8.6, [door], 0, 0.7);
-      archSurround(f, STONE, door, 0, 0.42, 0.14, 0);
-      for (const s of [-1, 1]) f.box(STONE, m + s * 2.12 - 0.42, m + s * 2.12 + 0.42, 5.2, 5.55, 0, 0.26);
+      if (butterflies) {
+        archSurround(f, STONE, door, 0, 0.42, 0.14, 0);
+        for (const s of [-1, 1]) f.box(STONE, m + s * 2.12 - 0.42, m + s * 2.12 + 0.42, 5.2, 5.55, 0, 0.26);
+      } else archivolt(f, door);
     } else if (side === 2) f.flat(PLASTER, 0, l, 0, 8.6, 0);
     else {
       f.flat(STONE, 0, l, 0, 8.6, 0);
@@ -196,7 +253,10 @@ function pavilion(p: Part, g: Glass, butterflies: boolean) {
       f.arc(BLACK, m, 7, 0, 0.55, 0, 0.04, 0, 2 * Math.PI, 24);
       festoon(f, ROUGH, m - 1.2, m + 1.2, 7.9, 0.35, 0.24, 0.24);
     }
-    if (side !== 2) for (const x of [0, l - 0.85]) rustic(f, x, x + 0.85, 0.95, 8.4, 0.02);
+    if (side !== 2) for (const x of [0, l - 0.85]) {
+      if (!butterflies && side === 0) rockFace(f, x, x + 0.85, 0.95, 8.4, 0.02);
+      else rustic(f, x, x + 0.85, 0.95, 8.4, 0.02);
+    }
     f.box(STONE, side === 0 ? 0 : -0.1, side === 0 ? m - half : l + 0.1, 0, 0.95, 0, 0.16);
     if (side === 0) f.box(STONE, m + half, l, 0, 0.95, 0, 0.16);
   });
@@ -287,8 +347,13 @@ function pavilion(p: Part, g: Glass, butterflies: boolean) {
     const x = s * (plaque + 0.12);
     q.lathe(ROUGH, [[0.1, 9.78], [0.14, 10.03], [0.07, 10.31], [0.14, 10.42], [0.09, 10.82], [0.13, 11.04]], x, zf + 0.16, 10);
   }
-  lionHead(q, 0, 7.85, zf + 0.35, 0.42);
-  carve(q, ROUGH, [-1, 1].flatMap((s) => range(4).map((i) => leaf([[s * 0.3, 7.7, zf + 0.12], [s * (0.8 - i * 0.05), 7.68 + i * 0.14, zf + 0.2], [s * (1.3 - i * 0.12), 7.5 + i * 0.27, zf + 0.1]], 0.12))));
+  // The eastern keystone is a plumed helmet, seen from below in 032 and 033.
+  if (butterflies) {
+    lionHead(q, 0, 7.85, zf + 0.35, 0.42);
+    carve(q, ROUGH, [-1, 1].flatMap((s) => range(4).map((i) => leaf([[s * 0.3, 7.7, zf + 0.12], [s * (0.8 - i * 0.05), 7.68 + i * 0.14, zf + 0.2], [s * (1.3 - i * 0.12), 7.5 + i * 0.27, zf + 0.1]], 0.12))));
+  } else {
+    q.prism(ROUGH, [[-0.24, 7.35], [0.24, 7.35], [0.46, 8.42], [-0.46, 8.42]], 0.02, 0.21);
+  }
 
   // clerestory of copper and glass, tent roof, crown of laurel
   const [a, y0, y1] = [butterflies ? 3.35 : 3.57, 9.4, 12.75];
@@ -299,7 +364,7 @@ function pavilion(p: Part, g: Glass, butterflies: boolean) {
     for (const o of wins) f.pane(o, -0.12, IRON, 3, 1, 0.06, '#46565c');
     for (const i of range(4)) f.box(COPPER_DARK, 0.4 + i * w, 0.7 + i * w, 10.8, 12.7, 0, 0.12);
   });
-  q.run(block(-a, a, -a, a), [[0, 12.6], [0.45, 12.75], [0.5, 12.95], [3.9 - a, 13.05]], COPPER_DARK, true);
+  q.run(block(-a, a, -a, a), [[0, 12.6], [3.8 - a, 12.75], [3.85 - a, 12.95], [3.9 - a, 13.05]], COPPER_DARK, true);
   const tent: Pt2[] = [[3.85, 13.05], [a - 0.1, 13.35], [2.1, 14.95], [0.9, 16.35], [0.42, 17.0]];
   for (let i = 0; i + 1 < tent.length; i++) {
     const [[r0, h0], [r1, h1]] = [tent[i], tent[i + 1]];
