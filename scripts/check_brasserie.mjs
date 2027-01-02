@@ -67,6 +67,29 @@ for (const mesh of near.children) {
   const { geometry: g, count } = mesh;
   assert.ok(mesh.isInstancedMesh);
   assert.ok(mesh.instanceMatrix.array.every(Number.isFinite));
+  if (g.index) assert.ok(g.index.array.every((v) => v < g.attributes.position.count));
+  // Both perimeter fans must face out and fully cover the end discs.
+  if (g.type === 'CylinderGeometry' && !g.groups.length) {
+    const n = g.parameters.radialSegments,
+      p = g.attributes.position,
+      idx = g.index.array;
+    assert.equal(idx.length, 12 * n - 12);
+    for (const top of [true, false]) {
+      let area = 0;
+      const start = 6 * n + (top ? 0 : 3 * (n - 2));
+      for (let j = start; j < start + 3 * (n - 2); j += 3) {
+        const a = idx[j],
+          b = idx[j + 1],
+          c = idx[j + 2];
+        const normal =
+          (p.getZ(b) - p.getZ(a)) * (p.getX(c) - p.getX(a)) - (p.getX(b) - p.getX(a)) * (p.getZ(c) - p.getZ(a));
+        assert.ok(top ? normal > 0 : normal < 0);
+        area += Math.abs(normal) * 0.5;
+      }
+      const radius = top ? g.parameters.radiusTop : g.parameters.radiusBottom;
+      assert.ok(Math.abs(area - n * 0.5 * radius ** 2 * Math.sin((2 * Math.PI) / n)) < 1e-5);
+    }
+  }
   instances += count;
   triangles += (count * (g.index?.count ?? g.attributes.position.count)) / 3;
   bytes += mesh.instanceMatrix.array.byteLength + mesh.instanceColor.array.byteLength + (g.index?.array.byteLength ?? 0);
@@ -81,6 +104,8 @@ console.log({
   triangles,
   bytes,
 });
+// Leave 420k for planting and 10k for cards, panels and labels.
+assert.ok(triangles <= 270000);
 room.update(group, 124, 0, centre, 3, 32);
 assert.ok(!near.visible && far.visible);
 const farTriangles = far.children.reduce((sum, m) => sum + (m.count * m.geometry.index.count) / 3, 0);

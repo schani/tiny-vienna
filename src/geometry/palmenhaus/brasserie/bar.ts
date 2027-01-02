@@ -31,13 +31,11 @@ export async function counter(k: Kit, checkpoint: () => Promise<void>) {
         const x = i - 0.401 + j * 0.113 + 0.035 * k.random(),
           y = 0.168 + 0.087 * k.random();
         const c = [0x22170e, 0x351717, 0x24331a, 0x393925, 0x153127][Math.floor(k.random() * 5)];
-        k.cyl('lacquer', c, x, h + y / 2, z, 0.036, y);
-        k.cyl('lacquer', c, x, h + y + 0.016, z, 0.036, 0.032, 0.42);
+        k.bottle(c, x, h, z, y + 0.096);
         labels[Math.floor(k.random() * 4)].push(
           new T.Matrix4().makeRotationY((k.random() - 0.5) * 1.65).setPosition(x, h + y * 0.47, z),
         );
-        k.cyl('lacquer', c, x, h + y + 0.064, z, 0.015, 0.064);
-        k.cyl('metal', gold, x, h + y + 0.099, z, 0.017, 0.019);
+        k.cyl('metal', gold, x, h + y + 0.099, z, 0.017, 0.019, 1, 7);
       }
     }
   }

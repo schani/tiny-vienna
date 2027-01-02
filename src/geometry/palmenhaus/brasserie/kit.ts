@@ -123,7 +123,7 @@ export class Kit {
     );
     // Beyond the terrace the bevels, ledges and small place settings fall
     // below pixel size. Reuse the exact poses, pigments and lamp locations.
-    if (key.startsWith('slab') || key === 'hoop') return;
+    if (key.startsWith('slab') || key.startsWith('hoop') || key === 'bottle') return;
     const round = key === 'rod' || key.startsWith('c');
     let matrix = m;
     if (round) {
@@ -168,7 +168,28 @@ export class Kit {
     );
   }
   hoop(c: number, x: number, y: number, z: number, r: number) {
-    this.add('hoop', () => new T.TorusGeometry(1, 0.024, 6, 32).rotateX(Math.PI / 2), 'metal', c, x, y, z, r, r, r);
+    const n = r < 0.12 ? 16 : r < 0.26 ? 24 : 32;
+    this.add('hoop' + n, () => new T.TorusGeometry(1, 0.024, 4, n).rotateX(Math.PI / 2), 'metal', c, x, y, z, r, r, r);
+  }
+  // The bottle rests on a shelf and the foil closes the neck. A single
+  // turned profile omits the invisible discs between body, shoulder and neck.
+  bottle(c: number, x: number, y: number, z: number, h: number) {
+    this.add(
+      'bottle',
+      () =>
+        new T.LatheGeometry(
+          [new T.Vector2(0.036, 0), new T.Vector2(0.036, 0.69), new T.Vector2(0.015, 0.8), new T.Vector2(0.015, 1)],
+          9,
+        ),
+      'lacquer',
+      c,
+      x,
+      y,
+      z,
+      1,
+      h,
+      1,
+    );
   }
   tile(i: number, j: number) {
     // Diamond course, cut to half stones at the perimeter. The staggered
@@ -218,14 +239,14 @@ export class Kit {
     );
   }
   cyl(f: Finish, c: number, x: number, y: number, z: number, r: number, h: number, taper = 1, n = 12) {
-    this.add('c' + taper + '/' + n, () => new T.CylinderGeometry(taper, 1, 1, n), f, c, x, y, z, r, h, r);
+    this.add('c' + taper + '/' + n, () => capped(taper, n), f, c, x, y, z, r, h, r);
   }
   rod(f: Finish, c: number, x: number, y: number, z: number, X: number, Y: number, Z: number, r: number) {
     const v = new T.Vector3(X - x, Y - y, Z - z),
       h = v.length();
     this.add(
       'rod',
-      () => new T.CylinderGeometry(1, 1, 1, 8),
+      () => capped(1, 6),
       f,
       c,
       (x + X) / 2,
@@ -263,3 +284,20 @@ export class Kit {
   }
 }
 export const pause = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+// Close the ends with perimeter fans. The centre vertices otherwise add
+// four triangles per fitting at identical positions and with flat normals.
+function capped(taper: number, n: number) {
+  const g = new T.CylinderGeometry(taper, 1, 1, n);
+  const index = Array.from(g.index!.array.slice(0, n * 6));
+  for (const top of [true, false]) {
+    const start = 2 * (n + 1) + n + (top ? 0 : 2 * n + 1);
+    for (let i = 1; i < n - 1; i++) {
+      if (top) index.push(start, start + i, start + i + 1);
+      else index.push(start, start + i + 1, start + i);
+    }
+  }
+  g.clearGroups();
+  g.setIndex(index);
+  return g;
+}
