@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { free } from './free';
 import { SHEET, type Sheet } from '../geometry/dom/sheet';
 import { slabLayout, SLAB_UV } from './slabs';
 import { typeSheet } from '../geometry/inscription';
@@ -84,7 +85,12 @@ export class DomDetail {
       if (this.gone || !data.levels) return;
       const [w, h] = i === 1 ? choir : aisles;
       const levels = data.levels.map((data, l) => ({ data, width: Math.max(1, w >> l), height: Math.max(1, h >> l) }));
-      this.put(i, new THREE.CompressedTexture(levels, w, h, astc ? THREE.RGBA_ASTC_6x6_Format : THREE.RGBA_BPTC_Format));
+      const tex = new THREE.CompressedTexture(levels, w, h, astc ? THREE.RGBA_ASTC_6x6_Format : THREE.RGBA_BPTC_Format);
+      tex.onUpdate = () => {
+        for (const m of levels) free(m.data);
+        tex.mipmaps = levels.map(({ width, height }) => ({ data: new Uint8Array(0), width, height })) as unknown as ImageData[];
+      };
+      this.put(i, tex);
     };
     worker.postMessage({ id: i, base: new URL('data/surfaces/', document.baseURI).href, file: i === 1 ? '../dom-choir.ktx2' : '../dom-aisles.ktx2', format: astc ? 31 : 6 });
   }

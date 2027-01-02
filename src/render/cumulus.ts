@@ -343,6 +343,17 @@ export class Cumulus {
     this.renderer.render(this.scene, this.camera);
   }
 
+  /** Release the two 2560×2560 sky panoramas (52.4 MB GPU) when returning to the map. */
+  drop(): void {
+    for (const p of this.pictures) p.dispose();
+    this.pictures = [];
+    this.tile = 0;
+    this.rounds = 0;
+    this.uniforms.before.value = null;
+    cumulus.uHeaps.value = null;
+    cumulus.uHeapsHere.value = 0;
+  }
+
   /** One frame's share. `sun`: towards what lights them; `dt`: seconds; `eye`: who looks. */
   step(sun: THREE.Vector3, dt: number, _eye: THREE.Vector3): void {
     if (this.state === 'none') void this.load();

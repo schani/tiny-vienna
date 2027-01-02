@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { free } from './free';
 import { bays, stones, slabOutline, wallInset } from '../geometry/heroes/domMemorials';
 import { AXIS } from '../geometry/heroes/domRoof';
 
@@ -78,6 +79,10 @@ export class DomMarble {
       texture.minFilter = THREE.LinearMipmapLinearFilter;
       texture.anisotropy = 4;
       texture.needsUpdate = true;
+      texture.onUpdate = () => {
+        for (const m of levels) free(m.data);
+        texture.mipmaps = levels.map(({ width, height }) => ({ data: new Uint8Array(0), width, height })) as unknown as ImageData[];
+      };
       this.pending = { bay: target, texture };
     };
     worker.postMessage({ id: target, base: new URL('data/surfaces/',document.baseURI).href,

@@ -1043,6 +1043,7 @@ export class Stage {
     this.onFoot.spotInst = [];
     this.rooms.drop();
     this.roomsIdleAt = 0;
+    this.clouds?.drop();
     dropRiders();
     this.behind = null;
     this.grove.behold(null);

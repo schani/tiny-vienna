@@ -64,6 +64,7 @@ class Outside {
   private shadeOf = -1;
   private cast = 0;
   private lampShade: THREE.WebGLRenderTarget | null = null;
+  private lampDayAt = 0;
   /** which shapes were there when the map of each lamp was drawn */
   private readonly lampOf = new Array<number>(LAMPS).fill(-1);
   private readonly lampClip: THREE.Matrix4[];
@@ -286,7 +287,20 @@ class Outside {
   private castFloods(on: number): void {
     const { uniforms: u, renderer, lampOf } = this;
     u.uLampsLit.value = 0;
-    if (on <= 0) return;
+    if (on <= 0) {
+      if (this.lampShade) {
+        const now = performance.now();
+        this.lampDayAt ||= now;
+        if (now - this.lampDayAt >= 2500) {
+          u.uLampShade.value = this.shade.depthTexture;
+          this.lampShade.dispose();
+          this.lampShade = null;
+          this.lampDayAt = 0;
+        }
+      }
+      return;
+    }
+    this.lampDayAt = 0;
     if (!this.lampShade) {
       const [w, h] = [TILE * LAMP_ROW, (TILE * LAMPS) / LAMP_ROW];
       this.lampShade = depthOnlyTarget(renderer, w, h, { type: THREE.UnsignedIntType, filter: THREE.LinearFilter, compare: THREE.LessEqualCompare });
