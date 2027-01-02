@@ -8,7 +8,7 @@ import { free } from './free';
 const SCALE = 2048;
 export function onGrid(w: Welded, layout: Result['layout']): boolean {
   const source = w.arrays[0];
-  if (!(source instanceof Float32Array) || source.length < 768 || layout.some(p => !['position', 'normal', 'color', 'uv', 'aBld'].includes(p.name))) return false;
+  if (!(source instanceof Float32Array) || source.length < 768 || layout.some(p => !['position', 'normal', 'color', 'uv', 'aBld', 'aWall', 'aTrim'].includes(p.name))) return false;
   for (const { box } of w.chunks) {
     if (box[0] < -1024 || box[3] > 1023.99 || box[1] < -128 || box[4] > 383.99 || box[2] < -992 || box[5] > 1023.99) return false;
   }

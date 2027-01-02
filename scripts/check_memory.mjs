@@ -128,6 +128,18 @@ async function check() {
   }
   assert.equal(layout.length, 1);
   assert.equal(layout[0].stride, 3);
+  // House facade meshes carrying aWall/aTrim must also qualify for half-millimetre street grid packing.
+  {
+    const facadeLayout = [
+      { name: 'position', at: 0, size: 3, stride: 3, offset: 0, normalized: false },
+      { name: 'aWall', at: 1, size: 4, stride: 4, offset: 0, normalized: false },
+      { name: 'aTrim', at: 2, size: 4, stride: 4, offset: 0, normalized: true },
+    ];
+    const pts = Float32Array.from({ length: 900 }, (_, i) => (i % 3 === 1 ? 12 : (i % 100) - 50));
+    const w = { arrays: [pts, new Uint16Array(1200), new Uint8Array(1200)], index: new Uint16Array([0, 1, 2]), chunks: [{ corner: 0, from: 0, count: 3, box: [-50, 0, -50, 50, 20, 50] }] };
+    assert.ok(onGrid(w, facadeLayout));
+    assert.equal(w.arrays[0].byteLength, 2400);
+  }
   const pair = [6000, 9000].map(n => {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
