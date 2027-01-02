@@ -593,12 +593,15 @@ async function init() {
         // Facade replaces the cathedral's outside within its fetch zone on foot
         const skip = nearDom(x, z) ? (s: Section) => s.work.id.startsWith('stephansdom/') : undefined;
         let fx = -Math.sin(azimuth), fz = -Math.cos(azimuth);
+        let eyeY = groundHeight(x, z) + 1.9;
         if (walking) {
           const e = street!.walk.camera.matrixWorld.elements, flat = Math.hypot(e[8], e[10]) || 1;
           fx = -e[8] / flat;
           fz = -e[10] / flat;
+          eyeY = street!.walk.camera.position.y;
         }
-        const cone: View = { x, z, near: true, area: walkCone(x, z, Math.atan2(-fx, -fz), 80), pixel: 0, dot, skip, ahead: [fx, fz] };
+        const far = !loading.over && street ? street.skyline(x, eyeY, z, fx, fz, canvasSize()) : undefined;
+        const cone: View = { x, z, near: true, area: walkCone(x, z, Math.atan2(-fx, -fz), 80), far, pixel: 0, dot, skip, ahead: [fx, fz] };
         const around = (radius: number, pixel: number): View => ({ x, z, near: true, radius, area: disc(radius), pixel, dot, skip });
         return [cone, around(145, 0), around(220, 0.1)];
       }
@@ -1287,7 +1290,6 @@ async function init() {
   const shipment = await shipmentP;
   if (shipment && !builders.shipment) builders.receive(shipment, covered);
   if (placeStart || again || builders.alone || !builders.shipment) await covered;
-  if (!loading.covers) builders.shipment?.view(sections.whenNeeded());
   let walkStreet: StreetRuntime | null = null;
   if (wantsWalk) {
     holdBackgroundCitizens(true);
@@ -1295,6 +1297,7 @@ async function init() {
     void walkStreet.loadBelow();
     void figures.then(() => shapeCitizens(true));
   }
+  if (!loading.covers) builders.shipment?.view(sections.whenNeeded());
   go();
   const walkBehind = walkPreview ? painter.horizon?.from(Math.round(walkPreview.position.x / 6) * 6, walkPreview.position.y, Math.round(walkPreview.position.z / 6) * 6) ?? null : null;
   if (walkPreview && walkStreet) {

@@ -9,6 +9,7 @@ import { surfaceOf } from './geometry/parcel';
 import { readPanels, streetPanels, type Panel } from './geometry/press';
 import { LIBRARY, libraryPlace } from './geometry/prunksaal/place';
 import type { Sections } from './geometry/sections';
+import { createSkyline, type SkylineFn } from './geometry/skyline';
 import type { RoadsDetail } from './geometry/streets';
 import { buildingBase, groundHeight, standingLift } from './geometry/terrain';
 import type { Trees } from './geometry/trees';
@@ -54,6 +55,7 @@ export interface StreetRuntime {
   walk: Walk;
   minimap: Minimap;
   horizon: Horizon | null;
+  skyline: SkylineFn;
   underBridge: typeof underBridge;
   loadBelow: typeof loadBelow;
   belowKnown: typeof belowKnown;
@@ -119,8 +121,9 @@ export function createStreetMode(init: StreetInit): StreetRuntime {
   const passable = new Set(WALKS.flatMap((w) => w.open.flatMap((ring) => ring.flatMap(([x, z]) => footprints.at(x, z)))));
   const byPlan = (i: number): boolean => !skip.has(i) && !passable.has(i);
   const horizon = noHorizon ? null : new Horizon(raisedBuildings, byPlan, eavesOf);
+  const skyline = createSkyline(allBuildings, raisedBuildings, passable);
 
   if (pendingPanels.length) streetPanels(pendingPanels);
 
-  return { indoors, facade, beyond, walk, minimap, horizon, underBridge, loadBelow, belowKnown, readPanels, streetPanels, interiors };
+  return { indoors, facade, beyond, walk, minimap, horizon, skyline, underBridge, loadBelow, belowKnown, readPanels, streetPanels, interiors };
 }

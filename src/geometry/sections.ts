@@ -173,8 +173,12 @@ export interface Host {
   /** the view, and where it is heading */
   views: () => View[];
 }
-/** `near`: fine shapes are shown there; `area`: what is seen; `pixel`: its width in metres; `skip`: sections whose fine shapes another renderer replaces; `ahead`: forward unit vector in XZ for skyline ordering */
-export interface View { x: number; z: number; near: boolean; area: Area; /** radius of a circular walking view */ radius?: number; pixel: number; /** the same for pictures at a place `far` metres away, of which more shows than of shapes */ dot: (far: number) => number; skip?: (section: Section) => boolean; ahead?: [number, number] }
+/** `near`: fine shapes are shown there; `area`: what is seen; `far`: further line-of-sight area for house/landmark coarse shells; `pixel`: its width in metres; `skip`: sections whose fine shapes another renderer replaces; `ahead`: forward unit vector in XZ for skyline ordering */
+export interface View { x: number; z: number; near: boolean; area: Area; far?: Area; /** radius of a circular walking view */ radius?: number; pixel: number; /** the same for pictures at a place `far` metres away, of which more shows than of shapes */ dot: (far: number) => number; skip?: (section: Section) => boolean; ahead?: [number, number] }
+
+/** Whether a view requires section `s` to stand (houses & landmarks use `v.far` when present; street tiles stay in `v.area`). */
+const wantsSection = (v: View, s: Section): boolean =>
+  shows(v.area, s) || (!!v.far && (s.work.kind === 'houses' || s.work.kind === 'landmark') && shows(v.far, s));
 
 /** Fine shapes for parts that came with the site are built after all that is in view, and before the rest of the city; first of them those within so many metres of its middle, where a walk would begin. */
 const LATER = 2500, HERE = 70, SOON = 1900;
@@ -397,7 +401,8 @@ export class Sections {
       const s = all.get(id);
       if (!s) return [2, 0];
       if (now.skip?.(s)) return [2, 5000 + this.away(s)];
-      const when = shows(first ?? now.area, s) ? 0 : (shows(now.area, s) || next.some((v) => !v.skip?.(s) && shows(v.area, s))) ? 1 : 2;
+      const inFirst = first ? shows(first, s) : wantsSection(now, s);
+      const when = inFirst ? 0 : (wantsSection(now, s) || next.some((v) => !v.skip?.(s) && wantsSection(v, s))) ? 1 : 2;
       return [when, this.order(s)];
     };
   }
@@ -411,8 +416,8 @@ export class Sections {
   }
   /** the same for an area */
   stands(area?: Area): boolean {
-    const [now] = this.host.views(), view = area ? { ...now, area, radius: undefined } : now;
-    return this.list.every((s) => this.arrived.has(s) || this.failed.has(s) || s.work.kind === 'walk' || view.skip?.(s) || !shows(view.area, s))
+    const [now] = this.host.views(), view = area ? { ...now, area, far: undefined, radius: undefined } : now;
+    return this.list.every((s) => this.arrived.has(s) || this.failed.has(s) || s.work.kind === 'walk' || view.skip?.(s) || !wantsSection(view, s))
       && this.pieces.every((p) => p.state === 'here' || p.state === 'lost' || !needs(view, p))
       && [...this.walls.keys()].every((p) => p.state === 'large' || p.state === 'lost' || !this.tells(view, p));
   }
@@ -436,7 +441,7 @@ export class Sections {
     for (const s of this.list) {
       const w = s.work;
       if (this.again.has(s)) detail.set(w, Infinity);
-      if (this.again.has(s) || (!this.arrived.has(s) && (w.kind === 'shops' || w.kind === 'walk' || w.kind === 'furniture' || w.id === 'ground' || (!v.skip?.(s) && shows(v.area, s))))) missing.add(w);
+      if (this.again.has(s) || (!this.arrived.has(s) && (w.kind === 'shops' || w.kind === 'walk' || w.kind === 'furniture' || w.id === 'ground' || (!v.skip?.(s) && wantsSection(v, s))))) missing.add(w);
     }
     const keys = new Map<Work, string[]>();
     const receive = (work: Work, key: string, fine: Fine) => {
@@ -632,6 +637,9 @@ export function sectionOrder(s: Section, views: View[]): number {
   if (shows(now.area, s)) {
     const streetLag = now.near && s.work.kind === 'ground' ? 25 : 0;
     return s.work.kind !== 'landmark' ? far + streetLag : far / (s.work.id.startsWith('stephansdom/') ? 8 : 2);
+  }
+  if (now.far && (s.work.kind === 'houses' || s.work.kind === 'landmark') && shows(now.far, s)) {
+    return 200 + (s.work.kind === 'landmark' ? far / 2 : far);
   }
   let top = 0;
   if (s.spots) for (const p of s.spots) if (p[3] > top) top = p[3];

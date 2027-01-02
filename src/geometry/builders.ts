@@ -274,8 +274,10 @@ export class Builders {
       for (const i of next) {
         // a worker that builds does nothing else for seconds: what only has to be unwrapped or fetched goes to another
         const { do: kind } = waiting[i].ask;
-        // Never trap a fast Cache Storage read behind a worker stuck in a multi-second build; wait for the first worker that finishes.
-        if ((kind === 'fine' || kind === 'picture') && !idle.length) continue;
+        // Never trap a fast Cache Storage read or shipped unwrap behind a worker stuck in a multi-second build; wait for the first worker that finishes.
+        if ((kind === 'fine' || kind === 'picture' || kind === 'unwrap') && !idle.length) continue;
+        // During opening, keep one idle worker free for incoming coarse unwraps while sections in view are still missing.
+        if (view && kind === 'build' && waiting[i].ask.do === 'build' && waiting[i].ask.spare && view.missing.size > 0 && crew.length >= 2 && idle.length <= 1) continue;
         if (singleHeavy && kind === 'build') {
           const builder = heavyWorker ?? crew[0];
           if (builder.owes.size || builder.at.size > 1) continue;
