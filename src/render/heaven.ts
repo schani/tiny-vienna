@@ -1,7 +1,6 @@
 import { TWILIGHT } from './twilight';
 import * as THREE from 'three';
-import { drift } from './breeze';
-import { CLOUD_RAY, cumulus, FOLD } from './cumulus';
+import { CLOUD_RAY, cloudDrift, cumulus, FOLD } from './cumulus';
 
 /** The sky as it is seen from the street: haze above the roofs, sun and its glow, drifting clouds, moon and stars at night. */
 export const heaven = () =>
@@ -18,7 +17,7 @@ export const heaven = () =>
       gZenith: { value: new THREE.Color() },
       gHorizon: { value: new THREE.Color() },
       uPower: { value: 1 },
-      gDrift: drift,
+      gDrift: cloudDrift,
       uTime: { value: 0 },
       /** 0 clear .. 1 overcast */
       uCover: { value: 0.4 },
@@ -92,7 +91,8 @@ void main() {
   float disc = 1.0 - smoothstep( radius - width, radius + width, length( d - uTowards ) );
   pointLight += uSunColor * disc * mix( 9.0, 2.0, uNight ) * ( 1.0 - uCover );
   // fair weather: heaps that have volume, and thin ice above them; the disc of the sun goes behind both
-  float fair = uHeapsHere * ( 1.0 - smoothstep( 0.2, 0.7, uCover ) );
+  float closed = smoothstep( 0.2, 0.7, uCover );
+  float fair = uHeapsHere * ( 1.0 - closed );
   float transmission = 1.0;
   bool source = any( greaterThan( pointLight, vec3( 0.0 ) ) );
   if ( fair > 0.0 && d.y > 0.003 ) {
@@ -107,7 +107,7 @@ void main() {
       if ( twilight > 0.0 ) all += afterglow * ( twilight * ice * ( 0.09 + 0.24 * side ) );
     }
     if ( source ) {
-      float fraction = uHeapsHere * smoothstep( 0.0, 0.1, fair ) * smoothstep( 0.003, 0.05, d.y );
+      float fraction = fair * smoothstep( 0.003, 0.05, d.y );
       float direct = cloudRay( d, uCloudOrigin ) * ( 1.0 - 0.85 * ice );
       transmission -= fraction * ( 1.0 - direct );
     }
@@ -130,7 +130,7 @@ void main() {
     c = mix( c, all, fair * smoothstep( 0.003, 0.05, d.y ) );
   }
   // heaps of cloud with flat, greyer undersides, smaller and denser towards the horizon
-  if ( fair < 1.0 && d.y > 0.015 ) {
+  if ( closed > 0.0 && d.y > 0.015 ) {
     vec3 was = c;
     vec2 p = d.xz / ( d.y + 0.09 ) * 0.62 - gDrift * 0.0135;
     float edge = mix( 0.60, 0.30, uCover );
@@ -143,8 +143,8 @@ void main() {
     // a closed cover has no sunlit heaps, only thinner and thicker places
     pale = mix( pale, c * ( 0.78 + 0.4 * lit ), smoothstep( 0.6, 1.0, uCover ) );
     c = mix( c, pale, body * smoothstep( 0.015, 0.14, d.y ) * mix( 0.88, 0.7, uNight ) );
-    c = mix( c, was, fair );
-    transmission *= 1.0 - ( 1.0 - fair ) * smoothstep( 0.015, 0.14, d.y ) * body;
+    c = mix( was, c, closed );
+    transmission *= 1.0 - closed * smoothstep( 0.015, 0.14, d.y ) * body;
   }
   c += pointLight * max( 0.0, transmission );
   outColor = vec4( c * uPower, 1.0 );

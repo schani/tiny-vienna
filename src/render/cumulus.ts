@@ -198,6 +198,19 @@ void main() {
 }`;
 
 /** for the sky: sampler and drift of the clouds, how much of them there is yet */
+const cloudPhase = new THREE.Vector2();
+const cloudStart = new THREE.Vector2(2827, 2686);
+
+/** Wrap only the initial translation of the periodic water volume. Large
+ * coordinates lose precision on the GPU. Ice is a separate noise field and
+ * follows the unwrapped displacement. Never wrap between panorama tiles. */
+export function startClouds(phase: THREE.Vector2) {
+  cloudPhase.copy(phase);
+  const period = 12288 / PER_METRE;
+  cloudStart.set(2827 + (29 * phase.x) % period, 2686 + (29 * phase.y) % period);
+}
+
+export const cloudDrift = { value: new THREE.Vector2() };
 export const cumulus = {
   field: { value: null as THREE.Texture | null },
   fine: { value: null as THREE.Texture | null },
@@ -358,7 +371,8 @@ export class Cumulus {
   step(sun: THREE.Vector3, dt: number, _eye: THREE.Vector3): void {
     if (this.state === 'none') void this.load();
     // At the cloud base about 9.5 m/s in fair weather.
-    this.gone.set(2827, 2686).addScaledVector(drift.value, 29);
+    cloudDrift.value.addVectors(cloudPhase, drift.value);
+    this.gone.copy(cloudStart).addScaledVector(drift.value, 29);
     if (this.state !== 'here') return;
     const u = this.uniforms, { renderer } = this;
     const before = { target: renderer.getRenderTarget(), clear: renderer.autoClear };
@@ -424,7 +438,7 @@ export class Cumulus {
     this.shade(sun, dt);
     renderer.setRenderTarget(before.target);
     renderer.autoClear = before.clear;
-    if (cumulus.uHeaps.value) cumulus.uHeapsHere.value = Math.min(1, cumulus.uHeapsHere.value + dt / 2.5);
+    if (cumulus.uHeaps.value) cumulus.uHeapsHere.value = Math.min(1, cumulus.uHeapsHere.value + Math.min(dt, 0.1) / 3);
     cumulus.uHeapsGone.value.copy(this.gone).sub(this.shown);
   }
 
@@ -440,7 +454,7 @@ export class Cumulus {
     this.elapsed += dt;
     if (sun.y > 0 && this.elapsed >= 0.1) {
       this.elapsed = 0;
-      this.beam.follow(sun, cumulus.uCloudOrigin.value, drift.value, EYE, PER_METRE, this.direct);
+      this.beam.follow(sun, cumulus.uCloudOrigin.value, cloudDrift.value, EYE, PER_METRE, this.direct);
     }
     if (sun.y <= 0) this.direct.set(1, 0, 0);
     veil.lerp(this.direct, 1 - Math.exp(-Math.min(dt, 0.1) / 0.8));

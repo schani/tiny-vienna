@@ -57,6 +57,8 @@ import { Canvases } from './render/canvases';
 import { coarseness, Shaper } from './render/shapes';
 import type { Area } from './render/detail';
 import { Courier } from './render/courier';
+import { cloudOpening } from './render/cloudOpening';
+import { startClouds } from './render/cumulus';
 import { seenFrom, Stage } from './render/stage';
 import { floodlight } from './render/floodlights';
 import type { TrafficData } from './geometry/life/types';
@@ -1264,6 +1266,7 @@ async function init() {
   if (params.has('mood')) applyMood(params.get('mood') as Mood);
   if (params.has('clock')) setClock(Number(params.get('clock')));
   if (params.has('now')) setLive(true);
+  startClouds(cloudOpening(atmosphere.season, atmosphere.clock, params.has('weather'), new THREE.Vector2()));
   if (params.has('satellite')) setSatellite(true);
   atmosphere.update(0, controller.camera, controller.zoom, false, true);
 

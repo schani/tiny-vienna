@@ -1800,9 +1800,11 @@ export class Stage {
     const now = performance.now();
     this.clouds.step(lights.solar, (now - this.cloudsAt) / 1000, eye);
     this.cloudsAt = now;
-    // under a closed cover, or while they are not here yet, the sun is as it was
-    const fair = s.uHeapsHere.value * (1 - THREE.MathUtils.smoothstep(s.uCover.value, 0.2, 0.7));
-    G.gVeil.value.set(1 + (veil.x - veil.y * eye.x - veil.z * eye.z - 1) * fair, veil.y * fair, veil.z * fair, fair > 0 ? 1 : 0);
+    // Fair weather starts with a clear beam. Switching from unrelated procedural
+    // shade on the first panorama would brighten the street in one frame.
+    const open = 1 - THREE.MathUtils.smoothstep(s.uCover.value, 0.2, 0.7);
+    const fair = s.uHeapsHere.value * open;
+    G.gVeil.value.set(1 + (veil.x - veil.y * eye.x - veil.z * eye.z - 1) * fair, veil.y * fair, veil.z * fair, open > 0 ? 1 : 0);
     this.stamp(this.heaven, target);
     if (finer) facade.render(target, camera, { sky: lights.sky, fill: lights.fill, fog: this.scene.fog as THREE.FogExp2, night, windows }, this.behind ?? null);
 
