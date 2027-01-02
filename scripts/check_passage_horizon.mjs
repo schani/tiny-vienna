@@ -67,3 +67,4 @@ for (const [i, w] of ways.entries()) {
 console.log({ views, walls, ground, sky, hidden });
 assert.equal(views,rows.length*6);
 assert.equal(hidden,0);
+process.stdout.write('', () => process.exit(process.exitCode ?? 0));
