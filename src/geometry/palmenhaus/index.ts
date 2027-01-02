@@ -29,6 +29,7 @@ export function palmenhaus(renderer: THREE.WebGLRenderer, base: number, living: 
     retryAt = 0;
   let title: string | null = null,
     inside = 0;
+  let locate: Context['shoulder'];
   const guests = (name: string, part: Part) => {
     if (registered.has(name)) return;
     registered.add(name);
@@ -46,6 +47,7 @@ export function palmenhaus(renderer: THREE.WebGLRenderer, base: number, living: 
       living.addRoomGuest({
         x,
         z,
+        shoulder: name === 'butterfly' && p.kind === 'visitor' && p.x === -41.8 ? (fn) => { locate = fn; } : undefined,
         yaw: p.az + TURN,
         seat: seated ? p.y - floor : 0,
         footrest: p.footrest,
@@ -72,6 +74,11 @@ export function palmenhaus(renderer: THREE.WebGLRenderer, base: number, living: 
   async function load() {
     let start = performance.now();
     const ctx: Context = {
+      shoulder(point) {
+        if (!locate?.(point)) return false;
+        point.set(localX(point.x, point.z), point.y - origin, localZ(point.x, point.z));
+        return true;
+      },
       maxTextures: renderer.capabilities.maxTextures,
       maxTextureSize: renderer.capabilities.maxTextureSize,
       quality: renderer.capabilities.maxTextureSize >= 4096 ? 'high' : 'low',

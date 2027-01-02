@@ -103,6 +103,18 @@ layers in public/data/surfaces/grotto.jpg and a pair of 256-square height
 fields followed by two RGB diffuse maps of the same resolution in /tmp/scans.raw. Relief displaces the smooth mass along its
 distance gradient before meshing. Each face contributes with the fourth
 power of its normal component. The vertex colour's unused fourth byte
-selects between rock and wood. The 1K detail maps use the same metric
-projection and blend in the local tangent plane. The two layers occupy
+selects between rock and wood. The 1K detail maps blend in the local tangent plane. On the upright
+trunks a shear aligns the diagonal willow fibres with the stem. The fallen
+log and the diagonal bole have separate frames. The two layers occupy
 a single sampler, loaded and released with the room.
+
+
+## Upper landing and nursery
+
+The front and right faces of Baumbrücke (6f and 6r) locate the planting
+pockets either side of the rock return, the cream panelled cove and the
+square light on the wall. The parapet rises roughly a metre above the
+3.90 m deck. Keep the complete return in the meshing volume, including
+the crest above 4.65 m. The nursery (3r) shows a warm horizontal light
+over the rows of pupae. Its German caption is explanatory copy written for
+this model. The bark loss and torn fibres follow the standing tree in 3f.

@@ -178,7 +178,7 @@ export async function insects(count: number) {
 // Absolute simulation time also drives the wing stroke. Independent flap
 // and glide clocks keep adjacent animals from flying in formation. Each
 // excursion starts and ends on the fruit, with zero velocity at the feet.
-export async function butterflies(plates: T.Vector3[]) {
+export async function butterflies(plates: T.Vector3[], leaves: T.Vector3[], shoulder?: (point: T.Vector3) => boolean) {
   // Sheltered flight corridors over the water, along the papaya bed
   // and between the two banks on the gallery. At dusk the animals
   // settle on the neighbouring foliage, away from the walking line.
@@ -187,12 +187,17 @@ export async function butterflies(plates: T.Vector3[]) {
     [-48.51, 2.48, -0.17, -48.34, 2.26, -1.18],
     [-52.03, 5.91, -5.83, -52.33, 5.03, -5.05],
   ];
-  const visitors = plates.length * 5,
-    cloud = await insects(visitors + corridors.length * 4),
+  // Reuse eight of the feeding animals for the flight between the
+  // nursery, the banana leaves and the visitor watching the pupae.
+  const places = plates.flatMap((station, index) =>
+    (index === 2 ? [0, 1, 2, 3, 4] : [0, 2, 4]).map((slot) => ({ station, slot })),
+  );
+  const visitors = places.length,
+    cloud = await insects(visitors + corridors.length * 4 + 8),
     R = random(4182);
   const home = Array.from({ length: visitors }, (_, i) => {
-    const station = plates[Math.floor(i / 5)],
-      a = ((i % 5) * 2 * pi) / 5;
+    const { station, slot } = places[i],
+      a = (slot * 2 * pi) / 5;
     return {
       x: station.x + 0.107 * Math.sin(a),
       y: station.y,
@@ -260,6 +265,29 @@ export async function butterflies(plates: T.Vector3[]) {
         );
         cloud.pose(i, p, rot, i % 2 ? 0.048 : 0.071, 1.46 * (1 - active) + active * (0.43 + 0.87 * glide * Math.sin(beat)));
       }
+    }
+    for (let k = 0; k < 8; k++) {
+      const i = visitors + 4 * corridors.length + k;
+      const t = seconds + 3.23 * k,
+        a = t * (0.79 + 0.037 * k),
+        b = 1.17 * t + Math.sin(a);
+      const beat = (i % 2 ? 55 : 38) * t + 1.7 * Math.sin(b);
+      const x = -41.82 - 0.31 * k + 0.43 * Math.cos(a);
+      const y = 2.47 + 0.43 * Math.sin(b) + 0.18 * Math.sin(a * 2.14) + 0.017 * Math.sin(beat);
+      const z = -6.68 + 0.63 * Math.sin(a + k * 1.36) + 0.12 * Math.cos(2 * b);
+      const guest = k === 0 && active > 0.99 && shoulder?.(p);
+      if (!guest) p.copy(leaves[k % leaves.length] ?? plates[2]);
+      const flight = active * (k < 2 ? T.MathUtils.smoothstep(Math.sin(0.38 * t), -0.66, 0.17) : 1);
+      p.y += 0.008;
+      p.x += (x - p.x) * flight;
+      p.y += (y - p.y) * flight;
+      p.z += (z - p.z) * flight;
+      const yaw = Math.atan2(-0.43 * Math.sin(a), 0.63 * Math.cos(a + k * 1.36));
+      rot.setFromEuler(
+        euler.set(0.28 * flight * Math.cos(b), yaw * flight + k * 0.69 * (1 - flight), 0.46 * flight * Math.sin(a + b)),
+      );
+      const flap = 0.46 + 0.86 * Math.sin(beat) * T.MathUtils.smoothstep(Math.cos(a * 2.54), -0.91, -0.29);
+      cloud.pose(i, p, rot, i % 2 ? 0.069 : 0.048, (1 - flight) * (0.98 + 0.42 * Math.sin(t)) + flight * flap);
     }
     cloud.flush();
   }

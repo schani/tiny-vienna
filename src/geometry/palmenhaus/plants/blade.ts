@@ -6,7 +6,7 @@ export type Blade = 'alocasia' | 'banana' | 'fern' | 'pothos' | 'lance' | 'oval'
 // At a split duplicate the entire cross section, holding only the midrib
 // fixed. This lets each strip fall separately without punching saw teeth
 // out of the margin. Lengths below are fractions of the full blade.
-export function blade(kind: Blade, variant: number) {
+export function blade(kind: Blade, variant: number, detailed = false) {
   const pos: number[] = [],
     uv: number[] = [],
     idx: number[] = [],
@@ -15,7 +15,7 @@ export function blade(kind: Blade, variant: number) {
     fern = kind === 'fern',
     heart = kind === 'pothos' || kind === 'alocasia',
     long = kind === 'palm';
-  const n = banana ? 22 : fern ? 34 : heart ? 15 : long ? 5 : 4,
+  const n = banana ? 22 : fern ? 34 : heart ? 15 : detailed ? 9 : long ? 5 : 4,
     w = banana ? 2 : fern ? 4 : heart ? 4 : 1;
   const R = random(6161 * variant + 43461),
     curl = (banana ? 0.47 : fern ? 0.43 : long ? 0.26 : 0.16) * (0.7 + R() * 0.62),
@@ -109,7 +109,7 @@ export function leaf(
 ) {
   b.put(
     kind + variant,
-    () => blade(kind, variant),
+    () => blade(kind, variant, b.garden),
     m,
     p,
     new V(width / 2, length, length),

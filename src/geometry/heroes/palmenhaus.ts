@@ -576,37 +576,64 @@ function butterflyCove(p: Part, g: Glass, a: number, b: number, ribs: number[]) 
   p.run([[a, base], [b, base]], [[0, 6.861], [0.036, 6.88], [0.047, 6.913], [0.069, 6.929],
     [0.073, 6.96], [0.06, 6.972], [0.066, 6.99], [0.103, 7.016], [0.108, 7.062], [0.082, 7.09], [0.04, 7.13]], '#e4dfd3');
   p.flat('#8d887f', a, b, 6.848, 6.868, base + 0.004);
-  p.detail(0.006, () => {
-    for (let i = 0; i < 17; i++) {
-      let x = a + (i + 0.4) * (b - a) / 17, y = 6.85;
-      for (let j = 0; j < 7; j++) {
-        const u = x + 0.046 * Math.sin(4.32 * j + i * 7.25), h = y - 0.044 - 0.022 * Math.cos(i + j);
-        p.quad('#91877a', [u, h, base + 0.003], [u + 0.003, h, base + 0.003],
-          [x + 0.003, y, base + 0.003], [x, y, base + 0.003]);
-        x = u; y = h;
-      }
-    }
-  });
   p.box(PLASTER, a, b, 7.015, 7.105, base, base + 0.091, true);
   p.box(PLASTER, a, b, 6.957, 7.019, base, base + 0.047, true);
   const trim = '#ece7dd';
   for (const x of ribs) {
     strap(p, trim, x - 0.085, x + 0.085, profile, 0.048);
     p.box(trim, x - 0.138, x + 0.138, 6.87, 6.97, base, base + 0.085, true);
-    p.limb(trim, [x, 6.56, base], [x, 6.87, base], 0.028, 0.093, 8);
+    // 6r: the rib bears on a small mascaron below the cornice.
+    p.box('#c3b6a4',x-.118,x+.118,6.51,6.85,base,base+.023,true);
+    p.box(trim,x-.112,x+.112,6.53,6.85,base+.021,base+.033,true);
+    p.ball(trim,[x,6.689,base+.066],[.075,.106,.058],10);
+    p.limb(trim,[x,6.7,base+.115],[x,6.666,base+.14],.008,.016,6);
+    p.limb('#b2a693',[x-.021,6.643,base+.119],[x+.021,6.643,base+.119],.004,.005,5);
+    for (const side of [-1,1]) {
+      p.ball('#ad9f8e',[x+side*.031,6.7,base+.115],[.022,.008,.006],6);
+      for(let k=0;k<6;k++) {
+        const a = k*.41;
+        p.ball('#d9cdbc',[x+side*.081*Math.sin(a),6.697+.108*Math.cos(a),base+.078],[.027,.034,.036],6);
+      }
+      p.limb(trim,[x+side*.122,6.87,base+.072],[x+side*.033,6.797,base+.036],.056,.025,8);
+    }
   }
   p.detail(0.075, () => {
     for (let i = 1; i < stations.length; i++) {
       const l = stations[i - 1], r = stations[i];
-      const n = Math.max(1, Math.round((r - l) / 0.82));
+      // Recessed coffers. The moulding steps out from the soffit to
+      // a pale arris, with a dark, narrow return at the inner edge.
+      const frame = (x:number,u:number,y:number,h:number,z:number,v:number) => {
+        const len=Math.hypot(h-y,v-z);
+        const corner = (a:number,k:number,d:number):V3 => [
+          k===0||k===3?x+a:u-a,
+          y+(h-y)*(k<2?a/len:1-a/len)-(v-z)*d/len,
+          z+(v-z)*(k<2?a/len:1-a/len)+(h-y)*d/len,
+        ];
+        for(let k=0;k<4;k++){
+          const next=(k+1)%4;
+          p.quad(trim,corner(.003,k,.004),corner(.003,next,.004),corner(.029,next,.047),corner(.029,k,.047), k===2?.67:.93);
+          p.quad(trim,corner(.029,k,.047),corner(.029,next,.047),corner(.053,next,.006),corner(.053,k,.006), k===0?.58:.74);
+        }
+      };
+      const n = Math.max(1, Math.round((r - l) / 0.72));
+      for (let j=0;j<3;j++) {
+        const x=l+.12+j*(r-l-.24)/3,u=x+(r-l-.24)/3;
+        for(let k=3;k<profile.length;k++) {
+          const [z,y]=profile[k-1],[v,h]=profile[k];
+          frame(x,u,y,h,z,v);
+        }
+      }
       for (let j = 0; j < n; j++) {
         const x = l + (j + 0.5) * (r - l) / n;
+        const half=(r-l)/n*.47;
+        frame(x-half,x+half,7.465,7.974,-9.387,-9.212);
         const rim = (k: number, rad: number, depth: number): V3 => {
-          const angle = k * Math.PI / 8, dy = rad * Math.sin(angle);
+          const angle = k * Math.PI / 8, dy = 1.16*rad * Math.sin(angle);
           return [x + rad * Math.cos(angle), 7.727 + dy, -9.296 + 0.346 * dy + depth];
         };
         for (let k = 0; k < 16; k++) {
-          p.quad(trim, rim(k, 0.155, 0.01), rim(k, 0.197, 0.038), rim(k + 1, 0.197, 0.038), rim(k + 1, 0.155, 0.01));
+          p.quad(trim,rim(k,.17,.005),rim(k+1,.17,.005),rim(k+1,.145,.038),rim(k,.145,.038),.61);
+          p.tri(trim,rim(k,.145,.038),rim(k+1,.145,.038),rim(0,0,.063),.84+.13*Math.sin(k*Math.PI/8));
         }
       }
       for (const h of [2, 4, 7]) {
@@ -660,10 +687,16 @@ function lappedLights(p: Part, g: Glass, a: number, b: number, section: Pt2[], c
     const d = Math.hypot(v - z, h - y);
     const next = row + d / 0.3;
     g.quad([a, y, z], [b, y, z], [b, h, v], [a, h, v], offset, -row, offset + grid, -next);
+    // The glazing rests on top of the bars. Centre the steel below
+    // the glass so the reflective face cannot cut through the section.
+    const inset = b < -32.8 ? 0.041 : 0;
+    const dy = inset * (v - z) / d, dz = inset * (y - h) / d;
+    if (inset) p.limb(IRON_DARK, [a, y + dy, z + dz], [b, y + dy, z + dz], 0.029, 0.029, 5);
     row = next;
     for (let j = 1; j < cols; j++) {
       const x = a + (b - a) * j / cols;
-      p.limb(IRON, [x, y, z], [x, h, v], 0.022, 0.022, 4);
+      const radius = b < -32.8 ? .035 : .022;
+      p.limb(IRON, [x, y + dy, z + dz], [x, h + dy, v + dz], radius, radius, 4);
     }
   }
   // Continuous rolled purlins on the inside of the vault. A web with
@@ -858,7 +891,7 @@ function wing(p: Part, g: Glass, lamp: Part, dir: 1 | -1) {
   if (dir > 0) {
     const lining = p.tint.length;
     butterflyCove(p, g, w0, w1, ribs);
-    p.flat(PLASTER, w0, w1, 0, 8.35, BACK + 0.35);
+    p.flat('gardenLining#efece6', w0, w1, 0, 8.35, BACK + 0.35);
     p.on([w0, 1], [w0, BACK + 0.35], (q, l) => q.flat(PLASTER, 7.25, l, 0, 8.35, 0.05));
     for (let i = lining; i < p.tint.length; i++) p.tint[i] = 'house' + p.tint[i].slice(p.tint[i].indexOf('#'));
     return;
@@ -2080,7 +2113,7 @@ function enamel(p: Part) {
       if (dz > -5 && Math.hypot(dz + 6.55, up) < 9.32 &&
           n.z * (dz + 6.55) + n.y * up < 0.25 * n.length()) {
         p.tint[i] = ivory;
-        if (y > 3.2) p.light[i] *= 0.71;
+        if (y > 3.2) p.light[i] *= 0.49;
       }
       continue;
     }
@@ -2134,10 +2167,11 @@ export function buildPalmenhaus(data: CityData, emissiveMaterials: THREE.MeshSta
         stone.defines = { ...stone.defines, G_GARDEN_STONE: '' };
         return stone;
       }
-      if (kind === 'house') {
+      if (kind === 'house' || kind === 'gardenLining') {
         const lining = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.77 });
         mark(lining, 'G_CLEAN', 'G_NO_SNOW');
         lining.defines = { ...lining.defines, G_GLASSHOUSE: '' };
+        if (kind === 'gardenLining') lining.defines.G_HOTHOUSE_WALL = '';
         return lining;
       }
       if (kind !== 'stain') return usual();
@@ -2180,14 +2214,15 @@ export function buildPalmenhaus(data: CityData, emissiveMaterials: THREE.MeshSta
     const tropical = x >= -66.6 && x < HALL - HALL_END && z > RIDGE[0];
     const lap = g.uv[i / 3 * 2 + 1] <= -16;
     const washed = (tropical || (x > -1.1 && x < 32.15)) && y === 2.3 && z === 2.6;
-    const rgb = lap ? sky : washed ? lime : clear;
+    const chalk = tropical && lap && Math.sin(x*4.73+y*3.7)>.55;
+    const rgb = chalk ? lime : lap ? sky : washed ? lime : clear;
     const k = lap ? 0.87 : 0.96 + 0.04 * Math.sin(23 * x + 7 * y);
     for (let j = 0; j < 6; j++) {
       const t = (i / 3 + j) * 4;
       tones[t] = rgb.r * k;
       tones[t + 1] = rgb.g * k;
       tones[t + 2] = rgb.b * k;
-      tones[t + 3] = washed ? 0.62 : lap ? 0.51 : 0.32;
+      tones[t + 3] = chalk ? .72 : washed ? 0.62 : lap ? 0.51 : 0.32;
     }
   }
   geo.setAttribute('color', new THREE.BufferAttribute(tones, 4));

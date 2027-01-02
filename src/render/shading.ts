@@ -1461,6 +1461,18 @@ float gAbove = gWet > 0.0 || gSnow > 0.0 || gMist.x > 0.0 ? gW.y - gStreet( gW.x
 vec4 gS = gOpenSky( gW + gN * 1.3 );
 float gAbove = gW.y - gStreet( gW.xz );
 #endif
+#ifdef G_HOTHOUSE_WALL
+  // Warm limewash with a narrow contact shadow under the cornice.
+  vec2 plaster = vec2(housePoint(gW).x, gW.y-4.07);
+  // Spill around the three diffusers on the rear wall (gallery.ts).
+  vec2 lamp = plaster.x < -57.17 ? vec2(-62.43,3.78) :
+    (plaster.x < -46.305 ? vec2(-51.91,5.91) : vec2(-40.7,3.64));
+  vec2 delta = (plaster - lamp)*vec2(.84,1.);
+  float lampD2 = dot(delta,delta);
+  totalEmissiveRadiance += vec3(1.,.46,.16)*.065/pow(.115+lampD2,1.5);
+  float grit = gNoise(plaster*128.);
+  diffuseColor.rgb *= (.97+.06*grit)*(1.-.22*smoothstep(5.83,5.96,plaster.y));
+#endif
 float gGloss = 0.0;
 /** for the ink lines, which follow the shape and not its grain */
 vec3 gEven = normal;

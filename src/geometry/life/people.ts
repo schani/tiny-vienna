@@ -9,14 +9,14 @@ import { meetsWall, terraceWay } from '../terrace';
 import { BodyMesh, P, POSE, setBodyClock, WEAR, wears } from './bodyMesh';
 import { breeds } from './dogs';
 import { makeLeads } from './leads';
-import { bodyShapes, type BodyKind } from './figures';
+import { bodyShapes, SKELETONS, type BodyKind } from './figures';
 import { advance, aim, giveFeet, newFeet, newGlide, setFeet, stepFeet, stepLength, takeFeet, writeFeet, writeGlide, type Body, type Feet, type Glide, type Limbs } from './gait';
 import { BLOCK, GRASS, KEEP_OUT, PARKED, ROAD, TRACK, WATER, polyline, sampleAt, type Polyline, type WalkGrid } from './grid';
 import { lifeView, pick, rng } from './kit';
 import type { Road } from './road';
 import type { Mover, TrafficData } from './types';
 import { Under } from './under';
-import { choices, keepWarm } from './citizens';
+import { choices, jointsOf, keepWarm } from './citizens';
 import { attendance, outings } from './attendance';
 import { rotate } from './rotation';
 import { Party } from './party';
@@ -135,6 +135,7 @@ export type StaticKind = 'driver' | 'sitter' | 'musician' | 'person';
 /** Coordinates and floor in world space. Indoor visitors share the city's
  * body and clothing pools, but a roof keeps the rain out. */
 export interface RoomGuest {
+  shoulder?: (locate: (point: THREE.Vector3) => boolean) => void;
   footrest?: Footrest;
   x: number; z: number; yaw: number; floor: number; seat: number;
   way?: [number, number][];
@@ -625,6 +626,23 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     if (!ag) return;
     firstIndoor = Math.min(firstIndoor, agents.length - 1);
     ag.room = guest;
+    // Like the dog lead, follow the actual scan and the pose in the
+    // instance buffer. The visitor may be absent or still fading in.
+    guest.shoulder?.((point) => {
+      const { w } = ag, { p, look } = w.mesh, o = w.slot * POSE;
+      if (w.here < .98 || atHome(ag)) return false;
+      const joint = jointsOf(look[w.slot*8+2] >>> 24)?.shoulder, body = SKELETONS[w.kind];
+      const side = (joint?.[0] ?? body.shoulderX) * .87;
+      const height = (joint?.[1] ?? body.shoulder) + .05;
+      const forward = joint?.[2] ?? 0;
+      const twist = .16 * THREE.MathUtils.clamp(p[o+P.LZ] - p[o+P.RZ], -1, 1);
+      const dx = side + forward*twist + p[o+P.SWAY];
+      const dz = forward - side*twist + (height-body.hip)*p[o+P.LEAN];
+      const s = p[o+P.SIN], c = p[o+P.COS];
+      if (s*s+c*c < .9) return false;
+      point.set(w.x+(dx*c+dz*s)*w.size, p[o+P.Y]+(height-forward*p[o+P.LEAN]-p[o+P.DROP])*w.size, w.z+(dz*c-dx*s)*w.size);
+      return true;
+    });
     ag.w.y = guest.floor - street(guest.x, guest.z);
     if (guest.seat) {
       sit(ag.w, guest.seat, guest.footrest, R());

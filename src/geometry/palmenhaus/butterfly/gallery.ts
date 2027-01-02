@@ -75,7 +75,10 @@ export function display(s: Shapes) {
     new THREE.MeshStandardMaterial({ color: 0x625e49 }),
   );
   frame.castShadow = frame.receiveShadow = true;
-  const page = new THREE.Mesh(new THREE.PlaneGeometry(0.492, 0.328), new THREE.MeshStandardMaterial({ map, roughness: 0.73 }));
+  const page = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.492, 0.328),
+    new THREE.MeshStandardMaterial({ map, roughness: 0.73 }),
+  );
   page.position.z = 0.0115;
   page.receiveShadow = true;
   panel.add(frame, page);
@@ -86,6 +89,29 @@ export function display(s: Shapes) {
  * gallery. The lamp bodies and diffusers share the other instance batches. */
 export function lights(s: Shapes) {
   const enamel = 0xbcb7a9;
+  const diffuser = new THREE.MeshStandardMaterial({ color: 0xffedcf, emissive: 0xffcb86, emissiveIntensity: 3.2 });
+  // Conduits terminate in the square wall lights shown in 6r.
+  for (const [x, y] of [
+    [-40.7, 3.64],
+    [-51.91, 5.91],
+    [-62.43, 3.78],
+  ]) {
+    s.log([x, 0.87, -9.428], [x, y, -9.428], 0.013, enamel);
+    s.box([x, y, -9.39], [0.429, 0.344, 0.128], 0x90785c);
+    const panel = new THREE.Mesh(new RoundedBoxGeometry(0.39, 0.304, 0.043, 1, 0.012), diffuser);
+    panel.position.set(x, y, -9.312);
+    s.root.add(panel);
+  }
+  // Break the plinth at the upright service runs.
+  for (const [a, b] of [
+    [-69.1, -62.43],
+    [-62.43, -53.58],
+    [-53.58, -40.7],
+    [-40.7, -32.88],
+  ]) {
+    s.box([(a + b) / 2, 1.012, -9.435], [b - a - 0.009, 0.24, 0.052], 0xafa698);
+    s.box([(a + b) / 2, 1.14, -9.428], [b - a - 0.009, 0.029, 0.067], 0xcebea9);
+  }
   for (let j = 0; j < 8; j++) {
     const x = -66.05 + 4.33 * j;
     for (const high of [false, true]) {

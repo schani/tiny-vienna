@@ -127,6 +127,9 @@ export async function sprig(ivy = false) {
         `#include <uv_vertex>
  vec2 soil=floor(instanceMatrix[3].xz*1.68);
  float variety=mod(soil.x+2.*soil.y,9.);
+ // Only the dedicated croton bed has orange leaves. Keep the
+ // upper bridge and the fig hedge green.
+ if(variety==4.) variety=2.;
  vMapUv=(vec2(mod(variety,3.),floor(variety/3.))+.01+.98*vMapUv)/3.;`,
       );
     };

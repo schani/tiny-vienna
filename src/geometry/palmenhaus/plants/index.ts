@@ -1,3 +1,4 @@
+import type { Context } from '../types';
 import { entrance } from './entrance';
 import { palmBark } from './reeds';
 import { ivy } from './ivy';
@@ -44,27 +45,63 @@ export function dispose(group: T.Group) {
   group.clear();
 }
 
-export async function build(ctx: { checkpoint: () => Promise<void> }) {
+export async function build(ctx: Pick<Context, 'checkpoint' | 'shoulder'>) {
   const root = new T.Group(),
     jungle = new T.Group(),
     restaurantRoom = new T.Group(),
     b = new Batch();
   const [x, y, z] = wing.case;
+  b.garden = true;
   nursery(b, x, y - 0.115, z);
   await ctx.checkpoint();
   const stands = wing.fruit.map(([x, y, z]) => feeding(b, x, y - 0.115, z));
   await ctx.checkpoint();
-  const cloud = await butterflies(stands);
+
   root.add(jungle, restaurantRoom);
-  jungle.add(cloud.group);
+
   const detail = details();
-  cloud.group.visible = false;
+
   const plants = garden(),
     all = restaurant.plants as Site[],
     door = all.filter((s) => s.z === -0.65 && Math.abs(s.x + 16.95) < 3),
     trees = all.filter((s) => !door.includes(s));
   const doorway = await entrance(root, door, ctx.checkpoint);
-  await foliage(b, plants);
+  // Indoor beds behind the cabinet and beside the bridge have their
+  // own planting. Do not multiply the distant terrace silhouettes.
+  const trained: Site[] = [];
+  for (const [x, z, h] of [
+    [-43.52, -8.74, 4.62],
+    [-39.91, -8.52, 4.81],
+    [-38.77, -8.3, 4.23],
+    [-56.31, -5.1, 3.89],
+    [-48.51, -4.7, 4.27],
+    [-54, -7.59, 2.92],
+  ]) {
+    for (const side of [-1, 1])
+      trained.push({ kind: 'pothos', x: x + 0.12 * side, y: 0.9, z, h, r: 0.49, yaw: 0.66 * side });
+    trained.push({ kind: 'fern', x, y: 0.9, z: z + 0.26, h: 0.62 });
+    trained.push({ kind: 'orchid', x: x + 0.24, y: 0.9, z: z + 0.35, h: 0.87 });
+  }
+  await foliage(b, [...plants, ...trained]);
+  // Perches on the actual banana midribs closest to the chrysalis case.
+  const perches: T.Vector3[] = [];
+  for (const [key, batch] of b.parts) {
+    if (!key.startsWith('banana')) continue;
+    const position = batch.g.attributes.position;
+    for (const pose of batch.poses) {
+      // Each half blade has three vertices per section, starting
+      // on the midrib. Torn sections may share their contact point.
+      for (const fraction of [0.35, 0.57, 0.79]) {
+        const row = Math.floor((position.count / 6) * fraction);
+        const tip = new V().fromBufferAttribute(position, row * 3).applyMatrix4(pose);
+        if (tip.x > -46 && tip.x < -39 && tip.z < -3 && perches.every((p) => p.distanceToSquared(tip) > 0.026))
+          perches.push(tip);
+      }
+    }
+  }
+  perches.sort((a, b) => a.z - b.z);
+  const cloud = await butterflies(stands, perches, ctx.shoulder);
+  jungle.add(cloud.group);
   await atlas(b, -55, 2.62, -5.19, pi);
   for (const m of b.meshes()) {
     if (m.geometry.userData.far) jungle.add(detail.split(m, m.geometry.userData.far));
@@ -109,6 +146,7 @@ export function garden() {
       const radius = 1.414;
       sites.push({
         kind: 'pothos',
+        r: opening ? 0.23 : 0.39,
         x: x + radius * dx,
         z: z + radius * dz,
         yaw,
@@ -260,11 +298,14 @@ export function garden() {
   for (let i = 0; i < 8; i++) {
     const x = -54.34 + i * 0.35;
     sites.push({ kind: 'alocasia', x, y: 0.828, z: -4.57 + 0.24 * R(), h: 0.49 + R() * 0.47 });
-    if (i % 2) sites.push({ kind: 'croton', x, y: 0.842, z: -4.21, h: 1.49 + R() * 0.44 });
+    if (i === 3) sites.push({ kind: 'croton', x, y: 0.842, z: -4.21, h: 1.49 + R() * 0.44 });
     if (i % 3) sites.push({ kind: 'orchid', x, y: 0.837, z: -5.13, yaw: pi - 0.4, h: 0.71 + R() * 0.31 });
     sites.push({ kind: 'bromeliad', x, y: 1.36, z: -5.51, h: 0.25 + 0.23 * R() });
   }
   sites.push({ kind: 'papaya', x: -48.42, z: -1.27, y: 0.88, h: 4.64 });
-  for (let i = 0; i < 7; i++) sites.push({ kind: 'croton', x: -53.76 + 0.51 * i, z: -7.26, y: 3.71, h: 0.82 + 0.69 * R() });
+  for (let i = 0; i < 7; i++)
+    sites.push({ kind: 'pothos', r: 0.36, x: -53.76 + 0.51 * i, z: -7.26, y: 3.71, h: 0.82 + 0.69 * R() });
+  sites.push({ kind: 'papaya', x: -51.97, z: -4.96, y: 3.71, h: 1.72 });
+  sites.push({ kind: 'croton', x: -52.19, z: -6.91, y: 4.62, h: 1.05 });
   return sites;
 }

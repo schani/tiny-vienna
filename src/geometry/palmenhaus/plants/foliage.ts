@@ -40,7 +40,11 @@ export async function foliage(b: Batch, sites: Site[]) {
       o = new V(x, y, z);
     const paint = async (kind: Blade) => {
       const id = kind === 'alocasia' || kind === 'pothos' || kind === 'banana' || kind === 'fern' ? kind : 'oval';
-      if (!maps.has(id)) maps.set(id, pigment(await veins(id), true));
+      if (!maps.has(id)) {
+        const m = pigment(await veins(id), true);
+        if (x < -32.8) m.roughness = id === 'banana' ? 0.62 : id === 'pothos' ? 0.48 : 0.57;
+        maps.set(id, m);
+      }
       return maps.get(id)!;
     };
     if (kind === 'banana' || kind === 'fern') {
@@ -72,7 +76,7 @@ export async function foliage(b: Batch, sites: Site[]) {
           (R() - 0.5) * 0.79,
           reach * (musa ? 0.94 + 0.31 * t : 1 + 0.51 * t),
           reach * (musa ? 0.351 : 0.237),
-          t > 0.81 ? 0x829f5c : musa ? 0x4f8a55 : 0x9cc550,
+          t > 0.81 ? 0x9fb65d : musa ? (t < 0.21 ? 0x85843a : t < 0.62 ? 0x437846 : 0x648e41) : 0x9cc550,
           0.72 + R() * 0.48,
         );
       }
@@ -128,14 +132,17 @@ export async function foliage(b: Batch, sites: Site[]) {
           d = yaw + Math.sin(t * 9) * 0.51,
           angle = d + (i % 2 ? 1 : -1) * (0.73 + 0.85 * R()),
           p = offset(o, d, y < 1.2 ? 0.047 - 0.205 * Math.min(1, (t * h) / 1.96) : 0.05, h * t);
-        const l = (r ?? 0.14) * (0.31 + 0.59 * R() + 0.1 * t),
+        const l = (r ?? 0.29) * (0.47 + 0.55 * R() + 0.1 * t),
           tip = offset(p, angle, l * 0.28, l * 0.19);
         b.rod(a, p, 0.009, 0x64763a);
         b.rod(p, tip, 0.004, 0x819947);
         a = p;
         const root = offset(p, d - 0.3, 0.019, -0.067);
-        b.rod(p, root, 0.0029, 0x8d6943);
-        b.rod(root, offset(root, d + 1, 0.021, -R() * 0.17), 0.0018, 0x725037);
+        const reach = R() * .17;
+        if (i % 3 === 1) {
+          b.rod(p, root, 0.0029, 0x8d6943);
+          b.rod(root, offset(root, d + 1, 0.021, -reach), 0.0018, 0x725037);
+        }
         leaf(
           b,
           m,
@@ -147,7 +154,7 @@ export async function foliage(b: Batch, sites: Site[]) {
           (R() - 0.5) * 1.18,
           l,
           l * 0.84,
-          0x57a437,
+          i % 3 ? 0x51773c : 0x406c37,
           0.63 + R() * 0.61,
         );
       }

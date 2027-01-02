@@ -75,24 +75,35 @@ export async function grotto(group: THREE.Group, ctx: Context) {
       vec3 qRock = grottoPoint.xyz;
       vec3 axisRock = normalize(grottoAxis);
       vec4 stone = strata(qRock/2.7,axisRock,0.);
-      float bole = clamp((-qRock.z-.94)*2.4,0.,1.)*clamp((qRock.y-2.65)*3.,0.,1.);
+      float bole = clamp((-qRock.z-1.18)*3.5,0.,1.)*clamp((qRock.y-2.96)*3.4,0.,1.);
       // Blend the sampled slopes, never the coordinates. Interpolating
       // between orthogonal grain frames collapses one axis at the join.
-      vec4 standingWood = strata(qRock,axisRock,1.);
+      // The scanned willow grows diagonally across the tile. Follow the
+      // axis of each stem and shear the fibres back towards the vertical.
+      vec3 fibres = vec3(qRock.x*1.72-.62*qRock.y,qRock.y,qRock.z*1.72-.62*qRock.y);
+      vec4 standingWood = strata(fibres,axisRock,1.);
+      standingWood.y -= .36*(standingWood.x+standingWood.z);
       vec4 leaningWood = strata(vec3(qRock.xz,-qRock.y), vec3(axisRock.xz,-axisRock.y),1.);
       vec4 spanWood = strata(qRock.yxz,axisRock.yxz,1.);
       vec4 wood = mix(standingWood, vec4(leaningWood.x,-leaningWood.z,leaningWood.yw),bole);
       float fallen = (1.-smoothstep(1.31,1.63,abs(qRock.x))) * smoothstep(-1.13,-.98,qRock.z) * smoothstep(3.,3.18,qRock.y);
       wood = mix(wood,spanWood.yxzw,fallen);
       vec4 sampleRock = mix(stone,wood,grottoPoint.w);
+      // A second frequency breaks up the centimetre-scale relief on
+      // the walls of the hollow. The array mip chain filters both passes.
+      vec4 flake = strata(qRock*vec3(5.7,2.3,5.7)+.31,axisRock,1.);
+      vec4 sand = strata(qRock*1.84+.27,axisRock,0.);
+      vec4 fineRock = mix(sand,flake,grottoPoint.w);
+      sampleRock.xyz += .59*fineRock.xyz;
       vec3 tiltRock = sampleRock.xyz - axisRock*dot(axisRock,sampleRock.xyz);
-      normal = normalize(normal + mat3(viewMatrix)*grottoBasis*tiltRock*.84);
+      normal = normalize(normal + mat3(viewMatrix)*grottoBasis*tiltRock*1.14);
       float spray = 1.-smoothstep(.37,1.24,length(qRock.xz-vec2(-1.26,-1.2)));
       float wetRock = max(spray*(1.-smoothstep(2.36,3.54,qRock.y)),1.-smoothstep(.87,1.28,qRock.y+.084*sampleRock.w));
       roughnessFactor=mix(.87,.175,wetRock);
       // The diffuse scan is already in the vertex colours. Keep the fine
       // fibres visible in shade without squaring the same shadows twice.
-      float detail = mix(clamp(stone.w*stone.w,.25,1.42),.54+.58*wood.w,grottoPoint.w);
+      float detail = mix(clamp(stone.w*stone.w,.28,1.72),clamp(1.+2.35*(wood.w-1.),.18,2.15),grottoPoint.w);
+      detail *= clamp(1.+1.27*(fineRock.w-1.),.48,1.69);
       diffuseColor.rgb*=detail*(1.-.29*wetRock);
     `,
       );

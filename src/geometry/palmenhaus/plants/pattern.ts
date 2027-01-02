@@ -65,7 +65,16 @@ export function veins(kind: string) {
       return [shade + vein * 144, shade + vein * 94, shade + vein * 98];
     }
     if (kind === 'fern' && x < 0.026 * (1 - v * 0.88)) return [93, 52, 45];
-    if (kind === 'banana' && x < 0.044 * (1 - v * 0.87)) return [255, 255, 213];
+    if (kind === 'banana') {
+      if (x < 0.044 * (1 - v * 0.87)) return [255, 255, 213];
+      // Corrugation and weathering track the two fans of parallel
+      // veins. Wind tears dry from the edge towards the midrib.
+      const crease = Math.cos(phase * 2 * pi + warp * 9);
+      const tip = Math.max(0, (x - 0.78) * 3.7 + (v - 0.91) * 0.45 + patches * 0.083);
+      const dry = Math.min(1, tip * tip * (0.35 + 0.59 * Math.cos(phase * 0.57) ** 2));
+      const value = 196 + 13 * crease + 23 * Math.exp(-lateral * 19) + patches * 5 + 22 * n;
+      return [value + dry * 52, value - dry * 61, value - dry * 104];
+    }
     const b =
       193 +
       4 * Math.cos(phase * 2 * pi) +

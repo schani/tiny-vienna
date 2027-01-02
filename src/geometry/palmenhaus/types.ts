@@ -3,6 +3,7 @@ import type * as THREE from 'three';
 
 /** All positions in terrace.ts metres, y includes the finished floor. */
 export interface Context {
+  shoulder?: (point: THREE.Vector3) => boolean;
   maxTextures: number;
   maxTextureSize: number;
   loader: THREE.TextureLoader;

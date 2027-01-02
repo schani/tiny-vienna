@@ -9,23 +9,40 @@ export async function crossing(group: THREE.Group, checkpoint: () => Promise<voi
   const r = s.random,
     bark = 0x665444,
     wood = 0x94816c;
+  // Allow for the vertical projection of the raking stringer at the
+  // high edge of a tread. Otherwise it breaks through the nosing.
+  const radius = 0.091;
+  const drop = rise / steps + 0.05 + radius * Math.hypot(1, rise / run) + 0.014;
   for (const [x, sign] of landings) {
     // The exposed side of the flight is a raking stringer over posts.
     // Support each tread from both ends, leaving soil visible below.
     for (const dz of [-0.63, 0.63]) {
       const start = x + sign * 0.76;
-      s.log([start, deck - 0.21, back + dz], [start + sign * run, deck - rise - 0.21, back + dz], 0.15, bark);
+      s.log([start, deck - drop, back + dz], [start + sign * run, deck - rise - drop, back + dz], radius, bark);
       for (const j of [0, 5, 10, 15]) {
         const foot = start + sign * ((j * run) / steps);
-        s.log([foot, 0.78, back + dz], [foot, deck - (rise * j) / steps - 0.21, back + dz], 0.095, bark);
+        s.log([foot, 0.78, back + dz], [foot, deck - (rise * j) / steps - drop, back + dz], 0.095, bark);
       }
     }
     for (let j = 0; j < steps; j++) {
       const y = deck - ((j + 1) * rise) / steps,
         u = x + sign * (0.76 + ((j + 0.5) * run) / steps);
-      s.box([u - sign * 0.13, y + 0.06, back], [0.032, rise / steps, 1.46], 0x776653, 0, 0.77 + r() * 0.2);
-      s.box([u, y - 0.025, back], [run / steps + 0.026, 0.05, 1.53], wood, 0, 0.93 + r() * 0.19);
-      if (j % 3 === 0) s.log([u, y - 0.1, back + 0.72], [u, y + 0.95, back + 0.72], 0.054, bark);
+      // A recessed riser under the projecting nose. Two boards per
+      // tread drain through a 5 mm gap onto the open stringers.
+      const depth = run / steps + 0.026;
+      s.box([u - sign * 0.121, y + (rise / steps - 0.05) / 2, back], [0.032, rise / steps - 0.05, 1.46], 0x776653, 0, 0.77 + r() * 0.2);
+      for (const half of [-1, 1]) {
+        const centre = u + (half * (depth + 0.005)) / 4;
+        s.box([centre, y - 0.025, back], [(depth - 0.005) / 2, 0.05, 1.53], wood, 0, 0.81 + r() * 0.32);
+        for (const end of [-1, 1]) {
+          const z = back + end * 0.622 + (r() - 0.5) * 0.009;
+          s.log([centre, y - 0.004, z], [centre, y + 0.001, z], 0.007, 0x817c70);
+        }
+      }
+      // A short bearing carries both halves across their drainage gap.
+      for (const dz of [-0.63, 0.63])
+        s.log([u, y - drop + rise / (2 * steps), back + dz], [u, y - 0.05, back + dz], 0.089, bark);
+      if (j % 3 === 0) s.log([u, y - 0.1, back + 0.72], [u, y + 1.006, back + 0.72], 0.054, bark);
     }
     s.log([x + sign * 0.76, deck + 0.94, back + 0.72], [x + sign * (run + 0.76), 1.84, back + 0.72], 0.065, wood);
   }
@@ -51,12 +68,12 @@ export async function crossing(group: THREE.Group, checkpoint: () => Promise<voi
     // belong to the continuous grotto surface.
   }
 
-  // Use the long axis of each board or post as its fibre direction.
-  // Each cut has its own growth rings and raised, worn centre.
+  // Keep the grain continuous around the nosing. A radial cut
+  // through the growth rings runs onto the face of the riser.
   const timber = new THREE.MeshStandardMaterial({ roughness: 0.83 });
   timber.onBeforeCompile = (shader) => {
     shader.vertexShader =
-      'varying vec4 grainCut;\n' +
+      'varying vec4 grainCut; varying vec3 fixings;\n' +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
         `
@@ -64,26 +81,41 @@ export async function crossing(group: THREE.Group, checkpoint: () => Promise<voi
       vec3 dimensions = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
       vec3 plank = position*dimensions;
       float seed = dot(instanceMatrix[3].xyz,vec3(3.41,7.27,2.31));
+      bool screw = dimensions.y < .009;
       bool post = dimensions.y > max(dimensions.x,dimensions.z);
       vec2 cut = post ? vec2(plank.y,plank.x+plank.z*.63) : dimensions.x>dimensions.z ? plank.xz : plank.zx;
-      grainCut=vec4(cut,seed,post ? 0. : max(0.,normal.y));
+      if (!post) cut.y += plank.y*.67;
+      grainCut=vec4(cut,fract(seed)*17.,post ? 0. : max(0.,normal.y));
+      fixings=vec3(position.xz, screw ? -1. : (dimensions.y < .055 && dimensions.z > 1.5 ? 1. : 0.));
     `,
       );
     shader.fragmentShader =
-      'varying vec4 grainCut;\n' +
+      'varying vec4 grainCut; varying vec3 fixings;\n' +
       shader.fragmentShader.replace(
-        '#include <roughnessmap_fragment>',
+        '#include <metalnessmap_fragment>',
         `
-      #include <roughnessmap_fragment>
+      #include <metalnessmap_fragment>
       vec2 timberUV = grainCut.xy + grainCut.z;
       float sweep = gNoise(timberUV*vec2(2.5,9.));
-      timberUV.y += .014*sweep;
-      float fibre = gNoise(timberUV*vec2(8.,186.));
-      float ring = 341.*timberUV.y+6.*sweep;
+      vec2 knot = grainCut.xy - vec2(.56*sin(grainCut.z*18.),.047*cos(grainCut.z*91.));
+      float radius = length(knot*vec2(.54,1.));
+      timberUV.y += .021*sweep + .019*exp(-24.*radius);
+      float fibre = gNoise(timberUV*vec2(8.,203.));
+      float ring = 419.*timberUV.y+6.*sweep+2.*fibre;
       float growth = sin(ring)*(1.-smoothstep(.55,3.,fwidth(ring)));
-      float wear = grainCut.w*(1.-smoothstep(.12,.49,abs(grainCut.x)+.06*fibre));
-      diffuseColor.rgb *= (.57+.47*fibre+.25*sweep+.095*growth)*(1.+.23*wear);
-      roughnessFactor = .85 - .26*wear;
+      float wear = grainCut.w*(1.-smoothstep(.12,.55,abs(grainCut.x)+.06*fibre));
+      float nail = length(vec2(fixings.x*.1555,abs(grainCut.x)-.622));
+      float iron = max(0.,fixings.z)*(1.-smoothstep(.005,.025,nail));
+      float knotShade = smoothstep(.21,.65,sin(grainCut.z*7.))*(1.-smoothstep(.007,.025,radius));
+      diffuseColor.rgb *= (.56+.40*fibre+.31*sweep+.104*growth)*(1.+.34*wear-.64*iron-.58*knotShade);
+      roughnessFactor = .88 - .32*wear;
+      if (fixings.z < 0.) {
+        vec2 slot = abs(fixings.xy);
+        float groove = max(min(slot.x,slot.y)-.115,max(slot.x,slot.y)-.61);
+        diffuseColor.rgb=vec3(.22,.19,.16)*(.16+.84*smoothstep(-.08,.12,groove));
+        metalnessFactor=.67;
+        roughnessFactor=.48;
+      }
     `,
       );
   };

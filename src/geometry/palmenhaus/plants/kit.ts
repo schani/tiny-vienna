@@ -28,6 +28,7 @@ export function pigment(map?: T.Texture, leaf = false) {
   return m;
 }
 export class Batch {
+  garden = false;
   parts = new Map<string, { g: T.BufferGeometry; m: T.Material; poses: T.Matrix4[]; colors: T.Color[] }>();
   put(id: string, geo: () => T.BufferGeometry, m: T.Material, p: Point, s: Point, q: T.Quaternion, c: number, k = 1) {
     let b = this.parts.get(id);

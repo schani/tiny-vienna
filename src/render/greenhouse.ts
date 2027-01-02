@@ -35,11 +35,19 @@ vec3 vaultLight(vec3 w, vec3 n, vec3 sky, vec3 beam, vec2 local) {
   }
   float faceWall = .5-.43*front;
   float faceFloor = .5-.48*n.y;
-  // The warm diffuse return through the old glass is visible even
-  // on the shaded plaster. Keep artificial light at its own white point.
-  vec3 daylight = mix(vec3(1.),vec3(1.39,1.09,1.10),smoothstep(.0,.23,gSolar.y));
-  return .83*daylight*(sky*min(1.,window) + wall*vec3(.78,.69,.54)*faceWall
-    + ground*vec3(.23,.18,.12)*faceFloor);
+  // The rear wall falls out of direct sun in the morning. Light
+  // still enters over the ridge and reaches the garden side of the
+  // floor. Project the opening onto the horizontal section (probes.mjs)
+  // and return that patch via the pale vault, even to upward normals.
+  float incidence = dot(gSolar.xz,garden);
+  float aperture = max(0.,(7.15*gSolar.y + 9.98*incidence)/12.4);
+  float roof = min(aperture,max(0.,gSolar.y));
+  vec3 scatter = (sky*.52+beam*roof*.085)*sun;
+  // Measure the sky tint on shaded plaster, separately from direct sun
+  // reflected by the wall. Leave artificial light at its own white point.
+  vec3 daylight = mix(vec3(1.),vec3(1.36,1.25,1.03),smoothstep(.0,.23,gSolar.y));
+  return .83*daylight*(sky*min(1.,window) + wall*vec3(.72,.68,.61)*faceWall
+    + ground*vec3(.23,.18,.12)*faceFloor + scatter*(.55+.45*n.y));
 }
 #endif
 `;

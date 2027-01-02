@@ -176,11 +176,26 @@ const clear = (x, z, a, b, c, d) => {
   return sq(x - a - t * (c - a)) + sq(z - b - t * (d - b));
 };
 const buffers = new Set();
-let wood = 0;
+let wood = 0,
+  heartwood = 0,
+  parapet = 0,
+  boards = 0,
+  screws = 0;
+const profile = Array.from({ length: 63 }, () => []);
 group.traverse((m) => {
   if (!m.isMesh) return;
   draws++;
   const g = m.geometry;
+  if (m.isInstancedMesh && ['Schmetterlinghaus edge', 'Schmetterlinghaus wood'].includes(m.name)) {
+    const matrix = m.instanceMatrix.array;
+    for (let i = 0; i < matrix.length; i += 16) {
+      const [x, y, z] = matrix.subarray(i + 12, i + 15);
+      if (Math.abs(z + 8.57) > 0.72 || y < 0.86 || Math.abs(x + 52.5) < 3.26) continue;
+      const width = Math.hypot(...matrix.subarray(i, i + 3));
+      if (Math.abs(width - 0.1555) < 0.0001) boards++;
+      if (Math.abs(width - 0.007) < 0.0001) screws++;
+    }
+  }
   if (m.name === 'Baumbrücke') {
     const { position: p, color, normal } = g.attributes;
     assert(color.normalized && normal.normalized);
@@ -192,6 +207,17 @@ group.traverse((m) => {
       const x = m.position.x + p.getX(j) * m.scale.x,
         z = m.position.z + p.getZ(j) * m.scale.z;
       const y = m.position.y + p.getY(j) * m.scale.y;
+      // Puppenkasten. Sample outside bark in a band with no branches
+      // or root flares. The grooves must be present in the mesh itself.
+      const u = x + 50,
+        v = z + 3.85,
+        radius = Math.hypot(u, v);
+      if (radius > 1.12 && radius < 1.38 && y > 4.8 && y < 5.2 && v > 0.25) {
+        profile[Math.floor(Math.atan2(v, u) * 20)].push(radius);
+      }
+      if (radius < 1.45 && v < -0.74 && y > 1.4 && y < 3.24 && color.getX(j) > 1.85 * color.getY(j) && color.getY(j) > 1.5 * color.getZ(j) && color.getX(j) > 0.16) heartwood++;
+      // A bake shortcut used to slice the upper ledge off at y = 4.25.
+      if (x > -53.7 && x < -51.3 && z > -7.65 && z < -6.62 && y > 4.65) parapet++;
       rock++;
       wood += g.attributes.woodShare.getX(j);
       if (y > 1.04 && y < 2.79) assert(clear(x, z, -56.4, -6.69, -48.4, -6.62) > 0.39 ** 2, `arch ${x},${y},${z}`);
@@ -239,4 +265,10 @@ for (let x = 8; x <= 320; x += 24) {
 }
 house.dispose(group);
 assert(wood > rock * 0.15 && wood < rock * 0.9 && bytes <= 6e6);
-console.log({ count, draws, triangles, bytes, rock, cafe, plants, terrace });
+const grooves = profile.filter((row) => row.length > 2 && Math.max(...row) - Math.min(...row) > 0.018).length;
+console.log({ count, draws, triangles, bytes, rock, cafe, plants, terrace, boards, screws, heartwood, grooves, parapet });
+assert(parapet > 50, 'missing rock return above the upper landing');
+assert.equal(boards, 2 * 18 * 2);
+assert.equal(screws, boards * 2);
+assert(heartwood > 40 && grooves >= 12, 'lost the torn bark or its relief');
+assert(triangles <= 419192 && readFileSync('public/data/grotto.bin').length <= 1862425, 'house exceeds the measured budget');

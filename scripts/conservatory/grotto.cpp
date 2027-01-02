@@ -58,7 +58,7 @@ F segment(P p, P a, P b, F r, F end) {
   return (q - d * t).len() - mix(r, end, t);
 }
 struct Sample {
-  F distance, bark, seam, grain, wet;
+  F distance, bark, seam, grain, wet, exposed;
 };
 // Bilinear repeat in the same right-handed texture frame as the shader.
 unsigned char heights[2][256][256];
@@ -83,6 +83,11 @@ F scan(P p, P normal, int n, int channel = -1) {
   return (a * relief(n, p.z, p.y, channel) + b * relief(n, p.x, p.z, channel) +
           c * relief(n, p.x, p.y, channel)) /
          (a + b + c + 1e-10f);
+}
+// The raised diagonal bole ends above the root flare. Its grain runs
+// across the standing trunk only where it protrudes through the bark.
+F leaning(P p) {
+  return sat((-p.z - 1.18f) * 3.5f) * sat((p.y - 2.96f) * 3.4f);
 }
 Sample field(P p, bool base = false) {
   F x = p.x, y = p.y, z = p.z;
@@ -118,12 +123,15 @@ Sample field(P p, bool base = false) {
   const F lipZ = z + (u < 0 ? 3.02f : 3.33f);
   F parapet = box(fabsf(u) - .858f, y - 4.13f, lipZ, .174f, .63f,
                   u < 0 ? 1.07f : 2.09f, .137f);
-  rock = soft(rock, parapet, .12f);
+  // Tour 6r. A single outcrop on the inside of the switchback.
+  F shoulder = box(x, y - 4.14f, z + 3.29f, 1.66f, .83f, .61f, .32f);
+  shoulder = max(shoulder, y - 4.93f + .17f * x - .13f * (z + 3.3f));
+  rock = soft(soft(rock, parapet, .12f), shoulder, .19f);
   const F bole =
       segment(p, {.72f, 3.91f, -4.26f}, {1.91f, 4.02f, -.18f}, 1.01f, 1.08f);
   const F radial = sqrtf(sq(u) + sq(z));
   F root = sat((3.06f - y) * .43f);
-  F trunk = max(radial - (1.25f + .24f * root), .42f - y);
+  F trunk = max(radial - (1.31f + .24f * root - .033f * max(0.f, y - 3.1f)), .42f - y);
   // Tour 7 left. The standing end is splintered. The opposite stump
   // has lost most of its crown, leaving the view along the vault open.
   F top = side > 0 ? 7.13f : 5.14f;
@@ -174,19 +182,26 @@ Sample field(P p, bool base = false) {
   if (base || mass > .26f)
     return {mass};
   F bark = sat(.5f + (rock - trunk) * 1.58f);
-  F grain = 0, offset = 0, seam = 0;
+  F grain = 0, offset = 0, seam = 0, exposed = 0;
   if (mass > -.22f) {
     // The structural normal, before relief, selects the projection planes.
     auto slope = [&](P d) { return (field(p + d, true).distance - mass) * 50; };
     P normal{slope({.02f, 0, 0}), slope({0, .02f, 0}), slope({0, 0, .02f})};
     if (bark < 1)
       grain = scan(p, normal, 0);
-    offset = -.32f * grain;
+    // Reserve the sub-centimetre crags for the sampled normal map.
+    // Intersect irregular cleavage planes instead of repeating beds.
+    F fold = noise(x * 1.9f, y * 1.7f, z * 2.1f);
+    F strata = min(fabsf(3.2f * x + 2.6f * y - 4.1f * z + fold - 13),
+                   fabsf(4.4f * x - 3.7f * y + 2.1f * z + 1.7f * fold + 8));
+    F crack = sat(1 - 5 * fabsf(sinf(strata)));
+    offset = -.15f * grain + .089f * fabsf(fold) + .052f * crack;
+    seam = (1 - bark) * crack;
     if (y < 1.76f && z > -2.3f && z < -1.4f)
       offset *= .56f;
     if (bark > 0) {
       // Rotate the willow fibres around the horizontal bole.
-      F along = sat((-z - .94f) * 2.4f) * sat((y - 2.65f) * 3);
+      F along = leaning(p);
       P q{x, mix(y, z, along), mix(z, -y, along)};
       P t{normal.x, mix(normal.y, normal.z, along),
           mix(normal.z, -normal.y, along)};
@@ -199,19 +214,55 @@ Sample field(P p, bool base = false) {
       // Bow the furrows around the root flare. Keep the horizontal logs
       // in their measured scan frame.
       F angle = atan2f(z, u);
-      F plates = 38 * angle + .97f * noise(2 * u, .91f * y, 2 * z) +
-                 .44f * sinf(3 * y + side);
-      F furrow = powf(.5f + .5f * cosf(plates), 4);
-      F standing = (1 - along) * sat((fabsf(x) - 1.65f) * 4);
+      F standing = (1 - along) * sat((fabsf(x) - 1.56f) * 4);
+      // Split plates follow the flare, with occasional forks. The
+      // modulation is periodic across atan2's branch cut.
+      F drift = noise(1.8f * u, .63f * y, 1.8f * z);
+      F phase = 67 * angle + 4.73f * drift +
+                1.77f * sinf(8 * angle + side + .43f * y) +
+                .39f * noise(u * 6, y * 1.8f, z * 6);
+      F fissure = sat((cosf(phase) - .29f) * 1.41f);
+      F fork = sat((cosf(91 * angle + 6 * drift + side) - .46f) * 1.85f);
+      F split = ((.036f + .011f * noise(u * 4, y * .77f, z * 4)) * sq(fissure) +
+                 .022f * fork * sat(1.2f * drift + .54f)) *
+                standing;
       offset =
-          mix(offset, -.205f * wood + .048f * standing * (furrow - .23f), bark);
+          mix(offset, -.056f * wood + split - .032f * standing * drift, bark);
+      seam += bark * sat(12 * split);
+      // Puppenkasten, facing the lower path. A torn sheet curls out
+      // above a stepped shelf of orange heartwood. Cut back successively
+      // deeper layers so the bottom ends of the fibres hang clear.
+      if (y < 3.29f && radial > .96f && z < -.56f && bark > .5f) {
+        F dx = side > 0 ? -.39f : .28f;
+        F across = u * sqrtf(1 - dx * dx) + z * dx;
+        F splinter =
+            noise(17 * across, side, 0) + .43f * noise(35 * across, 0, side);
+        F edge = fabsf(across + .037f * drift) - (side > 0 ? .47f : .34f);
+        F tear = 2.69f + .19f * noise(5 * across, side, 0) + .075f * splinter +
+                 .17f * side;
+        F gap = sat(-edge * 16) * sat((tear - y) * 30) * sat((y - 1.07f) * 3);
+        F ledge = sat((tear - .45f + .24f * splinter - y) * 26);
+        F recess = .098f + .095f * ledge + .036f * splinter + .018f * drift;
+        offset += gap * (recess - split) -
+                  .05f * sat(1 - fabsf(tear - y - .035f) * 6) * sat(-edge * 9);
+        exposed = gap * (1 - .71f * ledge);
+        seam = mix(seam, .61f * ledge + .26f * sat(splinter), gap);
+        // A pair of deep sockets left by broken branchlets.
+        for (int i : {-1, 1}) {
+          F hole =
+              sq((across - i * .146f) * 16) + sq((y - 2.48f - i * .132f) * 12);
+          F pit = sat(1.4f - hole) * gap;
+          offset += pit * .083f;
+          seam = max(seam, pit);
+        }
+      }
       grain = mix(grain, wood, bark);
     }
-    seam = sat(-grain * 3.5f);
+    seam = max(seam, sat(-grain * 2.2f));
   }
   F wet = max(sat((1.4f - y) * 2), sat(1.42f - fabsf(x + 1.9f) * 2) *
                                        sat((3.65f - y) * 2) * sat(z + 2.7f));
-  mass += offset * (hollow < .18f ? .44f : 1.f);
+  mass += offset * mix(.44f, 1.f, sat((3.6f - y) * 3));
   // Preserve a solid bed below the boards. Both openings are continuous
   // over the full height, including where the diagonal log meets them.
   if (fabsf(u) < .692f && z < -1.25f)
@@ -227,7 +278,7 @@ Sample field(P p, bool base = false) {
     mass = cut(mass, max(lower, corner), .116f);
   }
   mass = max({mass, .57f - y, -5.76f - z, fabsf(x) - 4.87f, z - 2.58f});
-  return {mass, bark, seam, grain, wet};
+  return {mass, bark, seam, grain, wet, exposed};
 }
 struct Vertex {
   P p;
@@ -259,7 +310,7 @@ int vertex(P p) {
   };
   P n{gradient({.02f, 0, 0}), gradient({0, .02f, 0}), gradient({0, 0, .02f})};
   P q = p, t = n;
-  if (p.z < -1.15f && p.y > 2.86f) {
+  if (leaning(p) > .5f) {
     q = {p.x, p.z, -p.y};
     t = {n.x, n.z, -n.y};
   }
@@ -276,10 +327,25 @@ int vertex(P p) {
     return mix(stone, wood * 2.29f, h.bark) * 255;
   };
   F r = colour(0), g = colour(1), b = colour(2);
+  // Pale weathered plates, interrupted by bark loss and moss on the
+  // wet shoulder facing the fall. Keep the exposed fibres warm.
+  F grey = (r + g + b) / 3;
+  F bleach = .55f * h.bark;
+  r = mix(mix(r, grey, bleach), 158, h.exposed);
+  g = mix(mix(g, grey, bleach), 110, h.exposed);
+  b = mix(mix(b, grey, bleach), 79, h.exposed);
+  F weather = sat((3.65f - p.y) * .64f) * sat(.72f + p.z * .18f + h.wet);
+  green = max(green,
+              h.bark * weather * sat(lichen + .51f * joint + .48f * drainage));
+  // Violet-grey artificial stone in the bridge return (6r).
+  F stone = (1 - h.bark) * (1 - .64f * sat(2 * joint));
+  r = mix(r, grey * 1.12f, .74f * stone);
+  g = mix(g, grey * .98f, .74f * stone);
+  b = mix(b, grey * 1.04f, .86f * stone);
   F lime = sat(.49f * lichen + .42f * drainage) * (1 - h.bark);
-  r = mix(r, 194, lime);
-  g = mix(g, 174, lime);
-  b = mix(b, 148, lime);
+  r = mix(r, 175, lime);
+  g = mix(g, 161, lime);
+  b = mix(b, 156, lime);
   vertices.push_back({p, mix(r, 78, green) * light, mix(g, 92, green) * light,
                       mix(b, 45, green) * light, h.bark});
   return vertices.size() - 1;
@@ -315,7 +381,7 @@ int main() {
         int n = i + j * W + layer;
         F x = X[i], y = Y[j], z = Z[k];
         // Avoid the entire empty volume above the two arch spans.
-        val[n] = y > 4.25f && (z < -1.59f || z > 1.59f ||
+        val[n] = y > 5.12f && (z < -1.59f || z > 1.59f ||
                                fabsf(fabsf(x) - 2.5f) > 1.55f)
                      ? 1
                      : field({x, y, z}).distance;

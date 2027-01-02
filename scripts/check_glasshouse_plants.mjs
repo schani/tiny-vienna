@@ -16,7 +16,16 @@ const {
   update,
   dispose,
 } = await import('data:text/javascript;base64,' + Buffer.from(script.outputFiles[0].contents).toString('base64'));
-const g = await grow({ checkpoint: async () => {} });
+const shoulder = new Vector3(-41.82, 2.37, -7.01);
+let visitor = false;
+const g = await grow({
+  checkpoint: async () => {},
+  shoulder(point) {
+    if (!visitor) return false;
+    point.copy(shoulder);
+    return true;
+  },
+});
 const frustum = new Frustum(),
   camera = new PerspectiveCamera(90, 1, 0.085, 2500);
 // Project actual body origins. This catches a missing batch or an
@@ -42,11 +51,50 @@ for (const [view, x, y, z, tx, tz] of [
   console.log(view, 'body centres within 3 m', pixels);
   assert(pixels.length >= 3);
 }
+// The live nursery link used to look down an empty corridor. Check
+// the whole cycle with a standing guest and with the room empty.
+camera.position.set(-40.006, 2.58, -6.7);
+camera.lookAt(-49, 2.94, -6.53);
+camera.fov = 62;
+camera.aspect = 11 / 7;
+camera.updateProjectionMatrix();
+camera.updateMatrixWorld();
+let min = Infinity,
+  max = 0,
+  landed = 0;
+for (let t = 0; t < 64; t++) {
+  visitor = t >= 32;
+  update(g, t, 0, ...camera.position.toArray(), true);
+  let count = 0;
+  for (let i = 0; i < insects.count; i++) {
+    const p = new Vector3().fromArray(insects.instanceMatrix.array, i * 16 + 12);
+    if (p.distanceTo(shoulder) < 0.013 && visitor) landed++;
+    if (p.distanceTo(camera.position) > 4.6) continue;
+    p.project(camera);
+    if (Math.abs(p.x) < 1 && Math.abs(p.y) < 1 && Math.abs(p.z) < 1) count++;
+  }
+  min = Math.min(count, min);
+  max = Math.max(count, max);
+}
+console.log('nursery view over 64 seconds', { min, max, landed });
+assert(min >= 5 && landed > 0);
+camera.fov = 90;
+camera.aspect = 1;
+camera.updateProjectionMatrix();
+visitor = false;
+// The last eight butterflies leave the nursery corridor at dusk.
+update(g, 64, 1, ...camera.position.toArray(), true);
+const roost = [];
+for (let i = insects.count - 8; i < insects.count; i++) {
+  const p = new Vector3().fromArray(insects.instanceMatrix.array, i * 16 + 12);
+  assert(roost.every((q) => q.distanceTo(p) > 0.09), 'overlapping butterflies at rest');
+  roost.push(p);
+}
 // Check shoot geometry in local space. A triangle spanning two leaf
 // bases turns the inside of a shrub into a fan of long, solid sheets.
 const inspected = new Set();
 g.traverse((m) => {
-  if (!['fig', 'calathea', 'caryota', 'dracaena', 'creeping fig'].includes(m.name) || inspected.has(m.geometry)) return;
+  if (!['fig', 'upper fig', 'calathea', 'caryota', 'dracaena', 'creeping fig'].includes(m.name) || inspected.has(m.geometry)) return;
   inspected.add(m.geometry);
   const {
     index,

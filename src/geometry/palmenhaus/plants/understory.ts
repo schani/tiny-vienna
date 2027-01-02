@@ -37,13 +37,14 @@ export function shoot(kind: Species, pairs = 10) {
       // Two changes of tangent. The tip of an outward twig can see
       // most of the vault, whereas the fork is shaded by the whole crown.
       const reach = Math.min(1, Math.hypot(a.x, a.z) * 3.1 + a.y * 0.45);
-      const tint = new T.Color(R() < 0.055 ? 0xdea13e : col).multiplyScalar(
+      const tint = new T.Color(R() < 0.055 ? 0x82904d : col).multiplyScalar(
         (0.21 + 0.84 * reach ** 2) * (0.65 + 0.65 * R()),
       );
       const bend = 0.15 + 0.34 * R(),
         twist = 0.31 * R() - 0.155;
-      for (let i = 0; i <= 3; i++) {
-        const t = i / 3,
+      const segments = pairs === 3 ? 3 : 5;
+      for (let i = 0; i <= segments; i++) {
+        const t = i / segments,
           base = p.length / 3;
         for (const side of [-1, 1]) {
           const v = new V(side * w * 0.5, l * t * (twist * side - bend * t), l * t).applyQuaternion(q).add(a);
@@ -53,10 +54,10 @@ export function shoot(kind: Species, pairs = 10) {
       }
       return;
     }
-    const color = new T.Color(R() < 0.052 ? 0xc68537 : col).multiplyScalar(0.45 + 0.68 * R());
+    const color = new T.Color(R() < 0.052 ? 0x7b873c : col).multiplyScalar(0.45 + 0.68 * R());
     const curl = kind === 'dracaena' ? 0.74 : 0.19 + R() * 0.28;
     const fan = kind === 'caryota',
-      N = kind === 'dracaena' ? 7 : kind === 'calathea' ? 5 : 3;
+      N = kind === 'dracaena' ? 8 : kind === 'calathea' ? 7 : 4;
     let old = 0;
     for (let i = 0; i <= N; i++) {
       const t = i / N,
@@ -100,7 +101,7 @@ export function shoot(kind: Species, pairs = 10) {
           R() * 0.96 - 0.17,
           0.119 + 0.152 * R(),
           0.113 + 0.092 * R(),
-          i > 4 ? 0x819956 : 0x598145,
+          i > 4 ? 0x608245 : 0x466632,
         );
     }
   } else if (kind === 'caryota') {
@@ -125,7 +126,7 @@ export function shoot(kind: Species, pairs = 10) {
     const cane = kind === 'dracaena';
     const top = new V(0, cane ? 0.79 : 0, 0);
     if (cane) stem(o, top, 0.043);
-    const n = cane ? 27 : 13;
+    const n = cane ? 23 : 10;
     for (let i = 0; i < n; i++) {
       const a = i * 2.4,
         t = i / n,
@@ -136,8 +137,8 @@ export function shoot(kind: Species, pairs = 10) {
         a,
         0.08 + 1.38 * t,
         cane ? 0.71 - 0.18 * t : 0.27 + 0.32 * R(),
-        cane ? 0.118 : 0.126 + 0.166 * R(),
-        cane ? 0x788c59 : 0x9ac46e,
+        cane ? 0.118 : 0.146 + 0.194 * R(),
+        cane ? 0x788c59 : 0x6b9858,
       );
     }
   }
@@ -152,8 +153,10 @@ export async function understory(group: T.Group, checkpoint: () => Promise<void>
   const maps = new Map<Species, T.MeshStandardMaterial>(),
     models = new Map<Species, T.BufferGeometry>();
   for (const k of species) {
-    maps.set(k, k === 'fig' ? await sprig() : pigment(await veins(k), true));
-    models.set(k, shoot(k, 9));
+    const lamina = k === 'fig' ? await sprig() : pigment(await veins(k), true);
+    lamina.roughness = k === 'calathea' ? 0.52 : k === 'dracaena' ? 0.59 : 0.55;
+    maps.set(k, lamina);
+    models.set(k, shoot(k, 7));
     await checkpoint();
   }
   function plant(k: Species, x: number, y: number, z: number, s: number, yaw = R() * 6.28) {
@@ -312,6 +315,58 @@ export async function understory(group: T.Group, checkpoint: () => Promise<void>
     plant('fig', -48.05 - i * 0.192, 0.875, -1.42 - 0.42 * R(), 1.3 + R() * 1.48);
     plant('fig', -54.7 + R() * 3.5, 3.63, -7.76 + 0.62 * R(), 0.67 + R() * 1.63);
   }
+  // Layer the bank from low prayer plants into the taller wall of
+  // Ficus. Keep the feed dishes, cabinet and stair nosings clear.
+  for (const [x, z, h] of [
+    [-43.53, -8.68, 4.85],
+    [-39.85, -8.42, 4.2],
+    [-38.03, -8.44, 3.7],
+    [-55.95, -5.82, 4.84],
+    [-48.53, -4.45, 3.63],
+    [-44.52, -4.83, 2.94],
+    [-41.35, -4.57, 3.78],
+    [-53.02, -7.6, 1.44],
+  ]) {
+    for (let i = 0; i < 12; i++) {
+      const a = 2.4 * i,
+        dx = 0.32 * Math.cos(a),
+        dz = 0.28 * Math.sin(a);
+      plant('fig', x + dx, h < 2 ? 3.71 : 0.88, z + dz, h * (0.63 + 0.45 * R()));
+    }
+  }
+  for (const d of sites) {
+    const u = offset(d, R() * 6.28, 0.25, 0);
+    if (
+      line.some((p) => p.distanceToSquared(u) < 1.35) ||
+      wing.fruit.some(([a, , b]) => (u.x - a) ** 2 + (u.z - b) ** 2 < 0.32)
+    )
+      continue;
+    plant('calathea', u.x, 0.881, u.z, 0.52 + 0.45 * R());
+  }
+  // Tour 6f looks through the crowns growing out of the two rock
+  // shoulders. Keep these silhouettes when thinning the beds below.
+  const canopy = new Batch();
+  for (const [x, y, z, h, spread] of [
+    [-52.43, 3.69, -5.01, 2.35, 1.06],
+    [-52.58, 4.29, -7.06, 2.13, 1.14],
+    [-56.81, 0.87, -6.44, 6.3, 0.56],
+    [-54.6, 3.8, -4.98, 2.2, 0.29],
+  ]) {
+    for (let j = 0; j < 10; j++) {
+      const a = j * 2.4;
+      canopy.put(
+        'upper fig',
+        () => shoot('fig', 4),
+        maps.get('fig')!,
+        new V(x + spread * Math.cos(a), y, z + 0.23 * Math.sin(a)),
+        new V(1.62, h * (0.67 + 0.46 * R()), 1.49),
+        new T.Quaternion().setFromEuler(new T.Euler(0.09 * Math.sin(a), a, 0.08 * Math.cos(a))),
+        0xdceada,
+        0.68 + 0.42 * R(),
+      );
+    }
+  }
+  for (const mesh of canopy.meshes()) group.add(mesh);
   for (const mesh of litter.meshes()) {
     mesh.castShadow = false;
     group.add(mesh);
@@ -323,16 +378,16 @@ export async function understory(group: T.Group, checkpoint: () => Promise<void>
       mesh.computeBoundingSphere();
       // Thin complete shoots in two passes. Keep a core through the
       // longest sight line. Contract the last shoots before dropping them.
-      if (mesh.name === 'fig' || mesh.name === 'calathea') {
+      if (mesh.name === 'fig' || mesh.name === 'calathea' || mesh.name === 'caryota') {
         const base = mesh.instanceMatrix.array.slice(),
           n = mesh.count,
           c = mesh.boundingSphere!.center;
-        const core = Math.ceil(n * 0.15),
-          mid = Math.ceil(n * 0.43);
+        const core = Math.ceil(n * (mesh.name === 'caryota' ? 0.31 : 0.07)),
+          mid = Math.ceil(n * (mesh.name === 'caryota' ? 0.55 : 0.26));
         let previous = -1;
         thin.push((x, y, z) => {
           const d = Math.hypot(c.x - x, c.y - y, c.z - z),
-            fade = 2 - T.MathUtils.smoothstep(d, 4.2, 7.4) - T.MathUtils.smoothstep(d, 7.6, 12.4);
+            fade = 2 - T.MathUtils.smoothstep(d, 2.1, 3.85) - T.MathUtils.smoothstep(d, 4.1, 7.45);
           if (fade === previous) return;
           previous = fade;
           mesh.count = fade > 1 ? n : fade > 0 ? mid : core;

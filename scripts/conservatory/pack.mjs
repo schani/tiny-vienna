@@ -9,7 +9,7 @@ const n = bytes.readUInt32LE(),
 const index = new Uint32Array(bytes.buffer, bytes.byteOffset + 4 + 28 * n, (bytes.length - 4 - 28 * n) / 4);
 const attributes = new Float32Array(n * 3);
 for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) attributes[i * 3 + c] = source[i * 7 + c + 3] / 255;
-const [tri, error] = opt.simplifyWithAttributes(index, source, 7, attributes, 3, [0.024, 0.024, 0.024], null, 154000 * 6, 0.03, [
+const [tri, error] = opt.simplifyWithAttributes(index, source, 7, attributes, 3, [0.024, 0.024, 0.024], null, 146000 * 6, 0.03, [
   'ErrorAbsolute',
   'PreserveFolds',
 ]);
@@ -42,6 +42,22 @@ for (let i = 0; i < tri.length; i += 3) {
     normals[c + k] += q;
   }
 }
+// Smooth the shading across the irregularly sized triangles left by
+// simplification. Give each neighbour a vote independent of face area,
+// rejecting opposing normals across folds and at the torn edges.
+const smooth = new Float32Array(normals.length);
+for (let i = 0; i < normals.length; i += 3) {
+  const inv = 1 / (Math.hypot(normals[i], normals[i + 1], normals[i + 2]) || 1);
+  for (let c = i; c < i + 3; c++) smooth[c] = 4 * (normals[c] *= inv);
+}
+for (let i = 0; i < tri.length; i++) {
+  const a = 3 * tri[i],
+    b = 3 * tri[i % 3 === 2 ? i - 2 : i + 1];
+  const cos = normals[a] * normals[b] + normals[a + 1] * normals[b + 1] + normals[a + 2] * normals[b + 2];
+  if (cos < 0.25) continue;
+  for (let c = 0; c < 3; c++) smooth[a + c] += cos * normals[b + c];
+}
+normals.set(smooth);
 const blocks = [];
 for (let i = 0; i < tri.length;) {
   const local = new Map(),

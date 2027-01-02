@@ -8,10 +8,34 @@ export function nursery(b: Batch, x: number, y: number, z: number) {
   const wax = pigment();
   wax.vertexColors = true;
   wax.roughness = 0.29;
+  // The concealed strip below the upper rail illuminates the hanging
+  // pupae. The stepped rail shades the glass itself from the light.
+  wax.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <color_fragment>',
+      `#include <color_fragment>
+      vec3 localLight = cameraPosition - vViewPosition*mat3(viewMatrix);
+      float lightDistance = max(.2,6.047-localLight.y);
+      totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.64,.28)*(.46/(.16+lightDistance*lightDistance));
+    `,
+    );
+  };
+  const strip = pigment();
+  strip.emissive.set(0xffca7d);
+  strip.emissiveIntensity = 2.84;
+  b.put(
+    'pupa light',
+    () => new T.BoxGeometry(),
+    strip,
+    new V(x, y + 1.991, z),
+    new V(2.23, 0.019, 0.11),
+    identity,
+    0xffda88,
+  );
   const R = random(368),
     glass = pigment();
   glass.transparent = true;
-  glass.opacity = 0.13;
+  glass.opacity = 0.038;
   glass.depthWrite = false;
   glass.roughness = 0.09;
   const box = (a: number, h: number, d: number, w: number, l: number, t: number, c: number, pane = false) =>
@@ -25,14 +49,53 @@ export function nursery(b: Batch, x: number, y: number, z: number) {
       c,
     );
   box(0, 0.41, 0, 2.32, 0.82, 0.63, 0x58422f);
-  box(0, 0.84, 0, 2.41, 0.045, 0.69, 0x9b886f);
-  box(0, 2.02, 0, 2.36, 0.04, 0.69, 0x715237);
-  box(0, 1.43, -0.314, 2.32, 1.15, 0.019, 0xab916e);
+  box(0, 0.84, 0, 2.41, 0.045, 0.69, 0x513b29);
+  box(0, 2.02, 0, 2.36, 0.04, 0.69, 0x392b21);
+  box(0, 1.43, -0.314, 2.32, 1.15, 0.019, 0x533f2a);
   for (const s of [-1, 1]) {
     box(s * 1.157, 1.43, 0, 0.005, 1.15, 0.64, 0x9bbec0, true);
     for (const d of [-0.32, 0.32]) box(s * 1.16, 1.43, d, 0.019, 1.15, 0.018, 0x493b2c);
     box(s * 0.579, 1.43, 0.32, 1.157, 1.15, 0.004, 0xb9e4e5, true);
     box(s * 0.581, 1.43, 0, 0.021, 1.15, 0.023, 0x604526);
+  }
+  // Tour 3r. The original copy is too small to transcribe. Use a
+  // short German explanation on the angled plaque beside the case.
+  if (typeof document !== 'undefined') {
+    const sign = document.createElement('canvas');
+    sign.width = 768;
+    sign.height = 384;
+    const ctx = sign.getContext('2d')!;
+    ctx.fillStyle = '#ebe1c9';
+    ctx.fillRect(0, 0, 768, 384);
+    ctx.strokeStyle = '#596642';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(10, 10, 748, 364);
+    ctx.fillStyle = '#365137';
+    ctx.font = 'bold 58px Georgia,serif';
+    ctx.fillText('Der Puppenkasten', 42, 85);
+    ctx.fillStyle = '#352d24';
+    ctx.font = '32px system-ui';
+    for (const [j, line] of [
+      'Ei  ·  Raupe  ·  Puppe  ·  Schmetterling',
+      'In der Puppe verwandelt sich die Raupe.',
+      'Nach dem Schlüpfen entfaltet der Falter',
+      'seine Flügel und lässt sie trocknen.',
+    ].entries())
+      ctx.fillText(line, 43, 155 + 54 * j);
+    const map = new T.CanvasTexture(sign);
+    map.colorSpace = T.SRGBColorSpace;
+    const centre = new V(x + 0.72, y + 0.71, z + 0.384);
+    const q = new T.Quaternion().setFromAxisAngle(new V(1, 0, 0), -0.42);
+    b.put('plaque', () => new T.BoxGeometry(), b.solid, centre, new V(0.64, 0.33, 0.036), q, 0x493a2b);
+    b.put(
+      'pupa legend',
+      () => new T.PlaneGeometry(),
+      pigment(map),
+      centre.clone().add(new V(0, 0, 0.019).applyQuaternion(q)),
+      new V(0.61, 0.305, 1),
+      q,
+      0xffffff,
+    );
   }
   for (let i = 0; i < 265; i++)
     b.ball(new V(x + 2.27 * (R() - 0.5), y + 0.87, z + 0.58 * (R() - 0.5)), 0.03, 0.015, 0.026, i % 3 ? 0xbda17d : 0x8a6e50);
