@@ -28,7 +28,7 @@ async function checkData(file, length) {
       const x = planes[k + 3], y = planes[k + 12], w = planes[k + 13], h = planes[k + 14];
       assert([x, y, w, h].every(Number.isInteger), file);
       assert(x >= 1 && y >= 1 && w > 0 && h > 0 && x + w < 1920 && y + h < 4 * 94, file);
-      assert(planes[k + 11] > 0 && planes[k + 19] > 0 && planes[k + 23] > 0, file);
+      assert(planes[k + 11] > 0 && Math.abs(planes[k + 19]) > 0 && planes[k + 23] > 0, file);
     }
   }
   for (const body of [gzip, plain]) {

@@ -125,6 +125,11 @@ for channel, name in enumerate(['day','lamp']):
     table[:len(boards),4+channel,3] = np.clip(np.nan_to_num(gains,nan=fallback),.08,1.2)
 
 
+# Negative paper gain marks bare ink applied to the wall itself.
+for i, board in enumerate(boards):
+    if board.get('painted'):
+        table[i, 4, 3] *= -1
+
 out = Path('public/data/interiors')/slug/'detail'/'signs.gz'
 out.write_bytes(gzip.compress(table.tobytes()+strip.tobytes(), compresslevel=9, mtime=0))
 print(slug,len(boards),len(labels),out.stat().st_size)

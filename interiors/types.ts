@@ -19,7 +19,7 @@ export interface Interior {
   /** a corner shop has a second one: the plane through `at`, turned by `turn` radians about the y axis */
   side?: { at: [x: number, z: number]; turn: number; x0: number; x1: number; y0: number; y1: number };
   /** Print asset stem, excluding a numeric tile suffix. The source stays offline. */
-  boards?: Record<string, { photo: string; source?: string; sharp?: boolean }>;
+  boards?: Record<string, { photo: string; source?: string; sharp?: boolean; painted?: boolean }>;
   things: Thing[];
   lamps: Lamp[];
 }

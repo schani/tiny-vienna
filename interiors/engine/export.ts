@@ -6,7 +6,13 @@ import { room } from 'shop-model';
 
 const r: Interior = process.env.REAR_ONLY ? room('rear') : room();
 const dir = process.argv[2];
-const { things, lamps, size, shop, side } = r;
+const { lamps, size, shop, side } = r;
+// Painted lettering uses the signed-distance ink only. Leave the plaster
+// and its lighting intact instead of tracing a second, pale rectangle.
+const things = r.things.filter(({ surface }) => {
+  const name = surface.map?.split('/').pop()?.replace(/\.png$/, '');
+  return !name || !r.boards?.[name]?.painted;
+});
 if (process.env.REAR_ONLY && !things.some(t => t.surface.indirectOnly)) throw Error('Missing display partition');
 const slug = process.argv[3] ?? r.slug;
 const a = { ...r.aperture };

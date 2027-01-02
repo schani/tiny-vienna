@@ -58,7 +58,7 @@ export function room(): Interior {
       box(trim, 0, 2.18, 0.025, 6.92, 0.044, 0.05);
       for (let k = 0; k < 7; k++) box(trim, k - 3, 1.23, 0.015, 0.041, 1.87, 0.03);
       box({ ...finish(white), glow: [2.8, 2.24, 1.76] }, 0, 2.307, 0.058, 6.92, 0.014, 0.031);
-      for (let k = 0; k < 4; k++) strip(-2.57 + k * 1.71, 2.33, 0.057, 1.67, 407);
+      for (let k = 0; k < 4; k++) strip(-2.57 + k * 1.71, 2.33, 0.057, 1.67, 830);
       const x = side * 1.5;
       box(metal, x, 1.45, 0.037, 0.79, 1.164, 0.042);
       print(side === 1 ? 'tafel' : 'karte', x, 1.45, 0.059, 0.767, 1.14);
@@ -83,7 +83,7 @@ export function room(): Interior {
     round(dark, 0, (4.115 + y + r) / 2, z, 0.004, 4.115 - y - r);
     round(metal, 0, y + r, z, 0.028, 0.045);
     oval({ ...finish(white), glow: [4, 3.5, 2.9] }, 0, y, z, r, r, r, 48);
-    s.room.lamps.push({ kind: 'ball', at: [0, y, z], r, lm: 2970, color: [1, 0.874, 0.74] });
+    s.room.lamps.push({ kind: 'ball', at: [0, y, z], r, lm: 4050, color: [1, 0.8, 0.64] });
   }
   // The operator's axial view shows a transverse checked arch at the
   // entrance, then a much shallower plaster vault above the two pendants.
@@ -109,12 +109,13 @@ export function room(): Interior {
   arch('plaster', 1.3, 0.495, 3.661, 0, 5.055, false);
   arch('reveal', 0.62, 0.62, 2.39, 0, 0.45, true);
   for (const side of [-1, 1]) {
-    const reveal = new PlaneGeometry(0.45, 2.106);
+    const reveal = new PlaneGeometry(0.45, 2.388);
     const { uv } = reveal.attributes;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * 0.45) / 0.26, (uv.getY(i) * 2.106) / 0.26);
-    s.put('return', () => reveal, checked, s.pose(side * 0.62, 1.337, -0.225, -side * turn));
-    box(trim, side * 0.96, 1.195, -0.225, 0.68, 2.39, 0.45, 0.006);
-    box(trim, side * 0.631, 0.142, -0.225, 0.031, 0.284, 0.45, 0.006);
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * 0.45) / 0.26, (uv.getY(i) * 2.388) / 0.26);
+    s.put('return', () => reveal, checked, s.pose(side * 0.62, 1.196, -0.225, -side * turn));
+    // The previous plaster face was coplanar with the checked return.
+    // Recess it by the thickness of the covering, down to floor level.
+    box(trim, side * 0.962, 1.195, -0.225, 0.676, 2.39, 0.45, 0.004);
   }
   // Fill the back of the entrance wall above and beside the opening.
   const back = new PlaneGeometry(1.24, 1.77, 96, 1);
@@ -199,6 +200,10 @@ export function room(): Interior {
   box(ink, -0.405, 1.15, -6.57, 1.66, 2.29, 0.14);
   for (const x of [-1.237, -0.405, 0.427]) box(trim, x, 1.14, -6.283, 0.069, 2.28, 0.56);
   for (const y of [0.91, 1.22, 1.66, 2.109, 2.23]) box(white, -0.405, y, -6.284, 1.72, 0.044, 0.565);
+  for (const y of [1.66, 2.109]) {
+    box({ ...finish(white), glow: [2.1, 1.84, 1.51] }, -.405, y-.027, -6.045, 1.569, .01, .021);
+    strip(-.405, y-.04, -6.046, 1.55, 255);
+  }
   box(trim, -0.405, 0.445, -6.283, 1.64, 0.89, 0.56);
   for (let j = 0; j < 4; j++) {
     const x = -1.036 + j * 0.414;
@@ -293,11 +298,16 @@ export function room(): Interior {
     );
   // Sky entering high in the doorway reaches the queue. Light bouncing off
   // the pavement comes through the foot of the glass onto the vault.
+  // Diffuse daylight through the glazed entrance, measured on the
+  // white counter and the sides of the queue in the operator's photo.
+  s.room.lamps.push({ kind:'daySpot', at:[0,.92,.025], to:[-.23,-.464,-3.24], beam:28, r:.43, lm:1550, color:[.7,.841,1] });
+  for (const side of [-1,1])
+    s.room.lamps.push({ kind:'daySpot', at:[0,1.58,.025], to:[1.3*side,-.25,-2.8], beam:31, r:.34, lm:4660, color:[1,.93,.88] });
   for (const [height, dy, lm] of [
     [2.58, -2.58, 2780],
-    [0.32, 3.84, 3080],
+    [0.32, 3.84, 3350],
   ]) {
-    s.room.lamps.push({ kind: 'daySpot', at: [0, height, 0.025], to: [0, dy, -2.08], beam: 42, r: 0.46, lm, color: [0.91, 0.945, 1] });
+    s.room.lamps.push({ kind: 'daySpot', at: [0, height, 0.025], to: [0, dy, -2.08], beam: 42, r: 0.46, lm, color: height<1 ? [1,.81,.681] : [.91,.945,1] });
   }
   const photo = 'https://www.eis-greissler.at/wp-content/uploads/2023/02/eisladen-wien-innere-stadt.jpg';
   s.room.boards = {
@@ -308,7 +318,7 @@ export function room(): Interior {
     },
     karte: { photo, sharp: true },
     tafel: { photo, sharp: true },
-    wort: { photo, sharp: true },
+    wort: { photo, sharp: true, painted: true },
   };
   return s.room;
 }

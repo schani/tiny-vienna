@@ -5,7 +5,8 @@ The local JSON maps slug to a photo filename or [filename,x0,y0,x1,y1]
 with a normalized crop of the interior. Photos stay outside the repository.
 To check matched areas, pass --regions scripts/shop_light_regions.json.
 The regions use normalized coordinates in the cropped reference and the
-trimmed 1.5 m aperture. Keep photos local and point --photos to matching
+trimmed 1.5 m aperture. A room can specify "distance" in metres to match
+the photo for light measurements only. Point --photos to matching
 sources. Each compared region must agree within six L* units. Any patch
 of uncovered black or more than 0.1% isolated edge outliers fails the check.
 Use --save DIR to inspect the projected panes. The view outside the opening
@@ -29,16 +30,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from check_shop_fragments import captures, display_pass, root, view
 
 
-def aperture(room, eye):
+def aperture(room, eye, distance=1.5):
     # Independently intersect the camera frustum with the real aperture.
     # A wall below a high sill must not be counted as an unobserved floor.
     v, u = np.ogrid[:480, :900]
     u = (u+.5-450)/450
     v = (240-v-.5)/450
-    t = eye/1.5
+    t = eye/distance
     den = np.maximum(1+t*u, .05)
-    x = eye + 1.5*(u-t)/den
-    y = 1.68 + 1.5*v*np.hypot(1,t)/den
+    x = eye + distance*(u-t)/den
+    y = 1.68 + distance*v*np.hypot(1,t)/den
     w, h = room['projection']
     sill = room['sill']
     p = (y-1.70)/h + (1.70-sill)/(room['top']-sill)
@@ -132,7 +133,14 @@ def measure(folder, room, options, photos):
     if photos is not None:
         ref = reference(photos[slug], options.photos.parent)
         photo = float(lightness(ref).mean())
-        fields = options.regions.get(slug, {})
+        fields = dict(options.regions.get(slug, {}))
+        distance = fields.pop('distance', 1.5)
+        if distance != 1.5:
+            if goods or distance <= 0:
+                raise ValueError(f'Unsupported reference distance for {slug}')
+            im = view(folder, inputs, 0., distance=float(distance), room=room)
+            pane, _ = aperture(room, 0., distance)
+            front = Image.fromarray(im[:, :, :3][pane.any(axis=1)][:, pane.any(axis=0)])
         wanted = patches(ref, fields, 0)
         found = patches(front, fields, 1)
         for name, target in wanted.items():

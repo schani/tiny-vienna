@@ -77,6 +77,7 @@ for (const { slug, signs } of rooms) {
       if (source?.sharp)
         boards.push({
           file: surface.map,
+          painted: source.painted,
           center: [x - aperture.x0, y, z],
           right: [(m[0] * width) / w, (m[1] * width) / w, (-m[2] * width) / w, w],
           up: [(m[4] * height) / h, (m[5] * height) / h, (-m[6] * height) / h, h],

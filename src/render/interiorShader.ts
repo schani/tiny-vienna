@@ -526,7 +526,8 @@ vec3 iSignsAt(vec3 c,vec2 origin,vec2 slope,float hit,float night){
     float footprint=max(length(dx)*scale.x,length(dy)*scale.y);
     float ink=clamp(.5+(sd*255.-128.)/(24.*max(.85,footprint)),0.,1.);
     vec4 paper=iCards[k+4],type=iCards[k+5];
-    vec3 light=mix(vec3(paper.w),vec3(1.1,.97,.78)*type.w,night);
+    vec3 light=mix(vec3(abs(paper.w)),vec3(1.1,.97,.78)*type.w,night);
+    if(paper.w<0.)return mix(c,type.rgb*light,ink);
     vec3 printColour=mix(paper.rgb,type.rgb,ink);
     // Double gold rule in original page coordinates. Integrate its area
     // over a pixel so the hairline fades instead of flickering.
