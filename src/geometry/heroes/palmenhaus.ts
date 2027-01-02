@@ -331,6 +331,10 @@ function pavilion(p: Part, g: Glass, butterflies: boolean) {
     const x = s * (butterflies ? 2.95 : 3.04);
     q.box(STONE, x - 0.62, x + 0.62, 0, 0.98, zf, zf + 1.15);
     ionic(q, x, zf + 0.55, 0.98, butterflies ? 8 : 7.85, 0.42);
+    if (!butterflies) {
+      q.curve(() => carve(q, ROUGH, swag(x - 0.32, x + 0.32, 7.67, zf + 1.02, 0.105, 0.047, 0.19)));
+      q.stain(x - 0.49, x + 0.49, 7.89, 8.44, zf + 0.953, false);
+    }
     q.box(STONE, x - 0.5, x + 0.5, butterflies ? 8 : 7.85, 8.6, zf, zf + 0.95);
     q.run([[x - 0.6, zf], [x - 0.6, zf + 0.95], [x + 0.6, zf + 0.95], [x + 0.6, zf]], mould, STONE);
     q.box(ROUGH, x - 1.1, x + 1.1, 9.38, 9.44, zf, zf + 1.6);
@@ -608,21 +612,56 @@ function wing(p: Part, g: Glass, lamp: Part, dir: 1 | -1) {
   for (const u of ribs.slice(0, 7)) palm(p, X(u + 2.1), 0.9, -3 + 1.1 * Math.sin(u * 2.3), 4.2 + 1.5 * Math.abs(Math.sin(u)), u);
 }
 
+/** Dressed limestone, small rounds on the exposed arrises. The radius
+ * varies along the top edge where chips take more of the corner away. */
+function dressed(p: Part, x: number, z: number, w: number, d: number, lo: number, hi: number) {
+  const edge = (y: number, inset: number, worn: boolean): V3[] => {
+    const ring: V3[] = [];
+    for (const [i, [u, v]] of [[-1, 1], [1, 1], [1, -1], [-1, -1]].entries()) {
+      const r = 0.018 - inset;
+      for (let k = 0; k <= 3; k++) {
+        const a = (-1 + i + k / 3) * Math.PI / 2;
+        ring.push([x + u * (w - 0.018) + r * Math.sin(a), y, z + v * (d - 0.018) + r * Math.cos(a)]);
+      }
+    }
+    if (worn) for (const a of [2, 7, 11]) ring[a][1] -= 0.006 * (1 + Math.sin(13 * x + a));
+    return ring;
+  };
+  const layers = [edge(lo, 0.012, false), edge(lo + 0.012, 0, false), edge(hi - 0.016, 0, true),
+    edge(hi - 0.004, 0.006, true), edge(hi, 0.016, false)];
+  for (let j = 1; j < layers.length; j++) {
+    const a = layers[j - 1], b = layers[j];
+    for (let k = 0; k < a.length; k++) {
+      const u = (k + 1) % a.length;
+      p.quad('hewn#dedad1', a[k], a[u], b[u], b[k]);
+    }
+  }
+  const top = layers[4];
+  for (let i = 0; i < top.length; i++) {
+    const j = (i + 1) % top.length;
+    p.tri('hewn#c5c3af', top[i], top[j], [x, hi, z]);
+    p.tri(ROUGH, layers[0][j], layers[0][i], [x, lo, z]);
+  }
+}
+
 /** Garden end of the double rib, measurements from Geolina163, Burggarten 8.
  * The face of the die lies behind its two sunk side panels. */
 function eastUrn(p: Part, x: number) {
   const z = 3.5;
-  p.box(ROUGH, x - 0.91, x + 0.91, 0, 0.2, 2.5, 4.42, true);
+  dressed(p, x, 3.46, 0.91, 0.96, 0, 0.2);
   const ring = block(x - 0.59, x + 0.59, 2.9, 4.1);
   p.run(ring, [[0.15, 0.19], [0.15, 0.32], [0.132, 0.33], [0.132, 0.36], [0.07, 0.41], [0.05, 0.45], [0.01, 0.47]], STONE, true);
-  p.box(STONE, x - 0.59, x + 0.59, 0.46, 1.67, 2.9, 4.1, true);
-  p.box(STONE, x - 0.45, x + 0.45, 0.47, 1.67, 4.1, 4.145);
+  dressed(p, x, z, 0.59, 0.6, 0.46, 1.67);
+  dressed(p, x, 4.12, 0.45, 0.025, 0.47, 1.67);
+  p.stain(x - 0.44, x + 0.44, 1.19, 1.66, 4.148, false);
   for (const s of [-1, 1]) {
     const c = x + s * 0.565;
     p.box(STONE, c - 0.026, c + 0.026, 0.47, 1.67, 4.1, 4.145);
-    for (const y of [0.47, 1.58]) p.box(STONE, c - 0.12, c + 0.12, y, y + 0.09, 4.1, 4.146);
+    const mid = x + s * 0.49;
+    for (const y of [0.47, 1.58]) p.box(STONE, mid - 0.054, mid + 0.054, y, y + 0.09, 4.1, 4.146);
+    p.stain(mid - 0.042, mid + 0.042, 0.56, 1.58, 4.102, false);
   }
-  p.box(ROUGH, x - 0.56, x + 0.56, 1.67, 1.84, 2.94, 4.06, true);
+  dressed(p, x, z, 0.56, 0.56, 1.67, 1.84);
   p.run(block(x - 0.31, x + 0.31, z - 0.31, z + 0.31),
     [[0.18, 1.84], [0.18, 1.88], [0.105, 1.89], [0.05, 1.92], [0.02, 1.96], [0.012, 2], [-0.31, 2]], STONE, true);
   p.lathe(STONE, [[0.24, 1.99], [0.24, 2.09], [0.2, 2.1], [0.15, 2.15], [0.14, 2.18]], x, z, 32);
