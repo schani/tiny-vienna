@@ -12,7 +12,7 @@ export async function paint(pixel: (u: number, v: number, grain: number) => numb
       data[i] = c[0];
       data[i + 1] = c[1];
       data[i + 2] = c[2];
-      data[i + 3] = 255;
+      data[i + 3] = c[3] ?? 255;
     }
     if (y % 8 === 7 && performance.now() - time > 4) {
       await new Promise((r) => setTimeout(r, 0));
@@ -58,11 +58,6 @@ export function veins(kind: string) {
       const cream = kind === 'dracaena' ? Math.exp(-Math.pow((x - 0.38 + 0.05 * Math.sin(7 * v)) * 9, 2)) * 48 : 0;
       const light = 199 + 17 * stripes + 10 * n + rib * 42 + patches * 2;
       return [light + cream, light + cream * 0.8, light - cream * 0.49];
-    }
-    if (kind === 'fig') {
-      const net = Math.sin(127 * v + 5 * Math.sin(s * 14)) + Math.sin(83 * s + 8 * Math.sin(16 * v));
-      const light = 197 + 36 * Math.exp(-lateral * 33) + rib * 54 + patches * 4 + 12 * n + net * 5;
-      return [light + 10, light, light - 11];
     }
     if (kind === 'alocasia') {
       const vein = Math.exp(-lateral * 47) * 0.49 + Math.exp(-x * 67) * 0.77;

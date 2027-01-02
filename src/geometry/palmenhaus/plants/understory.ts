@@ -1,13 +1,13 @@
 import * as T from 'three';
 import { Batch, offset, pigment, random, shape, V } from './kit';
+import {sprig} from './sprig';
 import { veins } from './pattern';
 import wing from './butterfly.json';
 
-// The folded laminae in the lower beds are opaque all the way out to
-// their margins. Share an entire branched shoot per instance. Alternating
+// Share an entire branched shoot per instance. Alternating
 // internodes, paired pinnae and rosettes have different growth habits.
 type Species = 'fig' | 'calathea' | 'caryota' | 'dracaena';
-export function shoot(kind: Species) {
+export function shoot(kind: Species, pairs=10) {
   const p: number[] = [],
     uv: number[] = [],
     rgb: number[] = [],
@@ -24,8 +24,8 @@ export function shoot(kind: Species) {
     const q = new T.Quaternion().setFromUnitVectors(new V(0, 1, 0), b.clone().sub(a).normalize());
     for (let i = 0; i < 3; i++) {
       const d = offset(new V(), (i * Math.PI * 2) / 3, r, 0).applyQuaternion(q);
-      point(a.clone().add(d), 0.2, 0.3, wood);
-      point(b.clone().addScaledVector(d, 0.72), 0.21, 0.31, wood);
+      point(a.clone().add(d), 0.5, 0.77, wood);
+      point(b.clone().addScaledVector(d, 0.72), 0.5, 0.81, wood);
       const j = start + 2 * i,
         k = start + ((2 * i + 2) % 6);
       idx.push(j, j + 1, k, k, j + 1, k + 1);
@@ -33,7 +33,22 @@ export function shoot(kind: Species) {
   }
   function blade(a: T.Vector3, yaw: number, lift: number, l: number, w: number, col: number) {
     const q = new T.Quaternion().setFromEuler(new T.Euler(-lift, yaw, 0.82 * R() - 0.41, 'YXZ'));
-    const ochre = R() < 0.19;
+    if(kind==='fig'){
+      // Two changes of tangent. The tip of an outward twig can see
+      // most of the vault, whereas the fork is shaded by the whole crown.
+      const reach=Math.min(1,Math.hypot(a.x,a.z)*3.1+a.y*.45)
+      const tint=new T.Color(R()<.027?0xb3a740:col).multiplyScalar((.13+.83*reach**2)*(.65+.65*R()))
+      const bend=.15+.34*R(),twist=.31*R()-.155
+      for(let i=0;i<=3;i++){
+        const t=i/3,base=p.length/3
+        for(const side of [-1,1]){
+          const v=new V(side*w*.5,l*t*(twist*side-bend*t),l*t).applyQuaternion(q).add(a)
+          point(v,.5+side*.5,t,tint.clone().multiplyScalar(.48+.71*t))
+        }
+        if(i)idx.push(base-2,base,base+1,base-2,base+1,base-1)
+      }
+      return
+    }
     const color = new T.Color(R() < 0.018 ? 0xc68537 : col).multiplyScalar(0.45 + 0.68 * R());
     const curl = kind === 'dracaena' ? 0.74 : 0.19 + R() * 0.28;
     const fan = kind === 'caryota',
@@ -57,7 +72,7 @@ export function shoot(kind: Species) {
           v,
           0.5 + u * 0.5,
           t,
-          (ochre && t > 0.94 ? new T.Color(0xab7143) : color.clone()).multiplyScalar(0.48 + 0.52 * t + (u === 0 ? 0.08 : 0)),
+          (color.clone()).multiplyScalar(0.48 + 0.52 * t + (u === 0 ? 0.08 : 0)),
         );
       }
       if (!i) {
@@ -79,13 +94,13 @@ export function shoot(kind: Species) {
         b = o.clone().lerp(top, 0.18 + 0.111 * i),
         tip = offset(b, a, 0.36 - 0.025 * i, 0.22);
       stem(b, tip, 0.005);
-      for (let j = 0; j < 10; j++)
+      for (let j = 0; j < pairs; j++)
         blade(
-          b.clone().lerp(tip, 0.11 + j * 0.098),
+          b.clone().lerp(tip, 0.11 + j * (.88/(pairs-1))),
           a + (j % 2 ? 1 : -1) * (0.52 + 0.89 * R()),
           R() * 0.96 - 0.17,
-          0.151 + 0.094 * R(),
-          0.119,
+          0.178 + 0.059 * R(),
+          0.183,
           i > 4 ? 0x819956 : 0x598145,
         );
     }
@@ -138,7 +153,7 @@ export async function understory(group: T.Group, checkpoint: () => Promise<void>
   const maps = new Map<Species, T.MeshStandardMaterial>(),
     models = new Map<Species, T.BufferGeometry>();
   for (const k of species) {
-    maps.set(k, pigment(await veins(k), true));
+    maps.set(k, k==='fig'?await sprig():pigment(await veins(k), true));
     models.set(k, shoot(k));
     await checkpoint();
   }
@@ -148,7 +163,8 @@ export async function understory(group: T.Group, checkpoint: () => Promise<void>
     if (!bed) beds.set(id, (bed = new Batch()));
     const pos = new V(x, y, z),
       q = new T.Quaternion().setFromAxisAngle(new V(0, 1, 0), yaw);
-    const radius = k === 'fig' ? Math.min(1.37, s) : s;
+    const radius = k === 'fig' ? Math.min(1.35, s) : s;
+    if(k==='fig'&&z>-8.25&&z<1.21)q.multiply(new T.Quaternion().setFromEuler(new T.Euler(.21*Math.sin(yaw*7),0,.19*Math.cos(x*72))))
     bed.put(
       k,
       () => models.get(k)!,
@@ -278,6 +294,10 @@ export async function understory(group: T.Group, checkpoint: () => Promise<void>
     plant('fig', x, 4.02, z, 0.58 + 0.98 * R());
     plant('calathea', x, 4.095, z, 0.65 + R() * 0.37);
     plant('fig', -56.4 - R() * 1.8, 0.88, -6.73 - R() * 1.34, 3.74 + 1.83 * R());
+  }
+  for(let i=0;i<18;i++){
+    plant('fig',-48.05-i*.192,.875,-1.42-.42*R(),1.3+R()*1.48)
+    plant('fig',-54.7+R()*3.5,3.63,-7.76+.62*R(),.67+R()*1.63)
   }
   for (const mesh of litter.meshes()) {
     mesh.castShadow = false;

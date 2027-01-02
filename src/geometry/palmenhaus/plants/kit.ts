@@ -53,6 +53,7 @@ export class Batch {
     this.put('round', () => new T.SphereGeometry(1, 4, 2), this.solid, a, new V(x, y, z), q, c);
   }
   solid = pigment();
+  bark?: T.Material;
   *meshes() {
     for (const [id, { g, m, poses, colors }] of this.parts) {
       const mesh = new T.InstancedMesh(g, m, poses.length);

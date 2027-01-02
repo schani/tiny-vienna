@@ -1,6 +1,7 @@
+import {screens} from './reeds';
 import * as T from 'three';
-import { Batch, V, offset, pigment, random } from './kit';
-import { veins } from './pattern';
+import { Batch, V, offset, random } from './kit';
+import {sprig} from './sprig';
 import { shoot } from './understory';
 
 // Local positions include the restaurant's -16.95 m offset. Shoots cover
@@ -8,7 +9,7 @@ import { shoot } from './understory';
 export async function ivy(group: T.Group) {
   const b = new Batch(),
     R = random(66479),
-    mat = pigment(await veins('fig'), true);
+    mat = await sprig();
   const piers = [-9.4, -5.65, 5.65, 9.4].map((x) => [x, 4.74, 0.95, 0.232, 4.15]);
   piers.push([-9.35, -0.65, 1.77, 0.15, 6.6], [9.35, -0.65, 1.77, 0.15, 6.6], [10.6, 4.91, 0.95, 0.081, 5.65]);
   for (const [dx, z, y, r, h] of piers) {
@@ -29,7 +30,7 @@ export async function ivy(group: T.Group) {
         );
         b.put(
           'creeping fig',
-          () => shoot('fig'),
+          () => shoot('fig',7),
           mat,
           v,
           new V(scale, scale, tree ? scale : scale * 0.53),
@@ -40,7 +41,9 @@ export async function ivy(group: T.Group) {
       }
     }
   }
+  await screens(b,mat)
   for (const mesh of b.meshes()) {
+    if(mesh.name.startsWith("lance"))mesh.geometry=mesh.geometry.userData.far;
     mesh.castShadow = false;
     group.add(mesh);
   }
