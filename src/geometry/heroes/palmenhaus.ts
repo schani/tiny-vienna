@@ -607,7 +607,10 @@ function wing(p: Part, g: Glass, lamp: Part, dir: 1 | -1) {
     return;
   }
   // rooms: floor and lit back wall
-  lamp.volume(block(w0, w1, BACK + 0.4, 2.5), 0.8, 0.9, '#8b8272', null);
+  lamp.volume([
+    [w0, 2.5], [jamb, 2.5], [jamb, face - 0.01], [w1, face - 0.01],
+    [w1, BACK + 0.4], [w0, BACK + 0.4],
+  ], 0.8, 0.9, '#8b8272', null);
   lamp.flat('#8b8d84', w0, w1, 0.9, 8.3, BACK + 0.45);
   for (const u of ribs.slice(0, 7)) palm(p, X(u + 2.1), 0.9, -3 + 1.1 * Math.sin(u * 2.3), 4.2 + 1.5 * Math.abs(Math.sin(u)), u);
 }
