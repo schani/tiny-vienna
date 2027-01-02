@@ -61,12 +61,17 @@ for (const stone of stones) {
   const { col } = cast.parts[0];
   const f = (v:number) => v>216/24389 ? Math.cbrt(v) : (24389/27*v+16)/116;
   const yellowness = new Float32Array(col.length/3);
+  const redness = new Float32Array(col.length/3);
   for (let i=0;i<col.length;i+=3) {
     const r=col[i], g=col[i+1], b=col[i+2];
     yellowness[i/3]=200*(f(.2126729*r+.7151522*g+.072175*b)-f((.0193339*r+.119192*g+.9503041*b)/1.08883));
+    redness[i/3]=500*(f((.4124564*r+.3575761*g+.1804375*b)/.95047)-f(.2126729*r+.7151522*g+.072175*b));
   }
   const median = yellowness.sort()[Math.floor(yellowness.length/2)];
-  console.log(id,'median b*',median.toFixed(2));
+  const red = redness.sort()[Math.floor(redness.length/2)];
+  console.log(id,'median a*, b*',red.toFixed(2),median.toFixed(2));
+  // Even against the adjacent ashlar the two ledgers measure above +8 a*.
+  if (id===166 || id===180) assert.ok(red>=8 && red<=15,'lost red marble colour on '+id);
   assert.ok(median>=0,'blue cast on '+id);
   const inv = cast.places[0].clone().invert();
   const centre = new Vector3(WEST+wallInset(stone),y,AXIS+x).applyMatrix4(inv);
