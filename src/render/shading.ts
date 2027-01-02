@@ -113,8 +113,9 @@ float gNoise( vec2 p ) {
 }
 /** soft patches drifting with the wind */
 float gCloud( vec2 xz ) {
-  // on foot what the clouds one sees do to the sun
-  if ( gVeil.w > 0.5 ) return clamp( gVeil.x + dot( gVeil.yz, xz ), 0.3, 1.0 );
+  // Allow a small circumsolar component under cloud. The hemisphere
+  // already supplies diffuse sky, separately from this direct beam.
+  if ( gVeil.w > 0.5 ) return clamp( gVeil.x + dot( gVeil.yz, xz ), 0.04, 1.0 );
   vec2 p = xz / 210.0 - gDrift * 0.035;
   return 1.0 - gClouds * smoothstep( 0.5, 0.72, gNoise( p ) * 0.68 + gNoise( p * 2.7 + 7.0 ) * 0.32 );
 }

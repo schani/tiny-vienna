@@ -943,8 +943,8 @@ export class Stage {
     request(renderer, this.cover, this.coverCamera, room[4]);
     request(renderer, room[0], room[2], room[4]);
     const [scene, quad, camera, materials] = clouds;
-    // Sun and blur write two channels, the sky picture writes four.
-    const targets = [volume, volume, picture];
+    // Sun and blur write two channels, the sky picture and beam probe write four.
+    const targets = [volume, volume, picture, picture];
     for (const [i, m] of materials.entries()) {
       quad.material = m;
       request(renderer, scene, camera, targets[i]);
@@ -1461,8 +1461,8 @@ export class Stage {
     this.clouds.step(lights.solar, (now - this.cloudsAt) / 1000, eye);
     this.cloudsAt = now;
     // under a closed cover, or while they are not here yet, the sun is as it was
-    const fair = s.uHeapsHere.value * (1 - THREE.MathUtils.smoothstep(s.uCover.value, 0.2, 0.7)), v = 0.35 + 0.65 * veil.x;
-    G.gVeil.value.set(1 + (v - 0.65 * (veil.y * eye.x + veil.z * eye.z) - 1) * fair, 0.65 * veil.y * fair, 0.65 * veil.z * fair, fair > 0 ? 1 : 0);
+    const fair = s.uHeapsHere.value * (1 - THREE.MathUtils.smoothstep(s.uCover.value, 0.2, 0.7));
+    G.gVeil.value.set(1 + (veil.x - veil.y * eye.x - veil.z * eye.z - 1) * fair, veil.y * fair, veil.z * fair, fair > 0 ? 1 : 0);
     this.stamp(this.heaven, target);
     if (finer) facade.render(target, camera, { sky: lights.sky, fill: lights.fill, fog: this.scene.fog as THREE.FogExp2, night, windows }, this.behind ?? null);
 

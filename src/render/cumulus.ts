@@ -20,12 +20,81 @@ const EYE = 524 - BASE * PER_METRE;
 /** the volume of sunlight: so many cells across and up */
 const WIDE = 192, HIGH = 64;
 
+const FIELD = /* glsl */ `const vec3 size = vec3( 12288.0, 4096.0, 12288.0 );
+const float extinction = 0.072;
+float sat( float x ) { return clamp( x, 0.0, 1.0 ); }
+`;
+const DENSITY = /* glsl */ `float density( vec3 p ) {
+  float d = textureLod( field, p / size, 0.0 ).r;
+  if ( d < 0.0001 ) return 0.0;
+  return sat( 1.4 * d - 0.84 * textureLod( fine, p * ( 20.0 / 12288.0 ), 0.0 ).r );
+}
+`;
+
+/** Along a point source's own ray, independent of the resolution, jitter
+ * and history of the sky painting. Shared with the street's light probe. */
+export const CLOUD_RAY = /* glsl */ `
+uniform highp sampler3D field, fine, gaps;
+uniform vec2 uCloudOrigin;
+${FIELD}
+${DENSITY}
+float hash( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
+float noise( vec2 p ) {
+  vec2 i = floor( p ), f = fract( p );
+  f = f * f * f * ( f * ( f * 6.0 - 15.0 ) + 10.0 );
+  return mix( mix( hash( i ), hash( i + vec2( 1, 0 ) ), f.x ), mix( hash( i + vec2( 0, 1 ) ), hash( i + vec2( 1, 1 ) ), f.x ), f.y );
+}
+float heap( vec2 p ) {
+  float s = 0.0, a = 0.5;
+  for ( int i = 0; i < 6; i ++ ) { s += a * noise( p ); p = mat2( 0.8, 0.6, - 0.6, 0.8 ) * p * 2.07 + 3.1; a *= 0.5; }
+  return s;
+}
+/** Strands of thin ice high above the heaps, out of Neural Clouds (Kyle McDonald, MIT licence) */
+float cirrus( vec3 d ) {
+  vec2 p = mat2( 0.93, 0.37, - 0.37, 0.93 ) * d.xz / ( 0.12 + max( 0.0, d.y ) ) * vec2( 1.48, 4.8 ), wind = -mat2( 0.93, 0.37, -0.37, 0.93 ) * gDrift * vec2( 0.005, 0.016 );
+  p += vec2( 1.12, 1.47 ) * noise( 0.68 * p + wind ) + 0.38 * noise( 1.43 * p );
+  float f = noise( p );
+  p.x *= 0.62;
+  f += 0.47 * noise( p * 3.15 + wind ) + 0.26 * noise( p * 7.8 ) + 0.15 * noise( p * 16.0 ) + 0.085 * noise( p * 32.0 );
+  return smoothstep( 1.038, 1.75, f ) * smoothstep( 0.012, 0.24, d.y );
+}
+
+float cloudTransmission( float tau ) { return exp( -tau ); }
+float cloudRay( vec3 d, vec2 originXZ ) {
+  vec3 origin = vec3( originXZ.x, ${EYE.toFixed(1)}, originXZ.y );
+  float up = max( d.y, 0.004 );
+  float t = ( 344.0 - origin.y ) / up, end = min( ( 4040.0 - origin.y ) / up, 34000.0 );
+  float tau = 0.0;
+  for ( int i = 0; i < 640; i ++ ) {
+    if ( t >= end || tau >= 12.0 ) break;
+    vec3 start = origin + t * d;
+    float away = ( 0.625 - textureLod( gaps, start / size, 0.0 ).r ) * 2048.0;
+    if ( away > 124.0 ) { t += away - 72.0; continue; }
+    float stride = min( end - t, clamp( 4.0 + 0.0024 * t, 5.0, 64.0 ) );
+    tau += density( start + d * ( 0.5 * stride ) ) * stride * extinction;
+    t += stride;
+  }
+  return cloudTransmission( tau );
+}
+`;
+
+const PROBE = /* glsl */ `precision highp float;
+uniform vec2 gDrift;
+uniform vec3 uBeam;
+out vec4 light;
+${CLOUD_RAY}
+void main() {
+  float high = 1.0 - 0.85 * cirrus( uBeam );
+  vec2 dx = vec2( ${(160 * PER_METRE).toFixed(2)}, 0.0 );
+  vec2 slope = vec2( cloudRay( uBeam, uCloudOrigin + dx ) - cloudRay( uBeam, uCloudOrigin - dx ),
+                     cloudRay( uBeam, uCloudOrigin + dx.yx ) - cloudRay( uBeam, uCloudOrigin - dx.yx ) );
+  light = vec4( high * cloudRay( uBeam, uCloudOrigin ), ( vec2( 128.0 ) + 127.0 * high * slope ) / 255.0, 1.0 );
+}`;
+
 const COMMON = /* glsl */ `precision highp float;
 precision highp sampler3D;
 uniform sampler3D field, fine, gaps, shape, sunVolume, sunBlur;
-const vec3 size = vec3( 12288.0, 4096.0, 12288.0 );
-const float extinction = 0.072;
-float sat( float x ) { return clamp( x, 0.0, 1.0 ); }
+${FIELD}
 `;
 const VERTEX = 'in vec3 position;\nvoid main() { gl_Position = vec4( position.xy, 1.0, 1.0 ); }';
 
@@ -91,11 +160,7 @@ ${FOLD}
 NETWORK
 // without any pattern, as the square is folded: lines in it would show as rays in the sky
 float hash( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
-float density( vec3 p ) {
-  float d = textureLod( field, p / size, 0.0 ).r;
-  if ( d < 0.0001 ) return 0.0;
-  return sat( 1.4 * d - 0.84 * textureLod( fine, p * ( 20.0 / 12288.0 ), 0.0 ).r );
-}
+${DENSITY}
 float sunDepth( vec3 p, float seed, vec3 off ) {
   float tail = textureLod( sunVolume, ( ( p + sun * 420.0 + off * 64.0 ) / size ).xzy, 0.0 ).r, tau = 36.0 * tail * tail;
   for ( int i = 0; i < 5; i ++ ) {
@@ -144,7 +209,15 @@ void main() {
 }`;
 
 /** for the sky: sampler and drift of the clouds, how much of them there is yet */
-export const cumulus = { uHeaps: { value: null as THREE.Texture | null }, uHeapsGone: { value: new THREE.Vector2() }, uHeapsHere: { value: 0 } };
+export const cumulus = {
+  field: { value: null as THREE.Texture | null },
+  fine: { value: null as THREE.Texture | null },
+  gaps: { value: null as THREE.Texture | null },
+  uCloudOrigin: { value: new THREE.Vector2() },
+  uHeaps: { value: null as THREE.Texture | null },
+  uHeapsGone: { value: new THREE.Vector2() },
+  uHeapsHere: { value: 0 },
+};
 /** how much of the sun comes through over the streets: at the eye, and how that changes eastwards and southwards by the metre */
 export const veil = new THREE.Vector3(1, 0, 0);
 
@@ -185,6 +258,13 @@ export class Cumulus {
   private readonly uniforms = Object.fromEntries(
     ['field', 'fine', 'gaps', 'shape', 'sunVolume', 'sunBlur', 'filterSource', 'before'].map((k) => [k, { value: null as THREE.Texture | null }]),
   ) as Record<string, THREE.IUniform>;
+  private readonly probe = this.material(PROBE);
+  private readonly beam = new THREE.Vector3();
+  private readonly sample = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
+  private readonly pixel = new Uint8Array(4);
+  private waiting = false;
+  private elapsed = 0;
+  private readonly direct = new THREE.Vector3(1, 0, 0);
   private readonly sun = this.material(SUN);
   private readonly blur = this.material(BLUR);
   private readonly paint = this.material(PAINT.replace('NETWORK', NETWORK));
@@ -199,17 +279,16 @@ export class Cumulus {
   private tile = 0;
   private rounds = 0;
   /** where the clouds were, in metres from the start: now, in the picture that is shown and in that which is painted */
-  private readonly gone = new THREE.Vector2(2600, 900);
+  private readonly gone = new THREE.Vector2(2827, 2686);
   private readonly shown = new THREE.Vector2();
   private readonly painted = new THREE.Vector2();
-  /** the field, coarser, for the shade it throws */
-  private coarse: Uint8Array | null = null;
+
 
   constructor(private readonly renderer: THREE.WebGLRenderer, private readonly base: string) {
     this.quad.frustumCulled = false;
     this.scene.add(this.quad);
-    Object.assign(this.uniforms, { sun: { value: this.towards }, altitude: { value: 0 }, slice: { value: 0 }, axis: { value: 0 }, gone: { value: new THREE.Vector2() }, since: { value: new THREE.Vector2() }, side: { value: SIDE }, jitter: { value: 0 }, reuse: { value: 0 } });
-    for (const m of [this.sun, this.blur, this.paint]) m.uniforms = this.uniforms;
+    Object.assign(this.uniforms, { ...cumulus, gDrift: drift, uBeam: { value: this.beam }, sun: { value: this.towards }, altitude: { value: 0 }, slice: { value: 0 }, axis: { value: 0 }, gone: { value: new THREE.Vector2() }, since: { value: new THREE.Vector2() }, side: { value: SIDE }, jitter: { value: 0 }, reuse: { value: 0 } });
+    for (const m of [this.sun, this.blur, this.paint, this.probe]) m.uniforms = this.uniforms;
   }
 
   private material(fragmentShader: string): THREE.RawShaderMaterial {
@@ -229,7 +308,7 @@ export class Cumulus {
     try {
       const raw = await need(`${this.base}sky/cumulus.bin`, async (r) => new Uint8Array(await new Response(r.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()));
       let from = 0;
-      const next = async (name: string, w: number, h: number, d: number, channels: number, repeat = false): Promise<Uint8Array> => {
+      const next = async (name: string, w: number, h: number, d: number, channels: number, repeat = false): Promise<void> => {
         const n = w * h * d * channels, data = raw.slice(from, (from += n)), t = new THREE.Data3DTexture(data, w, h, d);
         t.format = channels === 4 ? THREE.RGBAFormat : THREE.RedFormat;
         t.minFilter = t.magFilter = THREE.LinearFilter;
@@ -238,15 +317,11 @@ export class Cumulus {
         t.unpackAlignment = 1;
         await pour(this.renderer, t, data);
         this.uniforms[name].value = t;
-        return data;
       };
-      const field = await next('field', 384, 128, 384, 1);
+      await next('field', 384, 128, 384, 1);
       await next('fine', 96, 96, 96, 1, true);
       await next('gaps', 192, 64, 192, 1);
       await next('shape', 192, 64, 192, 4);
-      const c = new Uint8Array(96 * 32 * 96);
-      for (let z = 0, o = 0; z < 96; z++) for (let y = 0; y < 32; y++) for (let x = 0; x < 96; x++) c[o++] = (field[((z * 4 + 1) * 128 + y * 4 + 1) * 384 + x * 4 + 1] + field[((z * 4 + 3) * 128 + y * 4 + 3) * 384 + x * 4 + 3]) >> 1;
-      this.coarse = c;
       this.state = 'here';
     } catch (e) {
       this.state = 'failed';
@@ -256,7 +331,7 @@ export class Cumulus {
 
   /** what it draws with, for having the programs made beforehand */
   get pass(): Pass {
-    return [this.scene, this.quad, this.camera, [this.sun, this.blur, this.paint], this.deep as unknown as THREE.WebGLRenderTarget];
+    return [this.scene, this.quad, this.camera, [this.sun, this.blur, this.paint, this.probe], this.deep as unknown as THREE.WebGLRenderTarget];
   }
 
   private draw(m: THREE.RawShaderMaterial, target: THREE.WebGLRenderTarget | THREE.WebGL3DRenderTarget, layer = 0): void {
@@ -266,10 +341,10 @@ export class Cumulus {
   }
 
   /** One frame's share. `sun`: towards what lights them; `dt`: seconds; `eye`: who looks. */
-  step(sun: THREE.Vector3, dt: number, eye: THREE.Vector3): void {
+  step(sun: THREE.Vector3, dt: number, _eye: THREE.Vector3): void {
     if (this.state === 'none') void this.load();
     // At the cloud base about 9.5 m/s in fair weather.
-    this.gone.set(2600, 900).addScaledVector(drift.value, 29);
+    this.gone.set(2827, 2686).addScaledVector(drift.value, 29);
     if (this.state !== 'here') return;
     const u = this.uniforms, { renderer } = this;
     const before = { target: renderer.getRenderTarget(), clear: renderer.autoClear };
@@ -329,11 +404,14 @@ export class Cumulus {
         if (shown.width !== SIDE) shown.setSize(SIDE, SIDE), shown.scissor.set(0, 0, TILE, TILE);
       }
     }
+    // The panorama is centred on the walker. Its origin already moves
+    // with the wind. Adding eye.xz again sends the ray to another cloud.
+    cumulus.uCloudOrigin.value.copy(this.gone).multiplyScalar(-PER_METRE);
+    this.shade(sun, dt);
     renderer.setRenderTarget(before.target);
     renderer.autoClear = before.clear;
     if (cumulus.uHeaps.value) cumulus.uHeapsHere.value = Math.min(1, cumulus.uHeapsHere.value + dt / 2.5);
     cumulus.uHeapsGone.value.copy(this.gone).sub(this.shown);
-    this.shade(sun, eye);
   }
 
   /** nobody follows the light of a sun that is all but down */
@@ -342,21 +420,24 @@ export class Cumulus {
     return this.flat.set(sun.x, Math.max(sun.y, 0.09), sun.z).normalize();
   }
 
-  private shade(sun: THREE.Vector3, eye: THREE.Vector3): void {
-    const c = this.coarse!, d = this.low(sun), at = (x: number, z: number): number => {
-      let tau = 0;
-      for (let i = 0; i < 24; i++) {
-        const y = 420 + (i + 0.5) * 140, t = (y - EYE) / d.y;
-        const px = (x - this.gone.x) * PER_METRE + d.x * t, pz = (z - this.gone.y) * PER_METRE + d.z * t;
-        const ix = ((Math.floor(px / 128) % 96) + 96) % 96, iz = ((Math.floor(pz / 128) % 96) + 96) % 96, v = c[(iz * 32 + Math.min(31, y >> 7)) * 96 + ix] / 255;
-        tau += (Math.max(1.4 * v - 0.456, 0.12 * v) * 140 * 0.072) / Math.max(0.25, d.y);
-      }
-      return Math.exp(-0.5 * tau);
-    };
-    const R = 160, mid = (at(eye.x - R, eye.z) + at(eye.x + R, eye.z) + at(eye.x, eye.z - R) + at(eye.x, eye.z + R)) / 4, k = Math.min(1, 0.04);
-    veil.x += (mid - veil.x) * k;
-    veil.y += ((at(eye.x + R, eye.z) - at(eye.x - R, eye.z)) / (2 * R) - veil.y) * k;
-    veil.z += ((at(eye.x, eye.z + R) - at(eye.x, eye.z - R)) / (2 * R) - veil.z) * k;
+  /** One async pixel for the whole street. Keep it out of the steady
+   * lighting uniforms that invalidate baked rooms and the map. */
+  private shade(sun: THREE.Vector3, dt: number): void {
+    this.elapsed += dt;
+    if (sun.y > 0 && !this.waiting && this.elapsed >= 0.10) {
+      this.elapsed = 0;
+      this.beam.copy(sun);
+      this.draw(this.probe, this.sample);
+      this.waiting = true;
+      void this.renderer.readRenderTargetPixelsAsync(this.sample, 0, 0, 1, 1, this.pixel)
+        .then(() => {
+          const [mid, east, south] = this.pixel;
+          this.direct.set(mid / 255, (east - 128) / (127 * 320), (south - 128) / (127 * 320));
+        })
+        .finally(() => { this.waiting = false; });
+    }
+    if (sun.y <= 0) this.direct.set(1, 0, 0);
+    veil.lerp(this.direct, 1 - Math.exp(-Math.min(dt, 0.1) / 0.8));
   }
 }
 

@@ -1,7 +1,7 @@
 import { TWILIGHT } from './twilight';
 import * as THREE from 'three';
 import { drift } from './breeze';
-import { cumulus, FOLD } from './cumulus';
+import { CLOUD_RAY, cumulus, FOLD } from './cumulus';
 
 /** The sky as it is seen from the street: haze above the roofs, sun and its glow, drifting clouds, moon and stars at night. */
 export const heaven = () =>
@@ -41,26 +41,7 @@ uniform sampler2D uHeaps;
 uniform vec2 uHeapsGone;
 ${FOLD}
 ${TWILIGHT}
-float hash( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
-float noise( vec2 p ) {
-  vec2 i = floor( p ), f = fract( p );
-  f = f * f * f * ( f * ( f * 6.0 - 15.0 ) + 10.0 );
-  return mix( mix( hash( i ), hash( i + vec2( 1, 0 ) ), f.x ), mix( hash( i + vec2( 0, 1 ) ), hash( i + vec2( 1, 1 ) ), f.x ), f.y );
-}
-float heap( vec2 p ) {
-  float s = 0.0, a = 0.5;
-  for ( int i = 0; i < 6; i ++ ) { s += a * noise( p ); p = mat2( 0.8, 0.6, - 0.6, 0.8 ) * p * 2.07 + 3.1; a *= 0.5; }
-  return s;
-}
-/** Strands of thin ice high above the heaps, out of Neural Clouds (Kyle McDonald, MIT licence) */
-float cirrus( vec3 d ) {
-  vec2 p = mat2( 0.93, 0.37, - 0.37, 0.93 ) * d.xz / ( 0.12 + max( 0.0, d.y ) ) * vec2( 1.48, 4.8 ), wind = -mat2( 0.93, 0.37, -0.37, 0.93 ) * gDrift * vec2( 0.005, 0.016 );
-  p += vec2( 1.12, 1.47 ) * noise( 0.68 * p + wind ) + 0.38 * noise( 1.43 * p );
-  float f = noise( p );
-  p.x *= 0.62;
-  f += 0.47 * noise( p * 3.15 + wind ) + 0.26 * noise( p * 7.8 ) + 0.15 * noise( p * 16.0 ) + 0.085 * noise( p * 32.0 );
-  return smoothstep( 1.038, 1.75, f ) * smoothstep( 0.012, 0.24, d.y );
-}
+${CLOUD_RAY}
 /** the painted sky, smoother than a card reads it */
 vec4 heaps( vec2 uv ) {
   vec2 n = vec2( textureSize( uHeaps, 0 ) ), p = uv * n - 0.5, i = floor( p ), f = p - i;
@@ -88,6 +69,7 @@ void main() {
   c = twilightSky( c, up, side, solar, twilight, afterglow );
   float day = 1.0 - uNight;
   c += uSunColor * ( 0.05 * pow( near, 8.0 ) + 0.16 * pow( near, 90.0 ) ) * day * ( 1.0 - 0.8 * uCover );
+  vec3 pointLight = vec3( 0.0 );
   if ( uNight > 0.66 && up > 0.02 ) {
     // points of light a pixel or two wide, few of them bright: one place in every cell of a grid on the faces of a cube
     vec3 q = abs( d );
@@ -98,19 +80,35 @@ void main() {
       vec2 at = 0.2 + 0.6 * vec2( hash( key + 91.0 ), hash( key + 173.0 ) );
       float much = fract( star * 9173.0 ), wide = grain * mix( 0.8, 1.5, much * much );
       float off = length( on - cell - at ) / 110.0 / length( vec3( on / 110.0, 1.0 ) );
-      c += mix( vec3( 1.0, 0.86, 0.7 ), vec3( 0.8, 0.9, 1.0 ), fract( star * 5171.0 ) ) * ( 0.1 + 0.9 * pow( much, 5.0 ) ) * ( 1.0 - smoothstep( 0.25 * wide, wide, off ) )
+      pointLight += mix( vec3( 1.0, 0.86, 0.7 ), vec3( 0.8, 0.9, 1.0 ), fract( star * 5171.0 ) ) * ( 0.1 + 0.9 * pow( much, 5.0 ) ) * ( 1.0 - smoothstep( 0.25 * wide, wide, off ) )
         * smoothstep( 0.66, 0.85, uNight ) * smoothstep( 0.05, 0.4, up );
     }
   }
-  c += uSunColor * smoothstep( 0.99985, 0.99996, near ) * mix( 9.0, 2.0, uNight ) * ( 1.0 - uCover );
+  // Solar diameter 0.53 degrees. Keep unresolved sources out of the
+  // air colour: otherwise aerial perspective restores an occulted disc.
+  float radius = 0.00463, width = max( 0.0001, grain * 0.35 );
+  float disc = 1.0 - smoothstep( radius - width, radius + width, length( d - uTowards ) );
+  pointLight += uSunColor * disc * mix( 9.0, 2.0, uNight ) * ( 1.0 - uCover );
   // fair weather: heaps that have volume, and thin ice above them; the disc of the sun goes behind both
   float fair = uHeapsHere * ( 1.0 - smoothstep( 0.2, 0.7, uCover ) );
+  float transmission = 1.0;
+  bool source = any( greaterThan( pointLight, vec3( 0.0 ) ) );
   if ( fair > 0.0 && d.y > 0.003 ) {
     float ice = cirrus( d ), halo = pow( near, 6.0 );
     vec3 all = mix( c, 0.62 * gHorizon + uSunColor * ( 0.1 + 0.1 * halo ), ice * ( 0.5 + 0.35 * halo ) * mix( 1.0, 0.35, uNight ) );
     // High ice still sees the sun after the lower water clouds go dark.
     all += afterglow * ( twilight * ice * ( 0.09 + 0.24 * side ) );
     vec4 s = heaps( skyFold( skyBefore( d, uHeapsGone ) ) );
+    float fraction = uHeapsHere * smoothstep( 0.0, 0.1, fair ) * smoothstep( 0.003, 0.05, d.y );
+    if ( source ) {
+      float direct = cloudRay( d, uCloudOrigin ) * ( 1.0 - 0.85 * ice );
+      transmission -= fraction * ( 1.0 - direct );
+    }
+    // Forward scattering peaks at a thin sunward edge. No extra light
+    // gets through a dense core, even where the solar disc would be.
+    float through = ( 1.0 - s.a ) * ( 1.0 - 0.85 * ice );
+    vec3 lining = uSunColor * ( through * ( 1.0 - through ) * pow( near, 480.0 ) );
+    all += lining;
     if ( s.a > 0.003 ) {
       // towards evening the shade is lit by the blue overhead alone
       vec3 dome = mix( 0.12 * gHorizon + 0.95 * gZenith, 0.55 * gHorizon + 0.45 * gZenith, smoothstep( 0.05, 0.4, uTowards.y ) );
@@ -138,7 +136,9 @@ void main() {
     pale = mix( pale, c * ( 0.78 + 0.4 * lit ), smoothstep( 0.6, 1.0, uCover ) );
     c = mix( c, pale, body * smoothstep( 0.015, 0.14, d.y ) * mix( 0.88, 0.7, uNight ) );
     c = mix( c, was, fair );
+    transmission *= 1.0 - ( 1.0 - fair ) * smoothstep( 0.015, 0.14, d.y ) * body;
   }
+  c += pointLight * max( 0.0, transmission );
   outColor = vec4( c * uPower, 1.0 );
   outNormal = vec4( 0.5, 0.5, 1.0, 1.0 );
 }`,
