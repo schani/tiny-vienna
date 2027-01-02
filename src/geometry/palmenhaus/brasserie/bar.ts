@@ -1,69 +1,89 @@
-import {Kit} from './kit';
-const gold=0xdca659,oak=0x723820,steel=0xafa9a0;
-export async function counter(k:Kit,checkpoint:()=>Promise<void>){
-  k.box('oak',oak,0,.53,-6.24,16.77,.99,.612,.017);
-  k.box('metal',gold,0,1.038,-6.22,16.9,.041,.853,.01);
-  k.box('lacquer',0x753e24,0,1.084,-6.22,16.92,.064,.87,.018);
-  for(const y of [.105,.963])k.box('light',0xffbc6c,0,y,-5.928,16.68,.047,.028);
-  k.rod('metal',gold,-8.37,.185,-5.724,8.37,.185,-5.724,.025);
-  for(let i=-8;i<=8;i++){
-    k.rod('metal',gold,i,.185,-5.724,i,.185,-5.95,.02);
-    k.box('oak',0x522414,i,.538,-5.929,.016,.763,.023);
+import { Kit } from './kit';
+const gold = 0xdca659,
+  oak = 0x723820,
+  steel = 0xafa9a0;
+export async function counter(k: Kit, checkpoint: () => Promise<void>) {
+  k.box('oak', oak, 0, 0.53, -6.24, 16.77, 0.99, 0.612, 0.017);
+  k.box('metal', gold, 0, 1.038, -6.22, 16.9, 0.041, 0.853, 0.01);
+  k.box('lacquer', 0x753e24, 0, 1.084, -6.22, 16.92, 0.064, 0.87, 0.018);
+  for (const y of [0.105, 0.963]) k.box('light', 0xffbc6c, 0, y, -5.928, 16.68, 0.024, 0.028);
+  k.rod('metal', gold, -8.37, 0.185, -5.724, 8.37, 0.185, -5.724, 0.025);
+  for (let i = -8; i <= 8; i++) {
+    k.rod('metal', gold, i, 0.185, -5.724, i, 0.185, -5.95, 0.02);
+    k.box('oak', 0x522414, i, 0.538, -5.929, 0.016, 0.763, 0.023);
   }
-  k.box('oak',oak,0,1.37,-9,17.5,2.74,1.29);
-  for(let i=-8;i<=8;i++){
+  k.box('oak', oak, 0, 1.37, -8.802, 17.5, 2.74, 0.9);
+  for (let i = -8; i <= 8; i++) {
     await checkpoint();
-    k.box('oak',0x62371f,i,4.04,-8.48,.991,2.893,.46,.009);
-    for(const y of [3.56,4.53])k.box('oak',0x2f1e19,i,y,-8.249,.991,.012,.006);
-    k.box('light',0xffda91,i,1.81,-8.337,.955,1.456,.041);
-    k.box('metal',gold,i-.491,1.776,-8.17,.04,1.63,.36);
-    for(const y of [1.115,1.569,2.024,2.487])k.box('metal',gold,i,y,-8.159,.98,.03,.363);
-    for(const h of [1.13,1.584,2.039]){
-      for(let j=0;j<8;j++){
-        const x=i-.394+j*.113+.015*k.random(),y=.169+.101*k.random();
-        const c=[0x332116,0x6b250f,0x314323,0x828052,0x17503a][Math.floor(k.random()*5)];
-        k.cyl('lacquer',c,x,h+y/2,-8.135,.036,y);
-        k.cyl('lacquer',c,x,h+y+.04,-8.135,.015,.08);
-        k.cyl('metal',gold,x,h+y+.084,-8.135,.017,.019);
+    k.box('oak', 0x62371f, i, 4.04, -8.48, 0.991, 2.893, 0.46, 0.009);
+    for (const y of [3.56, 4.53]) k.box('oak', 0x2f1e19, i, y, -8.249, 0.991, 0.012, 0.006);
+    k.box('glass', 0xb4cdba, i, 1.8, -7.959, 0.933, 1.36, 0.014);
+    k.box('metal', 0x6f6355, i + 0.425, 1.8, -7.928, 0.018, 0.235, 0.046);
+    k.box('light', 0xffdfa4, i, 1.81, -8.337, 0.955, 1.456, 0.041);
+    k.box('metal', gold, i - 0.491, 1.776, -8.17, 0.04, 1.63, 0.36);
+    for (const y of [1.115, 1.569, 2.024, 2.487]) k.box('metal', gold, i, y, -8.159, 0.98, 0.03, 0.363);
+    for (const h of [1.13, 1.584, 2.039]) {
+      for (let j = 0; j < 8; j++) {
+        const x = i - 0.394 + j * 0.113 + 0.015 * k.random(),
+          y = 0.169 + 0.101 * k.random();
+        const c = [0x332116, 0x6b250f, 0x314323, 0x828052, 0x17503a][Math.floor(k.random() * 5)];
+        k.cyl('lacquer', c, x, h + y / 2, -8.135, 0.036, y);
+        k.cyl('lacquer', c, x, h + y + 0.04, -8.135, 0.015, 0.08);
+        k.cyl('metal', gold, x, h + y + 0.084, -8.135, 0.017, 0.019);
       }
     }
   }
+  // Raised espresso station at the kitchen end of the counter.
+  k.box('metal', steel, 7.31, 1.161, -6.274, 0.874, 0.087, 0.454, 0.016);
+  k.box('metal', 0x41382f, 7.31, 1.366, -6.143, 0.862, 0.388, 0.192, 0.024);
+  k.box('metal', steel, 7.31, 1.526, -6.274, 0.888, 0.143, 0.461, 0.039);
+  for (let j = 0; j < 3; j++) {
+    const x = 7.05 + j * 0.256;
+    k.cyl('metal', steel, x, 1.43, -6.388, 0.06, 0.077);
+    k.rod('oak', 0x2d1c14, x, 1.426, -6.405, x - 0.067, 1.41, -6.56, 0.017);
+    k.cyl('lacquer', 0xe5dccc, x, 1.244, -6.395, 0.037, 0.081, 1.26);
+  }
+  k.box('metal', 0x362f29, 7.956, 1.283, -6.257, 0.211, 0.332, 0.281, 0.019);
+  k.cyl('glass', 0xb39579, 7.956, 1.539, -6.257, 0.056, 0.18, 1.95);
+  k.cyl('metal', 0x2a2421, 7.956, 1.639, -6.257, 0.119, 0.029);
   // Clean tumblers and stemware stand in small groups by the taps.
-  for(const x of [-7.6,-4.55,.93,3.57,6.64]){
-    for(let j=0;j<5;j++)for(const z of [-6.28,-6.395]){
-      const u=x+.098*j;
-      if(x<0){
-        k.cyl('glass',0xf2eee0,u,1.122,z,.038,.012);
-        k.cyl('glass',0xf2eee0,u,1.17,z,.005,.086);
-        k.cyl('glass',0xe7e1d2,u,1.252,z,.039,.087,.84);
-      }else k.cyl('glass',0x57926e,u,1.17,z,.038,.108,.87);
+  for (const x of [-7.6, -4.55, 0.93, 3.57, 5.76]) {
+    for (let j = 0; j < 5; j++)
+      for (const z of [-6.28, -6.395]) {
+        const u = x + 0.098 * j;
+        if (x < 0) {
+          k.cyl('glass', 0xf2eee0, u, 1.122, z, 0.038, 0.012);
+          k.cyl('glass', 0xf2eee0, u, 1.17, z, 0.005, 0.086);
+          k.cyl('glass', 0xe7e1d2, u, 1.252, z, 0.039, 0.087, 0.84);
+        } else k.cyl('glass', 0x57926e, u, 1.17, z, 0.038, 0.108, 0.87);
+      }
+  }
+  for (const x of [-5.8, 2.3]) {
+    k.cyl('metal', gold, x, 1.34, -6.35, 0.047, 0.448);
+    k.rod('metal', gold, x - 0.43, 1.536, -6.35, x + 0.43, 1.536, -6.35, 0.041);
+    for (let j = -2; j <= 2; j++) {
+      k.rod('metal', steel, x + j * 0.175, 1.53, -6.34, x + j * 0.175, 1.411, -6.453, 0.021);
+      k.cyl('oak', 0x281914, x + j * 0.175, 1.593, -6.35, 0.018, 0.107);
     }
   }
-  for(const x of [-5.8,2.3]){
-    k.cyl('metal',gold,x,1.34,-6.35,.047,.448);
-    k.rod('metal',gold,x-.43,1.536,-6.35,x+.43,1.536,-6.35,.041);
-    for(let j=-2;j<=2;j++){
-      k.rod('metal',steel,x+j*.175,1.53,-6.34,x+j*.175,1.411,-6.453,.021);
-      k.cyl('oak',0x281914,x+j*.175,1.593,-6.35,.018,.107);
-    }
-  }
-  k.rod('metal',gold,-8.1,5.69,-6.1,8.1,5.69,-6.1,.03);
-  for(const x of [-8,-4,0,4,8])k.rod('metal',gold,x,5.69,-6.1,x,5.19,-8.4,.023);
-  for(let i=-5;i<=5;i++){
-    const x=i*1.5;
-    k.cyl('metal',0x453224,x,4.071,-6.1,.006,3.27);
-    k.cyl('light',0xffcb8a,x,2.18,-6.1,.029,.526);
-    k.cyl('glass',0xffdbad,x,2.18,-6.1,.079,.574,1,20);
-    k.cyl('metal',gold,x,2.48,-6.1,.068,.056);
+  k.rod('metal', gold, -8.1, 5.69, -6.1, 8.1, 5.69, -6.1, 0.03);
+  for (const x of [-8, -4, 0, 4, 8]) k.rod('metal', gold, x, 5.69, -6.1, x, 5.19, -8.4, 0.023);
+  for (let i = -5; i <= 5; i++) {
+    const x = i * 1.5;
+    k.cyl('metal', 0x453224, x, 4.071, -6.1, 0.006, 3.27);
+    k.cyl('light', 0xffcb8a, x, 2.18, -6.1, 0.029, 0.526);
+    k.cyl('glass', 0xffdbad, x, 2.18, -6.1, 0.079, 0.574, 1, 20);
+    k.cyl('metal', gold, x, 2.48, -6.1, 0.068, 0.056);
   }
   // Open kitchen pass, stainless worktop, hood and warming lights.
-  k.box('metal',steel,12.19,.559,-8.48,6.85,1.118,1.87);
-  k.box('metal',steel,12.19,2.613,-8.48,6.85,.582,1.87,.037);
-  k.box('light',0xffd092,12.19,2.319,-8.07,6.69,.028,.186);
-  for(let j=0;j<10;j++){
-    const x=9.14+j*.678;
-    k.box('oak',oak,x,.59,-7.54,.673,.983,.049,.012);
-    k.rod('metal',gold,x-.135,.92,-7.499,x+.135,.92,-7.499,.018);
-    for(let n=0;n<2+5*k.random();n++)k.cyl('lacquer',0xf1e4d2,x,1.134+.022*n,-7.87,.092,.032,1.35,24);
+  k.box('metal', steel, 12.19, 0.559, -8.48, 6.85, 1.118, 1.87);
+  k.box('metal', steel, 12.19, 2.613, -8.48, 6.85, 0.582, 1.87, 0.037);
+  k.box('light', 0xffd092, 12.19, 2.319, -8.07, 6.69, 0.028, 0.186);
+  for (let j = 0; j < 10; j++) {
+    const x = 9.14 + j * 0.678;
+    k.box('oak', oak, x, 0.59, -7.54, 0.673, 0.983, 0.049, 0.012);
+    k.rod('metal', gold, x - 0.135, 0.92, -7.499, x + 0.135, 0.92, -7.499, 0.018);
+    for (let n = 0; n < 2 + 5 * k.random(); n++)
+      k.cyl('lacquer', 0xf1e4d2, x, 1.134 + 0.022 * n, -7.87, 0.092, 0.032, 1.35, 24);
   }
 }
