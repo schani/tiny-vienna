@@ -342,6 +342,7 @@ export function buildShopfronts(
   const pendingText: Array<{ target: Batch; hinge?: [number, number]; F: Frame; text: string; setting: Setting; s: number; y: number; o: number; size: number; col: THREE.Color; bld: number; foot: typeof curFoot }> = [];
 
   const trimB = new Batch();
+  const grilles = new Batch();
   const glassB = new Batch();
   const letterB = new Batch();
   const litLetterB = new Batch();
@@ -393,6 +394,65 @@ export function buildShopfronts(
   };
   const PLAIN: Setting = { face: 'grotesk' };
 
+  // Small print has fixed lines. Keep each price against the right edge,
+  // including the currency sign. A shop name may wrap or be abbreviated.
+  const cardInk = new THREE.Color('#3a2a20'),
+    cardPaper = new THREE.Color('#fbf7ea');
+  const cardLine = (
+    F: Frame,
+    text: string,
+    setting: Setting,
+    left: number,
+    right: number,
+    base: number,
+    o: number,
+    em: number,
+    align: 'left' | 'center' | 'right',
+    col = cardInk,
+  ) => {
+    const m = measure(text, setting);
+    const size = Math.min(em, (right - left) / (m.left + m.right));
+    const start = left + m.left * size,
+      end = right - m.right * size;
+    const s = align === 'left' ? start : align === 'right' ? end : (start + end) / 2;
+    pendingText.push({ target: letterB, F, text, setting, s, y: base, o, size, col, bld: curBld, foot: curFoot });
+  };
+  function menu(F: Frame, l: number, r: number, o: number, cafe: boolean) {
+    const w = r - l,
+      inset = 0.009,
+      y = 1.3,
+      h = 0.3;
+    box(trimB, F, l, r, y, y + h, o, o + 0.012, R('plain'), bronze);
+    face(trimB, F, l + inset, r - inset, y + inset, y + h - inset, o + 0.013, R('plain'), cardPaper);
+    const e = 0.018,
+      ink = o + 0.014;
+    cardLine(F, cafe ? 'Kaffee & Mehlspeisen' : 'Wiener Küche', { face: 'italic' }, l + e, r - e, 1.54, ink, 0.024, 'center');
+    const dishes = cafe
+      ? [
+          ['Kleiner Brauner', '3,60'],
+          ['Wiener Melange', '4,90'],
+          ['Einspänner', '5,60'],
+          ['Heiße Schokolade', '5,40'],
+          ['Apfelstrudel', '6,20'],
+          ['Topfenstrudel', '6,40'],
+        ]
+      : [
+          ['Frittatensuppe', '5,90'],
+          ['Grießnockerlsuppe', '6,20'],
+          ['Krautfleckerl', '13,80'],
+          ['Wiener Saftgulasch', '18,90'],
+          ['Tafelspitz', '25,60'],
+          ['Wiener Schnitzel', '26,90'],
+          ['Erdäpfelsalat', '4,80'],
+          ['Kaiserschmarrn', '12,40'],
+        ];
+    for (const [i, [dish, price]] of dishes.entries()) {
+      const base = 1.504 - (i * 0.167) / (dishes.length - 1);
+      const setting: Setting = { face: 'roman' };
+      cardLine(F, dish, setting, l + e, r - w * 0.32, base, ink, 0.016, 'left');
+      cardLine(F, price + ' €', setting, r - w * 0.29, r - e, base, ink, 0.016, 'right');
+    }
+  }
   /** the shop being built: all its panes look into the same room */
   let unit: Unit = { from: 0, width: 4, seed: 0 };
   let model = 0;
@@ -402,7 +462,19 @@ export function buildShopfronts(
   };
   /** a glazed opening with a lit room behind; the colour is that of its frame; `floor`: how high the room lies above the street */
   const pane = (F: Frame, s0: number, s1: number, y0: number, y1: number, o: number, kind: DisplayTile, frame: THREE.Color, door = false, run: [number, number] = [s0, s1], floor = 0) => {
-    if (kind === 'vacant') return face(trimB, F, s0, s1, y0, y1, o, R('vacant'), WHITE);
+    if (kind === 'vacant') {
+      face(trimB, F, s0, s1, y0, y1, o, R('vacant'), WHITE);
+      const mid = (s0 + s1) / 2,
+        y = (y0 + y1) / 2;
+      const hw = Math.min(0.21, (s1 - s0) * 0.4, (y1 - y0) * 0.5);
+      if (hw < 0.08) return;
+      const a = mid - 0.92 * hw,
+        b = mid + 0.92 * hw;
+      box(trimB, F, mid - hw, mid + hw, y - 0.7 * hw, y + 0.7 * hw, o, o + 0.002, R('plain'), cardPaper);
+      cardLine(F, 'Zu vermieten', { face: 'bold' }, a, b, y + 0.08 * hw, o + 0.003, 0.28 * hw, 'center', new THREE.Color('#b3262c'));
+      cardLine(F, 'Geschäftslokal', PLAIN, a, b, y - 0.36 * hw, o + 0.003, 0.21 * hw, 'center');
+      return;
+    }
     glassB.pane = roomOf(kind, s1 - s0, y1 - y0, s0 - unit.from, y0 - floor, unit, [run[0] - unit.from, run[1] - unit.from], door);
     face(glassB, F, s0, s1, y0, y1, o, { u0: 0, u1: 1, v0: 0, v1: 1 }, frame);
     glassB.pane = null;
@@ -711,6 +783,14 @@ export function buildShopfronts(
     if (hw < 0.3) return;
     const sc = job.archetype === 'palais' ? stone : stone.clone().lerp(darkStone, 0.3);
     face(trimB, F, mid - hw, mid + hw, 1.1, 3.0, 0.02, R('barred'), WHITE);
+    // Two planes of forged bars, the cross rails touching the stiles.
+    // The frame, glazing and curtains behind them keep their own depth.
+    const steel = R('plain');
+    for (let i = 0; i < 7; i++) {
+      const x = mid + (i - 3) * hw * 0.286;
+      box(grilles, F, x - 0.009, x + 0.009, 1.1, 3, 0.034, 0.052, steel, iron);
+    }
+    for (const y of [1.445, 2.05, 2.655]) box(grilles, F, mid - hw, mid + hw, y - 0.014, y + 0.014, 0.052, 0.071, steel, iron);
     box(trimB, F, mid - hw - 0.14, mid + hw + 0.14, 0.95, 1.1, 0, 0.14, R('stone'), sc);
     box(trimB, F, mid - hw - 0.14, mid - hw, 1.1, 3.0, 0, 0.08, R('stone'), sc);
     box(trimB, F, mid + hw, mid + hw + 0.14, 1.1, 3.0, 0, 0.08, R('stone'), sc);
@@ -1030,7 +1110,7 @@ export function buildShopfronts(
           gx1 = x1 - dw - 0.08;
           glaze(F, gx1 + 0.08, x1, 0.04, glassTop, 0.07, st.display, st.door === 'hoteldoor' ? brass : sash, true);
           box(trimB, F, gx1, gx1 + 0.08, 0, glassTop, 0.02, o1 - 0.04, R('plain'), fc);
-          if (MENU.has(st.display) && k === nb - 1) face(trimB, F, b - pil + 0.01, b - 0.01, 1.3, 1.6, o1 + 0.012, R(st.display === 'cafe' || st.display === 'bar' ? 'cafeMenu' : 'menu'), WHITE);
+          if (MENU.has(st.display) && k === nb - 1) menu(F, b - pil + 0.01, b - 0.01, o1, st.display === 'cafe' || st.display === 'bar');
         }
         box(trimB, F, x0, gx1, 0, riser, 0.02, o1 - 0.02, R(st.sillCol ? 'plain' : 'panel'), st.sillCol ?? fc);
         if (label && st.letters === 'sill') writeText(lettersTarget, F, label, st.setting, (x0 + gx1) / 2, 0.6, o1 - 0.01, gx1 - x0 - 0.1, 0.5, st.letterCol, 0.2);
@@ -1333,6 +1413,14 @@ export function buildShopfronts(
   const glowMat = new THREE.MeshBasicMaterial();
 
   add(trimB, trimMat);
+  if (grilles.corners.count) {
+    const bars = new THREE.Mesh(grilles.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.42, roughness: 0.59 }));
+    bars.name = 'window-grilles';
+    // Feed the same projected-area transfer as the other narrow ironwork.
+    bars.userData.fine = 0.018;
+    bars.castShadow = bars.receiveShadow = true;
+    group.add(bars);
+  }
   add(glassB, glassMat, false);
   add(letterB, letterMat, false);
   add(litLetterB, litLetterMat, false);

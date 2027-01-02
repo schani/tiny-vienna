@@ -51,11 +51,9 @@ const TRIMS = {
   leaves: [0, 128, 448, 448],
   barred: [448, 128, 256, 320],
   vacant: [704, 128, 288, 288],
-  menu: [0, 576, 384, 448],
-  cafeMenu: [384, 676, 384, 348],
   granite: [832, 416, 128, 128],
   /** polished stone: shading.ts puts the grain into it and lets the street show in it */
-  polish: [896, 896, 128, 128],
+  polish: [896, 576, 128, 128],
   plateShort: [512, 576, 128, 96],
 } as const;
 export type Trim = keyof typeof TRIMS;
@@ -178,8 +176,6 @@ function drawTrim(k: Trim, c: Ctx, w: number, h: number) {
         pane(x, 12, w / 2 - 18, 82);
         pane(x, 106, w / 2 - 18, h - 118);
       }
-      for (let i = 0; i < 7; i++) paint(c, across([[0, '#17181a'], [1, '#17181a']]), 16 + i * ((w - 36) / 6), 0, 4, h);
-      for (const y of [58, 160, 262]) paint(c, '#17181a', 0, y, w, 5);
       break;
     }
     case 'vacant':
@@ -188,40 +184,7 @@ function drawTrim(k: Trim, c: Ctx, w: number, h: number) {
         paint(c, 'rgba(120,104,70,.22)', (i * w) / 4, 0, 1.6, h);
         paint(c, 'rgba(255,255,255,.22)', (i * w) / 4 + 10, 0, 26, h);
       }
-      paint(c, 'rgba(0,0,0,.18)', 87, 98, 118, 84);
-      paint(c, '#faf8f2', 84, 94, 118, 84);
-      c.fillStyle = '#b3262c';
-      c.font = '700 20px Arial, sans-serif';
-      c.textAlign = 'center';
-      c.fillText('Zu vermieten', 143, 130, 108);
-      c.fillStyle = '#44423e';
-      c.font = '13px Arial, sans-serif';
-      c.fillText('Geschäftslokal', 143, 154);
       break;
-    case 'cafeMenu':
-    case 'menu': {
-      paint(c, across([[0, '#8a6a3a'], [0.4, '#d9b870'], [1, '#6e5228']]), 0, 0, w, h);
-      paint(c, '#fbf7ea', 10, 10, w - 20, h - 20);
-      c.strokeStyle = '#92663c';
-      c.strokeRect(18, 18, w - 36, h - 36);
-      const cafe = k === 'cafeMenu';
-      const dishes = cafe ?
-        [['Kleiner Brauner','3,60'],['Wiener Melange','4,90'],['Einspänner','5,60'],['Heiße Schokolade','5,40'],['Apfelstrudel','6,20'],['Topfenstrudel','6,40']] :
-        [['Frittatensuppe','5,90'],['Grießnockerlsuppe','6,20'],['Krautfleckerl','13,80'],['Wiener Saftgulasch','18,90'],['Tafelspitz','25,60'],['Wiener Schnitzel','26,90'],['Erdäpfelsalat','4,80'],['Kaiserschmarrn','12,40']];
-      c.fillStyle = '#3a2a20';
-      c.textAlign = 'center';
-      c.font = 'italic 600 37px Georgia, serif';
-      c.fillText(cafe ? 'Kaffee & Mehlspeisen' : 'Wiener Küche', w / 2, 66, w - 70);
-      for (const [i, [dish, price]] of dishes.entries()) {
-        const y = 109 + i * (h-145) / dishes.length;
-        c.textAlign = 'left';
-        c.font = '500 24px Georgia, serif';
-        c.fillText(dish, 35, y, 225);
-        c.textAlign = 'right';
-        c.fillText(price + ' €', w - 35, y, 82);
-      }
-      break;
-    }
     case 'plateShort': {
       // enamel plate: white rim on blue
       const e = 7;
@@ -237,8 +200,10 @@ function drawTrim(k: Trim, c: Ctx, w: number, h: number) {
 }
 
 export const createTrimAtlas = () => once('trim', (): { map: THREE.CanvasTexture; rect: (k: Trim) => UvRect } => {
-  const S = 1024;
-  const [c, ctx] = canvas(S * SHARP, S * SHARP);
+  // The menu and vacancy type uses the shop letter sheet. No blank
+  // lower third. G_TIMBER in shading.ts uses this same atlas height.
+  const S = 1024, H = 704;
+  const [c, ctx] = canvas(S * SHARP, H * SHARP);
   ctx.scale(SHARP, SHARP);
   for (const [k, [x, y, w, h]] of Object.entries(TRIMS) as Array<[Trim, readonly number[]]>) {
     ctx.save();
@@ -254,7 +219,7 @@ export const createTrimAtlas = () => once('trim', (): { map: THREE.CanvasTexture
     rect: (k) => {
       const [x, y, w, h] = TRIMS[k];
       const e = w === 128 && h === 128 ? 5 : 1.5;
-      return { u0: (x + e) / S, u1: (x + w - e) / S, v0: 1 - (y + h - e) / S, v1: 1 - (y + e) / S };
+      return { u0: (x + e) / S, u1: (x + w - e) / S, v0: 1 - (y + h - e) / H, v1: 1 - (y + e) / H };
     },
   };
 });

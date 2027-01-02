@@ -1038,10 +1038,10 @@ void gExposedPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
       }
       c *= gGap;
 #if defined( G_TIMBER ) && defined( USE_MAP )
-    } else if ( vMapUv.x > 0.875 && vMapUv.y < 0.125 ) {
+    } else if ( vMapUv.x > 0.875 && vMapUv.y < 128. / 704. ) {
       // polished stone, on the sheet of trims (shopTextures.ts)
       gStonework( c, vec2( side, w.y ), above );
-    } else if ( gScanOn[ S_WOOD ] > 0.0 && vMapUv.x < 0.4375 && vMapUv.y > 0.4375 && ( vMapUv.y < 0.875 || vMapUv.x < 0.375 ) ) {
+    } else if ( gScanOn[ S_WOOD ] > 0.0 && vMapUv.x < 0.4375 && vMapUv.y > 128. / 704. && ( vMapUv.y < 576. / 704. || vMapUv.x < 0.375 ) ) {
       // joinery on the sheet of trims (shopTextures.ts): the grain of the wood under many coats of paint, which wears off where hands and feet get to it
       vec2 at = vec2( side, w.y ), ax = dFdx( at ), ay = dFdy( at );
       Scan wood = gScan( S_WOOD, at, ax, ay, texture( gGrain, at * vec2( 0.09, 0.02 ) ).r );
