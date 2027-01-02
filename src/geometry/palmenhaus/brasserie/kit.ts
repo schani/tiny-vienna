@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { reflected, oakGrain, patina } from './finish';
 import { centre, floor } from './plan';
 
-type Finish = 'oak' | 'leather' | 'metal' | 'lacquer' | 'stone' | 'light' | 'glass' | 'opal' | 'top';
+type Finish = 'oak' | 'leather' | 'metal' | 'lacquer' | 'stone' | 'light' | 'glass' | 'opal' | 'linen' | 'top';
 const surface: Record<Finish, [number, number]> = {
   oak: [0.48, 0],
   leather: [0.38, 0],
@@ -13,6 +13,7 @@ const surface: Record<Finish, [number, number]> = {
   light: [0.25, 0],
   glass: [0.12, 0.12],
   opal: [0.54, 0],
+  linen: [0.81, 0],
   top: [0.14, 0.08],
 };
 type Batch = { g: T.BufferGeometry; finish: Finish; m: T.Matrix4[]; c: T.Color[] };
@@ -46,12 +47,12 @@ export class Kit {
     let mat = this.mats.get(f);
     if (mat) return mat;
     const [roughness, metalness] = surface[f];
-    const translucent = f === 'glass' || f === 'opal';
+    const translucent = f === 'glass' || f === 'opal' || f === 'linen';
     mat = new T.MeshStandardMaterial({
       roughness,
       metalness,
       transparent: translucent,
-      opacity: f === 'glass' ? 0.26 : f === 'opal' ? 0.78 : 1,
+      opacity: f === 'glass' ? 0.15 : f === 'opal' ? 0.78 : f === 'linen' ? 0.89 : 1,
       depthWrite: !translucent,
     });
     mat.defines = { ...mat.defines, G_CLEAN: '', G_NO_SNOW: '' };
@@ -78,14 +79,19 @@ export class Kit {
         float shelf = 1./(1.+4.*dot(back,back)+1.7*pow(abs(q.y-1.8),2.));
         vec2 lamp = vec2(mod(q.x+1.875,3.75)-1.875,abs(q.z-1.57)-1.88);
         float pool = 1./(1.+.75*dot(lamp,lamp)+.12*pow(abs(q.y-2.7),2.));
-        outgoingLight+=diffuseColor.rgb*vec3(1.,.61,.31)*(.15+brDusk)*(1.3*bar+2.6*shelf+.48*pool);
-        ${f === 'light' ? 'outgoingLight+=diffuseColor.rgb*(1.2+brDusk*3.);' : ''}
+        // Light reflected from limestone in the sun, then local fittings at dusk.
+        float brBounce=.068*(1.-brDusk)*smoothstep(-8.,3.,q.z);
+        float brWarm=(.09+brDusk)*(.185*bar+.115*shelf+.23*pool);
+        outgoingLight+=diffuseColor.rgb*(vec3(1.,.81,.58)*brBounce+
+          vec3(1.,.72,.52)*brWarm*(1.-.62*metalnessFactor));
+        ${f === 'linen' ? 'outgoingLight+=diffuseColor.rgb*vec3(.37,.33,.26)*(1.-brDusk);' : ''}
+        ${f === 'light' ? 'outgoingLight=diffuseColor.rgb*mix(.47,1.1,brDusk)*mix(1.,.159,step(8.3,-q.z));' : ''}
         ${f === 'oak' ? oakGrain : f === 'stone' ? patina : f === 'top' ? reflected : ''}
         #include <opaque_fragment>`,
         );
     };
     mat.customProgramCacheKey = () =>
-      f === 'light' ? 'brLamp' : f === 'oak' || f === 'stone' || f === 'top' ? 'br' + f : 'brSurface';
+      'br' + f;
     this.mats.set(f, mat);
     return mat;
   }
@@ -246,7 +252,7 @@ export class Kit {
           mesh.setMatrixAt(i, m);
           mesh.setColorAt(i, b.c[i]);
         });
-        mesh.castShadow = b.finish !== 'glass' && b.finish !== 'light';
+        mesh.castShadow = b.finish !== 'glass' && b.finish !== 'light' && b.finish !== 'linen';
         mesh.receiveShadow = true;
         (batches === this.batches ? near : far).add(mesh);
         if (performance.now() - t > 4) {

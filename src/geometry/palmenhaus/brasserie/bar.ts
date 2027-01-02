@@ -1,40 +1,45 @@
+import * as T from 'three';
 import { Kit } from './kit';
 const gold = 0xdca659,
-  oak = 0x723820,
+  oak = 0x613220,
   steel = 0xafa9a0;
 export async function counter(k: Kit, checkpoint: () => Promise<void>) {
   k.box('oak', oak, 0, 0.53, -6.24, 16.77, 0.99, 0.612, 0.017);
   k.box('metal', gold, 0, 1.038, -6.22, 16.9, 0.041, 0.853, 0.01);
   k.box('lacquer', 0x753e24, 0, 1.084, -6.22, 16.92, 0.064, 0.87, 0.018);
-  for (const y of [0.105, 0.963]) k.box('light', 0xffbc6c, 0, y, -5.928, 16.68, 0.024, 0.028);
+  for (const y of [0.105, 0.963]) k.box('light', 0xffe8cc, 0, y, -5.928, 16.68, 0.024, 0.028);
   k.rod('metal', gold, -8.37, 0.185, -5.724, 8.37, 0.185, -5.724, 0.025);
   for (let i = -8; i <= 8; i++) {
     k.rod('metal', gold, i, 0.185, -5.724, i, 0.185, -5.95, 0.02);
     k.box('oak', 0x522414, i, 0.538, -5.929, 0.016, 0.763, 0.023);
   }
   k.box('oak', oak, 0, 1.37, -8.802, 17.5, 2.74, 0.9);
+  const labels: T.Matrix4[][]=[[],[],[],[]];
   for (let i = -8; i <= 8; i++) {
     await checkpoint();
-    k.box('oak', 0x62371f, i, 4.04, -8.48, 0.991, 2.893, 0.46, 0.009);
+    k.box('oak', 0x623e28, i, 4.04, -8.48, 0.991, 2.893, 0.46, 0.009);
     for (const y of [3.56, 4.53]) k.box('oak', 0x2f1e19, i, y, -8.249, 0.991, 0.012, 0.006);
     k.box('glass', 0xb4cdba, i, 1.8, -7.959, 0.933, 1.36, 0.014);
     k.box('metal', 0x6f6355, i + 0.425, 1.8, -7.928, 0.018, 0.235, 0.046);
-    k.box('light', 0xffedcb, i, 1.81, -8.337, 0.955, 1.456, 0.041);
-    k.box('metal', gold, i - 0.491, 1.776, -8.17, 0.04, 1.63, 0.36);
-    for (const y of [1.115, 1.569, 2.024, 2.487]) k.box('metal', gold, i, y, -8.159, 0.98, 0.03, 0.363);
+    k.box('light', 0xe7f0d5, i, 1.81, -8.337, 0.955, 1.456, 0.041);
+    k.box('metal', 0x30261f, i - 0.491, 1.776, -8.17, 0.04, 1.63, 0.36);
+    for (const y of [1.115, 1.569, 2.024, 2.487]) k.box('metal', 0x392e25, i, y, -8.159, 0.98, 0.03, 0.363);
     for (const h of [1.13, 1.584, 2.039]) {
       for (let j = 0; j < 8; j++) {
         if (k.random() < 0.091) continue;
         const z = -8.181 + 0.118 * k.random();
         const x = i - 0.401 + j * 0.113 + 0.035 * k.random(),
-          y = 0.137 + 0.159 * k.random();
-        const c = [0x332116, 0x6b250f, 0x314323, 0x828052, 0x17503a][Math.floor(k.random() * 5)];
+          y = 0.168 + 0.087 * k.random();
+        const c = [0x22170e, 0x351717, 0x24331a, 0x393925, 0x153127][Math.floor(k.random() * 5)];
         k.cyl('lacquer', c, x, h + y / 2, z, 0.036, y);
-        k.cyl('lacquer', c, x, h + y + 0.04, z, 0.015, 0.08);
-        k.cyl('metal', gold, x, h + y + 0.084, z, 0.017, 0.019);
+        k.cyl('lacquer',c,x,h+y+.016,z,.036,.032,.42);
+        labels[Math.floor(k.random()*4)].push(new T.Matrix4().makeRotationY((k.random()-.5)*1.65).setPosition(x,h+y*.47,z));
+        k.cyl('lacquer', c, x, h + y + 0.064, z, 0.015, 0.064);
+        k.cyl('metal', gold, x, h + y + 0.099, z, 0.017, 0.019);
       }
     }
   }
+  if (typeof document !== 'undefined') wineLabels(k.group,labels);
   // Raised espresso station at the kitchen end of the counter.
   k.box('metal', steel, 7.31, 1.161, -6.274, 0.874, 0.087, 0.454, 0.016);
   k.box('metal', 0x41382f, 7.31, 1.366, -6.143, 0.862, 0.388, 0.192, 0.024);
@@ -68,12 +73,14 @@ export async function counter(k: Kit, checkpoint: () => Promise<void>) {
       k.cyl('oak', 0x281914, x + j * 0.175, 1.593, -6.35, 0.018, 0.107);
     }
   }
-  k.rod('metal', gold, -8.1, 5.69, -6.1, 8.1, 5.69, -6.1, 0.03);
-  for (const x of [-8, -4, 0, 4, 8]) k.rod('metal', gold, x, 5.69, -6.1, x, 5.19, -8.4, 0.023);
+  // Dark suspension wire across the back arcade, without projecting outriggers.
+  k.rod('metal',0x463f37,-15.85,5.69,-6.1,15.85,5.69,-6.1,.012);
   for (let i = -5; i <= 5; i++) {
     const x = i * 1.5;
     k.cyl('metal', 0x453224, x, 4.071, -6.1, 0.006, 3.27);
-    k.cyl('light', 0xffcb8a, x, 2.18, -6.1, 0.029, 0.526);
+    k.cyl('light', 0xffe4b8, x, 2.331, -6.1, 0.021, 0.081);
+    k.hoop(0xc3a678,x,1.895,-6.1,.079);
+    k.cyl('metal',0x746453,x,2.411,-6.1,.032,.086);
     k.cyl('glass', 0xffdbad, x, 2.18, -6.1, 0.079, 0.574, 1, 20);
     k.cyl('metal', gold, x, 2.48, -6.1, 0.068, 0.056);
   }
@@ -87,5 +94,25 @@ export async function counter(k: Kit, checkpoint: () => Promise<void>) {
     k.rod('metal', gold, x - 0.135, 0.92, -7.499, x + 0.135, 0.92, -7.499, 0.018);
     for (let n = 0; n < 2 + 5 * k.random(); n++)
       k.cyl('lacquer', 0xf1e4d2, x, 1.134 + 0.022 * n, -7.87, 0.092, 0.032, 1.35, 24);
+  }
+}
+
+// Names from https://www.palmenhaus.at/101/wp-content/uploads/2026/11/Wein-offen-November-2026.pdf
+function wineLabels(group:T.Group, poses:T.Matrix4[][]){
+  for(const [i,[name,estate,year]] of [
+    ['Zweigelt','Salzl','2023'],['Blaufränkisch','Paul Kerschbaum','2023'],
+    ['Grüner Veltliner','Hofbauer-Schmidt','2025'],['Gelber Muskateller','Hannes Sabathi','2025']
+  ].entries()){
+    const card=document.createElement('canvas');
+    card.width=256;card.height=256;
+    const c=card.getContext('2d')!;
+    c.fillStyle=['#d6c19c','#4e382a','#ece3ce','#a99868'][i];c.fillRect(0,0,256,256);
+    c.fillStyle=i===1?'#f4e2ae':'#261a10';c.textAlign='center';
+    c.font='bold 28px Georgia, serif';c.fillText(estate,128,68,221);
+    c.fillRect(38,90,180,3); c.font='26px Georgia, serif'; c.fillText(name,128,142,234);
+    c.fillText(year,128,204);
+    const map=new T.CanvasTexture(card);map.colorSpace=T.SRGBColorSpace;
+    const labels=new T.InstancedMesh(new T.CylinderGeometry(.037,.037,.083,6,1,true,-1.19,2.38),new T.MeshStandardMaterial({map,roughness:.71}),poses[i].length);
+    poses[i].forEach((m,j)=>labels.setMatrixAt(j,m));labels.receiveShadow=true;group.add(labels);
   }
 }

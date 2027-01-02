@@ -16,8 +16,8 @@ export async function sill(k: Kit, ctx: Context) {
       x: -15.38,
       y: 1.45,
       z: 0.68 + i * 0.446,
-      h: [0.55, 0.36, 0.46, 0.34, 0.45, 0.61, 0.39][i],
-      r: 0.164,
+      h: [0.69, 0.41, 0.50, 0.59, 0.52, 0.72, 0.45][i],
+      r: 0.213,
       yaw: i * 2.36,
     });
     await ctx.checkpoint();
