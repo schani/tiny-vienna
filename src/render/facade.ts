@@ -69,6 +69,7 @@ class Outside {
   private gStampDraws = 0;
   private shadeFor = '';
   private shadeOf = -1;
+  private shadeHouses = -1;
   private cast = 0;
   private lampShade: THREE.WebGLRenderTarget | null = null;
   private lampDayAt = 0;
@@ -243,14 +244,15 @@ class Outside {
     for (const [name, m] of Object.entries(this.passes)) heed(this.renderer, name, m);
   }
 
-  /** The shadow map, drawn again when the sun has moved or finer shapes have come. `houses`: what else stands in the sun's way. */
-  castSun(towards: THREE.Vector3, bright: number, houses: () => THREE.Object3D[]): void {
+  /** The shadow map, drawn again when the sun has moved, finer shapes have come, or surrounding houses changed. `houses`: what else stands in the sun's way. */
+  castSun(towards: THREE.Vector3, bright: number, houses: () => THREE.Object3D[], houseVer = 0): void {
     const u = this.uniforms, sun = (u.uSun.value as THREE.Vector3).copy(towards).transformDirection(this.inv);
     const key = sun.toArray().map((x) => x.toFixed(3)).join(' '), now = performance.now(), moved = key !== this.shadeFor;
     if (bright < 0.003 && this.shadeFor) return;
-    if (!moved && (this.shadeOf === this.clusters.version || now < this.cast)) return;
+    if (!moved && ((this.shadeOf === this.clusters.version && this.shadeHouses === houseVer) || now < this.cast)) return;
     this.shadeFor = key;
     this.shadeOf = this.clusters.version;
+    this.shadeHouses = houseVer;
     // finer shapes of what is seen keep coming while somebody walks
     this.cast = now + (moved ? 700 : 3000);
     this.count.casts++;
@@ -588,9 +590,11 @@ export class Facade {
   private thrift = 1;
   private since = 0;
   private readonly inv: THREE.Matrix4;
+  readonly center: THREE.Vector3;
 
   constructor(private readonly renderer: THREE.WebGLRenderer, private readonly place: THREE.Matrix4, private readonly target: () => THREE.WebGLRenderTarget) {
     this.inv = place.clone().invert();
+    this.center = new THREE.Vector3(14, 40, 2).applyMatrix4(place);
   }
   get ready(): boolean { return this.state === 'ready'; }
   get count() { return this.self?.count; }
@@ -665,8 +669,8 @@ export class Facade {
     this.thrift *= 0.8;
     return true;
   }
-  castSun(towards: THREE.Vector3, houses: () => THREE.Object3D[]): void {
-    this.self!.castSun(towards, G.gSunLight.value.g, houses);
+  castSun(towards: THREE.Vector3, houses: () => THREE.Object3D[], houseVer = 0): void {
+    this.self!.castSun(towards, G.gSunLight.value.g, houses, houseVer);
   }
   render(target: THREE.WebGLRenderTarget, camera: THREE.PerspectiveCamera, around: Surroundings, behind: Hiding | null, mirror = false): void {
     const self = this.self!, fine = Math.min(1, Math.sqrt(MOST / (target.width * target.height))) * this.thrift;

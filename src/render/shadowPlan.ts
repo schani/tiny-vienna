@@ -221,6 +221,26 @@ export function hasNearbyEvent(
 }
 
 /**
+ * Checks whether any shadow-casting shape event after `sinceSeq` lies within `maxDist` of `(x, z)`.
+ */
+export function hasNearbyShadowEvent(
+  events: readonly ShapeEvent[],
+  sinceSeq: number,
+  x: number,
+  z: number,
+  maxDist: number,
+): boolean {
+  for (let i = 0; i < events.length; i++) {
+    const ev = events[i];
+    if (ev.seq <= sinceSeq) continue;
+    const sb = ev.shadowBox;
+    if (sb === null) return true;
+    if (!sb.isEmpty() && closestXZDist(sb, x, z) < maxDist) return true;
+  }
+  return false;
+}
+
+/**
  * Checks whether any asynchronous detail arrival (furnish/adopt/initial split) after `sinceSeq`
  * lies within `maxDist` of `(x, z)`.
  */

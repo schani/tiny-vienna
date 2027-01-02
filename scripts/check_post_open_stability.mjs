@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
-import { hasNearbyDetail } from '../src/render/shadowPlan.ts';
+import { hasNearbyDetail, hasNearbyShadowEvent } from '../src/render/shadowPlan.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -110,6 +110,23 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
   const fadeLin = Math.round(1.0 * 250) - Math.round(0.85 * 250);
   assert.ok(fadeLin / fadeSqrt >= 3.5, `Expected >= 3.5x reduction during cirrus fade-in, got ${(fadeLin / fadeSqrt).toFixed(2)}x`);
   console.log(`PASS [3] Perceptual cloudKey max step shop=${maxShop.toFixed(2)}/255 cat=${maxCat.toFixed(2)}/255, cirrus fade triggers ${fadeLin} -> ${fadeSqrt} (${(fadeLin / fadeSqrt).toFixed(1)}x fewer)`);
+}
+
+// 4. Cathedral sun-shadow invalidation when surrounding houses arrive within 360 m
+{
+  const facadeSrc = read('src/render/facade.ts');
+  const stageSrc = read('src/render/stage.ts');
+  assert.ok(facadeSrc.includes('this.shadeHouses === houseVer'), 'Facade.castSun must track surrounding house version');
+  assert.ok(stageSrc.includes('hasNearbyShadowEvent(this.shapeEvents, me.facadeSeq, facade.center.x, facade.center.z, 360)'), 'Stage.walk must track shadow-casting house arrivals within 360 m of cathedral');
+
+  const shEvents = [
+    { seq: 1, at: 0, box: new THREE.Box3(new THREE.Vector3(700, 0, 0), new THREE.Vector3(764, 25, 64)), shadowBox: new THREE.Box3(new THREE.Vector3(700, 0, 0), new THREE.Vector3(764, 25, 64)), removes: false, farVisible: false },
+    { seq: 2, at: 0, box: new THREE.Box3(new THREE.Vector3(100, 0, 0), new THREE.Vector3(120, 15, 20)), shadowBox: new THREE.Box3(), removes: false, farVisible: false },
+  ];
+  assert.equal(hasNearbyShadowEvent(shEvents, 0, 0, 0, 360), false, 'Far (>360 m) or non-shadow arrivals must not invalidate cathedral sun shadow');
+  shEvents.push({ seq: 3, at: 0, box: new THREE.Box3(new THREE.Vector3(-240, 0, 10), new THREE.Vector3(-200, 28, 40)), shadowBox: new THREE.Box3(new THREE.Vector3(-240, 0, 10), new THREE.Vector3(-200, 28, 40)), removes: false, farVisible: false });
+  assert.equal(hasNearbyShadowEvent(shEvents, 2, 0, 0, 360), true, 'Shadow-casting house arrival within 360 m must invalidate cathedral sun shadow');
+  console.log('PASS [4] Cathedral surrounding-house shadow invalidation verified');
 }
 
 console.log('ALL POST-OPEN STABILITY CHECKS PASSED');

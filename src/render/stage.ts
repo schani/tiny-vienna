@@ -34,7 +34,7 @@ import { realLooks } from '../geometry/life/bodyMesh';
 import { drawRiders, dropRiders, riders } from '../geometry/life/riders';
 import { shopFolk } from '../geometry/shopFolk';
 import { Sieve } from './sieve';
-import { closestXZDist, hasNearbyDetail, hasNearbyEvent, isMapRefreshDue, meshWorldBox, planStillUpdate, projectBoxToShadow, rectsOverlap, type DetailEvent, type ShadowRect, type ShapeEvent } from './shadowPlan';
+import { closestXZDist, hasNearbyDetail, hasNearbyEvent, hasNearbyShadowEvent, isMapRefreshDue, meshWorldBox, planStillUpdate, projectBoxToShadow, rectsOverlap, type DetailEvent, type ShadowRect, type ShapeEvent } from './shadowPlan';
 
 /**
  * Draws the city in two parts. What stands still is painted into a picture larger than the screen, a slice per frame, whenever the
@@ -1048,6 +1048,8 @@ export class Stage {
     roomVer: 0,
     roomDirty: false,
     roomAt: 0,
+    facadeSeq: 0,
+    facadeVer: 0,
     detailSpotSeq: 0,
     detailRoomSeq: 0,
     detailSpotDirty: false,
@@ -1175,6 +1177,7 @@ export class Stage {
     this.mirror.drop();
     this.onFoot.key = this.onFoot.spotKey = '';
     this.onFoot.spotSeq = this.onFoot.roomSeq = 0;
+    this.onFoot.facadeSeq = this.shapeSeq;
     this.onFoot.roomDirty = false;
     this.onFoot.roomAt = 0;
     this.onFoot.detailSpotSeq = this.onFoot.detailRoomSeq = this.detailSeq;
@@ -1460,7 +1463,15 @@ export class Stage {
         }
       }
     }
-    this.compactShapeEvents(Math.min(still.seq, me.spotSeq, me.roomSeq));
+    if (finer) {
+      if (this.shapeSeq !== me.facadeSeq) {
+        if (hasNearbyShadowEvent(this.shapeEvents, me.facadeSeq, facade.center.x, facade.center.z, 360)) me.facadeVer++;
+        me.facadeSeq = this.shapeSeq;
+      }
+    } else {
+      me.facadeSeq = this.shapeSeq;
+    }
+    this.compactShapeEvents(Math.min(still.seq, me.spotSeq, me.roomSeq, me.facadeSeq));
     this.compactDetailEvents(Math.min(me.detailSpotSeq, me.detailRoomSeq));
     if (this.stillJob) this.stillSpareIdle = 0;
     else if (this.stillSpare && ++this.stillSpareIdle >= IDLE) {
@@ -1496,7 +1507,7 @@ export class Stage {
         ran = true;
         detail.select({ zoom: 1, shade: true, sharpness: 1.2, key: 'facade', inside: ALL });
         return this.gather(-1, null).filter((m) => m.castShadow && !carved(m));
-      });
+      }, me.facadeVer);
       if (ran) {
         for (const s of me.spotNear) s.m.visible = true;
         for (const s of me.spotFar) s.m.visible = true;
