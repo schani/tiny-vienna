@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { TreeRecord } from '../types';
 import { paintCanopy } from './canopy';
+import { free } from './free';
 import { request } from './programs';
 import { G, GRID_CURVE, GRID_TOP, SUN_MOST } from './shading';
 import { cutUp } from './slices';
@@ -439,9 +440,14 @@ void main() {
   for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) relief[j * gw + i] = src.ground(box.x + ((i + 0.5) / gw) * w, box.y + ((j + 0.5) / gh) * h);
   const half = new Uint16Array(relief.length);
   relief.forEach((v, i) => (half[i] = THREE.DataUtils.toHalfFloat(v)));
+  free(relief);
   const ground = new THREE.DataTexture(half, gw, gh, THREE.RedFormat, THREE.HalfFloatType);
   Object.assign(ground, flat);
   ground.needsUpdate = true;
+  ground.onUpdate = () => {
+    free(half);
+    (ground.image as { data: unknown }).data = null;
+  };
 
   // the street and what stands on it, metre by metre in one picture: windows look up in it what is across from them
   const heights = new THREE.WebGLRenderTarget(w, h, { ...flat, format: THREE.RGFormat, type: THREE.HalfFloatType, depthBuffer: false });
@@ -491,7 +497,11 @@ void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop
   // colours below, the ways the light comes above
   const twofold = () => grid(COARSE, THREE.UnsignedByteType, 2);
   const skyBounce = twofold();
-  const sunBounce = [twofold(), twofold()];
+  const sunBounce: Array<THREE.WebGL3DRenderTarget | null> = [null, null];
+  const getSunBounce = (i: number) => (sunBounce[i] ??= twofold());
+  const empty3d = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1);
+  Object.assign(empty3d, flat);
+  empty3d.needsUpdate = true;
   /** for the bounces before the last one, of the sky and of the sun: allocated only while baking */
   let spare: THREE.WebGL3DRenderTarget | null = null;
   const getSpare = () => (spare ??= grid(COARSE));
@@ -527,17 +537,18 @@ void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop
     }, { kind }));
 
   let sunBusy = false;
+  let sunSteady = 0;
   let wanted: THREE.Vector3 | null = null;
   const lastSun = new THREE.Vector3();
   let front = 0;
   let fading = 0;
 
   /** one bounce into a grid, and with it the ways it comes from if that has room for them */
-  const bounce = (fromSun: boolean, before: () => THREE.WebGL3DRenderTarget, into: () => THREE.WebGL3DRenderTarget): Job[] =>
+  const bounce = (fromSun: boolean, before: () => THREE.WebGL3DRenderTarget | null, into: () => THREE.WebGL3DRenderTarget): Job[] =>
     layers('bounce', into, bounceMat, () => {
       const u = bounceMat.uniforms, b = before();
-      u.tBefore.value = b.texture;
-      u.uPart.value = LAYERS / b.depth;
+      u.tBefore.value = b ? b.texture : empty3d;
+      u.uPart.value = b ? LAYERS / b.depth : 1;
       u.uRough.value = into() === spare;
       u.uSun.value.copy(lastSun);
       u.uFromSun.value = fromSun;
@@ -545,11 +556,15 @@ void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop
 
   const bakeSun = (dir: THREE.Vector3) => {
     sunBusy = true;
+    sunSteady = 0;
     lastSun.copy(dir);
-    const back = sunBounce[1 - front];
+    const nextIdx = 1 - front;
     const now = sunBounce[front];
-    jobs.push(...bounce(true, () => now, getSpare), ...bounce(true, getSpare, () => back), () => {
-      front = 1 - front;
+    jobs.push(...bounce(true, () => now, getSpare), ...bounce(true, getSpare, () => getSunBounce(nextIdx)), () => {
+      const back = sunBounce[nextIdx]!;
+      if (nextIdx === 0) G.gSunBounceA.value = back.texture;
+      else G.gSunBounceB.value = back.texture;
+      front = nextIdx;
       fading = front ? 1 : -1;
       sunBusy = false;
     });
@@ -666,8 +681,8 @@ void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop
   G.gWalls.value = wall;
   G.gSky.value = sky.texture;
   G.gSkyBounce.value = skyBounce.texture;
-  G.gSunBounceA.value = sunBounce[0].texture;
-  G.gSunBounceB.value = sunBounce[1].texture;
+  G.gSunBounceA.value = null;
+  G.gSunBounceB.value = null;
 
   for (const m of [skyMat, bounceMat, heightsMat]) {
     quad.material = m;
@@ -745,6 +760,19 @@ void main() { result = vec4( textureLod( tGround, vUv, 0.0 ).r, textureLod( tTop
       if (fading) {
         G.gSunMix.value = THREE.MathUtils.clamp(G.gSunMix.value + fading * (all ? 1 : dt * 4), 0, 1);
         if (G.gSunMix.value === (fading > 0 ? 1 : 0)) fading = 0;
+        sunSteady = 0;
+      } else if (!sunBusy && !wanted && sunBounce[1 - front]) {
+        // Release the inactive 38.7 MB 3D sun-bounce grid once the crossfade has settled.
+        sunSteady ||= now;
+        if (now - sunSteady >= 4000) {
+          const backIdx = 1 - front;
+          if (backIdx === 0) G.gSunBounceA.value = null;
+          else G.gSunBounceB.value = null;
+          if (bounceMat.uniforms.tBefore.value === sunBounce[backIdx]!.texture) bounceMat.uniforms.tBefore.value = null;
+          sunBounce[backIdx]!.dispose();
+          sunBounce[backIdx] = null;
+          sunSteady = 0;
+        }
       }
       if (baked && G.gOn.value < 1) G.gOn.value = all ? 1 : Math.min(1, G.gOn.value + dt * 1.5);
     },
