@@ -7,7 +7,7 @@ import wing from './butterfly.json';
 // their margins. Share an entire branched shoot per instance. Alternating
 // internodes, paired pinnae and rosettes have different growth habits.
 type Species = 'fig' | 'calathea' | 'caryota' | 'dracaena';
-function shoot(kind: Species) {
+export function shoot(kind: Species) {
   const p: number[] = [],
     uv: number[] = [],
     rgb: number[] = [],
@@ -33,7 +33,8 @@ function shoot(kind: Species) {
   }
   function blade(a: T.Vector3, yaw: number, lift: number, l: number, w: number, col: number) {
     const q = new T.Quaternion().setFromEuler(new T.Euler(-lift, yaw, 0.82 * R() - 0.41, 'YXZ'));
-    const color = new T.Color(R() < 0.018 ? 0xc68537 : col).multiplyScalar(0.72 + 0.55 * R());
+    const ochre = R() < 0.19;
+    const color = new T.Color(R() < 0.018 ? 0xc68537 : col).multiplyScalar(0.45 + 0.68 * R());
     const curl = kind === 'dracaena' ? 0.74 : 0.19 + R() * 0.28;
     const fan = kind === 'caryota',
       N = kind === 'dracaena' ? 7 : kind === 'calathea' ? 5 : 3;
@@ -52,9 +53,17 @@ function shoot(kind: Species) {
         )
           .applyQuaternion(q)
           .add(a);
-        point(v, 0.5 + u * 0.5, t, color.clone().multiplyScalar(0.68 + 0.48 * t + (u === 0 ? 0.08 : 0)));
+        point(
+          v,
+          0.5 + u * 0.5,
+          t,
+          (ochre && t > 0.94 ? new T.Color(0xab7143) : color.clone()).multiplyScalar(0.48 + 0.52 * t + (u === 0 ? 0.08 : 0)),
+        );
       }
-      if(!i){old=j;continue;}
+      if (!i) {
+        old = j;
+        continue;
+      }
       if (i === 1) idx.push(old, j, j + 1, old, j + 1, j + 2);
       else if (tips) idx.push(old, j, old + 1, old + 1, j, old + 2);
       else for (let k = 0; k < 2; k++) idx.push(old + k, j + k, j + k + 1, old + k, j + k + 1, old + k + 1);
@@ -75,9 +84,9 @@ function shoot(kind: Species) {
           b.clone().lerp(tip, 0.11 + j * 0.098),
           a + (j % 2 ? 1 : -1) * (0.52 + 0.89 * R()),
           R() * 0.96 - 0.17,
-          0.121 + 0.067 * R(),
-          0.086,
-          i > 4 ? 0x9aba57 : 0x64954c,
+          0.151 + 0.094 * R(),
+          0.119,
+          i > 4 ? 0x819956 : 0x598145,
         );
     }
   } else if (kind === 'caryota') {
@@ -95,7 +104,7 @@ function shoot(kind: Species) {
             0.22 - 0.62 * R(),
             0.23 + 0.1 * R(),
             0.196,
-            0x99bb4f,
+            0x7e9f55,
           );
       }
   } else {
@@ -114,7 +123,7 @@ function shoot(kind: Species) {
         0.08 + 1.38 * t,
         cane ? 0.71 - 0.18 * t : 0.38 + 0.16 * R(),
         cane ? 0.118 : 0.235,
-        cane ? 0xa3b94e : 0x9ac46e,
+        cane ? 0x809951 : 0x9ac46e,
       );
     }
   }
@@ -204,14 +213,103 @@ export async function understory(group: T.Group, checkpoint: () => Promise<void>
     [-56.8, -1.34],
   ]) {
     const foot = new V(x, 0.884, z),
-      top = new V(x, 4.42, z);
+      top = new V(x + 0.39 * R() - 0.2, 3.79 + 1.18 * R(), z + 0.35 * R());
     shadow.rod(foot, top, 0.075, 0x79713c);
-    for (let i = 0; i < 11; i++) plant('caryota', x, top.y, z, 0.64 + 0.32 * R(), i * 2.4);
+    const n = 8 + Math.floor(6 * R());
+    for (let i = 0; i < n; i++) plant('caryota', top.x, top.y, top.z, 0.61 + 0.31 * R(), i * 2.4 + x);
   }
+  // A second, staggered line of shrubs follows the soil side of the
+  // gravel. The lowest leaves reach over the edging at ankle height.
+  const litter = new Batch();
+  for (let i = 0; i < line.length - 1; i++) {
+    const a = line[i],
+      b = line[i + 1],
+      yaw = Math.atan2(b.x - a.x, b.z - a.z);
+    for (const side of [-1, 1]) {
+      const d = yaw + side * 1.571,
+        root = offset(a, d, 1.18 + 0.17 * R(), 0.885);
+      const { x, z } = root;
+      if (
+        x < -67.8 ||
+        x > -33.7 ||
+        z < -8.61 ||
+        z > 1.65 ||
+        (x < -64.3 && z > -4.6) ||
+        (x > -61.4 && x < -41 && z < -7.4) ||
+        (x > -58 && x < -47.8 && z > -5.5 && z < -2.1)
+      )
+        continue;
+      if (
+        wing.fruit.some(([u, , v]) => (x - u) ** 2 + (z - v) ** 2 < 0.29) ||
+        line.some((p) => p.distanceToSquared(new V(x, 0, z)) < 1.19)
+      )
+        continue;
+      plant('calathea', x, 0.87, z, 0.68 + 0.26 * R());
+      if (i % 2 === 0) plant('fig', x, 0.88, z, 0.81 + 0.82 * R());
+      for (let j = 0; j < 4; j++) {
+        const toe = offset(root, d + 2 + 2 * R(), 0.17 + R() * 0.15, 0.006);
+        litter.ball(toe, 0.08 + 0.12 * R(), 0.024 + R() * 0.04, 0.078 + 0.09 * R(), j % 2 ? 0x56642d : 0x676830);
+        const q = new T.Quaternion().setFromAxisAngle(new V(0, 1, 0), R() * 6.28);
+        litter.put(
+          'fallen',
+          () =>
+            shape([0, 0, 0, -1, 0.3, 0.42, 0, 0.08, 0.56, 1, 0.31, 0.54, 0, 0.39, 1], [0, 1, 2, 0, 2, 3, 1, 4, 2, 2, 4, 3]),
+          litter.solid,
+          offset(toe, d, -0.079, 0.014),
+          new V(0.039, 0.032, 0.1 + R() * 0.08),
+          q,
+          j % 2 ? 0x895e35 : 0xb99848,
+        );
+      }
+    }
+  }
+  // 5f, the bank below the papaya label. 6f, the two raised planting
+  // pockets on the outer edges of the hollow log and the rock by the steps.
+  for (let i = 0; i < 23; i++) {
+    const x = -47.52 + R() * 2.12,
+      z = -1.4 - R() * 0.76;
+    plant('fig', x, 0.88, z, 1.22 + R() * 1.48);
+    plant('calathea', x, 0.875, z, 0.92 + R() * 0.32);
+    plant('fig', -37.98 + 1.91 * R(), 0.885, -7.61 - 0.63 * R(), 1.17 + R() * 2.04);
+  }
+  for (let i = 0; i < 19; i++) {
+    const x = -53.78 + 2.41 * R(),
+      z = i % 2 ? -4.97 : -2.99;
+    plant('fig', x, 4.02, z, 0.58 + 0.98 * R());
+    plant('calathea', x, 4.095, z, 0.65 + R() * 0.37);
+    plant('fig', -56.4 - R() * 1.8, 0.88, -6.73 - R() * 1.34, 3.74 + 1.83 * R());
+  }
+  for (const mesh of litter.meshes()) {
+    mesh.castShadow = false;
+    group.add(mesh);
+  }
+  const thin: Array<(x: number, y: number, z: number) => void> = [];
   for (const bed of beds.values())
     for (const mesh of bed.meshes()) {
       mesh.castShadow = false;
       mesh.computeBoundingSphere();
+      // Thin complete shoots in two passes. Keep a core through the
+      // longest sight line. Contract the last shoots before dropping them.
+      if (mesh.name === 'fig' || mesh.name === 'calathea') {
+        const base = mesh.instanceMatrix.array.slice(),
+          n = mesh.count,
+          c = mesh.boundingSphere!.center;
+        const core = Math.ceil(n * 0.17),
+          mid = Math.ceil(n * 0.46);
+        let previous = -1;
+        thin.push((x, y, z) => {
+          const d = Math.hypot(c.x - x, c.y - y, c.z - z),
+            fade = 2 - T.MathUtils.smoothstep(d, 4.2, 7.4) - T.MathUtils.smoothstep(d, 7.6, 12.4);
+          if (fade === previous) return;
+          previous = fade;
+          mesh.count = fade > 1 ? n : fade > 0 ? mid : core;
+          for (let i = core; i < mesh.count; i++) {
+            const k = Math.min(1, fade - (i < mid ? 0 : 1));
+            for (let j = 0; j < 12; j++) mesh.instanceMatrix.array[16 * i + j] = base[16 * i + j] * k;
+          }
+          mesh.instanceMatrix.needsUpdate = true;
+        });
+      }
       group.add(mesh);
     }
   for (const mesh of shadow.meshes()) {
@@ -219,9 +317,15 @@ export async function understory(group: T.Group, checkpoint: () => Promise<void>
       // Cast only the soft core of the clump in the city's filtered shadow map.
       mesh.material = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
       mesh.material.onBeforeCompile = (shader) => {
-        shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position=vec4(2.,2.,2.,1.);');
+        shader.vertexShader = shader.vertexShader.replace(
+          '#include <project_vertex>',
+          '#include <project_vertex>\ngl_Position=vec4(2.,2.,2.,1.);',
+        );
       };
     }
     group.add(mesh);
   }
+  return (x: number, y: number, z: number) => {
+    for (const change of thin) change(x, y, z);
+  };
 }

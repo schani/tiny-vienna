@@ -1,3 +1,4 @@
+import { ivy } from './ivy';
 import { understory } from './understory';
 import { layers } from './outside';
 import { details } from './detail';
@@ -65,7 +66,7 @@ export async function build(ctx: { checkpoint: () => Promise<void> }) {
     jungle.add(m);
     await ctx.checkpoint();
   }
-  await understory(jungle, ctx.checkpoint);
+  const thin = await understory(jungle, ctx.checkpoint);
   const dining = new Batch();
   await foliage(dining, trees);
   for (const m of dining.meshes()) {
@@ -73,6 +74,7 @@ export async function build(ctx: { checkpoint: () => Promise<void> }) {
     restaurantRoom.add(m);
     await ctx.checkpoint();
   }
+  await ivy(restaurantRoom);
   const butterflyLayer = await layers(root, jungle, plants, false, ctx.checkpoint);
   await ctx.checkpoint();
   const brasserieLayer = await layers(root, restaurantRoom, trees, true, ctx.checkpoint);
@@ -81,6 +83,7 @@ export async function build(ctx: { checkpoint: () => Promise<void> }) {
     butterflyLayer(x, y, z, inside);
     brasserieLayer(x, y, z, inside);
     detail.update(x, y, z, inside);
+    if (jungle.visible) thin(x, y, z);
     cloud.group.visible = jungle.visible;
     if (cloud.group.visible) cloud.update(t, n);
   });

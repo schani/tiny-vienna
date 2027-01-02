@@ -19,6 +19,20 @@ const {
 const g = await grow({ checkpoint: async () => {} });
 const frustum = new Frustum(),
   camera = new PerspectiveCamera(90, 1, 0.085, 2500);
+// Check shoot geometry in local space. A triangle spanning two leaf
+// bases turns the inside of a shrub into a fan of long, solid sheets.
+const inspected = new Set()
+g.traverse(m=>{
+  if(!['fig','calathea','caryota','dracaena','creeping fig'].includes(m.name)||inspected.has(m.geometry))return
+  inspected.add(m.geometry)
+  const {index,attributes:{position,uv}}=m.geometry
+  for(let i=0;i<index.count;i+=3){
+    const a=index.getX(i),b=index.getX(i+1),c=index.getX(i+2)
+    assert(Math.max(a,b,c)-Math.min(a,b,c)<=5, m.name+' spans two leaves')
+    assert([a,b,c].every(v=>v<position.count&&v<uv.count))
+  }
+})
+assert(inspected.size>=4)
 function count(x, y, z, inside = true, yaw = undefined) {
   if (yaw !== undefined) {
     camera.position.set(x, y, z);
@@ -48,7 +62,7 @@ for (const [name, x, y, z] of [
   ['2 bridge', -51.04, 2.47, -6.08],
   ['3 nursery', -42.3, 2.54, -6.8],
   ['4 banana', -37, 2.48, -5.9],
-  ['5 glass', -45, 2.48, 0.1],
+  ['5 glass', -46.83, 2.47, 0.02],
   ['6 crossing', -50, 5.49, -5.37],
   ['7 overview', -53, 5.6, -3.85],
   ['lounge', -26.86, 2.47, 1.41],
@@ -69,14 +83,14 @@ for (const [x, y, z] of [
   [-51.04, 2.47, -6.08],
   [-41.85, 2.46, -6.82],
   [-37, 2.48, -5.9],
-  [-45, 2.48, 0.1],
+  [-46.83, 2.47, 0.02],
   [-50, 5.49, -5.37],
   [-54.9, 5.47, -4.85],
 ]) {
   for (let i = 0; i < 16; i++) visible = Math.max(visible, count(x, y, z, true, (i * Math.PI) / 8).triangles);
 }
 console.log('Peak in 96 views', visible);
-assert(visible <= 710000);
+assert(visible <= 700000);
 // Test every instance (both inside and outside batches), even if hidden
 // at the current viewing position. Section coordinates are the steelwork
 // survey used by the exterior model, in metres along Z then Y.
