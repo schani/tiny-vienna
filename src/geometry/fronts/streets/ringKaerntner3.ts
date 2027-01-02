@@ -169,7 +169,8 @@ export const K2r = house({
       // relief of figures on the slab at the corner
       const R: Mat = '#a29e94'; q.box(R, 34.0, 36.4, 13.0, 15.9, 0, 0.1, true); for (const [x, y, h] of [[34.35, 13.2, 1.5], [34.9, 13.35, 1.6], [35.4, 13.2, 1.7], [36.0, 13.5, 2.9]]) q.figure(R, x, y, 0.14, h, { reach: [0.25, 0.9, 0.1] }); q.box(R, 34.0, 36.6, 12.8, 13.0, 0, 0.3, true); q.detail(0.1, () => { for (let k = 0; k < 9; k++) q.ball(R, [34.2 + ((k * 5) % 9) * 0.25, 14.9 + (k % 3) * 0.3, 0.1], [0.14, 0.1, 0.07], 5); });
     }),
-    side2([0, 1], 23.62, even(2.36, 21.25, 5), 4.72, [{ x: 4.0, w: 5.4, hi: 3.9, lo: 0.3, kind: 'supermarket', n: 3, m: 'metal#3a3c3e' }, { x: 11.9, w: 5.4, hi: 3.9, lo: 0.4, kind: 'cafe', n: 4, m: 'metal#3a3c3e' }, { x: 19.6, w: 6.4, hi: 3.9, lo: 0.4, kind: 'fashion', n: 4, doors: [1], m: 'metal#3a3c3e' }], [], () => {}),
+    // OSM way 411272269, the side entry into the Kärntner Ring stair hall.
+    { ...side2([0, 1], 23.62, even(2.36, 21.25, 5), 4.72, [{ x: 3.76, w: 4.92, hi: 3.9, lo: 0.3, kind: 'supermarket', n: 3, m: 'metal#3a3c3e' }, { x: 11.9, w: 5.4, hi: 3.9, lo: 0.4, kind: 'cafe', n: 4, m: 'metal#3a3c3e' }, { x: 19.6, w: 6.4, hi: 3.9, lo: 0.4, kind: 'fashion', n: 4, doors: [1], m: 'metal#3a3c3e' }], [], () => {}), holes: [{ x: 7.46, w: 2.15, lo: -1, hi: 3.45, as: 'none', open: true, ring: 0 }] },
   ],
   rows: [{ y: [5.2, 7.9], lo: 5.45, hi: 7.45, w: 1.75, sash: [2, 1] }, ...[0, 1, 2, 3, 4].map((k) => ({ y: [7.9 + k * 3.13, 7.9 + (k + 1) * 3.13] as [number, number], lo: 8.92 + k * 3.13, hi: 10.8 + k * 3.13, w: 3.4, sash: [3, 1] as [number, number] })), { y: [23.55, 26.6], lo: 24.0, hi: 25.9, w: 3.2, sash: [3, 1] }].map((r) => ({ frame: 0, sill: false, ...r })) as never,
   members: [],

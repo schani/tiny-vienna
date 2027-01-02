@@ -45,9 +45,9 @@ export function logo(pen: Pen, x: number, y: number, s: number): void {
 /** panes in a dark band */
 function panes(pen: Pen, list: Span[], y0: number, y1: number, flap = true): void {
   list.forEach(([a, b]) => {
-    const p = round([[a, y0], [b, y0], [b, y1], [a, y1]], 0.05);
-    pen.fill(p, PANE, 'pane');
-    pen.line(p, 0.025, '#33373b', 'gloss');
+    const r = 0.0125;
+    pen.rect(a - r, y0 - r, b - a + 2*r, y1 - y0 + 2*r, '#33373b', 'gloss', 0.05 + r);
+    pen.rect(a + r, y0 + r, b - a - 2*r, y1 - y0 - 2*r, PANE, 'pane', 0.05 - r);
     if (flap && b - a > 1) pen.line([[a, y1 - 0.34], [b, y1 - 0.34]], 0.02, '#33373b', 'gloss');
   });
 }
@@ -123,15 +123,21 @@ const folds = (half: number, y0: number, y1: number, len: number, color: string)
 // ---------- Flexity Wien ----------
 const F: Livery = { door: 'flex-door', doorW: 1.3, doorH: 2.16, doorY: 0.3 };
 definePanel('flex-door', 0.65, 2.16, 75, (pen) => {
-  pen.rect(-1, -1, 4, 5, '#eceeeb', 'gloss').rect(0.045, 0.05, 0.6, 0.87, RED, 'gloss').rect(0.045, 1.03, 0.6, 1.07, FRAME, 'gloss').rect(0.09, 1.06, 0.5, 1.0, PANE, 'pane', 0.03);
-  pen.rect(0.045, 0.92, 0.6, 0.11, '#eceeeb', 'gloss').rect(0.62, 0, 0.03, 3, '#15161a').rect(0.5, 1.15, 0.05, 0.2, '#e4b400', 'gloss', 0.02);
+  // Car 315 in reference/streets/tram/1.jpg: black rubber around
+  // the two leaves, a narrow white reveal, and the continuous waist.
+  pen.rect(-1, -1, 4, 5, FRAME, 'gloss').rect(.016, .045, .62, 2.09, WHITE, 'gloss');
+  pen.rect(.023, .078, .606, .782, RED, 'gloss').rect(.023, .96, .606, 1.14, FRAME, 'gloss');
+  pen.rect(.052, .995, .548, 1.07, PANE, 'pane', .024);
+  pen.rect(.54, .94, .045, .19, '#edab18', 'gloss', .011);
+  pen.rect(.544, 1.037, .037, .071, '#1f4163', 'gloss', .008);
+
 });
 function flexSide(pen: Pen, z0: number, z1: number, win: Span[], door: number[], cab = 0): void {
   pen.rect(-9, -1, 18, 6, WHITE, 'gloss').rect(-9, -1, 18, 2.16, RED, 'gloss');
   // dark window band, rounded towards the cab
   const [a, b] = [cab < 0 ? z0 + 0.5 : z0 - 1, cab > 0 ? z1 - 0.42 : z1 + 1];
-  pen.fill(round([[a, 1.31], [b, 1.31], [b + (cab > 0 ? -0.1 : 0), 2.82], [a - (cab < 0 ? -0.1 : 0), 2.82]], 0.16), FRAME, 'gloss');
-  panes(pen, win, 1.42, 2.46);
+  pen.band(a, b, 1.26, 2.91, cab < 0 ? 0.05 : 0, cab > 0 ? 0.05 : 0, 0.11, FRAME);
+  panes(pen, win, 1.31, 2.55);
   for (const z of door) doorway(pen, z, F.doorW, F.doorY, F.doorY + F.doorH);
   for (let z = Math.ceil(z0) + 0.45; z < z1 - 0.3; z += 1.6) if (!door.some((d) => Math.abs(d - z) < 0.8)) pen.line([[z, 0.2], [z, 1.1]], 0.012, '#8d141d', 'gloss').rect(z + 0.3, 0.42, 0.06, 0.05, '#e88b1a', 'gloss');
   pen.line([[z0, 0.3], [z1, 0.3]], 0.012, '#8d141d', 'gloss').line([[z0, 2.93], [z1, 2.93]], 0.012, '#b9bcba', 'gloss');
@@ -139,27 +145,41 @@ function flexSide(pen: Pen, z0: number, z1: number, win: Span[], door: number[],
 function flexNose(pen: Pen, rear: boolean): void {
   pen.rect(-3, -1, 6, 6, WHITE, 'gloss');
   pen.fill([[-1.6, -1], [1.6, -1], [1.6, 0.66], [0.86, 0.68], [0.8, 1.17], [-0.8, 1.17], [-0.86, 0.68], [-1.6, 0.66]], RED, 'gloss');
-  const mask = round([[-0.72, 1.12], [0.72, 1.12], [0.96, 1.62, 0.3], [0.95, 3.02], [-0.95, 3.02], [-0.96, 1.62, 0.3]], 0.12);
-  pen.fill(mask, FRAME, 'gloss').fill(round([[-0.66, 1.18], [0.66, 1.18], [0.9, 1.64, 0.3], [0.89, 2.97], [-0.89, 2.97], [-0.9, 1.64, 0.3]], 0.1), rear ? PANE : TRAM_CAB, 'pane');
+  const mask = round([[-0.81, 1.12], [0.81, 1.12], [1.03, 1.55, 0.2], [1.0, 3.045], [-1.0, 3.045], [-1.03, 1.55, 0.2]], 0.12);
+  pen.fill(mask, FRAME, 'gloss').fill(round([[-0.64, 1.235], [0.64, 1.235], [0.88, 1.62, 0.2], [0.895, 2.535], [-0.895, 2.535], [-0.88, 1.62, 0.2]], 0.1), rear ? PANE : TRAM_CAB, 'pane');
   for (const s of [-1, 1]) {
     const m = (p: Span[]) => p.map(([x, y]) => [x * s, y]);
-    pen.fill(round(m([[0.86, 1.34], [1.27, 1.36], [1.22, 0.76], [0.9, 0.64]]), 0.05), WHITE, 'gloss');
-    const lamp = round(m([[0.92, 1.29], [1.3, 1.3], [1.24, 0.8], [0.95, 0.7]]), 0.05);
-    pen.fill(lamp, '#15171a', 'gloss');
+    pen.fill(round(m([[0.59, 1.14], [0.974, 1.427], [1.255, 1.39], [1.2, 0.78], [0.78, 0.64]]), 0.052), WHITE, 'gloss');
+    const lamp = round(m([[0.63, 1.159], [0.823, 1.405], [1.243, 1.36], [1.12, 0.84], [0.808, 0.698]]), 0.045);
+    pen.fill(lamp, '#10141a', 'gloss');
     if (rear) pen.disc(s * 1.06, 1.12, 0.07, '#c0140f', 'lamp').disc(s * 1.08, 0.93, 0.07, '#c0140f', 'lamp').disc(s * 1.1, 0.8, 0.04, '#ff8a12', 'lamp');
     else {
-      pen.disc(s * 1.09, 1.08, 0.06, '#dfe7ee', 'lamp').disc(s * 1.1, 0.88, 0.06, '#dfe7ee', 'lamp');
-      for (let k = 0; k < 6; k++) pen.disc(s * (0.965 + k * 0.004), 1.24 - k * 0.09, 0.016, '#dfe7ee', 'lamp');
-      pen.rect(s * 1.2 - 0.03, 0.85, 0.05, 0.34, '#ff8a12', 'lamp', 0.02);
+      pen.disc(s * 0.835, 1.145, 0.06, '#dfe7ee', 'lamp').disc(s * 0.895, 0.947, 0.06, '#dfe7ee', 'lamp');
+      for (let k = 0; k < 6; k++) pen.disc(s * (0.699 + k * 0.03), 1.149 - k * 0.07, 0.016, '#dfe7ee', 'lamp');
+      pen.rect(s * 1.0 - 0.03, 0.85, 0.05, 0.34, '#ff8a12', 'lamp', 0.02);
     }
   }
   logo(pen, 0, 0.98, 0.24);
-  pen.text('315', 0, 0.78, 0.13, '#f4f4f2', 'gloss', { mid: true, font: '600 100px "Helvetica Neue", Arial, sans-serif' });
+  // The condensed running number below the arrows, drawn in metres.
+  const number = new Path2D();
+  number.moveTo(-0.123, 0.822);
+  number.bezierCurveTo(-0.114, 0.862, -0.043, 0.839, -0.075, 0.794);
+  number.lineTo(-0.098, 0.786);
+  number.bezierCurveTo(-0.041, 0.792, -0.057, 0.706, -0.103, 0.721);
+  number.lineTo(-0.124, 0.737);
+  number.moveTo(-0.026, 0.818);
+  number.lineTo(0.0, 0.839);
+  number.lineTo(0.0, 0.724);
+  number.moveTo(0.112, 0.837);
+  number.lineTo(0.059, 0.837);
+  number.lineTo(0.055, 0.783);
+  number.bezierCurveTo(0.137, 0.824, 0.143, 0.683, 0.054, 0.733);
+  pen.line(number, 0.021, '#f4f4f2', 'gloss');
   pen.line([[-1.3, 0.66], [1.3, 0.66]], 0.012, '#8d141d', 'gloss').line([[-0.5, 0.1], [-0.52, 0.66]], 0.012, '#8d141d', 'gloss').line([[0.5, 0.1], [0.52, 0.66]], 0.012, '#8d141d', 'gloss');
   pen.rect(-0.27, 0.38, 0.54, 0.18, '#1c1d20', 'gloss', 0.03);
   for (let k = 0; k < 4; k++) pen.line([[-0.25, 0.41 + k * 0.04], [0.25, 0.41 + k * 0.04]], 0.008, '#3d3f43');
 }
-const NOSE = [[0.1, 0.42], [0.35, 0.56], [0.75, 0.6], [1.15, 0.58], [1.9, 0.42], [2.7, 0.2], [3.1, 0.08]];
+const NOSE = [[0.1, 0.42], [0.35, 0.56], [0.75, 0.6], [1.15, 0.58], [1.9, 0.545], [2.7, 0.48], [3.1, 0.435]];
 const flexBase = { half: 1.2, sill: 0.17, eaves: 3.08, roof: 3.42, square: 4.2, roofColor: '#e6e8e6', waist: [[0.1, 0.965], [0.5, 1], [1.3, 1], [2.4, 0.985], [3.1, 0.93]] };
 const FLEX_CAB = 8.2, FLEX_MID = 6.3, FLEX_BOGIE = 4.7, GAP = 0.36;
 const flexA: HullSpec = { ...flexBase, id: 'flexA', front: FLEX_CAB / 2 - 0.6, rear: -FLEX_CAB / 2 + GAP / 2, nose: NOSE };
@@ -197,11 +217,11 @@ export const FLEXITY: TrainSpec = {
       doors(b, flexA, F, [cabDoor], [], lod);
       under(b, 1.2, flexA.rear, flexA.front);
       wheels(b, [-0.2, 1.65], lod);
-      sign(b, 2.78, flexA.front + 0.215, 1.5, 0.24);
+      sign(b, 2.78, flexA.front + 0.502, 1.53, 0.1);
       boxes(b, 3.42, [[1.2, 1.6]], lod);
       pantograph(b, 3.48, -1.6, lod);
       mirrors(b, 1.15, 2.6, flexA.front - 0.3, lod);
-    }, [{ at: [1.08, 1.0, flexA.front + 0.3] }]) },
+    }, [{ at: [1.075, 1.145, flexA.front + 0.465] }]) },
     { len: FLEX_MID, onRails: false, shapes: both((b, lod) => { hull(b, flexB, lod, { right: true }); doors(b, flexB, F, midDoors, [], lod); under(b, 1.2, flexB.rear, flexB.front); boxes(b, 3.42, [[0, 3.8]], lod); }) },
     { len: FLEX_BOGIE, onRails: true, shapes: both((b, lod) => { hull(b, flexC, lod, {}); under(b, 1.2, flexC.rear, flexC.front); wheels(b, [-0.92, 0.92], lod); boxes(b, 3.42, [[0, 2.6]], lod); }) },
     { len: FLEX_MID, onRails: false, shapes: both((b, lod) => { hull(b, flexB, lod, { right: true }); doors(b, flexB, F, midDoors, [], lod); under(b, 1.2, flexB.rear, flexB.front); boxes(b, 3.42, [[0, 3.8]], lod); }) },
@@ -217,7 +237,7 @@ export const FLEXITY: TrainSpec = {
 
 // ---------- ULF ----------
 const GREY = '#b4b8bb', DARK = '#4c5155', ULF_RED = '#d8252b';
-const U: Livery = { door: 'ulf-door', doorW: 1.24, doorH: 2.1, doorY: 0.22 };
+const U: Livery = { door: 'ulf-door', doorW: 1.24, doorH: 2.1, doorY: 0.197 };
 definePanel('ulf-door', 0.62, 2.1, 70, (pen) => {
   pen.rect(-1, -1, 4, 5, DARK, 'gloss').rect(-1, 0.46, 4, 0.42, ULF_RED, 'gloss').rect(0.05, 0.3, 0.52, 1.72, FRAME, 'gloss', 0.05).rect(0.08, 0.34, 0.46, 1.64, PANE, 'pane', 0.04).rect(0.6, -1, 0.04, 5, '#15161a').rect(0.44, 0.95, 0.05, 0.2, '#e4b400', 'gloss', 0.02);
 });
@@ -230,13 +250,12 @@ function ulfSide(pen: Pen, win: Span[], door: number[]): void {
 }
 function ulfNose(pen: Pen, rear: boolean): void {
   pen.rect(-3, -1, 6, 6, GREY, 'gloss').rect(-3, 0.66, 6, 0.3, ULF_RED, 'gloss').rect(-3, -1, 6, 1.66, DARK, 'gloss');
-  pen.fill(round([[-1.0, 1.34], [1.0, 1.34], [0.93, 2.98], [-0.93, 2.98]], 0.12), FRAME, 'gloss').fill(round([[-0.94, 1.4], [0.94, 1.4], [0.88, 2.92], [-0.88, 2.92]], 0.1), rear ? PANE : TRAM_CAB, 'pane');
+  pen.fill(round([[-1.0, 1.34], [1.0, 1.34], [0.93, 2.967], [-0.93, 2.967]], 0.12), FRAME, 'gloss').fill(round([[-0.94, 1.4], [0.94, 1.4], [0.864, 2.52], [-0.864, 2.52]], 0.1), rear ? PANE : TRAM_CAB, 'pane');
   for (const s of [-1, 1]) {
     pen.rect(s * 0.82 - 0.24, 0.96, 0.48, 0.2, '#17191b', 'gloss', 0.05);
     pen.disc(s * 0.93, 1.06, 0.08, rear ? '#c0140f' : '#dfe7ee', 'lamp').disc(s * 0.71, 1.06, 0.06, '#ff8a12', 'lamp');
   }
   logo(pen, 0, 1.12, 0.24);
-  pen.text('738', 0, 0.81, 0.13, '#f4f4f2', 'gloss', { mid: true, font: '600 100px "Helvetica Neue", Arial, sans-serif' });
   pen.rect(-0.3, 0.42, 0.6, 0.12, '#202326', 'gloss', 0.03).line([[-1.3, 0.3], [1.3, 0.3]], 0.012, '#2f3336');
 }
 const ULF_NOSE = [[0.1, 0.3], [0.5, 0.42], [1.2, 0.4], [2, 0.3], [2.7, 0.18], [3.05, 0.1]];
@@ -271,7 +290,7 @@ export const ULF: TrainSpec = {
       sign(b, 2.74, ulfA.front + 0.19, 1.35, 0.17);
       pantograph(b, 3.42, 1.9, lod);
       mirrors(b, 1.17, 2.5, ulfA.front - 0.1, lod, [0.06, 0.18, 0.05]);
-    }, [{ at: [0.93, 1.06, ulfA.front + 0.3] }]) },
+    }, [{ at: [1.115, 1.06, ulfA.front + 0.295] }]) },
     ulfBody, ulfPortal, ulfBody, ulfPortal, ulfBody, ulfPortal, ulfBody, ulfPortal, ulfBody,
     { len: ULF_CAB + PORTAL / 2, onRails: true, shapes: both((b, lod) => { hull(b, ulfE, lod, { right: true, tail: true }); doors(b, ulfE, U, [-2.02], [], lod); portal(b, lod); }, [{ at: [0.93, 1.06, ulfE.rear - 0.3], tail: true }]) },
   ],
@@ -281,14 +300,19 @@ export const ULF: TrainSpec = {
 const BLUE = '#1f4fa3';
 const W: Livery = { door: 'wlb-door', doorW: 1.3, doorH: 2.1, doorY: 0.36 };
 definePanel('wlb-door', 0.65, 2.1, 70, (pen) => {
-  pen.rect(-1, -1, 4, 5, '#e9ecef', 'gloss').rect(0.05, 0.05, 0.6, 0.82, '#e9ecef', 'gloss').rect(0.07, 0.96, 0.52, 1.08, PANE, 'pane', 0.05).rect(0.62, -1, 0.04, 5, '#15161a').rect(0.1, 0.12, 0.46, 0.7, '#dfe3e7', 'gloss', 0.03).rect(0.5, 1.05, 0.05, 0.2, '#e4b400', 'gloss', 0.02);
+  pen.rect(-1, -1, 4, 5, FRAME, 'gloss').rect(.016, .03, .614, 2.045, '#e9ecef', 'gloss');
+  pen.rect(.035, .925, .577, 1.13, FRAME, 'gloss', .038).rect(.068, .964, .515, 1.046, PANE, 'pane', .032);
+  pen.rect(.036, .058, .577, .79, '#dfe3e7', 'gloss', .026).rect(.472, .966, .083, .149, '#121a24', 'gloss', .032);
+  pen.rect(.487, 1.017, .053, .053, '#e4b400', 'gloss', .026);
 });
 function wlbSide(pen: Pen, z0: number, z1: number, win: Span[], door: number[], cab = false): void {
   pen.rect(-9, -1, 18, 6, WHITE, 'gloss');
-  if (cab) pen.fill([[z0 - 1, -1], [z1 + 1, -1], [z1 - 0.1, 0.2], [z1 - 1.75, 1.18], [z0 - 1, 1.18]], BLUE, 'gloss');
+  if (cab) pen.rect(-9, -1, 18, 1.2, BLUE, 'gloss').band(z0 - 1, z1 - 0.1, 0.2, 1.18, 0, 1.65, 0, BLUE);
   else pen.rect(-9, -1, 18, 2.18, BLUE, 'gloss');
-  pen.rect(z0 - 1, 1.32, (cab ? z1 - 2.0 : z1 + 1) - z0 + 1, 1.5, '#1d2836', 'gloss');
-  if (cab) pen.fill(round([[z1 - 1.75, 1.32], [z1 - 0.3, 1.32], [z1 - 0.62, 2.78], [z1 - 1.75, 2.78]], 0.1), FRAME, 'gloss');
+  // TW527 (reference/streets/tram/6.jpg). Keep one dark surround
+  // through the cab. Even the narrow top must clear the last gasket.
+  const end = cab ? win[win.length - 1][1] + 0.13 : z1 + 1;
+  pen.band(z0 - 1, end, 1.32, 2.82, 0, cab ? 0.03 : 0, cab ? 0.1 : 0, '#1d2836');
   panes(pen, win, 1.42, 2.42);
   for (const z of door) doorway(pen, z, W.doorW, W.doorY, W.doorY + W.doorH);
   pen.line([[z0, 0.42], [z1, 0.42]], 0.012, '#163b7d', 'gloss');
@@ -298,21 +322,20 @@ const wlbNose = (pen: Pen, rear = false) => {
   pen.rect(-3, -1, 6, 6, WHITE, 'gloss').rect(-3, 3.0, 6, 1, '#22262c', 'gloss');
   pen.fill([[-1.6, -1], [1.6, -1], [1.6, 0.42], [1.1, 0.5], [0.9, 0.2], [-0.9, 0.2], [-1.1, 0.5], [-1.6, 0.42]], BLUE, 'gloss');
   pen.fill(round([[-0.98, 0.12], [0.98, 0.12], [0.7, 0.62], [-0.7, 0.62]], 0.05), '#2b2e33', 'gloss').rect(-0.2, 0.52, 0.4, 0.05, '#0f1012', 'gloss', 0.02);
-  pen.fill(round([[-0.98, 1.5, 0.2], [-0.5, 1.16, 0.3], [0.5, 1.16, 0.3], [0.98, 1.5, 0.2], [0.92, 3.2], [-0.92, 3.2]], 0.1), FRAME, 'gloss').fill(round([[-0.93, 1.54, 0.2], [-0.5, 1.21, 0.3], [0.5, 1.21, 0.3], [0.93, 1.54, 0.2], [0.87, 2.96], [-0.87, 2.96]], 0.08), rear ? PANE : TRAM_CAB, 'pane');
+  pen.fill(round([[-0.98, 1.5, 0.2], [-0.5, 1.16, 0.3], [0.5, 1.16, 0.3], [0.98, 1.5, 0.2], [0.92, 3.07], [-0.92, 3.07]], 0.1), FRAME, 'gloss').fill(round([[-0.93, 1.54, 0.2], [-0.5, 1.21, 0.3], [0.5, 1.21, 0.3], [0.93, 1.54, 0.2], [0.86, 2.53], [-0.86, 2.53]], 0.08), rear ? PANE : TRAM_CAB, 'pane');
   for (const s of [-1, 1]) {
     pen.fill(round([[s * 0.66, 0.84], [s * 0.98, 0.76], [s * 1.12, 1.24], [s * 0.94, 1.14]], 0.05), '#15171a', 'gloss');
     pen.disc(s * 0.83, 0.9, 0.055, LAMP, 'lamp').disc(s * 0.95, 0.96, 0.055, LAMP, 'lamp').disc(s * 1.04, 1.12, 0.03, '#ff8a12', 'lamp');
     for (let k = 0; k < 4; k++) pen.disc(s * (0.8 + k * 0.05), 1.0 + k * 0.035, 0.014, LAMP, 'lamp');
   }
   pen.line([[-0.02, 0.84], [-0.14, 0.92], [0.02, 1.0]], 0.045, BLUE, 'gloss').line([[0.02, 0.8], [0.14, 0.88], [-0.02, 0.96]], 0.045, BLUE, 'gloss').line([[-1.3, 0.68], [1.3, 0.68]], 0.012, '#8d9194', 'gloss');
-  pen.text('527', 0, 3.04, 0.09, '#f4f4f2', 'gloss', { mid: true });
 };
 const wlbBase = { ...flexBase, roofColor: '#8b9096', square: 4.6 };
 const WLB_NOSE = [[0.1, 0.42], [0.4, 0.6], [0.9, 0.6], [1.4, 0.52], [2.7, 0.26], [3.1, 0.16]];
 const wlbA: HullSpec = { ...wlbBase, id: 'wlbA', front: flexA.front, rear: flexA.rear, nose: WLB_NOSE };
 const wlbB: HullSpec = { ...wlbBase, id: 'wlbB', front: flexB.front, rear: flexB.rear };
 const wlbC: HullSpec = { ...wlbBase, id: 'wlbC', front: flexC.front, rear: flexC.rear };
-hullPanels(wlbA, 56, { left: (p) => wlbSide(p, wlbA.rear, wlbA.front, [[-3.7, -2.1], [-2.0, -0.4], [-0.3, 1.3], [2.0, 3.1]], [], true), nose: (p) => wlbNose(p) });
+hullPanels(wlbA, 56, { left: (p) => wlbSide(p, wlbA.rear, wlbA.front, [[-3.7, -2.1], [-2.0, -0.4], [-0.3, 1.67], [1.79, 3.1]], [], true), nose: (p) => wlbNose(p) });
 definePanel('wlb-rear', wlbA.half * 2, wlbA.eaves, 56 * FACE, (pen) => pen.moved(wlbA.half, 0, () => wlbNose(pen, true)));
 hullPanels(wlbB, 56, { left: (p) => wlbSide(p, wlbB.rear, wlbB.front, [[-2.86, -2.3], [-0.8, 0.8], [2.3, 2.86]], midDoors) });
 hullPanels(wlbC, 56, { left: (p) => wlbSide(p, wlbC.rear, wlbC.front, [[-2.0, -0.05], [0.05, 2.0]], []) });
@@ -329,7 +352,7 @@ const wlbCab = (rear: boolean) => both((b, lod) => {
     sign(b, 2.78, wlbA.front + 0.27, 1.3, 0.17);
     pantograph(b, 3.48, -1.6, lod);
   } else b.turned(half);
-}, [{ at: [0.89, 0.93, (wlbA.front + 0.42) * (rear ? -1 : 1)], tail: rear }]);
+}, [{ at: [1.125, 0.93, (wlbA.front + 0.435) * (rear ? -1 : 1)], tail: rear }]);
 const wlbMid: Module = { len: FLEX_MID, onRails: false, shapes: both((b, lod) => { hull(b, wlbB, lod, {}); doors(b, wlbB, W, midDoors, midDoors, lod); under(b, 1.2, wlbB.rear, wlbB.front); boxes(b, 3.42, [[0, 3.8]], lod, 1.6, '#767b81'); }) };
 export const WLB500: TrainSpec = {
   name: 'Type500',
@@ -343,3 +366,12 @@ export const WLB500: TrainSpec = {
     { len: FLEX_CAB, onRails: true, shapes: wlbCab(true) },
   ],
 };
+
+/** Door centres encoded on the spare paint channel. Zero means none,
+ * 4 + z a single door, 8 or 9 the paired portals of the D or TW500. */
+export function doorLayout(spec: TrainSpec, section: number): number {
+  if (spec === ULF) return section === 0 ? 6.02 : section === 10 ? 1.98 : section % 2 ? 4 : 0;
+  if (section === 1 || section === 3) return spec === WLB500 ? 9 : 8;
+  if (spec !== FLEXITY) return 0;
+  return section === 0 ? 4 + cabDoor : section === 4 ? 4 - cabDoor : 0;
+}

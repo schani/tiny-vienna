@@ -468,10 +468,12 @@ export function passage(p: Part, a: Pt2, b: Pt2, w: number, h: number, m: Mat, f
   q.quad(floor, [-w / 2, 0.23, 0], [w / 2, 0.23, 0], [w / 2, 0.23, -l], [-w / 2, 0.23, -l]);
   q.quad(m, [-w / 2, 0.2, 0], [-w / 2, 0.2, -l], [-w / 2, spring, -l], [-w / 2, spring, 0], 0.72);
   q.quad(m, [w / 2, 0.2, -l], [w / 2, 0.2, 0], [w / 2, spring, 0], [w / 2, spring, -l], 0.72);
-  for (let i = 0; i < n; i++) {
-    const [u, v] = [at(i), at(i + 1)];
-    q.quad(m, [...u, 0], [...u, -l], [...v, -l], [...v, 0], 0.6);
-  }
+  q.curve(() => {
+    for (let i = 0; i < n; i++) {
+      const [u, v] = [at(i), at(i + 1)];
+      q.quad(m, [...u, 0], [...u, -l], [...v, -l], [...v, 0], 0.6);
+    }
+  });
   p.add(q, a[0], 0, a[1], Math.atan2(a[0] - b[0], a[1] - b[1]));
 }
 

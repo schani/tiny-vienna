@@ -1,6 +1,8 @@
 import type { Block } from './landmarks/schottentor/faces';
+import { entranceWalks } from './entranceWalk';
 import { loadSteps } from './steps';
-import { groundHeight, landmarkLift } from './terrain';
+import { BLUT_HOUSE, blutFloor, blutRail } from './blutYard';
+import { baseOf, groundHeight, landmarkLift } from './terrain';
 
 /**
  * Ground that is not the street: hall and loop of the Schottentor interchange, the Mölkerbastei, the stairs of Maria am Gestade, the terrace of the Ruprechtskirche, quays of the Donaukanal, bed of the Wien,
@@ -71,10 +73,10 @@ async function read(): Promise<void> {
     import('./landmarks/dominikanerkirche/level'), import('./landmarks/dominikanerkirche.json'),
     import('./landmarks/ruprechtskirche/level'), import('./landmarks/ruprechtskirche.json'),
   ]);
-  const rigid = (key: string, cuts: number[][][], { level, blocks }: Pick<typeof pit, 'level' | 'blocks'>, by: number): Place => {
+  const rigid = (key: string, cuts: number[][][], { level, blocks }: Pick<typeof pit, 'level' | 'blocks'>, by: number, extent = cuts): Place => {
     const lift = landmarkLift(key) ?? 0;
     return {
-      box: around(cuts, by),
+      box: around(extent, by),
       pits: cuts.map((c) => around([c], 0.5)),
       level: (x, z, from) => {
         const at = level(x, z, from === undefined ? undefined : from - lift);
@@ -86,10 +88,19 @@ async function read(): Promise<void> {
   const none = () => false;
   const steps = await loadSteps().catch(() => []);
   places = [
+    ...entranceWalks(),
+    {
+      box: [341, -176, 352, -163],
+      level: (x, z) => {
+        const y = blutFloor(x, z);
+        return y === undefined ? undefined : { y: y + baseOf(BLUT_HOUSE), kind: 'stairs' };
+      },
+      wall: wallsOf([blutRail], baseOf(BLUT_HOUSE)),
+    },
     // the subways reach out under the streets around
     rigid('schottentor', pitFile.default.cuts, pit, 45),
     rigid('moelkerbastei', bastionFile.default.cuts, bastion, 4),
-    rigid('maria-am-gestade', stairsFile.default.cuts, stairs, 4),
+    rigid('maria-am-gestade', stairsFile.default.cuts, stairs, 4, [...stairsFile.default.cuts, stairs.porchBounds]),
     rigid('dominikanerkirche', prioryFile.default.cuts, priory, 4),
     rigid('ruprechtskirche', terraceFile.default.cuts, terrace, 4),
     // only what the deck covers, and the stairs; its heights have the lift in them

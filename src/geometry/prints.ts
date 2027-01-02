@@ -70,7 +70,57 @@ function slogan(...words: string[]): [number, number, (x: Ctx, w: number, h: num
   }];
 }
 
+// Wiener Linien line panel colours, with the white-on-black station legend.
+function station(title: string, lines: number[]): [number, number, (x: Ctx, w: number, h: number) => void] {
+  const colours = ['', '#d82239', '#99518a', '#df762b', '#218157'];
+  return [222, 32, (x, w, h) => {
+    fill(x, '#202329', w, h);
+    lines.forEach((n,i) => {
+      x.fillStyle = colours[n];
+      x.fillRect(4 + i*30, 3, 27, 26);
+      line(x, 'U' + n, 17.5 + i*30, 23, `700 19px ${SANS}`, '#fff', 25, 'center');
+    });
+    const left = 8 + 30 * lines.length;
+    line(x, title, left, 23, `600 21px ${SANS}`, '#fbfaf7', w - left - 6);
+  }];
+}
+
+function price(title: string, amount: string): [number,number,(x:Ctx,w:number,h:number)=>void] {
+  return [152, 56, (x,w,h)=>{
+    fill(x,'#fff6df',w,h);
+    line(x,title,w/2,22,`600 20px ${SANS}`,'#37251c',w-8,'center');
+    line(x,'€ '+amount,w/2,49,`bold 24px ${SANS}`,'#872926',w-8,'center');
+  }];
+}
+
 export const SHEET = {
+  apricot: price('Marillenkrapfen','3,30'),
+  berry: price('Heidelbeermuffin','4,90'),
+  roll: price('Zimtschnecke','3,30'),
+  apple: price('Apfelkrapfen','4,00'),
+  cabin: price('Restackd 55 cm','270,00'),
+  mediumCase: price('2Wander 69 cm','280,00'),
+  largeCase: price('Prodiver 75 cm','300,00'),
+  karlsplatz: station('Karlsplatz', [1, 2, 4]),
+  stephansplatz: station('Stephansplatz', [1, 3]),
+  herrengasse: station('Herrengasse', [3]),
+  museumsquartier: station('Museumsquartier', [2]),
+  volkstheater: station('Volkstheater', [2, 3]),
+  stubentor: station('Stubentor', [3]),
+  schottentor: station('Schottentor', [2]),
+  rathaus: station('Rathaus', [2]),
+  operCafe: [218, 30, (x,w,h) => {
+    fill(x,'#71272d',w,h);
+    line(x,'15 süße Minuten',w/2,22,`italic 700 21px ${SERIF}`,'#fff1cd',w-12,'center');
+  }],
+  operKangal: [180, 30, (x,w,h) => {
+    fill(x,'#eee5d0',w,h);
+    line(x,'KANGAL',w/2,23,`600 21px ${SANS}`,'#652b24',w-20,'center');
+  }],
+  opernpassage: [254, 32, (x, w, h) => {
+    fill(x, '#d6d3c5', w,h);
+    line(x, 'O P E R N P A S S A G E', w / 2, 24, `400 22px ${SANS}`, '#333835', w-10, 'center');
+  }],
   jubilee: [300, 420, (x, w, h) => {
     fill(x, '#f6f5f0', w, h);
     x.fillStyle = '#1f93a8';
@@ -315,7 +365,11 @@ export const SHEET = {
     line(x, 'HERREN', w / 2, 66, `700 34px ${JUGEND}`, '#b0322b', w - 14, 'center');
   }],
   ubahn: [150, 150, (x, w, h) => {
-    fill(x, '#1660a8', w, h);
+    fill(x, '#153057', w, h);
+    x.fillStyle = '#0757a3';
+    x.beginPath();
+    x.arc(75, 75, 73, 0, Math.PI * 2);
+    x.fill();
     x.strokeStyle = '#fff';
     x.lineWidth = 19;
     x.beginPath();

@@ -1,7 +1,7 @@
 import type { Pt2 } from '../../../types';
 import { type Mat, type Part, type V3 } from '../../heroes/iconicKit';
 import { hash } from '../schottenstift/kit';
-import { FLIGHTS, GARDEN, GARDEN_TOP, LANDINGS, LOW, steig, steigY, STEPS, stones, TERRACE_W, TERRACES, WIDTH } from './form';
+import { FLIGHTS, GARDEN, GARDEN_TOP, LANDINGS, ringPoint, ringSteps, ringTread, LOW, steig, steigY, STEPS, stones, TERRACE_W, TERRACES, WIDTH } from './form';
 import { ground, KERBS, tiles, WALL } from './ground';
 
 /** The bastion's retaining wall towards Schreyvogelgasse, its parapet, the kerbs, the steps down to Schottengasse and the planted slope towards the Ring. */
@@ -145,6 +145,19 @@ export const kerbs = (p: Part) => { for (const k of KERBS) kerb(p, k); };
 
 /** Mölker Steig: two flights beside the Melkerhof, with a planted strip between them and the house */
 export function steps(p: Part) {
+  for (let i = 0; i < ringSteps; i++) {
+    const [a, b, c, d] = ringTread(i);
+    const stone = i % 3 ? '#86847d' : '#878681';
+    p.up(stone, a, b, c);
+    p.up(stone, a, c, d);
+    p.quad('#746f65', d, a, ringPoint(i, 0), ringPoint(i, 1));
+    p.quad('#827b70', c, d, [d[0], -0.65, d[2]], [c[0], -0.65, c[2]]);
+  }
+  for (const w of [0.05, 0.95]) {
+    const iron = '#42443f';
+    for (const h of [0.46, 0.95]) p.limb(iron, ringPoint(0, w, h), ringPoint(ringSteps, w, h), 0.024, 0.024, 7);
+    for (let i = 0; i <= ringSteps; i += 3) p.limb(iron, ringPoint(i, w, -0.17), ringPoint(i, w, 0.95), 0.022, 0.022, 6);
+  }
   const [at, y, low, width, n] = [steig, steigY, LOW, WIDTH, STEPS];
   const stone = '#a39c8d';
   for (const [d0, d1, y0, y1] of FLIGHTS) {

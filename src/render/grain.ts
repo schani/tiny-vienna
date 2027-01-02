@@ -1,3 +1,4 @@
+import { limestone } from './limestone';
 import * as THREE from 'three';
 
 const N = 256, M = 512;
@@ -85,12 +86,14 @@ function tiling<T extends THREE.Texture>(t: T): T {
   return t;
 }
 
-/** Both in one picture of two layers; the noise is repeated twice each way to be as large as the relief. */
-export function roughness(): THREE.DataArrayTexture {
-  const small = grain(), px = new Uint8Array(M * M * 4 * 2);
+/** Noise and relief, optionally with an exterior limestone layer; the noise is repeated twice each way to be as large as the relief. */
+export function roughness(exterior = false): THREE.DataArrayTexture {
+  const layers = exterior ? 3 : 2;
+  const small = grain(), px = new Uint8Array(M * M * 4 * layers);
   for (let y = 0; y < M; y++) for (const x of [0, N]) px.set(small.subarray((y % N) * N * 4, ((y % N) + 1) * N * 4), (y * M + x) * 4);
   px.set(relief(), M * M * 4);
-  const t = new THREE.DataArrayTexture(px, M, M, 2);
+  if (exterior) px.set(limestone(M), M * M * 8);
+  const t = new THREE.DataArrayTexture(px, M, M, layers);
   return tiling(t);
 }
 

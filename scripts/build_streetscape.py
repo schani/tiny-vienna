@@ -14,6 +14,7 @@ Output: public/data/streetscape.json
 import json
 import math
 import os
+import sys
 import urllib.request
 import xml.etree.ElementTree as ET
 from collections import defaultdict
@@ -839,12 +840,13 @@ def surface_steps(ways):
         if t.get("tunnel") == "yes" or t.get("covered") == "yes":
             continue
         lvl = t.get("level", "")
-        if lvl and not any(v.strip() in ("0", "-0") for v in lvl.split(";")) and t.get("layer") not in (None, "0", "-0"):
+        if lvl and not any(v.strip() in ("0", "-0") for v in lvl.split(";")):
             continue
         pts = w["pts"]
         if t.get("incline") == "up":
             pts = pts[::-1]
-        out.append({"pts": pts, "esc": bool(t.get("conveying")), "w": float(t.get("width", "0") or 0)})
+        out.append({"pts": pts, "esc": t.get("conveying", "no") != "no",
+                    "w": float(t.get("width", "0") or 0), "steps": int(t.get("step_count", 0))})
     return out
 
 
@@ -875,8 +877,12 @@ def build_stairwells(ctx, nodes, ways):
             offs.append(((cx + dx) / 2 - ax) * px + ((cz + dz) / 2 - az) * pz)
             tops.append((cx - ax) * ux + (cz - az) * uz)
             lengths.append(math.hypot(dx - cx, dz - cz))
-        lane_w = 2.2
-        o0, o1 = min(offs) - lane_w / 2, max(offs) + lane_w / 2
+        # Each OSM way describes a separate flight. Use the outside edges
+        # of the outermost ways, including the wider stationary staircase.
+        # Parkring's lower return (-0.6;-0.3) must never set the street axis.
+        widths = [ln["w"] or (1.8 if ln["esc"] else 2.2) for ln in lanes]
+        o0 = min(o - w / 2 for o, w in zip(offs, widths))
+        o1 = max(o + w / 2 for o, w in zip(offs, widths))
         t0 = min(tops)
         length = max(lengths)
         width = o1 - o0
@@ -884,8 +890,12 @@ def build_stairwells(ctx, nodes, ways):
         tx = ax + ux * t0 + px * mid_o
         tz = az + uz * t0 + pz * mid_o
         esc = sum(1 for ln in lanes if ln["esc"])
+        # Increasing local offset in stairwell.ts points opposite to (px,pz).
+        order = sorted(range(len(lanes)), key=lambda i: -offs[i])
+        layout = "".join("e" if lanes[i]["esc"] else "s" for i in order)
+        steps = max((ln["steps"] for ln in lanes if not ln["esc"]), default=0)
         return {"t": kind, "x": r2(tx), "z": r2(tz), "r": round(ang(ux, uz), 3),
-                "len": r2(min(length, 12)), "w": r2(min(max(width, 2.2), 9)), "esc": esc, "name": name}
+                "len": r2(length), "w": r2(width), "esc": esc, "name": name, "lanes": layout, "steps": steps}
 
     used = set()
     for n in nodes:
@@ -902,7 +912,21 @@ def build_stairwells(ctx, nodes, ways):
                (math.hypot(*u) * poly_len(ln["pts"]) + 1e-9) < 0.4]
         for ln in par:
             used.add(id(ln))
-        out.append(stair_from(par, "ubahn", t.get("name", "")))
+        flight = stair_from(par, "ubahn", t.get("name", ""))
+        # The first landing is still open to the sky. Offsets are along,
+        # across the first flight. Leave the return slot beside Parkring's
+        # nine steps (492076227, 492076226, 492076222) and the quarter turn
+        # beside the lift on Minoritenplatz (491069126, 491069125, 491069124).
+        if flight["name"] == "Parkring":
+            flight["pit"] = [[0, .85], [4.95, .85], [4.95, -2.6], [0, -2.6]]
+            flight["turn"] = [2.88, -1.75, 180, 4.38, 14]
+        elif flight["name"] == "Minoritenplatz":
+            flight["pit"] = [[0, -1.25], [5.95, -1.25], [5.95, 3.45], [3.45, 3.45], [3.45, 1.25], [0, 1.25]]
+            flight["turn"] = [4.7, 1.25, 90, 4.05, 12]
+        elif flight["name"] == "Kärntner Ring" and not flight["esc"]:
+            # The covered continuation of 310509465 is 1573943208.
+            flight["turn"] = [4.88, 0, 0, 2.85, 8]
+        out.append(flight)
     for n in nodes:
         t = n["tags"]
         if t.get("amenity") == "toilets" and "Graben" in t.get("name", ""):
@@ -1388,7 +1412,28 @@ def position(e):
     return e[0] if isinstance(e[0], list) else [v for v in e if not isinstance(v, str)][:2]
 
 
+def update_entrances():
+    """Rebuild just the street openings, retaining the order used by the camera checks."""
+    with open(OUT_PATH, encoding="utf-8") as f:
+        data = json.load(f)
+    nodes, ways, _ = load_osm()
+    fresh = [p for p in build_stairwells(None, nodes, ways) if outline.inside(p["x"], p["z"], 1.7)]
+    ordered = []
+    for old in data["stairwells"]:
+        candidates = [p for p in fresh if p["name"] == old["name"]]
+        if candidates:
+            closest = min(candidates, key=lambda p: math.dist(position(old), position(p)))
+            ordered.append(closest)
+            fresh.remove(closest)
+    data["stairwells"] = ordered + fresh
+    with open(OUT_PATH, "w", encoding="utf-8") as f:
+        json.dump(data, f, separators=(",", ":"), ensure_ascii=False)
+
+
 def main():
+    if "--stairwells" in sys.argv:
+        update_entrances()
+        return
     ensure_ogd()
     with open(CITY_PATH) as f:
         city = json.load(f)

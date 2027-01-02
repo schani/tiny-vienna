@@ -4,7 +4,7 @@ import { CEILING, DECK, lanesOf, LINTEL, PASSAGE, PLATFORM, STEPS, STREET, TOP, 
 
 /** Stairs and escalators from the street to the hall, each under a glass house. */
 
-const STEEL = 'metal#8f8e89', BRONZE = 'metal#5e5346', STONE = ['#94866c', '#8b7d64', '#9b8d73', '#857860'];
+const STEEL = 'metal#8f8e89', BRONZE = 'metal#5e5346', STONE = ['conglomerate#8e7e5d', 'conglomerate#857555', 'conglomerate#958564', 'conglomerate#7f7051'];
 
 function treads(p: Part, x0: number, x1: number, m: Mat, riser: Mat, metal: boolean) {
   const [dz, dy] = TREAD;
@@ -43,7 +43,12 @@ export function stair(p: Part, clear: Part, s: Stair) {
         const [a, b] = [Math.max(PLATFORM, y), Math.min(y1, y + 0.42)];
         if (b - a < 0.02) continue;
         const m = STONE[Math.floor(hash(z + x, y) * 4)];
-        if (face > 0) q.quad(m, [x, a, z1], [x, a, z], [x, b, z], [x, b, z1]); else q.quad(m, [x, a, z], [x, a, z1], [x, b, z1], [x, b, z]);
+        // Continue the 8 mm recessed hall joints up both stair walls.
+        const [u, v] = face > 0 ? [z1, z] : [z, z1];
+        const back = x - face * 0.004;
+        q.quad('#5d5242', [back, a, u], [back, a, v], [back, b, v], [back, b, u]);
+        const inset = face * Math.min(0.004, (z1 - z) / 4);
+        q.quad(m, [x, a + 0.004, u - inset], [x, a + 0.004, v + inset], [x, b - 0.004, v + inset], [x, b - 0.004, u - inset]);
       }
     }
   };

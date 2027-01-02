@@ -1,3 +1,4 @@
+import { clippedCrown } from '../lawnShrubs';
 import type { Pt2, TreeRecord } from '../../types';
 
 /**
@@ -32,7 +33,7 @@ const inside = (x: number, z: number, ring: Pt2[]) => {
 };
 
 /** The trees of the city that stand on its ground. */
-export const onGround = (trees: TreeRecord[]): TreeRecord[] => trees.filter((t) => !TERRACES.some((o) => inside(t.x, t.z, o.within)));
+export const onGround = (trees: TreeRecord[]): TreeRecord[] => trees.filter((t) => !clippedCrown(t.x, t.z) && !TERRACES.some((o) => inside(t.x, t.z, o.within)));
 /** All of them, with those on terraces where they really stand. */
 export const onTerraces = (trees: TreeRecord[]): TreeRecord[] => [
   ...onGround(trees),

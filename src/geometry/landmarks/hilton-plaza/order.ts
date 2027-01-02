@@ -6,7 +6,7 @@ import { hash, stamp } from '../palais-ephrussi/kit';
 import { RELIEFS } from './reliefs';
 
 /** Members of the Hilton Vienna Plaza. Heights in metres over the pavement, read from the photo of 31 July 2024 through a camera fitted to the plan. */
-export const [CREAM, GAP, GRANITE, SEAM, DARK, BROWN, GOLD, RAIL, GLASS]: Mat[] = ['#d9cfbd', '#5f574b', '#7b5145', '#4d322b', 'metal#2b2627', 'metal#3a2b28', 'metal#c39a45', 'metal#7b5547', '#46606c'];
+export const [CREAM, GAP, GRANITE, SEAM, DARK, BROWN, GOLD, RAIL, GLASS]: Mat[] = ['#d9cfbd', '#5f574b', 'granite#7b5145', '#4d322b', 'metal#2b2627', 'metal#3a2b28', 'metal#c39a45', 'metal#7b5547', '#46606c'];
 /** top of the granite, foot and top of the attic */
 export const [STONE, FOOT, TOP] = [6.9, 23.55, 26.8];
 /** flush windows above the granite */
@@ -190,7 +190,7 @@ export function granite(p: Part, x0: number, x1: number, y0: number, y1: number,
     for (const y of [1.55, 2.95, 4.3, 5.55, 6.35]) if (y > y0 + 0.1 && y < y1 - 0.1) { let runs: Pt2[] = [[x0, x1]]; for (const o of holes) if (y > o.lo && y < o.hi) runs = runs.flatMap(([a, b]): Pt2[] => [[a, Math.min(b, o.x - o.w / 2)], [Math.max(a, o.x + o.w / 2), b]]).filter(([a, b]) => b - a > 0.05); for (const [a, b] of runs) p.flat(SEAM, a, b, y - 0.006, y + 0.006, 0.003); }
     // upright joints beside the openings and half-way between them, slabs of a slightly different cut
     for (const o of holes) for (const k of [-1, 1]) { const x = o.x + k * (o.w / 2 + 0.42); if (x > x0 + 0.1 && x < x1 - 0.1) p.flat(SEAM, x - 0.005, x + 0.005, y0, y1, 0.003); }
-    for (let k = 0; k * 1.0 < x1 - x0 - 1; k++) { const [a, b] = [x0 + k + 0.02, x0 + k + 0.98]; for (const [u, v] of [[6.36, y1], [5.56, 6.34]]) if (u > y0 && v <= y1 + 0.01 && hash(k + seed, u) > 0.55 && !holes.some((o) => v > o.lo && u < o.hi && b > o.x - o.w / 2 && a < o.x + o.w / 2)) p.flat('#83584b', a, b, u, v, 0.002); }
+    for (let k = 0; k * 1.0 < x1 - x0 - 1; k++) { const [a, b] = [x0 + k + 0.02, x0 + k + 0.98]; for (const [u, v] of [[6.36, y1], [5.56, 6.34]]) if (u > y0 && v <= y1 + 0.01 && hash(k + seed, u) > 0.55 && !holes.some((o) => v > o.lo && u < o.hi && b > o.x - o.w / 2 && a < o.x + o.w / 2)) p.flat('granite#83584b', a, b, u, v, 0.002); }
   });
   p.box(SEAM, x0, x1, 0.2, 0.32, -0.02, 0.03);
 }

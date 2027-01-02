@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { enlarge } from './enlarge';
 import { edgeDepth } from '../outline';
 import { borderField, defocus, gather, seesOutside } from './border';
 import { air } from '../render/breeze';
@@ -248,6 +249,8 @@ export class Pipeline {
   private postCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private quad: THREE.Mesh;
   private postMat: THREE.ShaderMaterial;
+  private display?: THREE.WebGLRenderTarget;
+  private readonly enlargeMat: THREE.ShaderMaterial;
   private smoothMat: THREE.ShaderMaterial;
   private readonly probeMat: THREE.ShaderMaterial;
   private readonly probe = new THREE.WebGLRenderTarget(PROBE, PROBE, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
@@ -267,6 +270,7 @@ export class Pipeline {
     this.mapField = sides ? borderField(sides) : this.streetField;
     const over = { vertexShader, depthTest: false, depthWrite: false, toneMapped: false } as const;
     this.gatherMat = new THREE.ShaderMaterial({ ...over, uniforms: { tPicture: { value: null } }, fragmentShader: gather });
+    this.enlargeMat = new THREE.ShaderMaterial({ ...over, uniforms: { tImage: { value: null }, uDetail: { value: 1 } }, fragmentShader: enlarge });
     this.smoothMat = new THREE.ShaderMaterial({ ...over, uniforms: { uMapEdge: { value: false }, tOutside: { value: null }, uRadius: { value: 0 }, uClean: { value: false }, tPicture: { value: null }, uTexel: { value: new THREE.Vector2() }, tDepth: { value: null }, uBefore: { value: new THREE.Matrix4() }, uOpen: { value: 0 }, uSamples: { value: 1 }, tNormal: { value: null }, uMoving: wind.uMoving }, fragmentShader: SMOOTH });
     this.probeMat = new THREE.ShaderMaterial({ ...over, uniforms: { tDepth: { value: null }, uAt: { value: new THREE.Vector2() }, uStep: { value: 1 } }, fragmentShader: DEPTHS });
     this.eyesMat = new THREE.ShaderMaterial({ ...over, transparent: true, uniforms: { tDepth: { value: null }, tColor: { value: null }, uShare: { value: 1 }, uMost: { value: WIDEST[0] } }, fragmentShader: EYES });
@@ -928,6 +932,7 @@ ${NOOK_AT}
     if (camera) u.tBorder = this.streetField.tBorder;
     const blur = this.smoothMat.uniforms;
     if (!camera) {
+      if (this.display) this.enlargeMat.uniforms.uDetail.value = 1;
       blur.uOpen.value = 0;
       this.before = null;
       return;
@@ -938,6 +943,20 @@ ${NOOK_AT}
     // after a hitch the last frame says nothing about how things move
     blur.uOpen.value = this.before && gap < 0.2 ? Math.min(1.5, SHUTTER / Math.max(gap, 0.004)) : 0;
     if (this.before) blur.uBefore.value.multiplyMatrices(this.before, u.uWorld.value);
+    if (this.display && this.before) {
+      // At walking speed, keep the linear footprint. A narrow kernel makes
+      // subpixel details pulse as they cross the sample grid. Fade over a
+      // few frames in either direction, reaching an exact fixed point.
+      const weight = this.enlargeMat.uniforms.uDetail;
+      const m = blur.uBefore.value.elements;
+      const turn = Math.hypot(m[8] + m[12], m[9] + m[13]);
+      // Approximate pixel travel at one metre, including the turn of the far ray.
+      const motion = this.grid.h * Math.max(turn, camera.position.distanceTo(u.uEye.value));
+      const target = 1 - THREE.MathUtils.smoothstep(motion, 0.01, 0.5);
+      weight.value += THREE.MathUtils.clamp(target - weight.value, -0.25, 0.125);
+    } else if (this.display) {
+      this.enlargeMat.uniforms.uDetail.value = 1;
+    }
     this.before = (this.before ?? new THREE.Matrix4()).copy(u.uClip.value);
     u.uEye.value.copy(camera.position);
     u.uReach.value.set(camera.near, camera.far);
@@ -973,7 +992,14 @@ ${NOOK_AT}
     const [w, h] = [Math.max(1, Math.round(cw * ratio)), Math.max(1, Math.round(ch * ratio))];
     Object.assign(this.grid, { w, h, samples, ratio });
     this.renderer.setPixelRatio(1);
-    this.renderer.setSize(w, h, false);
+    // Resolve the cheaper scene at its own resolution before enlargement.
+    // Native screens and supersampling keep the direct path to the canvas.
+    const output = ratio / less;
+    const dw = Math.round(cw * output), dh = Math.round(ch * output);
+    this.renderer.setSize(dw, dh, false);
+    this.display?.dispose();
+    this.display = dw > w || dh > h ? new THREE.WebGLRenderTarget(w, h, { depthBuffer: false }) : undefined;
+    this.enlargeMat.uniforms.tImage.value = this.display?.texture ?? null;
 
     this.sceneTarget?.dispose();
     this.pictureTarget?.dispose();
@@ -1087,7 +1113,12 @@ ${NOOK_AT}
     }
     blur.tOutside.value = street ? this.outside.texture : null;
     this.quad.material = this.smoothMat;
-    this.renderer.setRenderTarget(null);
+    this.renderer.setRenderTarget(this.display ?? null);
     this.renderer.render(this.postScene, this.postCamera);
+    if (this.display) {
+      this.quad.material = this.enlargeMat;
+      this.renderer.setRenderTarget(null);
+      this.renderer.render(this.postScene, this.postCamera);
+    }
   }
 }

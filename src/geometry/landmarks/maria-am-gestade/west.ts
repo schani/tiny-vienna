@@ -1,3 +1,4 @@
+import { LEN, LOWER, NW, SW } from './westPlan';
 import { porch } from './porch';
 import { DEEP, GLOOM, type StoneKit, TRIM, type V2, WALL } from './kit';
 import { Tracery } from '../../heroes/domTracery';
@@ -6,18 +7,9 @@ import { Tracery } from '../../heroes/domTracery';
  * West front, about 1398–1414. Heights and widths worked out from two photographs whose cameras were solved with the survey's corners: "Wien Maria am Gestade 1"
  * and "Wien - Kirche Maria am Gestade" (Commons), the south view from "Wien-Stiegenkirche-2". x from the north corner to the south one, z out to the west.
  */
-export const NW: V2 = [11.8, -763.9];
-export const SW: V2 = [10.2, -754.4];
-export const LEN = Math.hypot(SW[0] - NW[0], SW[1] - NW[1]);
 const M = 4.79;
 const EAVE = 19.9;
 const UP = Math.PI / 2;
-/**
- * The two cameras were solved with corners high above and an eye on level ground, so what lies low came out too high. Measured again from the eaves down in
- * "Wien Maria am Gestade 1", and set against the survey's yard: the porch stands 0.9 m lower, its canopy reaches up to where it was.
- */
-export const LOWER = (y: number): number => (y < 6.32 ? -0.9 : y < 9.3 ? -0.9 + ((y - 6.32) / 2.98) * 0.65 : y < 12.75 ? -0.25 * ((12.75 - y) / 3.45) : 0);
-
 export function west(k: StoneKit) {
   k.moved(LOWER, () => k.front(NW, SW, () => {
     wall(k);

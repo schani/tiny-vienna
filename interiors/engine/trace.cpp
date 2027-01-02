@@ -379,6 +379,11 @@ void render(int index, int width, int height, int spp, bool reference = false) {
 }
 int main(int argc, char **argv) {
   setup();
+  if (argc > 1 && string(argv[1]) == "concourse") {
+    // Five horizontal pinholes on each of the three walking-eye rows.
+    for (int i=9; i<=23; i++) render(i, 320, 176, getenv("SPP") ? atoi(getenv("SPP")) : 12);
+    return 0;
+  }
   if (argc > 1 && string(argv[1]) == "bake") {
     int spp = getenv("SPP") ? atoi(getenv("SPP")) : 32;
     for (int j = 0; j < 29; j++) {

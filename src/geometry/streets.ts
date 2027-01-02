@@ -1,3 +1,5 @@
+import { lawnShrubs } from './lawnShrubs';
+import { shrubs } from './landmarks/water/shrubs';
 import { michaelerplatzBeds } from './michaelerplatzBeds';
 import { bedAt, trunks } from './michaelerplatzPlan';
 import { bowlInsert, gardenBeds } from './elisabethPlan';
@@ -369,6 +371,12 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
 
   if (mine(-590, -345)) group.add(buildFlowerBeds(gardenBeds(), surfTex('soil').tex));
   if (mine(678.7, 255)) group.add(straussGarden(surfTex('soil').tex));
+  const crowns = lawnShrubs.flatMap((plant) => {
+    if (!mine(plant.x, plant.z)) return [];
+    const surface = index.at(plant.x, plant.z);
+    return surface?.key === 'grass' ? [{ ...plant, y: surface.y - 0.04 }] : [];
+  });
+  for (const cluster of shrubs(crowns)) group.add(cluster);
   const beds = michaelerplatzBeds(group, mine);
   for (const s of own) if (s.key === 'flower' || s.key === 'shrub') beds.push({ outer: s.outer, holes: s.holes, y: s.y, shrubs: s.key === 'shrub' });
   group.add(buildFlowerBeds(beds, surfTex('soil').tex));
@@ -390,7 +398,9 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
       for (const [x, z] of eased(h)) flat.push(x, z);
     }
     const idx = earcut(flat, holeIdx.length ? holeIdx : undefined, 2);
-    const h = hash(...s.shade);
+    // Survey boundaries often split continuous turf. Its colour already
+    // varies with the soil and mowing passes in world space (gTurf).
+    const h = s.key === 'grass' ? 0.5 : hash(...s.shade);
     let tint = (0.95 + h * 0.1) * (LIFT[s.key] ?? 1.04);
     if (s.m === 'RA') tint *= 1.04;
     if (s.key === 'asphalt' && s.t === 'TR') tint *= 0.97;

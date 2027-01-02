@@ -110,5 +110,12 @@
   "lean": 2.3274,
   "rough": 0.797,
   "source": "polyhaven.com/a/red_bricks_04"
+ },
+ "relief": {
+  "metres": 6,
+  "deep": 0.042,
+  "lean": 0.9,
+  "rough": 0.86,
+  "source": "scripts/stone/relief.py"
  }
 }

@@ -27,12 +27,16 @@ import {
 import { indexFootprints } from './footprints';
 import { Corners } from './growing';
 import { ensureWinding, pointInRing, signedAreaXZ } from './rings';
-import { addRound, type Bend, bendsOf, type Screen, frameOf, reachOf, type Zone } from './corners';
+import { addRound as drawRound, type Bend, bendsOf, type Screen, frameOf, reachOf, type Zone } from './corners';
 import { buildWallClutter, type ClutterWall } from './wallClutter';
 import { once, stocked } from '../render/recipes';
 import { mark } from '../render/shading';
 import { PLINTH } from './terrain';
-import { holesOf, pierce, stretches } from './openings';
+import { BLUT_HOUSE, drawBlutYard } from './blutYard';
+import { Part } from './heroes/iconicKit';
+import { hallsByHouse } from './throughWays';
+import { openFront, throughHall } from './throughHalls';
+import { holesOf, inHole, pierce, stretches } from './openings';
 import type { Hole } from './heroes/hofburgWays';
 import { type OutlineEdge, PieceKind, type RoofFace, type RoofModel, type RoofPiece, RoofMaterial, type Roofs, reverseOutline, roofKeys } from './roofModel';
 import { RIBBON_BASE, type ShopData, type ShopPoi, type StreetEdgeJob, axisLayout, buildShopfronts } from './shopfronts';
@@ -134,6 +138,15 @@ function insetEaves(ring: Pt2[], dist: number): Pt2[] | null {
 
 /** what the walls of the building in hand leave open */
 let gaps: Hole[] | null = null;
+// A corner has its own vertex writer, outside pushTri. A hall sometimes
+// cuts straight through a corner (the octagon in the Van-Swieten-Hof).
+function addRound(b: Bend, zone: Zone, idx: number, tongue = false) {
+  if (gaps) for (const h of gaps) {
+    if (!inHole(h, b.c[0], b.c[1], zone.y0, 0)) continue;
+    zone = { ...zone, v0: zone.v0 + (h.top - zone.y0) / zone.vScale, y0: h.top };
+  }
+  drawRound(b, zone, idx, tongue);
+}
 
 function pushTri(
   mb: MeshBuilder,
@@ -548,7 +561,8 @@ function triangulateFlatPolygon(
   y: number,
   col: THREE.Color,
   bIdx: number,
-  uvScale = 6.0
+  uvScale = 6.0,
+  underside = false
 ) {
   const flat: number[] = [];
   const holeIndices: number[] = [];
@@ -558,6 +572,7 @@ function triangulateFlatPolygon(
     for (const [x, z] of h) flat.push(x, z);
   }
   const indices = earcut(flat, holeIndices.length ? holeIndices : undefined, 2);
+  const emit = underside ? pushDownwardTri : pushUpwardTri;
   for (let i = 0; i < indices.length; i += 3) {
     const i0 = indices[i] * 2;
     const i1 = indices[i + 1] * 2;
@@ -568,7 +583,7 @@ function triangulateFlatPolygon(
       z1 = flat[i1 + 1];
     const x2 = flat[i2],
       z2 = flat[i2 + 1];
-    pushUpwardTri(
+    emit(
       mb,
       [x0, y, z0],
       [x1, y, z1],
@@ -1674,7 +1689,7 @@ function isPaved(f: RoofFace): boolean {
   return ring.filter(([px, pz]) => coverKind(x + (px - x) * 0.6, z + (pz - z) * 0.6) === Ground.Paving).length > ring.length * 0.6;
 }
 
-function addModelledRoof(batches: RoofBatches, facadeMb: MeshBuilder, model: RoofModel, wallCol: THREE.Color, bIdx: number, uScale: number, vScale: number, cols: number) {
+function addModelledRoof(batches: RoofBatches, facadeMb: MeshBuilder, model: RoofModel, wallCol: THREE.Color, bIdx: number, uScale: number, vScale: number, cols: number, footprint: Pt2[], outline: OutlineEdge[]) {
   const slopes = sloping(model.faces);
   for (const f of model.faces) {
     // copper and shallow or pale roofs are sheet metal, steep dark ones slate
@@ -1702,16 +1717,49 @@ function addModelledRoof(batches: RoofBatches, facadeMb: MeshBuilder, model: Roo
       const [x, z] = [flat[i * 2], flat[i * 2 + 1]];
       return [(x * uz - z * ux) / scale, ((x * ux + z * uz) * stretch) / scale];
     };
+    // Low survey faces over open ground (e.g. the Stadtpark beer garden)
+    // extend far beyond the enclosed building. Return the sheet at its rim.
+    const exposed = f.rings[0].some(([x, z]) =>
+      f.y(x, z) > 2 && f.y(x, z) < 7 && !pointInRing(x, z, footprint) && !footprint.some(([u, v]) => Math.hypot(x - u, z - v) < 0.05));
+    const under = (i: number): [number, number, number] => {
+      const p = vert(i);
+      p[1] -= 0.12;
+      return p;
+    };
+    if (exposed) for (const [j, path] of f.rings.entries()) {
+      const ring = ensureWinding(path, j === 0);
+      for (const [i, [x, z]] of ring.entries()) {
+        const [u, v] = ring[(i + 1) % ring.length];
+        const a = f.y(x, z), b = f.y(u, v);
+        pushTri(batches.plain, [x, a, z], [u, b - 0.12, v], [x, a - 0.12, z], [0, 1], [1, 0], [0, 0], wallCol, bIdx);
+        pushTri(batches.plain, [x, a, z], [u, b, v], [u, b - 0.12, v], [0, 1], [1, 1], [1, 0], wallCol, bIdx);
+      }
+    }
     const idx = earcut(flat, starts.length ? starts : undefined, 2);
     for (let i = 0; i < idx.length; i += 3) {
       const [a, b, c] = [idx[i], idx[i + 1], idx[i + 2]];
       pushUpwardTri(mb, vert(a), vert(b), vert(c), uv(a), uv(b), uv(c), f.color, bIdx);
+      if (exposed) pushDownwardTri(batches.plain, under(a), under(b), under(c), uv(a), uv(b), uv(c), wallCol, bIdx);
     }
   }
   const cheek = wallCol.clone().lerp(new THREE.Color('#a9a7a1'), 0.55);
   const court = wallCol.clone().multiplyScalar(0.92);
-  for (const s of model.steps) {
+  // The survey stores step ends in centimetres and the ends of the
+  // frontage as fractions of an edge. Use the same vertex where a
+  // ground-reaching return meets a partial frontage (Rathausplatz).
+  const joints: Pt2[] = [];
+  outline.forEach(({ spans }, i) => {
+    if (!spans.length) return;
+    const [x, z] = footprint[i], [u, v] = footprint[(i + 1) % footprint.length];
+    for (const t of [spans[0].a, spans[spans.length - 1].b]) {
+      if (t > 0 && t < 1) joints.push([x + (u - x) * t, z + (v - z) * t]);
+    }
+  });
+  const joint = (p: Pt2) => joints.find(([x, z]) => Math.hypot(p[0] - x, p[1] - z) < 0.012) ?? p;
+  for (const step of model.steps) {
+    const s = joints.length && Math.min(step.bottomP, step.bottomQ) < 1 ? { ...step, p: joint(step.p), q: joint(step.q) } : step;
     const L = Math.hypot(s.q[0] - s.p[0], s.q[1] - s.p[1]);
+    if (L < 1e-5) continue;
     const windowed = Math.max(s.topP - s.bottomP, s.topQ - s.bottomQ) > 3 && L > 1.8;
     const mb = windowed ? facadeMb : batches.plain;
     const nx = (s.q[1] - s.p[1]) / L;
@@ -1726,8 +1774,29 @@ function addModelledRoof(batches: RoofBatches, facadeMb: MeshBuilder, model: Roo
       rim(lip(0, 0.05, s.topP + 0.02), lip(0, -0.12, s.topP + 0.05), lip(1, -0.12, s.topQ + 0.05), lip(1, 0.05, s.topQ + 0.02));
     }
     const place = (t: number, y: number): [number, number, number] => [s.p[0] + (s.q[0] - s.p[0]) * t, y, s.p[1] + (s.q[1] - s.p[1]) * t];
-    // reaches a little under the lower roof
-    const shape: WallCorner[] = [[0, s.bottomP - 0.4], [0, s.topP], [1, s.topQ], [1, s.bottomQ - 0.4]];
+    // The side of a stepped canopy is seen from below as well. Return
+    // its lining to the lower sheet instead of leaving a hanging wall.
+    const open = L > 0 && Math.min(s.bottomP, s.bottomQ) > 2 && Math.max(s.topP, s.topQ) < 7 &&
+      !pointInRing((s.p[0] + s.q[0]) / 2, (s.p[1] + s.q[1]) / 2, footprint);
+    const fall = open ? 0.12 : 0.4;
+    const shape: WallCorner[] = [[0, s.bottomP - fall], [0, s.topP], [1, s.topQ], [1, s.bottomQ - fall]];
+    if (open) {
+      const inside = (t: number, y: number): [number, number, number] => {
+        const [x, , z] = place(t, y);
+        return [x - nx * 0.055, y, z - nz * 0.055];
+      };
+      pushBanded(batches.plain, shape.slice().reverse(), inside, () => [0, 0], [-Infinity, Infinity], c, bIdx);
+      // Two returns turn through different angles. Their inner edges
+      // diverge at an outside corner, so each end needs a reveal.
+      for (const t of [0, 1]) {
+        const top = t ? s.topQ : s.topP, base = (t ? s.bottomQ : s.bottomP) - fall;
+        const end = (u: number, y: number) => (u === t ? place(t, y) : inside(t, y));
+        pushBanded(batches.plain, [[0, top], [0, base], [1, base], [1, top]], end, () => [0, 0], [-Infinity, Infinity], c, bIdx);
+      }
+      const a = s.bottomP - fall, b = s.bottomQ - fall;
+      pushDownwardTri(batches.plain, place(0, a), place(1, b), inside(1, b), [0, 0], [1, 0], [1, 1], c, bIdx);
+      pushDownwardTri(batches.plain, place(0, a), inside(1, b), inside(0, a), [0, 0], [1, 1], [0, 1], c, bIdx);
+    }
     if (!windowed) {
       if (s.topP - s.bottomP > 0.03 || s.topQ - s.bottomQ > 0.03) pushBanded(mb, shape, place, () => [0, 0], [-Infinity, Infinity], c, bIdx);
       continue;
@@ -1992,6 +2061,7 @@ export function buildBuildings(
     for (const list of [chimneys, dormers, skylights, hvacUnits]) list.length = 0;
   };
   const finials: RoofPropPlacement[] = [];
+  let blutYard = -1;
   const fronts: Array<{ part: ReturnType<typeof drawFront>; index: number }> = [];
   const pipes: Array<{ x: number; z: number; y0: number; y1: number; building: number }> = [];
   const clutter: ClutterWall[] = [];
@@ -2019,7 +2089,9 @@ export function buildBuildings(
     const b = buildings[idx];
     if (!b.outer || b.outer.length < 3 || brought.has(b.id)) continue;
     if ((shouldSkip && shouldSkip(b)) || roofs?.merged.has(keys[idx])) continue;
+    if (b.id === BLUT_HOUSE) blutYard = idx;
     gaps = holesOf(b.id);
+    for (const way of hallsByHouse.get(b.id) ?? []) fronts.push({ part: throughHall(way), index: idx });
 
     // Preserve built-in coarse OSM Stephansdom skip even if caller omits shouldSkip
     const isStephansdom = (b.name || '').toLowerCase().includes('stephansdom');
@@ -2049,6 +2121,10 @@ export function buildBuildings(
     const bHash = hashString(b.name || b.address || b.id);
 
     const yMin = b.minH || 0;
+    // The survey gives us a roof and the line at which the walls start.
+    // A raised building part (e.g. a glazed footbridge) also has a floor.
+    if (yMin > 0 && b.h > yMin)
+      triangulateFlatPolygon(corniceMb, outer, holes, yMin, wallCol.clone().multiplyScalar(0.8), idx, 6, true);
     const roofH = b.roofShape === 'flat' ? 0 : Math.max(0, b.roofH || 0);
     // above a neighbour of one storey a house has windows
     const outline = (model && (outer !== b.outer ? reverseOutline(model.outline[0]) : model.outline[0]))?.map((edge, e) => {
@@ -2190,6 +2266,27 @@ export function buildBuildings(
         const top = frontHeight(plan, i);
         for (const e of l.edges) planned.set(toRing(e), top);
       });
+      // The measured return and the hand-drawn shopfront can end on
+      // different planes. Back their junction with the diagonal of the
+      // masonry pier, set inside both skins. This also joins two oblique
+      // surveyed party walls at the exposed end of a terrace.
+      for (let e = 0; e < nRing; e++) {
+        const prev = (e + nRing - 1) % nRing;
+        if (!planned.has(e) && !planned.has(prev) && outline[prev].party === outline[e].party) continue;
+        if (doubled.has(e) || doubled.has(prev) || bends[e]) continue;
+        const [x, z] = outer[e];
+        const inset = ([u, v]: Pt2, sign: number): Pt2 => {
+          const dx = u - x, dz = v - z, len = Math.hypot(dx, dz) || 1;
+          const along = Math.min(0.21, len * 0.35) / len, across = sign * 0.012 / len;
+          return [x + along * dx - across * dz, z + along * dz + across * dx];
+        };
+        const [a,b] = inset(outer[prev], -1), [c,d] = inset(outer[(e+1)%nRing], 1);
+        if (!pointInRing((a+c)/2, (b+d)/2, outer)) continue;
+        const top = Math.min(gfTop > 0 ? gfTop : 4, yWallTop);
+        if (top < yMin + 0.1) continue;
+        pushTri(corniceMb, [a,yMin,b], [a,top,b], [c,top,d], [0,0], [0,1], [1,1], baseCol, idx);
+        pushTri(corniceMb, [a,yMin,b], [c,top,d], [c,yMin,d], [0,0], [1,1], [1,0], baseCol, idx);
+      }
       const hollow = plan?.open && plan.bare ? new Set(plan.bare.flatMap((o) => (typeof o === 'number' ? [toRing(o)] : []))) : undefined;
       const behind = plan ? outline.map((edge, e) => planned.has(e) ? aboveFront(edge, planned.get(e)!, plan.clear) : edge) : outline;
       // Thin closures behind a cornice need no second projecting cornice or gutter.
@@ -2220,7 +2317,7 @@ export function buildBuildings(
             behind[e] = verges[e] = { ...behind[e], spans: [] };
           }
         }
-        fronts.push({ part, index: idx });
+        fronts.push({ part: openFront(part, b.id), index: idx });
       }
       outer.forEach((p1, e) => {
         const p2 = outer[(e + 1) % nRing];
@@ -2320,7 +2417,7 @@ export function buildBuildings(
         addEaves(trimQuad, fineQuad, ring, edges, () => false, wallCol.clone().multiplyScalar(0.95), { reach: 0.14, height: 0.14, moulded: false, gutter: () => true });
         addVerges(trimQuad, ring, edges, () => false, VERGE, idx);
       }
-      addModelledRoof({ tiles: roofMb, slates: slateMb, seams: mansardSkirtMb, gravel: gravelMb, plain: corniceMb }, upperMb, model, wallCol, idx, uScale, vScale, cols);
+      addModelledRoof({ tiles: roofMb, slates: slateMb, seams: mansardSkirtMb, gravel: gravelMb, plain: corniceMb }, upperMb, model, wallCol, idx, uScale, vScale, cols, outer, outline);
       measuredFurniture(model, idx, deck, pieces);
       furnishTerraces(deck, model, idx, keys[idx], (ring) => Math.atan2(...(longest(ring).reverse() as Pt2)));
       if (model.unseen && !b.isPart && yWallTop >= 9) furnishRoof(model, idx, archetype, bHash, { chimneys, dormers, skylights, hvacUnits, deck });
@@ -2613,6 +2710,14 @@ export function buildBuildings(
   const lights = fronts.flatMap(({ part, index }) => lanterns(part).map((lantern) => ({ index, lantern })));
   const { list: drawn, lit: kitMaterials } = frontMeshes(fronts);
   if (drawn.length) group.add(...drawn);
+  if (blutYard >= 0) {
+    const part = new Part();
+    drawBlutYard(part);
+    for (const mesh of frontMeshes([{ part, index: blutYard }]).list) {
+      mesh.userData.rigid = true;
+      group.add(mesh);
+    }
+  }
 
   if (shops) group.add(buildShopfronts(shopJobs, emissiveMaterials).group);
 

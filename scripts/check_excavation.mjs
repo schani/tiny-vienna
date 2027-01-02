@@ -13,7 +13,7 @@ await build({
     export { buildGround } from './geometry/ground';
     export { buildExcavation, buildStreets, unflat } from './geometry/streets';
     export { buildStairwells, setStreetscapeData, setStreetscapeSurfaces } from './geometry/streetscape';
-    export { stairwell } from './geometry/stairwell';
+    export { approach } from './geometry/stairwell';
     export { SQUARE } from "./geometry/houseWorks";
     export { Group, MeshStandardMaterial, Matrix4 } from 'three';` },
   bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error', plugins: [await groundFiles(root)],
@@ -96,10 +96,13 @@ function check(name, eye, at, expected) {
   }
 }
 for (const s of ss.stairwells) {
-  const { at, len, w } = M.stairwell(s, ss.pavilions);
-  const [x,z] = at(-0.85,w/2-0.55), [tx,tz] = at(len * 0.8,w/2-0.55);
-  const drop = Math.min(3.1, len*0.52) * 0.8;
-  check(s.name, [x,1.98,z], [tx,0.28-drop,tz], 0.65-drop);
+  const { at, len, depth, count, lanes } = M.approach(s, ss.pavilions);
+  // Sight the middle of a tread in each lane, clear of newels and moving belts.
+  const step = Math.floor(count * .8), drop = depth * (step + 1) / count;
+  for (const { mid } of lanes) {
+    const [x,z] = at(-.85,mid), [tx,tz] = at(len * (step + .5) / count,mid);
+    check(s.name, [x,1.98,z], [tx,.28-drop,tz], .65-drop);
+  }
 }
 for (const [x,z,tx,tz] of [[-254,-226.55,-252,-221],[-253.26,-205.4,-247.4,-209.4],[-244,-213.6,-249,-211],[-241.5,-197.05,-242.85,-204.2]]) {
   check('Michaelerplatz',[x,2,z],[tx,-2.3,tz],-1.9);

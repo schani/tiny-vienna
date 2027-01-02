@@ -1,3 +1,4 @@
+import { openLandmark } from '../throughHalls';
 import * as THREE from 'three';
 import type { CityData, Pt2 } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
@@ -124,6 +125,6 @@ export default (data: CityData): HeroModuleResult => {
 
   const group = new THREE.Group();
   group.name = 'schottenstift';
-  group.add(...backs(meshes(p, data, info.replaces[0]), 1.2));
+  group.add(...backs(meshes(openLandmark(p, 'landmarks/schottenstift'), data, info.replaces[0]), 1.2));
   return { group, emissiveMaterials: litSkins(), skipIds: info.replaces };
 };

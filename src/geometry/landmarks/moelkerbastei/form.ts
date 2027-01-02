@@ -30,7 +30,8 @@ const [UX, UZ] = [(B[0] - A[0]) / L, (B[1] - A[1]) / L];
 export const HIGH = 6.02, LOW = 0.3, WIDTH = 1.4, STEPS = 18;
 export const MID = (HIGH + LOW) / 2;
 export const FLIGHTS = [[0.15, 5.15, HIGH, MID], [6.15, 11.15, MID, LOW]];
-export const LANDINGS = [[-0.6, 0.15, HIGH], [5.15, 6.15, MID]];
+// Reach the ramp across the seam at the upper landing (OSM 29067252).
+export const LANDINGS = [[-1.2, 0.15, HIGH], [5.15, 6.15, MID]];
 export const steig = (d: number, w: number, y: number): V3 => [A[0] + UX * d - UZ * w, y, A[1] + UZ * d + UX * w];
 /** walking line, for rails and side walls */
 export const steigY = (d: number) => { for (const [d0, d1, y0, y1] of FLIGHTS) { if (d < d0) return y0; if (d <= d1) return y0 + ((y1 - y0) * (d - d0)) / (d1 - d0); } return LOW; };
@@ -48,3 +49,16 @@ export const stones = (line: Pt2[]) => line.slice(1).flatMap((b, i) => {
   const at = (d: number, w: number, y: number): V3 => [a[0] + ux * d - uz * w, ground(a[0] + ux * d, a[1] + uz * d) + y, a[1] + uz * d + ux * w];
   return Array.from({ length: n }, (_, k) => ({ at, s: (l * k) / n + 0.006, t: (l * (k + 1)) / n - 0.006, seed: i * 13 + k, l }));
 });
+
+// Schottengasse, OSM 29067238. The retaining wall on the Ring side
+// fixes one edge. The top spans the opening in the surveyed kerb.
+// In the landmark's rigid frame the pavement at the foot is at -0.30.
+export const ringSteps = 33;
+export const ringPoint = (i: number, w: number, h = 0): V3 => {
+  const t = i / ringSteps;
+  return [-535.93 + 1.75 * w - 5.54 * t, 5.18 - 5.48 * t + h, -748.7 - 1.48 * w - 7.42 * t];
+};
+export function ringTread(i: number): [V3, V3, V3, V3] {
+  const rise = 5.48 / ringSteps;
+  return [ringPoint(i, 0, -rise), ringPoint(i + 1, 0), ringPoint(i + 1, 1), ringPoint(i, 1, -rise)];
+}

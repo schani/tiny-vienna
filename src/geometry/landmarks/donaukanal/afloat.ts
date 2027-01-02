@@ -1,3 +1,4 @@
+import { offset } from '../../rings';
 import type { Pt2 } from '../../../types';
 
 /** Decks beside the quays on which people stand, for water/level.ts and the modules that draw them; plan data only. */
@@ -27,3 +28,6 @@ export const FLOATS: Float[] = [
   { at: [[270.65, -1070.3], [281, -1048.3]], decks: [[0, 24.3, 0, 2.9, 0.8]], ways: [[13, 2.7, 6.8, 0.8, 2.62, 1.2]] },
   { at: [[922, -629.6], [937, -629.2]], decks: [[0, 15, 0, 3.8, 0.8]], ways: [[7.4, 3.6, 8.7, 0.8, 2.66, 1.2]] },
 ];
+
+export const ROOF: Pt2[] = [[558.1, -678.3], [580.6, -671.9], [603.9, -662.8], [619.4, -654.4], [615, -649.2], [600.6, -654.4], [586.1, -661.1], [560.6, -676.7]];
+export const RESTAURANT = offset(ROOF, -0.75, true);

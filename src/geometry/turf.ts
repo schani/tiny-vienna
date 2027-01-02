@@ -1,3 +1,4 @@
+import { lawnTone } from './lawnColour';
 import * as THREE from 'three';
 import { G, LAWN, mark, SKY_NOISE } from '../render/shading';
 import type { Season } from '../render/sky';
@@ -118,7 +119,7 @@ function skin(tufts: boolean): THREE.MeshStandardMaterial {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
 attribute vec3 aAt, aSide;
-/** turn, size, tone, flag (unmown grass or fallen leaflet among clover) */
+/** turn, size, tone, local turf colour with the tall/litter flag in its high bit */
 attribute vec4 aHow;
 uniform vec4 uRing;
 uniform vec3 uLook;
@@ -140,9 +141,11 @@ ${SKY_NOISE}${LAWN}`)
       .replace('#include <color_vertex>', `#include <color_vertex>
   vec2 tTurn = vec2( cos( aHow.x * 6.2832 ), sin( aHow.x * 6.2832 ) );
   mat2 tRotate = mat2( tTurn.x, tTurn.y, - tTurn.y, tTurn.x );
+  float tTall = step( 0.5, aHow.w );
+  float tDry = ( floor( aHow.w * 255.0 + 0.5 ) - 128.0 * tTall - 64.0 ) / 8.0;
   float tSpread = aHow.y;
 #ifdef TUFTS
-  tSpread *= mix( 1.0, 0.53, aHow.w );
+  tSpread *= mix( 1.0, 0.53, tTall );
 #endif
   vec4 tTurf = gTurf( aAt.xz + tRotate * position.xz * tSpread );
   vColor.rgb *= tTurf.rgb * ( 0.78 + 0.44 * aHow.z );
@@ -153,23 +156,23 @@ ${SKY_NOISE}${LAWN}`)
   vColor.rgb = mix( vColor.rgb, vec3( 0.42, 0.37, 0.2 ) * ( 0.7 + 0.5 * aHow.z ), smoothstep( 1.0 - uLook.z, 1.15 - uLook.z, fract( aHow.z * 13.0 + position.x * 9.0 ) ) );
   // Neighbouring blades screen the light in the fragment shader. A
   // second attenuation of the already darker roots made black spikes.
-  vColor.rgb *= 0.72;
+  vColor.rgb *= 0.72 + vec3( 0.036, 0.022, 0.009 ) * tDry;
 #endif`)
       .replace('#include <begin_vertex>', `
   float tAway = distance( aAt, cameraPosition ), tSize = aHow.y * uRing.w * ( 1.0 - smoothstep( uRing.z - 8.0, uRing.z, distance( aAt.xz, uRing.xy ) ) );
   // snow hides what is mown and leaves the tips of the rest
-  tSize *= 1.0 - gSnow * ( 1.0 - 0.55 * aHow.w );
+  tSize *= 1.0 - gSnow * ( 1.0 - 0.55 * tTall );
   vec3 transformed = position;
 #ifdef TUFTS
-  float tHigh = mix( 0.071, 0.17, aHow.w ) * ( 0.8 + 0.4 * aHow.z );
+  float tHigh = mix( 0.071, 0.17, tTall ) * ( 0.8 + 0.4 * aHow.z );
   transformed.xz *= tSpread;
   // thinner and thinner with distance, and where the earth is worn bare
   float tGone = mix( 15.0, 4.0, sqrt( aSide.z ) );
   if ( aSide.z > 0.0 ) tSize *= 1.0 - smoothstep( tGone, tGone * 1.35, tAway );
-  tSize *= 1.0 - ( 1.0 - aHow.w ) * smoothstep( 0.3, 0.62, tTurf.a + 0.3 * ( fract( position.x * 37.0 ) - 0.5 ) );
+  tSize *= 1.0 - ( 1.0 - tTall ) * smoothstep( 0.3, 0.62, tTurf.a + 0.3 * ( fract( position.x * 37.0 ) - 0.5 ) );
   transformed.y *= tHigh * tSize;
 #else
-  if ( aSide.z < 0.0 && aHow.w < 0.5 ) tSize = 0.0;
+  if ( aSide.z < 0.0 && tTall < 0.5 ) tSize = 0.0;
   transformed *= tSize;
 #endif
   // Each blade is a non-indexed triangle, its two roots then its tip.
@@ -322,7 +325,8 @@ export class Turf {
     for (const kind of [Sprout.Grass, Sprout.Clover, Sprout.Daisy]) for (const b of buds) {
       if (b.kind !== kind) continue;
       at.set([b.x, b.y, b.z], n * 3);
-      how.set([b.turn * 255, b.size * 255, b.tone * 255, b.tall ? 255 : 0], n * 4);
+      const dry = 64 + Math.round(8 * lawnTone(b.x, b.z));
+      how.set([b.turn * 255, b.size * 255, b.tone * 255, dry + (b.tall ? 128 : 0)], n * 4);
       counts[slot * 3 + kind]++;
       n++;
     }

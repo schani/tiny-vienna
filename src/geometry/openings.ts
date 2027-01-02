@@ -1,8 +1,10 @@
+import { openings } from './throughWays';
 import type { Pt2 } from '../types';
 import { HOFBURG_HOLES, type Hole } from './heroes/hofburgWays';
 
 /** Walls of the ordinary houses that a way leads through: record -> holes, whose insides the landmarks build. */
 const HOLES: Record<string, Hole[]> = { ...HOFBURG_HOLES };
+for (const [id, ways] of openings) HOLES[id] = [...(HOLES[id] ?? []), ...ways];
 
 /** x, y, z, u, v */
 type Corner = [number, number, number, number, number];

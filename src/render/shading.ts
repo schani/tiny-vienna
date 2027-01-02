@@ -1,3 +1,4 @@
+import { rock } from '../geometry/wallStone';
 import { ROTUNDA } from '../geometry/heroes/hofburgWays';
 import { TWILIGHT } from './twilight';
 import { opticalDepth } from './extinction';
@@ -147,10 +148,15 @@ vec4 gTurf( vec2 p ) {
   // from the corner by the Neue Burg. A scuffed shoulder and a faint diagonal trace.
   if ( all( lessThan( abs( q - vec2( 10.0, 17.0 ) ), vec2( 15.0, 23.0 ) ) ) ) {
     float edge = 1.0 - smoothstep( 0.0, 2.4, abs( q.y ) + 0.11 * max( q.x, 0.0 ) + 0.9 * ( small - 0.5 ) );
-    float line = abs( q.y - 23.0 - 0.56 * q.x - 0.003 * ( q.x - 11.0 ) * ( q.x - 11.0 ) + 0.18 * ( small - 0.5 ) );
-    float track = ( 1.0 - smoothstep( 0.03, 0.24, line ) ) * ( 1.0 - smoothstep( 20.0, 23.0, q.x ) );
-    worn = max( edge, track * ( 0.23 + 0.26 * small ) ) * ( 0.72 + 0.48 * tuft );
-    tint *= 1.0 + vec3( 1.15, 0.47, 0.1 ) * worn;
+    // The narrow track bends by the parked cars. The pale strip is
+    // cooler than the bare shoulder, with grass growing through it.
+    float bend = 0.006 * ( q.x - 10.0 ) * ( q.x - 10.0 ) + 0.42 * ( 1.0 - smoothstep( 0.0, 2.7, q.x ) );
+    float line = abs( q.y - 23.0 - 0.56 * q.x - bend + 0.12 * ( small - 0.5 ) );
+    float track = ( 1.0 - smoothstep( 0.0, 0.14, line ) ) * ( 1.0 - smoothstep( 20.0, 23.0, q.x ) );
+    float trace = track * ( 0.13 + 0.19 * smoothstep( 0.24, 0.78, small ) );
+    float density = 0.72 + 0.48 * tuft;
+    worn = max( edge, trace ) * density;
+    tint *= 1.0 + ( vec3( 1.15, 0.47, 0.1 ) * edge + vec3( 0.86, 0.52, 1.02 ) * trace ) * density;
   }
   return vec4( tint, worn );
 }
@@ -1051,8 +1057,70 @@ void gExposedPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
       vec4 roam = texture( gGrain, at * vec2( 0.017, 0.013 ) );
       // what has a colour of its own is painted or metal: little shows through that
       float bare = 1.0 - smoothstep( 0.25, 0.6, ( max( c.r, max( c.g, c.b ) ) - min( c.r, min( c.g, c.b ) ) ) / max( 0.02, max( c.r, max( c.g, c.b ) ) ) ) * 0.7;
+      // Only tagged stone members in the walking view. Retain the two scan
+      // arrays, and the original scan pair on the map and on other materials.
+#ifdef G_MINERAL
+      int mineral = isOrthographic ? 0 : G_MINERAL;
+      float detail = mineral == 0 ? 0.0 : 1.0 - smoothstep( 0.004, 0.014, gPixel );
+      bool crystalline = mineral == ${rock.granite} && gScanOn[ S_GRANITE ] > 0.0;
+      bool rubble = mineral == ${rock.rubble};
+      bool fine = mineral == ${rock.fineAggregate};
+      bool pebbles = mineral == ${rock.conglomerate} || fine;
+      bool sand = mineral == ${rock.sandstone};
+      int faceLayer = S_STONE;
+      float scale = sand ? 1.75 : mineral == 0 ? 1.0 : 2.1;
+      Scan face;
+      if ( ( rubble || pebbles ) && gScanOn[ S_RELIEF ] > 0.0 ) {
+        vec3 eye = normalize( cameraPosition - w );
+        vec2 view = vec2( alongZ ? eye.z : eye.x, eye.y ) / max( .55, abs( dot( eye, n ) ) );
+        if ( rubble ) face = gRelief( true, false, at, ax, ay, view );
+        else face = gStoneCuts( at, ax, ay, true, fine, view );
+        if ( rubble ) {
+          // Brown-grey rubble below the pale remnants of lime render.
+          float value = max( .12, .85 + ( face.tone.r - .85 ) * 1.64 );
+          face.tone = value * vec3( .308, .309, .348 );
+        } else {
+          // Cool slate, ochre and cream inclusions. Hold the matrix
+          // neutral between them and leave the socket walls in shade.
+          float value = face.tone.r;
+          float ochre = smoothstep( 1.06, 1.26, value ) * ( 1. - smoothstep( 1.26, 1.55, value ) );
+          face.tone *= mix( vec3( .81, .97, 1.27 ), vec3( 1. ), smoothstep( .38, .94, value ) );
+          face.tone *= mix( vec3( 1. ), vec3( 1.19, .94, .62 ), ochre );
+          if ( fine ) face.tone = mix( vec3( 1. ), face.tone, .84 ) * vec3( 1.025, 1., .89 );
+        }
+        // Ochre slabs are bare too. Their colour alone would otherwise
+        // give them the low contrast intended for a painted surface.
+        if ( fine ) bare = .72;
+        face.slope *= fine ? .35 : .65;
+      } else if ( crystalline ) {
+        face = gStoneCuts( at, ax, ay, false, false, vec2( 0. ) );
+      } else {
+        face = gScan( faceLayer, at * scale, ax * scale, ay * scale, roam.r );
+      }
+      if ( mineral != 0 && ! crystalline && ! rubble && ! pebbles ) {
+        face.tone = mix( vec3( 1.0 ), face.tone, 0.78 );
+        face.slope *= 0.61;
+        // Slower variations follow bedding. The geometry already carries
+        // the tone of each stone, and the wall runoff pass below adds soot.
+        vec2 bed = sand ? vec2( 0.51, 2.7 ) : vec2( 1.2, 1.5 );
+        vec4 veins = gScanColorRaw( S_AGED, at * bed, ax * bed, ay * bed );
+        face.tone *= clamp( 1.0 + ( veins.a - 0.52 ) * ( sand ? 0.69 : 0.46 ), 0.68, 1.26 );
+      }
+      Scan pits = gScanNone;
+      if ( ! crystalline && detail < 1.0 ) pits = gScanRaw( S_AGED, at * 0.8, ax * 0.8, ay * 0.8 );
+      if ( ! crystalline && detail > 0.0 ) {
+        // Quiet matrix between pebbles, fine shell fragments, or the
+        // horizontal beds of sandstone. Keep the measured slope direction.
+        vec2 k = pebbles ? vec2( 1.7 ) : sand ? vec2( 0.24, 0.74 ) : vec2( 0.66, 0.81 );
+        Scan grain = gScanRaw( faceLayer, at * k + 0.17, ax * k, ay * k );
+        grain.tone *= clamp( 1.0 + ( grain.up - 0.5 ) * 1.3, 0.52, 1.4 );
+        grain.slope *= sand ? vec2( 0.36, 0.72 ) : vec2( pebbles ? 0.30 : 0.53 );
+        pits = gScanMix( pits, grain, detail );
+      }
+#else
       Scan face = gScan( S_STONE, at, ax, ay, roam.r );
       Scan pits = gScanRaw( S_AGED, at * 0.8, ax * 0.8, ay * 0.8 );
+#endif
       vec4 runs = gScanColor( S_RUNS, at * vec2( 1.2, 0.5 ), ax * vec2( 1.2, 0.5 ), ay * vec2( 1.2, 0.5 ), roam.g );
       vec4 foul = gScanColor( S_MOSSY, at * 0.55, ax * 0.55, ay * 0.55, fract( roam.r + 0.4 ) );
       float stain = smoothstep( 1.05, 0.25, dot( foul.rgb, vec3( 0.3, 0.55, 0.15 ) ) ), run = smoothstep( 1.12, 0.55, runs.g );
@@ -1131,7 +1199,7 @@ void gExposedPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
         float away = distance( w, cameraPosition );
         vec3 tips = vec3( 0.425, 0.48, 0.155 );
         vec3 grass = isOrthographic
-          ? mix( tips, vec3( 0.278, 0.32, 0.15 ), smoothstep( 0.32, 1.0, viewMatrix[ 1 ].z ) )
+          ? mix( vec3( 0.354, 0.422, 0.226 ), vec3( 0.246, 0.29, 0.209 ), smoothstep( 0.32, 1.0, viewMatrix[ 1 ].z ) )
           : mix( tips, vec3( 0.42, 0.465, 0.11 ), gBlades * ( 1.0 - smoothstep( 5.0, 15.0, away ) ) );
         s.tone = mix( vec3( 1.0 ), s.tone, 0.85 );
         c *= grass * turf.rgb * s.tone;
@@ -1618,7 +1686,7 @@ swap('lights_fragment_begin', 'getDirectionalLightInfo( directionalLight, direct
     reflectedLight.directDiffuse *= 1.0 - pass;
     reflectedLight.directDiffuse += RECIPROCAL_PI * directLight.color * backSun * pass;
   #endif
-  #ifdef G_ROSE
+  #if defined( G_ROSE ) || ( defined( G_SPRIG ) && ! defined( TUFTS ) )
     // Leaf tissue transmits yellow-green light and absorbs most of the blue.
     // Screen it with the same cloud and shadow tests as direct sunlight.
     float backLeaf = max( 0., -dot( geometryNormal, directLight.direction ) );
@@ -1648,6 +1716,11 @@ chunk.lights_fragment_maps += /* glsl */ `
   if ( ! isOrthographic ) irradiance *= vec3( 0.46, 0.54, 0.62 );
 #elif defined( G_SPRIG ) && defined( TUFTS )
   if ( ! isOrthographic ) irradiance *= 0.28 + 0.67 * vTip;
+#elif defined( G_SPRIG ) && NUM_HEMI_LIGHTS > 0
+  // Sprigs are two-sided. Light arriving from behind a leaf still sees
+  // the surrounding buildings and canopy, including in the shadow of a tree.
+  irradiance += vec3( .49, .45, .093 ) * gIndirect( gW, -gN, gS,
+    hemisphereLights[ 0 ].skyColor, hemisphereLights[ 0 ].groundColor, gDome.z );
 #endif
 #ifdef G_ROSE
   // The neighbouring leaflets occlude blue skylight, especially inside

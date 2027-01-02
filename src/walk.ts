@@ -201,7 +201,7 @@ export class Walk {
       const by = far * Math.cos(off), a = way + off;
       const [nx, nz] = [x + Math.cos(a) * by, z + Math.sin(a) * by];
       // an arm's length from walls, shoulders included
-      if (!grid.clearOfPosts(nx, nz) || [-0.8, 0, 0.8].some((b) => !free(nx + Math.cos(a + b) * 0.4, nz + Math.sin(a + b) * 0.4)) || !free(nx, nz)) continue;
+      if (!grid.clearOfPosts(nx, nz, this.at.y) || [-0.8, 0, 0.8].some((b) => !free(nx + Math.cos(a + b) * 0.4, nz + Math.sin(a + b) * 0.4)) || !free(nx, nz)) continue;
       this.at.x = nx;
       this.at.z = nz;
       return true;

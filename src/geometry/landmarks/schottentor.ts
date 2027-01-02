@@ -1,3 +1,4 @@
+import { rock } from '../wallStone';
 import * as THREE from 'three';
 import type { CityData } from '../../types';
 import type { HeroModuleResult } from '../heroTypes';
@@ -18,6 +19,7 @@ import { outward } from './schottenstift/kit';
  */
 let glass: THREE.MeshStandardMaterial | undefined;
 let walls: THREE.MeshStandardMaterial | undefined;
+let aggregate: THREE.MeshStandardMaterial | undefined;
 
 export default (data: CityData): HeroModuleResult => {
   const p = new Part(), under = new Part(), clear = new Part();
@@ -35,11 +37,19 @@ export default (data: CityData): HeroModuleResult => {
   walls.userData.share = 0.36;
   glass ??= new THREE.MeshStandardMaterial({ color: '#d5e6e6', roughness: 0.06, metalness: 0, transparent: true, opacity: 0.2, depthWrite: false });
   const below = meshes(under, data);
-  for (const m of below) { const s = m.material as THREE.MeshStandardMaterial; if (!s.map && !s.metalness && s.roughness === 0.8) m.material = walls; }
+  for (const m of below) {
+    const s = m.material as THREE.MeshStandardMaterial;
+    if (s.map || s.metalness || s.roughness !== 0.8) continue;
+    if (s.defines?.G_MINERAL) {
+      aggregate ??= walls.clone();
+      aggregate.defines = { ...walls.defines, G_MINERAL: rock.fineAggregate };
+      m.material = aggregate;
+    } else m.material = walls;
+  }
   const panes = meshes(clear, data);
   for (const m of panes) { m.material = glass; m.castShadow = false; }
   const group = new THREE.Group();
   group.name = 'schottentor';
   group.add(...meshes(p, data), ...below, ...panes);
-  return { group, emissiveMaterials: [...litSkins(), walls], skipIds: [] };
+  return { group, emissiveMaterials: [...litSkins(), walls, ...(aggregate ? [aggregate] : [])], skipIds: [] };
 };

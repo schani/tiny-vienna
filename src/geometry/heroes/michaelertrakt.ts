@@ -1,3 +1,4 @@
+import { rock } from '../wallStone';
 import * as THREE from 'three';
 import { Growing } from '../growing';
 import { laidByHand, seamTexture } from '../roofSheets';
@@ -136,7 +137,7 @@ export function buildMichaelertrakt(buildingIdx: number, emissiveMaterials: THRE
   const court = flat('#ece5d6');
   const courtTrim = flat('#cdbf9d');
   // rough blocks between smooth ones, one metre per course
-  const rustic = flat('#ffffff', { map: roughCourses() });
+  const rustic = flat('#ffffff', { map: roughCourses(), defines: { G_MINERAL: rock.limestone } });
   rustic.map!.offset.set(0, 0.2);
   const fluted = flat('#ffffff', { map: flutes(12) });
   const metal = laidByHand(flat('#585f60', { map: roofSeams(), roughness: 0.7 }), 0, 0, 0.6);

@@ -1,3 +1,6 @@
+import { driveGates, wayFloors } from '../throughWays';
+import { spanMasts, lampFoot } from '../lampFeet';
+import { clippedCrown, lawnShrubs } from '../lawnShrubs';
 import { BOOKSHOP_FOOTPRINT } from '../context';
 import { outlines, raised, rimSeat } from '../michaelerplatzPlan';
 import { markKerbs, type Markings } from './kerbs';
@@ -17,9 +20,16 @@ import { HUTS, TABLES, UMBRELLAS } from '../christmas/sites';
 import { gardenTables, kioskExtras, roundTable, underUmbrella } from '../cafeLayout';
 import type { StreetscapeData } from '../streetscape';
 import solids from './solids.json';
+import feet from './statueFeet.json';
+import { FRONT_SOLIDS, PAVILION_WALLS } from './frontSolids';
 import vestibules from './vestibules.json';
 
+const statueFeet = feet as unknown as Record<string, Pt2[]>;
+
 export interface StatueLite {
+  id?: string;
+  facing?: number;
+  also?: Array<{ x: number; z: number; facing: number; y?: number; scale?: number }>;
   x: number;
   wall?: string;
   scale?: number;
@@ -31,6 +41,10 @@ export interface StatueLite {
 }
 
 export interface StreetscapeLite {
+  lamps?: StreetscapeData['lamps'];
+  cityLights?: StreetscapeData['cityLights'];
+  elevators?: StreetscapeData['elevators'];
+  taxi?: StreetscapeData['taxi'];
   bollards?: Array<[number, number, number, string]>;
   benches?: Array<[number, number, number, string]>;
   kiosks?: Array<[number, number, number, number, string]>;
@@ -40,7 +54,7 @@ export interface StreetscapeLite {
   umbrellas?: StreetscapeData['umbrellas'];
   tables?: StreetscapeData['tables'];
   pavilions?: Array<[string, number, number[]]>;
-  stairwells?: Array<{ x: number; z: number; r: number; len: number; w: number }>;
+  stairwells?: Array<{ x: number; z: number; r: number; len: number; w: number; pit?: Pt2[] }>;
   planters?: Array<Array<[number, number]>>;
   bikeRacks?: Array<[number, number, number, number]>;
   citybikes?: Array<[number, number, number, number]>;
@@ -109,7 +123,9 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
     grid.fillRings(rings, (i) => (grid.cells[i] |= flag));
     for (const ring of rings) grid.stampLine([...ring, ring[0]], 0.8, flag);
   };
-  for (const b of data.buildings) if (b.minH < 2.6) solid(b.outer, b.holes);
+  // The Albertina stair is mapped as a building. Its actual outline and
+  // side walls come from the raised walk below, without a solid threshold.
+  for (const b of data.buildings) if (b.minH < 2.6 && b.id !== 'w1039289518') solid(b.outer, b.holes);
   solid(BOOKSHOP_FOOTPRINT);
   for (const w of data.water) grid.fillPoly(w.outer, WATER);
   for (const p of data.parks) if (p.kind === 'grass') grid.fillPoly(p.outer, GRASS);
@@ -161,6 +177,46 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
     const floor = rectPts((x + u) / 2 - dx * 0.95, (z + v) / 2 - dz * 0.95, Math.atan2(dx, dz), width - 0.24, depth + 1.3);
     grid.fillRings([floor], (i) => (floors.add(i), (grid.cells[i] &= ~BLOCK)));
   }
+  // Only remove the mapped shell. Furniture, posts and piers are
+  // stamped afterwards and must still stop the walker.
+  for (const floor of wayFloors) grid.fillRings([floor], i => {
+    floors.add(i);
+    grid.cells[i] &= ~BLOCK;
+    grid.heights[i] = 23;
+  });
+  // OSM footprints also cover the open end of each Oper pavilion. The
+  // stair itself is reserved for the camera below, the vestibules are public.
+  // Use the same open edge as glaze() and retain the three real glass walls.
+  if (ss) {
+    const open = (r: Pt2[]) => grid.fillRings([r], i => { grid.cells[i] &= ~BLOCK; });
+    for (const [kind, door, flat] of ss.pavilions ?? []) {
+      if (kind === 'barrel') { open(unflat(flat)); continue; }
+      if (kind !== 'glass' || door < 0) continue;
+      const corners = unflat(flat);
+      const a = corners[door], b = corners[(door+1)%corners.length];
+      const c = corners[(door+2)%corners.length];
+      const extend = (p: Pt2): Pt2 => [p[0]+(b[0]-c[0])*.17,p[1]+(b[1]-c[1])*.17];
+      open([extend(a),extend(b),c,corners[(door+3)%corners.length]]);
+      for (let i=0; i<corners.length; i++) if (i!==door)
+        grid.stampLine([corners[i],corners[(i+1)%corners.length]], .65, BLOCK);
+    }
+    for (const s of ss.stairwells ?? []) {
+      const {at,w} = stairwell(s, ss.pavilions);
+      const vestibule = (a: number, b: number, l: number, r: number) => open([at(a,l),at(a,r),at(b,r),at(b,l)]);
+      // The street ways 411263934 and 411272269 turn at right angles
+      // through the west wall of the Bristol and the east wall of no. 57.
+      if (Math.hypot(s.x-1.14,s.z-391.58)<.1) {
+        vestibule(-3.3,0,-2.45,w/2-.15);
+        vestibule(-3,-.75,-4.8,-2);
+      } else if (Math.hypot(s.x+20.59,s.z-455.5)<.1) {
+        vestibule(-3.31,0,-w/2,1.65);
+        vestibule(-3.22,-1.13,1,3.75);
+      } else if (Math.hypot(s.x+8.33,s.z-435.57)<.1) {
+        // 351206448 enters the open side of the barrel roof from the Ring.
+        vestibule(-5.9,-1.55,-4.6,3.7);
+      }
+    }
+  }
   // arcades and passages: first all floors, as those of neighbours run into one another, then what stands on them
   walks = [...walks, GATE_FLOOR];
   for (const { open, y } of walks) grid.fillRings(open, (i) => (floors.add(i), (grid.cells[i] &= ~BLOCK), (grid.heights[i] = Math.round(y * 100))));
@@ -170,19 +226,34 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
   }
   for (const { raised } of walks) if (raised) grid.fillRings(raised, (i) => (grid.cells[i] |= BLOCK));
   for (const ring of NEUE_BURG_STEPS) solid(ring);
+  for (const ring of FRONT_SOLIDS) solid(ring);
+  for (const ring of PAVILION_WALLS) solid(ring);
   for (const well of [...khm.cuts, ...nhm.cuts]) solid(well as Pt2[]);
   for (const t of data.tramLines) grid.stampLine(t, 2.8, TRACK);
-  for (const t of data.trees) grid.stampCircle(t.x, t.z, 0.45, BLOCK);
+  for (const t of data.trees) if (!clippedCrown(t.x, t.z)) grid.stampCircle(t.x, t.z, 0.45, BLOCK);
+  for (const { x, z, r } of lawnShrubs) grid.stampCircle(x, z, r * 0.9, BLOCK);
   for (const [x, z] of MASTS) grid.stampCircle(x, z, 0.6, BLOCK);
   outlines.forEach((ring, i) => { if (raised(i)) solid(ring); });
   for (const s of statues) {
-    const lo = s.lods[0]?.lo ?? [-1, 0, -1], hi = s.lods[0]?.hi ?? [1, 0, 1];
-    // A facade ornament or a clock spanning a street has no pedestal.
-    // Keep freestanding monuments solid even when their figures stand high.
-    const bottom = (s.y ?? 0) + lo[1] * (s.scale ?? 1);
-    if (bottom > 3 && (s.wall || lo[1] > 3 || floors.has(grid.index(s.x, s.z)))) continue;
-    const r = Math.max(Math.abs(lo[0]), hi[0], Math.abs(lo[2]), hi[2], 0.8);
-    grid.stampCircle(s.x, s.z, r + 0.3, BLOCK);
+    // Stamp the part between shin and head height. A relief high
+    // above a stair has no plinth. A circle enclosing the whole of the
+    // Stadtpark fountain used to seal both stairs around the basin.
+    const scale = s.scale ?? 1;
+    const { lo, hi } = s.lods[0] ?? { lo: [-1, 0, -1], hi: [1, 0, 1] };
+    const profile = s.id && statueFeet[s.id];
+    for (const place of [s, ...(s.also ?? [])]) {
+      const y = place.y ?? 0.2, size = place.scale ?? 1;
+      if (y + lo[1] * size > 2.05 || y + hi[1] * size < 0.55) continue;
+      if (profile && size === scale && y === (s.y ?? 0.2) && place.facing !== undefined) {
+        const yaw = (180 - place.facing) * Math.PI / 180;
+        const c = Math.cos(yaw) * size, t = Math.sin(yaw) * size;
+        const ring = profile.map(([x,z]): Pt2 => [place.x + c*x + t*z, place.z - t*x + c*z]);
+        grid.fillPoly(ring, BLOCK);
+        grid.stampLine([...ring, ring[0]], 0.5, BLOCK);
+      } else {
+        grid.stampCircle(place.x, place.z, size * Math.max(Math.abs(lo[0]), hi[0], Math.abs(lo[2]), hi[2]) + 0.3, BLOCK);
+      }
+    }
   }
   // terrace of the Palmenhaus: the way over the fountain, the café, balustrades and cheeks
   grid.clear(BLOCK, BALCONY, 2);
@@ -195,6 +266,15 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
     // Foot radii of buildBollardsAndBikes in streetscape.ts.
     grid.parts.posts = ss.bollards?.map(([x, z, , kind]) => [x, z, kind === 'stone' ? 0.24 : kind === 'rising' ? 0.17 : kind === 'fixed' ? 0.115 : 0.09]);
     const rect = (x: number, z: number, yaw: number, w: number, d: number) => solid(rectPts(x, z, yaw, w, d));
+    const posts = grid.parts.posts ??= [];
+    for (const [x, z] of spanMasts(ss.lamps ?? [], clear)) posts.push([x, z, lampFoot.mast]);
+    for (const [kind, x, z] of ss.lamps ?? []) {
+      if (lampFoot[kind] && clear(x, z)) posts.push([x, z, lampFoot[kind]]);
+    }
+    for (const [x, z] of ss.taxi ?? []) if (clear(x, z)) posts.push([x, z, 0.09]);
+    for (const [x, z, yaw] of ss.elevators ?? []) if (clear(x, z)) rect(x, z, yaw, 1.9, 1.9);
+    // Dimensions of the backlit poster cases in buildAdvertising.
+    for (const [x, z, yaw] of ss.cityLights ?? []) if (clear(x, z)) rect(x, z, yaw, 1.36, 0.206);
     for (const [x, z, yaw] of ss.benches ?? []) if (!rimSeat(x, z) && clear(x, z)) rect(x, z, yaw, 2.2, 0.8);
     // Only stands present in the building data have a body. The survey also lists counters without one.
     kioskExtras(ss.kiosks ?? [], clear,
@@ -231,7 +311,8 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
     }
     for (const s of ss.stairwells ?? []) {
       const { at, len, w } = stairwell(s, ss.pavilions);
-      rect(...at((len + 0.8) / 2), s.r, w + 0.3, len + 1);
+      if (s.pit) solid(s.pit.map(p => at(...p)));
+      else rect(...at((len + 0.8) / 2), s.r, w + 0.3, len + 1);
     }
     for (const p of ss.planters ?? []) solid(p);
     // Ordinary racks are survey locations only. The furniture worker emits
@@ -257,6 +338,7 @@ export function buildWalkMap(data: CityData, T: TrafficData, statues: StatueLite
       }
     }
   }
+  for (const line of driveGates) grid.stampLine(line, 0.8, BLOCK);
   // pedestals, balustrades and garden walls of the landmarks
   if (!bare) for (let k = 0; k < solids.length; k += 3) for (let i = 0; i < solids[k + 2]; i++) grid.cells[solids[k] * grid.w + solids[k + 1] + i] |= BLOCK;
   // Christmas huts, kept clear all year so that nobody has to be moved when they open

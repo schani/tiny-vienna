@@ -127,6 +127,7 @@ const material = new THREE.ShaderMaterial({
       vec3 world = anchor.xyz + right * point.x + vec3( 0., point.y, 0. ) - facing * point.z;
       gl_Position = projectionMatrix * viewMatrix * vec4( world, 1. );
       aperture = opening;
+      if ( anchor.w < 0. ) aperture.y = pose.y;
       tag = anchor.w;
       coord = mod( uv, 65536. ) / 65535.;
     }`,
@@ -139,15 +140,20 @@ const material = new THREE.ShaderMaterial({
     flat varying float tag;
     void main() {
       vec3 ray = point - eye;
-      float part = point.z / ray.z;
+      float part = tag < 0. ? 1. : point.z / ray.z;
       vec2 pane = point.xy - part * ray.xy;
-      if ( any( lessThan( pane, aperture.xy ) ) || any( greaterThan( pane, aperture.zw ) ) ) discard;
+      if ( tag >= 0. && ( any( lessThan( pane, aperture.xy ) ) || any( greaterThan( pane, aperture.zw ) ) ) ) discard;
       vec4 c = texture( atlas, vec3( fract( coord.x * 2. ), coord.y, floor( coord.x * 2. ) ) );
       if ( c.a < .42 ) discard;
+      if ( tag < 0. && aperture.x > .5 && point.y < 1.225 && ( point.z - aperture.y < .267 || abs( point.x ) > .18 ) ) {
+        float value = dot( c.rgb, vec3( .27, .6, .13 ) );
+        float collar = smoothstep( 1.095, 1.155, point.y ) * ( 1.0 - smoothstep( .052, .089, abs( point.x ) ) );
+        c.rgb = mix( vec3( .039, .075, .125 ) + value * vec3( .16, .24, .34 ), c.rgb, collar );
+      }
       vec3 n = faceforward( normalize( slope ), ray, slope );
       n /= dot( abs( n ), vec3( 1. ) );
       vec2 f = n.z >= 0. ? n.xy : ( 1. - abs( n.yx ) ) * mix( vec2( -1. ), vec2( 1. ), step( 0., n.xy ) );
-      gl_FragColor = vec4( round( 63. * c.rgb ) + 64. * vec3( round( ( f + 1. ) * 15.5 ), tag ), part * length( ray ) );
+      gl_FragColor = vec4( round( 63. * c.rgb ) + 64. * vec3( round( ( f + 1. ) * 15.5 ), tag < 0. ? -tag - 1. : tag ), part * length( ray ) );
     }`,
 });
 
@@ -191,14 +197,35 @@ export function drawShopFolk(renderer: THREE.WebGLRenderer, camera: THREE.Perspe
   const eye = new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld);
   clip.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   for (const pane of panes) place(pane, eye);
-  for (const g of cast) if (g.instanceCount) {
-    for (const key of ['anchor', 'facing', 'opening', 'pose']) g.attributes[key].needsUpdate = true;
-  }
-  renderer.setRenderTarget(target);
-  renderer.clear();
-  renderer.render(stage, camera);
+  drawCast.render(renderer, camera, target);
   shopFolk.uShopFolk.value = target.texture;
 }
+
+/** The two camera passes run sequentially. Only the colour/depth images
+ * live separately. Negative tags suppress the storefront aperture test. */
+export const drawCast = {
+  begin() {
+    for (const g of cast) g.instanceCount = 0;
+  },
+  passenger(slot: number, m: ArrayLike<number>, x: number, z: number, yaw: number, tag: number, driver = false, floor = .36) {
+    const g = cast[slot], i = g.instanceCount;
+    if (i >= capacity) return;
+    const a = g.attributes;
+    a.anchor.setXYZW(i, m[12], m[13] + (driver ? .49 : floor), m[14], -tag - 1);
+    a.opening.setX(i, driver ? 1 : 0);
+    a.facing.setXYZ(i, -m[8], 0, -m[10]);
+    a.pose.setXYZW(i, -x, z, -Math.cos(yaw), Math.sin(yaw));
+    g.instanceCount++;
+  },
+  render(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, target: THREE.WebGLRenderTarget) {
+    for (const g of cast) if (g.instanceCount) {
+      for (const key of ['anchor', 'facing', 'opening', 'pose']) g.attributes[key].needsUpdate = true;
+    }
+    renderer.setRenderTarget(target);
+    renderer.clear();
+    renderer.render(stage, camera);
+  },
+};
 
 async function loadCast(base: string): Promise<void> {
   const buf = await need(base + 'people/shopfolk.bin', async (r) => maybeGunzip(await r.arrayBuffer()));

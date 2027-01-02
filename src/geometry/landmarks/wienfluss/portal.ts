@@ -1,3 +1,4 @@
+import { WIEN_PAVILIONS } from '../../life/frontSolids';
 import type { Pt2 } from '../../../types';
 import { Part, type Mat, type V3, type Win } from '../../heroes/iconicKit';
 import type { Vine } from '../water/creepers';
@@ -201,7 +202,12 @@ function pavilion(): Part {
       q.courses(PALE, -H, H, -3.6, Y - 0.35, H, 0.08, 0.42, [], 0.7, 0.05);
     }
     q.box(PALE, -H - 0.12, H + 0.12, Y - 0.3, Y + 0.02, H - 0.1, H + 0.14);
-    q.wall(PALE, -H + 0.25, H - 0.25, Y, TOP, [win], H - 0.12, 0.6);
+    q.wall(PALE, -H + 0.25, H - 0.25, Y, TOP, [win], H - 0.12, 0.55);
+    // The landward arch is open. Its inner wall meets the back edge of
+    // the 60 cm reveal, with the same arch subdivision as the street face.
+    const inner = new Part(), half = H - 0.72;
+    inner.wall(PALE, -half, half, Y, TOP - 0.35, [win], -half, 0.05);
+    q.add(inner, 0, 0, 0, Math.PI);
     // archivolt in two steps, keystone with a cartouche, imposts
     q.arc(PALE, 0, SPR, R, R + 0.16, H - 0.12, H + 0.02, 0, Math.PI, 14);
     q.arc(PALE, 0, SPR, R + 0.16, R + 0.36, H - 0.12, H + 0.1, 0, Math.PI, 14);
@@ -327,8 +333,7 @@ export function portal(p: Part, plan: Plan, vines: Vine[], green: Shrub[]) {
     vines.push({ a: hang(l * 0.45), b: hang(l * 0.45 + 1.4), out: [(a[1] - b[1]) / l, (b[0] - a[0]) / l], drop: 2.6, top: true });
   });
   // pavilions, their fronts parallel to the river
-  p.add(pavilion(), 645.2, 0, 362.3, Math.atan2(0.79, 0.61));
-  p.add(pavilion(), 675.1, 0, 385.95, Math.atan2(-0.79, -0.61));
+  for (const [x, z, angle] of WIEN_PAVILIONS) p.add(pavilion(), x, 0, z, angle);
   // pillars along the outer edge of the stairs, as the scan shows them
   pillars(p, [[672.2, 388.4], [668.2, 390.7], [665.3, 393.6], [661.2, 394.4], [657.2, 394.2], [653.2, 393.2]], [true, true]);
   pillars(p, [[643.6, 386], [641.2, 380], [641.4, 374], [643.6, 369.6], [645.6, 366.6]], [true, true]);

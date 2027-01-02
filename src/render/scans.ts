@@ -53,6 +53,77 @@ Scan gScanRaw( int k, vec2 p, vec2 dx, vec2 dy ) {
   vec4 c = textureGrad( gScanC, vec3( at, float( k ) ), dx, dy ), n = textureGrad( gScanN, vec3( at, float( k ) ), dx, dy );
   return Scan( c.rgb / 0.214, ( c.a - 0.5 ) * gScanDeep[ k ], c.a, vec2( 0.5 - n.rg ) * 2.0 * gScanLean[ k ], n.b, n.a );
 }
+// Two independent reliefs share the same array index. Each has its
+// own luminance, slopes and height. Keep the same UV gradient throughout
+// the short parallax search, including at disocclusions.
+vec4 gReliefSample( bool rubble, vec2 uv, vec2 dx, vec2 dy ) {
+  vec3 p = vec3( uv, float( S_RELIEF ) );
+  return rubble ? textureGrad( gScanC, p, dx, dy ) : textureGrad( gScanN, p, dx, dy );
+}
+Scan gRelief( bool rubble, bool fine, vec2 p, vec2 dx, vec2 dy, vec2 view ) {
+  vec2 scale = vec2( 1., -1. ) / ( rubble ? 6. : fine ? .55 : 1.02 );
+  float deep = rubble ? .042 : fine ? .0049 : .009;
+  // A small, slowly varying offset breaks the periodic alignment of
+  // the sockets. Carry its Jacobian into the mip choice.
+  mat2 freq = mat2( 5.7, -4.2, 3.8, 6.3 ) * ( rubble ? .28 : 1. );
+  vec2 phase = freq * p;
+  float amount = rubble ? .072 : .019;
+  vec2 uv = ( p + amount * sin( phase ) ) * scale;
+  vec2 change = amount * cos( phase );
+  dx = ( dx + change * ( freq * dx ) ) * scale;
+  dy = ( dy + change * ( freq * dy ) ) * scale;
+  vec4 hit = gReliefSample( rubble, uv, dx, dy );
+  vec2 ray = view * scale * deep;
+  // The displaced section is smaller than a pixel beyond this range.
+  float span = length( ray ) / max( max( length( dx ), length( dy ) ), 1.e-6 );
+  ray *= smoothstep( .5, 2., span );
+  if ( span > .5 ) {
+    float shift = hit.a - .5;
+    hit = gReliefSample( rubble, uv + ray * shift, dx, dy );
+    shift = mix( shift, hit.a - .5, .5 );
+    hit = gReliefSample( rubble, uv + ray * shift, dx, dy );
+  }
+  Scan result = gScanNone;
+  result.up = hit.a;
+  result.high = ( hit.a - .5 ) * deep;
+  result.tone = vec3( hit.r / .45 );
+  result.slope = ( .5 - hit.gb ) * ( rubble ? 1.8 : 2.8 );
+  return result;
+}
+/** A cut through granite or aggregate. A fixed tile is conspicuous on a large
+ * polished panel. Blend the three neighbouring cuts in a triangular grid.
+ * Rotate each gradient with its UVs and carry the slope back to the wall. */
+Scan gStoneCuts( vec2 p, vec2 dx, vec2 dy, bool aggregate, bool fine, vec2 view ) {
+  vec2 cell = mat2( 1., 0., -0.57735, 1.1547 ) * p * ( aggregate ? ( fine ? 2.7 : 1.65 ) : 9. );
+  vec2 id = floor( cell ), f = fract( cell );
+  float corner = step( 1., f.x + f.y );
+  vec3 w = vec3( abs( 1. - f.x - f.y ), abs( f.x - corner ), abs( f.y - corner ) );
+  w *= w;
+  // Keep distinct clasts intact across most of each triangle. Granite
+  // grain instead needs constant variance where the three cuts meet.
+  if ( aggregate ) {
+    w *= w;
+    w /= dot( w, vec3( 1. ) );
+  } else w /= length( w );
+  Scan result = gScanNone;
+  for ( int i = 0; i < 3; ++i ) {
+    vec2 h = id + ( i == 0 ? vec2( corner ) : i == 1 ? vec2( 1. - corner, corner ) : vec2( corner, 1. - corner ) );
+    vec3 seed = fract( h.xyx * vec3( 0.1031, 0.1030, 0.0973 ) );
+    seed += dot( seed, seed.yzx + 33.33 );
+    seed = fract( ( seed.xxy + seed.yzz ) * seed.zyx );
+    float a = seed.z * 6.2831853;
+    mat2 rot = mat2( cos( a ), sin( a ), -sin( a ), cos( a ) );
+    float scale = aggregate ? mix( .92, 1.08, seed.x ) : mix( 5.8, 9.8, seed.x );
+    vec2 pos = rot * ( p * scale ) + seed.xy, ax = rot * ( dx * scale ), ay = rot * ( dy * scale );
+    // WebGL does not let ?: choose between structures
+    Scan cut;
+    if ( aggregate ) cut = gRelief( false, fine, pos, ax, ay, rot * view );
+    else cut = gScanRaw( S_GRANITE, pos, ax, ay );
+    result.tone += ( cut.tone - 1. ) * w[i];
+    result.slope += ( cut.slope * rot ) * ( ( aggregate ? 1. : .28 ) * w[i] );
+  }
+  return result;
+}
 /** Without repeats: each region, as wide as \`patch_\` of a repeat, shows another part of the scan, and the higher of two wins where they meet. */
 Scan gScan( int k, vec2 p, vec2 dx, vec2 dy, float wander ) {
   float l = wander * 9.0, i = floor( l ), f = l - i;

@@ -856,10 +856,11 @@ export function dropBuried(root: THREE.Object3D, solids: THREE.Mesh[]): void {
 export function operaVault(width: number, length: number, spring: number, rise: number) {
   const plaster = 0, stone = 1, red = 2;
   // Share coordinates within each web. The two opposite mouldings keep
-  // separate normals on their seam, as do the incised colour bands.
+  // separate normals on their seam. Painted bands follow the plaster.
   const parts = [plaster, stone, red].map(() => {
     const ids = new Map<number[],number>(), positions: number[] = [], indices: number[] = [];
     return {
+      ids,
       triangle(a: number[], b: number[], c: number[]) {
         for (const point of [a,b,c]) {
           let index = ids.get(point);
@@ -951,7 +952,24 @@ export function operaVault(width: number, length: number, spring: number, rise: 
       last = row;
     }
   }
-  return parts.map(part => part.geometry());
+  const result = parts.map(part => part.geometry());
+  // Materials split the vertex buffers. Share the normal at a change
+  // of paint on the same web, but keep the abrupt edges of the ribs.
+  const ns = result.map(g => g.getAttribute('normal'));
+  const a = new THREE.Vector3(), b = new THREE.Vector3();
+  for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
+    for (const [point, u] of parts[i].ids) {
+      const v = parts[j].ids.get(point);
+      if (v === undefined) continue;
+      a.fromBufferAttribute(ns[i], u);
+      b.fromBufferAttribute(ns[j], v);
+      if (a.dot(b) < 0.9) continue;
+      a.add(b).normalize();
+      ns[i].setXYZ(u, a.x, a.y, a.z);
+      ns[j].setXYZ(v, a.x, a.y, a.z);
+    }
+  }
+  return result;
 }
 
 /** Folded stone leaves. Each blade has two faces at its midvein and

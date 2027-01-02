@@ -48,7 +48,6 @@ function south(k: RubbleKit) {
     // plain fields of render, once painted
     const field: Light[] = [{ x: 7.85, y: 3.1, w: 1.15, h: 1.5 }, { x: 11.35, y: 3.05, w: 1.3, h: 1.6 }];
     for (const f of field) { k.box(RENDER, f.x - f.w / 2, f.x + f.w / 2, f.y, f.y + f.h, -0.01, 0.03); k.box(MARGIN, f.x - f.w / 2 - 0.06, f.x + f.w / 2 + 0.06, f.y + f.h, f.y + f.h + 0.05, 0, 0.05); }
-    k.rubble(0, len, 0.2, 6.15, [...all, ...field]);
     quoins(k, 0.02, 0.6, 5.9, 1);
     portal(k, door);
     notice(k, 2.75, 0.72);
@@ -184,8 +183,6 @@ function north(k: RubbleKit) {
     k.box(MARGIN, a - 0.1, b + 0.1, 0.98, 1.12, 0, 0.11);
     k.margin(f, 0.12, false);
     for (const o of lights.slice(1, 6)) k.margin(o, 0.13);
-    const frame: Light = { x: f.x, y: 1, w: 1.7, h: 3.9 };
-    k.rubble(0, len, -0.9, 6.45, [...all, frame]);
     // block with a sloping cap beside the small door, step before it
     k.box(MARGIN, 7.62, 8.12, FOOT, 0.92, 0, 0.42);
     k.quad(MARGIN, [7.56, 0.92, 0.5], [8.18, 0.92, 0.5], [8.18, 1.12, 0], [7.56, 1.12, 0]);
@@ -201,7 +198,7 @@ function north(k: RubbleKit) {
     pipe(k, 0.12, 6.35, -0.9);
   });
   // the wall steps back to the tower
-  k.front(NW, TOWER[2], (len) => { k.quad(MORTAR, [0, FOOT, 0], [len, FOOT, 0], [len, 7.85, 0], [0, 6.45, 0]); k.rubble(0, len, -0.9, 6.4, []); });
+  k.front(NW, TOWER[2], (len) => { k.quad(MORTAR, [0, FOOT, 0], [len, FOOT, 0], [len, 7.85, 0], [0, 6.45, 0]); });
 }
 
 function choir(k: RubbleKit) {
@@ -213,7 +210,6 @@ function choir(k: RubbleKit) {
       const top = Math.min(a[2], b[2]);
       k.front2(MORTAR, 0, len, FOOT, top, [o], [[0, FOOT], [len, FOOT], [len, b[2]], [0, a[2]]]);
       k.margin(o, 0.14);
-      k.rubble(0, len, -2.6, top - 0.15, [o]);
       k.box(MARGIN, 0, len, FOOT, -1.6, 0, 0.1);
       quoins(k, 0.01, 0.3, top - 0.3, 1);
       quoins(k, len - 0.01, 0.3, top - 0.3, -1);
@@ -319,8 +315,6 @@ function gable(k: RubbleKit) {
     k.front2(MORTAR, 0, len, FOOT, 0, [o], [[0, FOOT], [len, FOOT], [len, 6.2], [0, RIDGE - 0.12]]);
     k.margin(o, 0.07);
     k.fine(() => { for (const y of [7.1, 7.5, 7.9]) k.box('#14110f', o.x - 0.25, o.x + 0.25, y, y + 0.03, -0.24, -0.2); });
-    const top = (x: number) => RIDGE - 0.35 - ((RIDGE - 6.3) * x) / len;
-    k.rubble(0, len, 3.6, 13.6, [o], (x, y) => y < top(x) - 0.12);
     quoins(k, len - 0.01, 3.9, 5.9, -1);
     // edge of the roof: board and tin
     k.slab(LEAD, [[-0.05, RIDGE - 0.2], [len + 0.4, 5.85], [len + 0.4, 6.05], [-0.05, RIDGE + 0.03]], 0, 0.15, true);
@@ -339,7 +333,7 @@ function tower(k: RubbleKit) {
     const door: Light = { x: 4.05, y: -0.95, w: 0.82, h: 1.95, top: 'round', deep: 0.3, fill: '#4a2f33' };
     if (f === 2) holes.push(door);
     // the walls lean in very slightly
-    k.front2('#a0937d', 0, len, FOOT, TOP, holes);
+    k.front2('rubble:#a0937d', 0, len, FOOT, TOP, holes);
     k.margin(single, 0.1);
     for (const p of rows) {
       const [y, h] = [p[0].y, p[0].h];
@@ -361,7 +355,6 @@ function tower(k: RubbleKit) {
     k.fine(() => {
       let y = 10.4; while (y < 15) { const h = 0.16 + 0.17 * k.rnd(); for (let x = 0.05 + 0.2 * k.rnd(); x < len - 0.5; ) { const w = 0.35 + 0.4 * k.rnd(); if (y + h < edge(x) - 0.05 && x + w < len - 0.05 && k.rnd() > 0.38 && !holes.some((o) => x < o.x + o.w / 2 + 0.03 && x + w > o.x - o.w / 2 - 0.03 && y + h > o.y - 0.1 && y < o.y + o.h + 0.03)) k.box(k.rnd() > 0.5 ? '#aca18b' : '#a59983', x, x + w, y, y + h - 0.015, 0, 0.01, 0.94 + 0.1 * k.rnd()); x += w + 0.015; } y += h; }
     });
-    k.rubble(0, len, f === 0 ? 4 : -1, 10.6, holes, (x, y) => Math.sin(x * 1.7 + y * 0.9 + f * 2) + Math.sin(y * 2.3 - x) > -0.55);
     quoins(k, 0.01, f === 2 ? -0.8 : 4, 14.2, 1);
     quoins(k, len - 0.01, f === 2 ? -0.8 : 4, 14.2, -1);
     if (f === 2) {

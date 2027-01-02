@@ -872,10 +872,160 @@ void classify(int argc, char **argv) {
     s.write();
 }
 
+// Rasterise the nearest vertical surface on both sides of each connected
+// eye, along both grid axes. Quantise distance to millimetres. A clear
+// opening has no intersection, an outward-facing closed shell has four
+// exit faces. Keep the owner so unrelated sheets need not form a body.
+void inside(int argc, char **argv) {
+  Walk map;
+  int w = map.a[0], h = map.a[1];
+  float ox = map.a[2] + .5f * map.a[4], oz = map.a[3] + .5f * map.a[4], res = map.a[4];
+  using Sides = array<uint32_t, 4>;
+  vector<Sides> cells(map.grid.size(), Sides{~0u, ~0u, ~0u, ~0u});
+  constexpr float reach = 6;
+  vector<Tri> tris(100000);
+  for (int f = 2; f < argc; f++) {
+    string file = argv[f];
+    if (file == "-" || file == "dom")
+      continue;
+    auto modes = layers(file);
+    ifstream in(file + ".bin", ios::binary);
+    if (!in)
+      throw runtime_error("missing " + file);
+    while (in.peek() != EOF) {
+      in.read((char *)tris.data(), tris.size() * sizeof(Tri));
+      int n = in.gcount() / sizeof(Tri);
+      for (int k = 0; k < n; ++k) {
+        const auto &t = tris[k];
+        if (!modes.empty() && modes.at(t.id) == 1)
+          continue;
+        if (t.id >= 32768)
+          throw runtime_error("too many owners");
+        P o = t.v[0], a = t.v[1] - o, b = t.v[2] - o;
+        float loY = min({o.y, t.v[1].y, t.v[2].y}), hiY = max({o.y, t.v[1].y, t.v[2].y});
+        if (loY > 10 || hiY < -12 || hiY - loY < .01f)
+          continue;
+        for (int j : {0, 2}) {
+          int ax = 2 - j;
+          float det = a[ax] * b.y - b[ax] * a.y;
+          if (abs(det) < 1.e-6f)
+            continue;
+          float u0 = j ? ox : oz, v0 = j ? oz : ox;
+          int first = max(0, int(ceil((min({o[ax], t.v[1][ax], t.v[2][ax]}) - u0) / res)));
+          int last = min((j ? w : h) - 1, int(floor((max({o[ax], t.v[1][ax], t.v[2][ax]}) - u0) / res)));
+          if (first > last)
+            continue;
+          int left = max(0, int(ceil((min({o[j], t.v[1][j], t.v[2][j]}) - reach - v0) / res)));
+          int right = min((j ? h : w) - 1, int(floor((max({o[j], t.v[1][j], t.v[2][j]}) + reach - v0) / res)));
+          for (int u = first; u <= last; u++) {
+            float dx = u0 + u * res - o[ax];
+            for (int v = left; v <= right; v++) {
+              int i = j ? v * w + u : u * w + v;
+              if (!map.grid[i])
+                continue;
+              float y = 1.68f + (map.grid[i] - 32768) * .01f;
+              if (y < loY || y > hiY)
+                continue;
+              float r = (dx * b.y - (y - o.y) * b[ax]) / det, s = ((y - o.y) * a[ax] - dx * a.y) / det;
+              if (r < 0 || s < 0 || r + s > 1)
+                continue;
+              float d = o[j] + a[j] * r + b[j] * s - (v0 + v * res);
+              if (abs(d) > reach)
+                continue;
+              bool back = (j ? det : -det) * d > 0;
+              unsigned word = (unsigned(round(abs(d) * 1000)) << 19) | (unsigned(back) << 18) | ((f - 2) << 15) | t.id;
+              auto &side = cells[i][j + (d > 0)];
+              side = min(side, word);
+            }
+          }
+        }
+      }
+    }
+    cerr << "sliced " << file << '\n';
+  }
+  for (size_t i = 0; i < cells.size(); i++) {
+    if (!map.grid[i])
+      continue;
+    int back = 0;
+    for (auto s : cells[i])
+      back += s != ~0u && (s & (1u << 18));
+    if (back != 4)
+      continue;
+    cout << i << ' ' << ox + (i % w) * res << ' ' << oz + (i / w) * res << ' ' << back;
+    for (auto s : cells[i])
+      cout << ' ' << (s == ~0u ? -1 : int((s >> 15 & 7) * 1000000 + (s & 32767))) << ' ' << int(s >> 19) * ((s & (1u << 18)) ? -1 : 1);
+    cout << '\n';
+  }
+}
+
+// Cut the actual mesh with a horizontal plane. Keep the straight
+// segments, including vertices between the four diagnostic directions.
+void sections(int argc, char **argv) {
+  Walk map;
+  struct Slice {
+    P centre;
+    unsigned key;
+  };
+  vector<vector<Slice>> selected(8000000 / 1000000 * 32768);
+  int sample, id;
+  float x, z;
+  while (cin >> sample >> id >> x >> z) {
+    P p{x, 0, z};
+    if (!map.get(p))
+      throw runtime_error("disconnected section");
+    selected.at(id / 1000000 * 32768 + id % 1000000).push_back({p, unsigned(sample)});
+    cout << sample << ' ' << p.y << '\n';
+  }
+  vector<Tri> tris(100000);
+  for (int f = 2; f < argc; ++f) {
+    int offset = (f - 2) * 32768;
+    if (none_of(selected.begin() + offset, selected.begin() + offset + 32768, [](auto &s) { return !s.empty(); }))
+      continue;
+    ifstream in(string(argv[f]) + ".bin", ios::binary);
+    if (!in)
+      throw runtime_error("missing mesh");
+    while (in.peek() != EOF) {
+      in.read((char *)tris.data(), tris.size() * sizeof(Tri));
+      int n = in.gcount() / sizeof(Tri);
+      for (int k = 0; k < n; ++k) {
+        const Tri &t = tris[k];
+        const auto &cuts = selected.at(offset + t.id);
+        if (cuts.empty())
+          continue;
+        Box b;
+        for (P v : t.v)
+          b.add(v);
+        for (auto s : cuts) {
+          P p = s.centre;
+          if (p.y < b.lo.y || p.y >= b.hi.y || p.x < b.lo.x - 7 || p.x > b.hi.x + 7 || p.z < b.lo.z - 7 || p.z > b.hi.z + 7)
+            continue;
+          cout << s.key;
+          for (int i = 0; i < 3; ++i) {
+            P a = t.v[i], c = t.v[(i + 1) % 3];
+            if ((a.y > p.y) == (c.y > p.y))
+              continue;
+            P h = a + (c - a) * ((p.y - a.y) / (c.y - a.y));
+            cout << ' ' << h.x << ' ' << h.z;
+          }
+          cout << '\n';
+        }
+      }
+    }
+  }
+}
+
 int main(int argc, char **argv) {
   cout.precision(9);
   if (argc < 2)
     return 2;
+  if (string(argv[1]) == "--sections") {
+    sections(argc, argv);
+    return 0;
+  }
+  if (string(argv[1]) == "--inside") {
+    inside(argc, argv);
+    return 0;
+  }
   if (string(argv[1]) == "--classify") {
     classify(argc, argv);
     return 0;

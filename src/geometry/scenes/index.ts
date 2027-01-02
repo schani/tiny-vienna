@@ -1,3 +1,4 @@
+import { concourses } from './concourse';
 import { setHands } from '../clockHands';
 import * as THREE from 'three';
 import type { CityData } from '../../types';
@@ -47,6 +48,8 @@ const POND = { x: -309.9, z: 189.2, r: 20 };
 export function buildScenes(data: CityData, streetscape: StreetscapeData | null, statues: StatueRecord[]): Scenes {
   const group = new THREE.Group();
   group.name = 'scenes';
+  const passages = concourses(streetscape);
+  group.add(passages.group);
   const flags = buildFlags(data);
   const pond = buildPond(data);
   const birds = waterfowl(group);
@@ -85,6 +88,7 @@ export function buildScenes(data: CityData, streetscape: StreetscapeData | null,
     update: (dt, view, hidden) => {
       const reach = 700 / view.zoom + 10;
       const inView = (p: { x: number; z: number; r: number }) => Math.hypot(p.x - view.x, p.z - view.z) < reach + p.r;
+      passages.update(view, dt);
       flags.update(dt, view.zoom);
       fountains.update(dt, view, hidden);
       birds.update(dt, view);

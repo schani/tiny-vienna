@@ -8,8 +8,8 @@ export const DARK = '#5d564b';
 export const SMOOTH = '#776e60';
 export const PALE = '#c4bba8';
 export const TRIM = '#8a8070';
-const SPLIT = ['#867c6b', '#786f60', '#918775'];
-const WORN = ['#b3a891', '#a89d87', '#bdb29b'];
+const SPLIT = ['sandstone#867c6b', 'sandstone#786f60', 'sandstone#918775'];
+const WORN = ['sandstone#b3a891', 'sandstone#a89d87', 'sandstone#bdb29b'];
 const tone = (list: string[], a: number, b: number): Mat => list[Math.floor(hash(a * 7.3, b * 3.1) * 3)];
 
 /** split face of a block on the corners a, b, c, d (counter-clockwise): the middle bulges unevenly, the edges are drawn in */
@@ -142,7 +142,7 @@ export function pillar(p: Part, x: number, z: number, top: number, ry = 0, bands
     const rad = (y: number) => r - (0.05 * (y - y0)) / (y1 - y0);
     if (bands) { let y = y1; const sum = bands.reduce((s, [h]) => s + h, 0); for (const [h, m] of bands) { const e = y - (h / sum) * (y1 - y0); q.lathe(m, [[rad(e), e], [rad(y), y]], 0, 0, 24); y = e; } }
     else {
-      q.lathe('#a59a87', [[r, y0], [rad(y1), y1]], 0, 0, 24);
+      q.lathe('conglomerate#a59a87', [[r, y0], [rad(y1), y1]], 0, 0, 24);
       // pebbles and holes of the conglomerate
       q.detail(0.035, () => { for (let i = 0; i < 210; i++) { const [a, y, s] = [hash(i, 1.7) * Math.PI * 2, y0 + 0.05 + hash(i, 5.3) * (y1 - y0 - 0.1), 0.018 + 0.032 * hash(i, 9.1)]; const R = rad(y) + 0.003; const g = (u: number, v: number): V3 => [Math.sin(a + u / R) * R, y + v, Math.cos(a + u / R) * R]; q.quad(['#7d7365', '#c0b6a3', '#8f7f6a', '#5f574c'][i % 4], g(-s, -s * 0.5), g(s * 0.5, -s), g(s, s * 0.5), g(-s * 0.5, s)); } });
     }

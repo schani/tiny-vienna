@@ -904,9 +904,9 @@ function cafe(p: Part) {
 const G = -RAISE;
 const local = (world: number) => world - TOP + PAVING;
 const SAND = 'slab#b3a689';
-const SAND_ROUGH = '#a8956e';
+const SAND_ROUGH = 'sandstone#a8956e';
 const BRICK = 'slab#8f5646';
-const GRANITE = '#a7a59e';
+const GRANITE = 'granite#a7a59e';
 const FLAG = '#b9b5a9';
 const TURF = '#697f45';
 const STAIR_X = (s: number, u: number) => HALL + s * u;

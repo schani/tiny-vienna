@@ -5,7 +5,7 @@ import { band, cornice, flags, rect } from './churchKit';
 const WALL = '#e6d9bf';
 const LIGHT = '#ece2cd';
 const FRAME = '#cdb68c';
-const STONE = '#c2ab84';
+const STONE = 'limestone:#c2ab84';
 const PLINTH = '#cbb995';
 const DOOR = '#7a4129';
 const IRON = '#35353a';

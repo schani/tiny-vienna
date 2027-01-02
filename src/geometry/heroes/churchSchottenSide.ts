@@ -13,7 +13,7 @@ const FIELD = '#c8a672';
 const TRIM = '#e2ded3';
 const SHADE = '#d3cec1';
 const PLINTH = '#c9c6be';
-const STONE = '#c2bbae';
+const STONE = 'limestone:#c2bbae';
 const LEAD = '#6e6a62';
 const GLASS = '#3f474d';
 

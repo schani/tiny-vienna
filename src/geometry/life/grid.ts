@@ -1,3 +1,4 @@
+import { inBody } from './meshSolids';
 import type { Pt2 } from '../../types';
 import type { Ramp } from '../ramps';
 import { terraceLevel } from '../terrace';
@@ -47,7 +48,8 @@ export class WalkGrid {
   // A raster cell plus the shoulder probes would close the gaps between
   // bollards. Index their true centres only for the first-person walker.
   private posts?: Map<number, [number, number, number][]>;
-  clearOfPosts(x: number, z: number): boolean {
+  clearOfPosts(x: number, z: number, floor = this.height(x, z)): boolean {
+    if (inBody(x, z, floor)) return false;
     if (!this.posts) {
       this.posts = new Map();
       for (const post of this.parts.posts ?? []) {

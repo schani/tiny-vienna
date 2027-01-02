@@ -72,7 +72,7 @@ for(const r of rd.features.ramps) ring('ramp',pairs(r.ring));
 ring('excavation',pairs(rd.features.michaelerExcavation));
 for(const st of ss.stairwells){
   const {at,len,w}=stairwell(st,ss.pavilions);
-  ring('stairs',[at(0,-w/2),at(len+.78,-w/2),at(len+.78,w/2),at(0,w/2)]);
+  ring('stairs',st.pit ? st.pit.map(p => at(...p)) : [at(0,-w/2),at(len+.78,-w/2),at(len+.78,w/2),at(0,w/2)]);
 }
 const marks='src/geometry/landmarks/';
 for(const key of ['khm','nhm']) for(const r of json(marks+key+'.json').cuts) ring(key,r);

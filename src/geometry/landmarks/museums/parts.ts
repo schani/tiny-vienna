@@ -33,7 +33,7 @@ export const ZINC_DARK = '#74877f';
 export const PATINA = 'seam#a3bcae';
 export const IRON = '#2b2d2c';
 export const BRONZE = 'metal#46564c';
-export const GRANITE = '#a9a39a';
+export const GRANITE = 'granite#a9a39a';
 
 export const hash = (a: number, b: number) => { const k = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return k - Math.floor(k); };
 /** the same number for the same place on every front */

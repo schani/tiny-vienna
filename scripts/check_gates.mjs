@@ -8,6 +8,7 @@ import { readdir, readFile, unlink } from 'node:fs/promises';
 import { build, stop } from 'esbuild';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { stepSurvey } from './step_survey.mjs';
 import { landmarkWalks } from './walks.mjs';
 import { GROUND, groundFiles, layGround } from './relief.mjs';
 import { openModels, grow, mockCanvas } from './walk_models.mjs';
@@ -21,15 +22,18 @@ await build({
   export { gateLeaves, RUNS } from './geometry/railings';
   export { Walk } from './walk';
   export { Matrix4, MeshStandardMaterial, MeshBasicMaterial } from 'three';
-  export { buildStreetscape, setStreetscapeSurfaces } from './geometry/streetscape';
+  export { buildStreetscape, setStreetscapeData, setStreetscapeSurfaces } from './geometry/streetscape';
   export { rectPts } from './geometry/life/walkmap';
   export { gardenTables } from './geometry/cafeLayout';
   export { HUTS } from './geometry/christmas/sites';
   export { furnitureSpace } from './geometry/ground';
+  export { blutPoint } from './geometry/blutYard';
+  export { porchAt } from './geometry/landmarks/maria-am-gestade/westPlan';
   export { world as bridge } from './geometry/landmarks/hohe-bruecke/plan';
   export { edgeDepth } from './outline';
   export { buildWalkMap, SURF } from './geometry/life/walkmap';
-  export { belowFree, belowFloor, loadBelow } from './geometry/below';
+  export { approach } from './geometry/stairwell';
+  export { belowAt, belowFree, belowFloor, loadBelow } from './geometry/below';
   export * as ways from './geometry/heroes/hofburgWays';
   export { GATE_FLOOR, RAMPS, toWorld } from './geometry/terrace';`,
   },
@@ -46,11 +50,13 @@ await unlink(out);
 const fetch = globalThis.fetch;
 globalThis.fetch = async (u) => new Response(await readFile(join(root, 'public', u)));
 const { buildings, footprints } = await layGround(M, root);
-await M.loadBelow();
-globalThis.fetch = fetch;
 const read = async (n) => JSON.parse(await readFile(join('public/data', n + '.json'), 'utf8'));
 const [data, T, statues, ss, rd] = await Promise.all(['innere-stadt', 'traffic', 'statues', 'streetscape', 'roads-detail'].map(read));
 M.correct(data, rd);
+// Like main.ts, save the surveyed entrances before loadBelow snapshots the floors.
+M.setStreetscapeData(ss, rd);
+await M.loadBelow();
+globalThis.fetch = fetch;
 const all = await landmarkWalks(root);
 const clear = M.furnitureSpace(
   (x, z) => footprints.at(x, z).some((i) => buildings[i].h >= 1),
@@ -68,12 +74,14 @@ const walker = Object.assign(Object.create(M.Walk.prototype), {
   under: (x, z, p) => M.belowFree(x, z, p.y),
   speed: { multiplyScalar() {} },
 });
-function trace([x, z], [u, v]) {
+function trace([x, z], [u, v], carry = false, maxRise = Infinity) {
+  // A turn starts at the place the walker actually reached after sliding.
+  if (carry) ({ x, z } = walker.at);
   const len = Math.hypot(u - x, v - z);
   if (!len) return;
   const dx = (u - x) / len,
     dz = (v - z) / len;
-  const p = (walker.at = { x, z, y: ground(x, z) });
+  const p = carry ? walker.at : (walker.at = { x, z, y: ground(x, z) });
   Object.assign(walker.speed, { x: dx * 18.7, y: dz * 18.7 });
   for (let s = 0; s < len; s += 0.2) {
     const step = Math.min(len - s, 0.2);
@@ -95,7 +103,9 @@ function trace([x, z], [u, v]) {
       const house = buildings[footprints.nearest(a, b, 0.6)];
       return [why, +p.x.toFixed(2), +p.z.toFixed(2), M.SURF[grid.surfAt(a, b) - 1], house?.id];
     }
-    p.y = ground(p.x, p.z, p.y);
+    const next = ground(p.x, p.z, p.y);
+    if (Math.abs(next - p.y) > maxRise) return ['floor discontinuity', p.x, p.z, p.y, next];
+    p.y = next;
   }
 }
 let failed = 0;
@@ -105,6 +115,11 @@ function gate(name, a, b, closed = false) {
   if (bad) failed++;
   if (bad || list) console.log('gate', name, a, b, closed ? 'closed' : 'open', result);
 }
+// The centre node is a removable bollard. Leave it in place.
+gate('Bäckerstraße under the Dominikanerhof', [685.31, -211.22], [672.59, -219.15]);
+grid.winter = true;
+gate('Burgtheater when the Vestibül tables are away', [-646.26, -402.88], [-662.9, -406.28]);
+grid.winter = false;
 // Stubenbastei, south-west from the red guidepost towards the pair of trees.
 gate('Stubenbastei', [626.08, -98.06], [621.15, -88.1]);
 const ramp = M.RAMPS[1],
@@ -145,6 +160,9 @@ for (const [name, way] of Object.entries(M.ways))
 // The local origin is on the south kerb, beside a row of granite posts.
 gate('Hohe Brücke north pavement', M.bridge(-14, -6.6), M.bridge(14, -6.6));
 gate('Hohe Brücke south pavement', M.bridge(-14, 4), M.bridge(14, 4));
+gate('Blutgasse yard handrail', M.blutPoint(0, -2.5), M.blutPoint(-1, -2.5), true);
+gate('Maria am Gestade closed west door', M.porchAt(0, -0.65), M.porchAt(0, -1.75), true);
+gate('Maria am Gestade iron fence', M.porchAt(1.55, 3.1), M.porchAt(1.55, 1.65), true);
 gate('Tiefer Graben', M.bridge(0, -14), M.bridge(0, 14));
 // Burgtor: the five bays of ringFront, pitched along S2 to S.
 for (let k = -2; k <= 2; k++) {
@@ -245,6 +263,41 @@ for (const [x, z, u, v] of vestibules) {
 }
 console.log('Vestibules', shut, 'of', vestibules.length, 'stopped,', through, 'permeable rear doors');
 if (!vestibules.length || shut || through) failed++;
+// Check each new passage both ways, including its bends. OSM puts some
+// centre nodes on fixed bollards. A single offset must clear the full
+// length of a route, including the joins between segments.
+const halls = JSON.parse(await readFile('src/geometry/throughWays.json', 'utf8')).filter((way) => way.approved === true);
+let closedHalls = 0;
+for (const { osm, path, grille, barrier } of halls) {
+  if (barrier) {
+    const [a, [x, z], b] = path;
+    const d = Math.hypot(a[0] - x, a[1] - z);
+    for (const side of [-0.55, 0, 0.55]) {
+      const point = t => [x + ((x - a[0]) * t - (z - a[1]) * side) / d, z + ((z - a[1]) * t + (x - a[0]) * side) / d];
+      gate('private drive ' + osm, point(-1.4), point(1.4), true);
+    }
+    for (const [u, v] of [a, b]) {
+      const l = Math.hypot(u - x, v - z);
+      gate('approach ' + osm, [u, v], [x + 1.3 * (u - x) / l, z + 1.3 * (v - z) / l]);
+    }
+    continue;
+  }
+  if (grille) gate('stable yard ' + osm, path.at(-1), grille, true);
+  const free = [0, 0.5, -0.5].some((shift) => {
+    const points = path.map(([x, z], i) => {
+      const a = path[Math.max(0, i - 1)], b = path[Math.min(path.length - 1, i + 1)];
+      const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz);
+      return [x - shift * dz / l, z + shift * dx / l];
+    });
+    return points.every((b, i) => !i || (!trace(points[i - 1], b) && !trace(b, points[i - 1])));
+  });
+  if (!free) {
+    console.log('Stopped hall', osm, path);
+    closedHalls++;
+  }
+}
+console.log('Stopped halls', closedHalls, 'of', halls.length);
+failed += closedHalls;
 console.log('Gate failures', failed);
 if (failed) process.exitCode = 1;
 
@@ -314,7 +367,7 @@ for _,e in ET.iterparse('scripts/raw_osm_wide.xml'):
    for a,b in zip(ids,ids[1:]):
     if a in nodes and b in nodes:
      k=a if a in gates else b
-     ways.append([gates.get(k,t.get('tunnel',t.get('highway'))),i+'/'+k,[nodes[a],nodes[b]]])
+     ways.append([gates.get(k,t.get('tunnel',t.get('highway'))),i+'/'+k,[nodes[a],nodes[b]],t.get('indoor')=='yes'])
  e.clear()
 print(json.dumps(ways))
 `,
@@ -322,6 +375,7 @@ print(json.dumps(ways))
     { maxBuffer: 32 << 20 },
   ),
 );
+if (stepSurvey(osm.filter(([kind]) => kind === 'steps').map(e => e.slice(1)), ss, M, trace, list, ground)) process.exitCode = 1;
 for (const kind of new Set(osm.map((e) => e[0])))
   survey(
     kind,

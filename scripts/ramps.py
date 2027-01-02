@@ -79,10 +79,42 @@ def openings(features):
         u, v = math.sin(s["r"]), math.cos(s["r"])
         def at(a, o):
             return (s["x"] + u*a + v*o, s["z"] + v*a - u*o)
+        if "pit" in s:
+            yield s["name"], Polygon([at(*point) for point in s["pit"]]).buffer(-.06, join_style="mitre")
+            continue
         roofed = any(p.contains(Point(at(s["len"]/2, 0))) for p in roofs)
         end, w = (6.8, 5.2) if roofed else (s["len"], s["w"])
         r = w/2 - .06
         yield s["name"], Polygon([at(0, -r), at(0, r), at(end+.78, r), at(end+.78, -r)])
+
+
+def stair_aprons(out):
+    """Close short paving gaps where a survey edge runs under a parapet.
+
+    The normal clip discards pieces smaller than 0.3 m². Fill only those
+    small uncovered pockets in the strip supporting the coping, leaving
+    building interiors and the open stair cut itself untouched.
+    """
+    features = out["features"]
+    strip = unary_union([g.buffer(.25, join_style="mitre") for _, g in list(openings(features))[1:]])
+    shapely.prepare(strip)
+    adjacent = []
+    for s in out["surfaces"]:
+        if not strip.intersects(poly(s[4])):
+            continue
+        g = Polygon(list(zip(s[4][::2], s[4][1::2])), [list(zip(r[::2], r[1::2])) for r in s[5:]]).buffer(0)
+        adjacent.append((g, s[:4]))
+    covered = unary_union([g for g, _ in adjacent] + [poly(r) for r in features["rampHoles"] if strip.intersects(poly(r))])
+    void = strip.difference(covered)
+    for g in getattr(void, "geoms", [void]):
+        if g.geom_type != "Polygon" or not .01 < g.area < .3:
+            continue
+        # Reject sub-centimetre slivers caused solely by survey rounding.
+        if g.buffer(-.012).is_empty:
+            continue
+        nearby = [(p, info) for p, info in adjacent if p.distance(g) < .02 and info[1] != "WI"]
+        info = max(nearby, key=lambda pair: pair[0].intersection(g.boundary).length)[1] if nearby else ["GG", "GA", .27, 0]
+        out["surfaces"].append([*info, flat(g.exterior.coords[:-1]), *[flat(h.coords[:-1]) for h in g.interiors]])
 
 
 def cut_ramps(out):
@@ -139,6 +171,7 @@ def cut_ramps(out):
     out["surfaces"] = surfaces
     out["features"]["ramps"] = ramps
     out["features"]["rampHoles"] = [flat(g.exterior.coords[:-1]) for g in getattr(pits, "geoms", [pits])]
+    stair_aprons(out)
     out["features"]["plate"] = plate(pits)
     return out
 

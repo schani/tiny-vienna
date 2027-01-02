@@ -7,10 +7,9 @@ export type { Tint, V2, V3 };
 /** hole in a wall: opening at the wall front, and the smaller light at its bottom */
 export interface Light { x: number; y: number; w: number; h: number; top?: 'gothic' | 'round' | 'flat'; /** light: width, sill, height */ in?: [number, number, number]; deep?: number; fill?: Tint | null; bars?: number }
 
-export const MORTAR: Tint = '#a39781';
+export const MORTAR: Tint = 'rubble:#a39781';
 export const RENDER: Tint = '#a89c86';
 export const MARGIN: Tint = '#b0a48c';
-const STONES: Tint[] = ['#a4977f', '#978a73', '#ada089', '#8d8169', '#a4906f', '#9b8f7b', '#b2a68f', '#93836b'];
 const PANES: Tint[] = ['glass:#3b2226', 'glass:#22304a', 'glass:#4a3a22', 'glass:#2a3a34', 'glass:#2b2830'];
 
 /** Old masonry: rough stones laid by hand, windows with plain sloping sides, creepers. */
@@ -52,34 +51,6 @@ export class RubbleKit extends StoneKit {
   /** smooth margin of render round an opening */
   margin(o: Light, b = 0.17, sill = true) {
     this.surround(MARGIN, { x: o.x, y: o.y, w: o.w, h: o.h, top: o.top ?? 'flat' }, b, 0, 0.022, sill);
-  }
-  /** rough stones that stand out of the mortar, laid in uneven courses; `free` tells where the wall is bare */
-  rubble(x0: number, x1: number, y0: number, y1: number, holes: Light[], free: (x: number, y: number) => boolean = () => true, size = 1) {
-    const hit = (x: number, y: number, r: number) => holes.some((o) => Math.abs(x - o.x) < o.w / 2 + 0.13 + r && y > o.y - 0.24 && y < o.y + o.h + 0.22 && !(o.top === 'gothic' && y > o.y + o.h - o.w * 0.7 && Math.abs(x - o.x) - r > 0.2 + (o.y + o.h - y) * 0.62));
-    this.fine(() => {
-      let y = y0;
-      while (y < y1) {
-        const h = (0.11 + 0.13 * this.rnd() ** 1.4) * size;
-        let x = x0 + 0.05 + 0.2 * this.rnd();
-        while (x < x1 - 0.12) {
-          const w = h * (1.05 + 1.5 * this.rnd() ** 1.6);
-          const [cx, cy] = [x + w / 2, y + h / 2 + (this.rnd() - 0.5) * 0.05];
-          x += w + 0.008 + 0.022 * this.rnd();
-          if (this.rnd() < 0.07 || cx + w / 2 > x1 - 0.02 || cy + h / 2 > y1 || !free(cx, cy) || hit(cx, cy, w / 2)) continue;
-          const d = 0.008 + 0.018 * this.rnd();
-          const n = 6;
-          const turn = this.rnd();
-          const rim = Array.from({ length: n }, (_, i): V2 => { const a = turn + (i * 2 * Math.PI) / n; const r = 0.9 + 0.22 * this.rnd(); const [c, s] = [Math.cos(a), Math.sin(a)]; const k = r / Math.max(Math.abs(c) ** 0.6, Math.abs(s) ** 0.6, 0.82); return [cx + (c * w * k) / 2, cy + (s * h * k) / 2]; });
-          const top = rim.map(([a, b]): V2 => [cx + (a - cx) * 0.8, cy + (b - cy) * 0.8]);
-          const t = STONES[Math.floor(this.rnd() * STONES.length)];
-          const l = 0.9 + 0.2 * this.rnd();
-          const bow = d * (0.7 + 0.6 * this.rnd());
-          this.smooth(() => rim.forEach((a, i) => { const j = (i + 1) % n; this.quad(t, [...a, 0], [...rim[j], 0], [...top[j], bow], [...top[i], bow], l * 0.92); }), 70);
-          this.sheet(t, top, [], bow, l);
-        }
-        y += h + 0.008 + 0.014 * this.rnd();
-      }
-    });
   }
   /** creeper without and with leaves: stems start at the foot and branch upward */
   creeper(x0: number, x1: number, y0: number, reach: (x: number) => number, stems: number, leaves: number, holes: Light[] = []) {

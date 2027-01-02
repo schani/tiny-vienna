@@ -14,6 +14,8 @@ import { readdirSync, readFileSync, writeFileSync, openSync, closeSync, writeSyn
 import { join } from 'node:path';
 import { Group, Matrix4, Vector3 } from 'three';
 import { drawnModels } from './drawn_models.mjs';
+import { sections } from './body_sections.mjs';
+import { reachableStreets } from './reachable_streets.mjs';
 import { landmarkWalks } from './walks.mjs';
 
 const [out, cmd, part] = process.argv.slice(2);
@@ -35,8 +37,11 @@ async function collect(key) {
     if (n) writeSync(fd, block, 0, n * 4);
     n = 0;
   }
-  const want = (name) =>
-    key === 'dom'
+  // Named landmarks and ordinary houses can share the same passage.
+  const wanted = new Set(process.argv.slice(5));
+  const want = (name) => {
+    if (key === 'passages') return name === 'houses' || wanted.has(name);
+    return key === 'dom'
       ? name.startsWith('stephansdom/')
       : key === 'foot'
         ? name.startsWith('foot/')
@@ -45,6 +50,7 @@ async function collect(key) {
           : key === 'landmarks'
             ? name.startsWith('landmarks/') && (process.argv.length <= 5 || process.argv.slice(5).includes(name.slice(10)))
             : key === name;
+  };
   const audit = (group, label, buildings) => {
     group.updateMatrixWorld(true);
     const matrix = new Matrix4(),
@@ -101,9 +107,18 @@ async function collect(key) {
       full: true,
       want,
       batchSize: 12,
-      houseIds: process.argv.length > 5 ? new Set(process.argv.slice(5)) : undefined,
+      houseIds: wanted.size ? wanted : undefined,
       async start(M, city, roads, all, tasks) {
         if (key === 'grid') {
+          const marker = join(out, 'without-sections');
+          if (process.env.OPEN_BAKE === '1') {
+            M.indexBodies(false);
+            writeFileSync(marker, 'No baked sections');
+          } else if (existsSync(marker)) unlinkSync(marker);
+          const footprints = M.indexFootprints(all);
+          const clearing = json('statues')
+            .filter((r) => r.clear)
+            .map(({ x, z, clear: r }) => ({ x, z, r }));
           const grid = M.buildWalkMap(
             city,
             json('traffic'),
@@ -111,46 +126,18 @@ async function collect(key) {
             json('streetscape'),
             roads,
             Object.values(await landmarkWalks(process.cwd())),
+            false,
+            M.furnitureSpace((x, z) => footprints.at(x, z).some((i) => all[i].h >= 1), clearing),
           );
-          const { w, h, ox, oz, res, cells } = grid;
-          // Signed centimetres relative to the city datum, with zero reserved for blocked cells.
-          const reach = new Uint16Array(w * h);
-          const queue = new Uint32Array(w * h);
-          let best = 0,
-            main = new Uint8Array(w * h);
-          for (let i = w + 1; i < cells.length - w - 1; i++) {
-            if ((cells[i] | cells[i - 1] | cells[i + 1] | cells[i - w] | cells[i + w]) & 49) continue;
-            const x = ox + ((i % w) + 0.5) * res,
-              z = oz + (Math.floor(i / w) + 0.5) * res;
-            if (grid.clearOfPosts(x, z)) reach[i] = 32768 + Math.round(grid.height(x, z) * 100);
-          }
-          const seen = new Uint8Array(w * h);
-          for (let i = 0; i < reach.length; i++) {
-            if (!reach[i] || seen[i]) continue;
-            queue[0] = i;
-            seen[i] = 1;
-            let len = 1;
-            for (let j = 0; j < len; j++) {
-              const k = queue[j];
-              for (const q of [k + 1, k - 1, k + w, k - w])
-                if (reach[q] && !seen[q]) {
-                  queue[len++] = q;
-                  seen[q] = 1;
-                }
-            }
-            if (len > best) {
-              best = len;
-              main.fill(0);
-              for (let j = 0; j < len; j++) main[queue[j]] = 1;
-            }
-          }
-          for (let i = 0; i < reach.length; i++) if (!main[i]) reach[i] = 0;
+          const { w, h, ox, oz, res } = grid;
+          const { reach, count: best } = await reachableStreets(M, grid);
           // Recheck the sampled centres against all house outlines. Only the
           // explicitly walkable parts of buildings (arcades, passages) may overlap.
           const overlaps = [];
           function checkHouse(id, rings) {
             grid.fillRings(rings, (i) => {
-              if (reach[i] && !grid.accessibleFloors.has(i))
+              // Split levels have their own walls and can legitimately pass below a building.
+              if (reach[i] && !grid.accessibleFloors.has(i) && !M.belowAt(ox + ((i % w) + 0.5) * res, oz + (Math.floor(i / w) + 0.5) * res))
                 overlaps.push([id, ox + ((i % w) + 0.5) * res, oz + (Math.floor(i / w) + 0.5) * res]);
             });
           }
@@ -583,6 +570,21 @@ function fixture() {
     writeFileSync(join(dir, name + '.bin'), Buffer.from(new Float32Array(body).buffer));
   const scan = (args, input, env = {}) =>
     execFileSync(resolve(out, 'scan'), args, { cwd: dir, input, encoding: 'utf8', env: { ...process.env, ...env } });
+  // Eye height is 1.88 m. Double the pillar heights for a horizontal
+  // section. The four pillars each contain four grid centres, while
+  // the two unconnected walls must never enclose a sample.
+  const tall = shell.slice();
+  for (let i = 0; i < tall.length; i += 10) for (const k of [1, 4, 7]) tall[i + k] *= 2;
+  writeFileSync(join(dir, 'tall.bin'), Buffer.from(new Float32Array(tall).buffer));
+  const enclosed = scan(['--inside', 'tall'])
+    .trim()
+    .split('\n')
+    .filter((l) => l.split(' ')[3] === '4');
+  if (enclosed.length !== 16) throw Error('Wrong enclosed cell count ' + enclosed.length);
+  const examples = [-12, -6, 0, 6, 12].map((x) => ['tall', x + 0.25, 0.25]);
+  const input = examples.map(([, x, z], i) => [i, 0, x, z].join(' ')).join('\n');
+  const { shapes, open } = sections(examples, scan(['--sections', 'tall'], input));
+  if (shapes.length !== 4 || open.length !== 1 || open[0][1] !== 12.25) throw Error('Incorrect pillar sections');
   const first = scan(['shell']);
   const last = scan(['--visible', 'shell', 'cover'], first);
   for (const mode of ['--visible', '--classify', '--area']) {

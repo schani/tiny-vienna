@@ -27,7 +27,7 @@ const SASH = '#f0ede5';
 const IRON = 'metal#3d4244';
 const ZINC = 'metal#8b9294';
 const GREEN = '#6fae2f';
-const GRANITE = '#7a5f52';
+const GRANITE = 'granite#7a5f52';
 const DARK = '#2f3336';
 /** middle of the round corner and its radius */
 const T: Pt2 = [-121.1, -736.2];

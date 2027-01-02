@@ -1,8 +1,8 @@
 import earcut from 'earcut';
 import type { GridLamp } from '../../../render/lightGrid';
 import type { Pt2 } from '../../../types';
-import { offset, Part, type Mat, type V3 } from '../../heroes/iconicKit';
-import { DECK, ENTRY, FLOOR, HALL } from './afloat';
+import { Part, type Mat, type V3 } from '../../heroes/iconicKit';
+import { DECK, ENTRY, FLOOR, HALL, RESTAURANT, ROOF } from './afloat';
 import { bars, glazing } from './ships';
 
 /**
@@ -11,7 +11,7 @@ import { bars, glazing } from './ships';
  * Plan from the air photograph, heights from photographs (the laser scan is older than the building).
  */
 const WHITE: Mat = '#e2e3df', WOOD: Mat = '#9a8d7c', RAIL: Mat = 'metal#c9cdcd', RED: Mat = '#c62f2c';
-export const ROOF: Pt2[] = [[558.1, -678.3], [580.6, -671.9], [603.9, -662.8], [619.4, -654.4], [615, -649.2], [600.6, -654.4], [586.1, -661.1], [560.6, -676.7]];
+export { ROOF };
 const TOP = 4.3;
 export const WEST: Pt2[] = [[523.3,-681.1],[550.3,-681.3],[550.3,-677.8],[524.8,-678.3]];
 export const EAST: Pt2[] = [[619.4,-654.4],[633.7,-638.9],[630.6,-638],[615,-649.2]];
@@ -119,7 +119,7 @@ export function station(p: Part, quay: number) {
   legs(DECK[0], DECK[1], quay, FLOOR - 1.2, 1.4, 8, 0.17, [-6.414,-6.351,-6.315,-6.293]);
   legs(DECK[3], DECK[4], quay, FLOOR - 1.2, 1.4, 8, 0.17, [-6.331,-6.400,-6.365]);
   // restaurant and its roof, a flat fold higher in the middle
-  glazing(p, offset(ROOF, -0.75, true), FLOOR, TOP - 0.15, { wall: WHITE, sill: 0.08, head: 0.2, step: 1.9, post: '#c9cccb', w: 0.09 });
+  glazing(p, RESTAURANT, FLOOR, TOP - 0.15, { wall: WHITE, sill: 0.08, head: 0.2, step: 1.9, post: '#c9cccb', w: 0.09 });
   slab(p, ROOF, (_, i) => TOP + [0.1, 0.35, 0.45, 0.1, 0, 0.3, 0.3, 0][i], 0.55, WHITE);
   p.lathe('metal#aeb4b5', [[0.7, TOP + 0.3], [0.7, TOP + 1.1], [0.5, TOP + 1.2], [0, TOP + 1.2]], 603.2, -657.2, 14);
   p.lathe('metal#aeb4b5', [[0.45, TOP + 0.3], [0.45, TOP + 0.8], [0, TOP + 0.85]], 586, -664.8, 12);

@@ -1,3 +1,4 @@
+import { rock } from '../wallStone';
 import { hands, handCorner, fitHands } from '../clockHands';
 import { roofCross } from './finials';
 import { romanRing } from './hoop';
@@ -13,7 +14,7 @@ export type V3 = [number, number, number];
 
 /** `#rrggbb` for a plain surface, `finish:#rrggbb` for one of the textured finishes */
 export type Tint = string;
-const FINISHES = ['plain', 'tile', 'sheet', 'block', 'joint', 'glass', 'gilt'] as const;
+const FINISHES = ['plain', 'limestone', 'rubble', 'tile', 'sheet', 'block', 'joint', 'glass', 'gilt'] as const;
 type Finish = (typeof FINISHES)[number];
 
 const parsed = new Map<Tint, { finish: Finish; rgb: number[] }>();
@@ -932,11 +933,14 @@ export function churchFinishes(): Record<Finish, THREE.MeshStandardMaterial> {
     for (let i = 0; i < 8; i++) c.fillRect(((i + 0.5) * s) / 8 - 1, 0, 2.2, s);
     for (let j = 0; j < 6; j++) c.fillRect(0, ((j + 0.5) * s) / 6 - 1, s, 2.2);
   }, 0.96);
+  const plain = make({ map: pattern(512, plaster, 4) });
   return {
-    plain: make({ map: pattern(512, plaster, 4) }),
+    plain,
+    rubble: make({ map: plain.map, defines: { G_MINERAL: rock.rubble } }),
+    limestone: make({ map: plain.map, defines: { G_MINERAL: rock.limestone } }),
     tile: laidByHand(make({ map: pattern(1024, (c, s) => { beaverTails(c, s, 20, 24); mottle(c, s, s, 6, 5, 0.09, 6); }, 4) }), 20, 24, 0.8),
     sheet: laidByHand(make({ map: pattern(512, (c, s) => seams(c, s, 8), 5), roughness: 0.6, metalness: 0.05 }), 0, 0, 0.5),
-    block: make({ map: pattern(1024, (c, s) => { ashlar(c, 6.4, 6.4, s / 6.4, 1.05, 0.46, { vary: 0.8, joint: grey(0, 0.2), edge: grey(255, 0.16), line: 0.011 }); mottle(c, s, s, 7, 5, 0.05, 1); mottle(c, s, s, 200, 200, 0.06, 5); }, 6.4) }),
+    block: make({ defines: { G_MINERAL: rock.limestone }, map: pattern(1024, (c, s) => { ashlar(c, 6.4, 6.4, s / 6.4, 1.05, 0.46, { vary: 0.8, joint: grey(0, 0.2), edge: grey(255, 0.16), line: 0.011 }); mottle(c, s, s, 7, 5, 0.05, 1); mottle(c, s, s, 200, 200, 0.06, 5); }, 6.4) }),
     joint: make({ map: pattern(512, whiteJoints, 5.4) }),
     glass: make({ map: leads, emissiveMap: leads, roughness: 0.3, emissive: new THREE.Color('#ffbd5c'), emissiveIntensity: 0 }),
     gilt: make({ roughness: 0.23, metalness: 0.87, defines: { G_GILT: 1 } }),

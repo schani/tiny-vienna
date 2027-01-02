@@ -1,3 +1,4 @@
+import { openLandmark } from '../throughHalls';
 import type { BuildingRecord, Pt2 } from '../../types';
 import { Part, type V3, type Win } from './iconicKit';
 import { along, bands, court, dormer, lattice, meets, onEdge, passage, plainRows, roof, roofAt, segHead, waves } from './palaceKit';
@@ -174,5 +175,5 @@ export function buildPalffy(b: BuildingRecord): Part {
     });
     p.volume(h, 0, 0.24, '#8f9a78', null);
   }
-  return p;
+  return openLandmark(p, 'inner/r2302029');
 }

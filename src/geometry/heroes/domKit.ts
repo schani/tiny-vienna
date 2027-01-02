@@ -990,5 +990,5 @@ export function domMaterials(): DomMaterials {
     if (m.map) m.map.name = `kit-dom-${name}`;
     if (m.emissiveMap && m.emissiveMap !== m.map) m.emissiveMap.name = `kit-dom-${name}-glow`;
   }
-  return { finishes, lit: [windows, ...stones] };
+  return { finishes: { ...finishes, limestone: finishes.plain, rubble: finishes.plain }, lit: [windows, ...stones] };
 }

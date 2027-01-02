@@ -135,7 +135,7 @@ async function init() {
   ]);
   let contextMeta: ContextMeta | null = metaLoaded;
   let facades: Record<string, FacadeRecord> | null = facadesLoaded;
-  setStreetscapeData(streetscape);
+  setStreetscapeData(streetscape, roadsDetail);
   let roofs: Roofs | null = openRoofs(files.roofs ? await maybeGunzip(await files.roofs.arrayBuffer()) : null, ridges);
   loading.add(0, 'Building the city…');
   prepare(data, roadsDetail, near, REPLACED);

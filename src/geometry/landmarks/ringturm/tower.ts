@@ -12,7 +12,7 @@ export const LIGHT = '#cfcabd';
 export const JOINT = '#8b877d';
 export const ALU = '#dfe1de';
 export const GLASS = '#4a5a68';
-export const GRANITE = '#3b3f41';
+export const GRANITE = 'granite#3b3f41';
 export const STEEL = '#a5aaa9';
 export const WHITE = '#e6e7e3';
 

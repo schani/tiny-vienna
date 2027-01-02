@@ -66,7 +66,7 @@ function roofs(p: Part, b: BuildingRecord, ry: number) {
   p.plant(...px(425, 527), 27.9, 1.8, 1.1, ry, 2, 1, 1);
 }
 
-const GRANITE = ['#8d8781', '#847e79', '#968f87', '#8a827c'];
+const GRANITE = ['granite#898784', 'granite#807e7c', 'granite#92908b', 'granite#85827e'];
 const DARK = '#312c2d';
 const BRONZE = 'metal#625852';
 const GLAZE = '#4a3f3c';
