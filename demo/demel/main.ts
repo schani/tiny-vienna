@@ -171,7 +171,7 @@ el('how').onclick = () => {
   if (!info.hidden) {
     compare(false);
     (el('grid') as HTMLImageElement).src = path('counter-day-1.webp');
-    (el('depth') as HTMLImageElement).src = path('guide.png');
+    (el('depth') as HTMLImageElement).src = path('guide.webp');
   }
   pressed('how', !info.hidden);
   diagram.value = !info.hidden;
@@ -234,7 +234,7 @@ function truth(index: number) {
   );
 }
 async function init() {
-  const [depth] = await Promise.all([load(path('range.png')), lighting(0)]);
+  const [depth] = await Promise.all([load(path('range.webp')), lighting(0)]);
   depth.magFilter = depth.minFilter = T.NearestFilter;
   uniforms.distances.value = depth;
   el('loading').remove();

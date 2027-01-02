@@ -68,8 +68,8 @@ def interior():
         x, y = (i % 3)*2048, (i//3)*1024
         raw = np.fromfile(f'depth{i+8}.raw', np.uint8).reshape(1024, 2048, 2)
         depth[y:y+1024, x:x+2048, :2] = raw
-    Image.fromarray(depth).save(out / 'range.png', compress_level=6)
-    Image.fromarray(depth[:, :, 0]).resize((768,384)).save(out / 'guide.png')
+    Image.fromarray(depth).save(out / 'range.webp', lossless=True, method=6, exact=True)
+    Image.fromarray(depth[:, :, 0]).resize((768,384)).save(out / 'guide.webp', lossless=True, method=6, exact=True)
     del depth
     for time in ['day','night']:
         def get(i):
