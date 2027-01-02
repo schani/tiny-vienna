@@ -383,20 +383,26 @@ export class Workshop {
       list.push(m);
       if (!m.userData.lod && !m.userData.enclosure && !(m.material as THREE.Material).userData?.carved) {
         const pos = m.geometry.getAttribute('position');
-        if (pos) {
-          total += pos.count;
+        if (pos && pos.count) {
+          total += m.geometry.index ? m.geometry.index.count : pos.count;
           if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
-          bounds.union(meshBox.copy(m.geometry.boundingBox!).applyMatrix4(m.matrixWorld));
+          const b = m.geometry.boundingBox!;
+          if (!b.isEmpty() && Number.isFinite(b.min.x) && Number.isFinite(b.max.x) && Number.isFinite(b.min.z) && Number.isFinite(b.max.z)) {
+            bounds.union(meshBox.copy(b).applyMatrix4(m.matrixWorld));
+          }
         }
       }
     });
     const spanX = bounds.isEmpty() ? 0 : bounds.max.x - bounds.min.x;
     const spanZ = bounds.isEmpty() ? 0 : bounds.max.z - bounds.min.z;
-    const split = !work.id.startsWith('stephansdom/') && total > 400_000 && Math.max(spanX, spanZ) > 95;
-    const nx = split ? Math.max(1, Math.round(spanX / 60)) : 1;
-    const nz = split ? Math.max(1, Math.round(spanZ / 60)) : 1;
+    const split = !work.id.startsWith('stephansdom/') && total > 400_000 && Number.isFinite(spanX) && Number.isFinite(spanZ) && Math.max(spanX, spanZ) > 95;
+    // Keep 60 m cells on buildings, but scale up on kilometre-long waterways so they do not spawn dozens of slivers.
+    const step = Math.max(60, Math.ceil(Math.max(spanX, spanZ) / 8));
+    const nx = split ? Math.max(1, Math.round(spanX / step)) : 1;
+    const nz = split ? Math.max(1, Math.round(spanZ / step)) : 1;
     for (const m of list) {
-      if (split && nx * nz > 1 && !m.userData.lod && !m.userData.enclosure && !(m.material as THREE.Material).userData?.carved && isDense(m, 3000)) {
+      const verts = m.geometry.index ? m.geometry.index.count : (m.geometry.getAttribute('position')?.count ?? 0);
+      if (split && nx * nz > 1 && !m.userData.lod && !m.userData.enclosure && !(m.material as THREE.Material).userData?.carved && verts > 3000) {
         for (const [part, key] of splitLandmark(m, bounds, nx, nz)) put(part, `${work.id} ${key}`, fine, this.site.cell, part === m ? 'shared' : 'sole', true);
       } else {
         put(m, work.id, fine, this.site.cell, 'shared', true);
@@ -529,12 +535,14 @@ function put(m: THREE.Mesh, piece: string, fine: Pieces, cell: number, rights: R
 
 /** `tile`: what reaches over its edge stays with the squares in it, or each neighbour would get a sliver */
 const square = (x: number, z: number, tile: Tile | null, side = SQUARE): string => {
+  if (!Number.isFinite(x) || !Number.isFinite(z)) return '0 0';
   if (tile) [x, z] = [Math.max(tile[0], Math.min(tile[2] - 1, x)), Math.max(tile[1], Math.min(tile[3] - 1, z))];
   return `${Math.floor(x / side)} ${Math.floor(z / side)}`;
 };
 const squareOf = (m: THREE.Mesh, tile: Tile | null = null, side = SQUARE): string => {
   m.geometry.computeBoundingBox();
   const box = m.geometry.boundingBox!;
+  if (box.isEmpty()) return '0 0';
   if (side < SQUARE && !m.userData.lod) {
     // Sparse meshes (e.g. trim) can span the entire house square. Keep
     // these together instead of extending a dense quarter's fetch bounds
@@ -546,24 +554,58 @@ const squareOf = (m: THREE.Mesh, tile: Tile | null = null, side = SQUARE): strin
   return square(c.x, c.z, tile, side);
 };
 
-/** corners above which a wide mesh is cut */
-const WIDE = 20000;
-/** Cuts a wide mesh along the squares, triangle by triangle (or by whole building when `byBuilding` is given). */
-function quarterBy(m: THREE.Mesh, tile: Tile | null = null, side = SQUARE, wide = WIDE, byBuilding?: Map<number, string>): Array<[THREE.Mesh, string]> {
-  if (!isDense(m, wide)) return [[m, squareOf(m, tile, side)]];
-  const { geometry: g } = m, n = g.getAttribute('position').count / 3, p = g.getAttribute('position').array, e = m.matrixWorld.elements;
-  const blds = byBuilding ? g.getAttribute('aBld')?.array : undefined;
+/**
+ * Splits a triangle mesh by a per-triangle bucket key. Handles indexed and
+ * non-indexed geometry, drawRange, interleaved attributes, non-finite coords,
+ * and arbitrary bucket counts; leaves multi-material, grouped, or morph meshes
+ * intact so nothing is lost or doubled.
+ */
+function splitTriangles(
+  m: THREE.Mesh,
+  bucket: (v0: number, wx: number, wz: number) => string,
+  fallback: () => string,
+  releaseInput: boolean,
+): Array<[THREE.Mesh, string]> {
+  const { geometry: g } = m;
+  const pos = g.getAttribute('position') as THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined;
+  if (!pos || Array.isArray(m.material) || g.groups.length || Object.keys(g.morphAttributes).length) {
+    return [[m, fallback()]];
+  }
+  const idx = g.index?.array;
+  const totalVerts = idx ? idx.length : pos.count;
+  const start = Math.max(0, Math.min(totalVerts, g.drawRange.start));
+  const end = Math.max(start, Math.min(totalVerts, g.drawRange.count === Infinity ? totalVerts : start + g.drawRange.count));
+  const n = Math.floor((end - start) / 3);
+  if (n < 2) return [[m, fallback()]];
+
+  const e = m.matrixWorld.elements;
+  const posInterleaved = !!(pos as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute;
+  const plainPos = !idx && start === 0 && !posInterleaved && pos.itemSize === 3;
+  const p = pos.array;
   const cells = new Map<string, number>();
   const keys: string[] = [];
   const counts: number[] = [];
-  const tag = new Uint16Array(n);
+  const tag = new Uint32Array(n);
   for (let t = 0; t < n; t++) {
-    const bld = blds ? blds[t * 3] - 1 : -1;
-    let key = bld >= 0 ? byBuilding!.get(bld) : undefined;
-    if (key === undefined) {
-      const i = t * 9, x = (p[i] + p[i + 3] + p[i + 6]) / 3, y = (p[i + 1] + p[i + 4] + p[i + 7]) / 3, z = (p[i + 2] + p[i + 5] + p[i + 8]) / 3;
-      key = square(e[0] * x + e[4] * y + e[8] * z + e[12], e[2] * x + e[6] * y + e[10] * z + e[14], tile, side);
+    let v0: number, x: number, y: number, z: number;
+    if (plainPos) {
+      v0 = t * 3;
+      const i = t * 9;
+      x = (p[i] + p[i + 3] + p[i + 6]) / 3;
+      y = (p[i + 1] + p[i + 4] + p[i + 7]) / 3;
+      z = (p[i + 2] + p[i + 5] + p[i + 8]) / 3;
+    } else {
+      const k = start + t * 3;
+      v0 = idx ? idx[k] : k;
+      const v1 = idx ? idx[k + 1] : k + 1;
+      const v2 = idx ? idx[k + 2] : k + 2;
+      x = (pos.getX(v0) + pos.getX(v1) + pos.getX(v2)) / 3;
+      y = (pos.getY(v0) + pos.getY(v1) + pos.getY(v2)) / 3;
+      z = (pos.getZ(v0) + pos.getZ(v1) + pos.getZ(v2)) / 3;
     }
+    const wx = e[0] * x + e[4] * y + e[8] * z + e[12];
+    const wz = e[2] * x + e[6] * y + e[10] * z + e[14];
+    const key = bucket(v0, wx, wz);
     let id = cells.get(key);
     if (id === undefined) {
       id = counts.length;
@@ -576,86 +618,95 @@ function quarterBy(m: THREE.Mesh, tile: Tile | null = null, side = SQUARE, wide 
   }
   if (counts.length < 2) {
     free(tag);
-    return [[m, keys[0] ?? squareOf(m, tile, side)]];
+    return [[m, keys[0] ?? fallback()]];
   }
-  const attrs = Object.entries(g.attributes) as Array<[string, THREE.BufferAttribute]>;
+  const attrs = Object.entries(g.attributes) as Array<[string, THREE.BufferAttribute | THREE.InterleavedBufferAttribute]>;
   const geos = counts.map(() => new THREE.BufferGeometry());
+  const fullPlain = !idx && start === 0 && end === pos.count && pos.count === n * 3;
   for (const [name, a] of attrs) {
-    const s = a.itemSize * 3, from = a.array, Ctor = from.constructor as new (k: number) => THREE.TypedArray;
+    const inter = (a as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute;
+    const from = inter ? (a as THREE.InterleavedBufferAttribute).data.array : a.array;
+    const Ctor = from.constructor as new (k: number) => THREE.TypedArray;
+    const item = a.itemSize;
+    const s = item * 3;
     const outs = counts.map((c) => new Ctor(c * s));
     const curs = new Int32Array(counts.length);
-    for (let t = 0; t < n; t++) {
-      const id = tag[t], dst = outs[id];
-      let o = curs[id];
-      for (let i = t * s, end = i + s; i < end; i++) dst[o++] = from[i];
-      curs[id] = o;
+    if (fullPlain && !inter) {
+      for (let t = 0; t < n; t++) {
+        const id = tag[t], dst = outs[id];
+        let o = curs[id];
+        for (let i = t * s, stop = i + s; i < stop; i++) dst[o++] = from[i];
+        curs[id] = o;
+      }
+    } else {
+      const stride = inter ? (a as THREE.InterleavedBufferAttribute).data.stride : item;
+      const offset = inter ? (a as THREE.InterleavedBufferAttribute).offset : 0;
+      for (let t = 0; t < n; t++) {
+        const id = tag[t], dst = outs[id];
+        let o = curs[id];
+        const base = start + t * 3;
+        for (let c = 0; c < 3; c++) {
+          const v = idx ? idx[base + c] : base + c;
+          const src = v * stride + offset;
+          for (let k = 0; k < item; k++) dst[o++] = from[src + k];
+        }
+        curs[id] = o;
+      }
     }
-    for (let id = 0; id < counts.length; id++) geos[id].setAttribute(name, new THREE.BufferAttribute(outs[id], a.itemSize, a.normalized));
+    for (let id = 0; id < counts.length; id++) geos[id].setAttribute(name, new THREE.BufferAttribute(outs[id], item, a.normalized));
   }
   free(tag);
   const parts = geos.map((part, id): [THREE.Mesh, string] => {
     const mesh = m.clone(false);
     mesh.geometry = part;
     mesh.userData = { ...m.userData };
-    m.parent!.add(mesh);
+    m.parent?.add(mesh);
     mesh.updateMatrixWorld(true);
     return [mesh, keys[id]];
   });
-  for (const [, a] of attrs) free(a.array);
+  if (releaseInput && fullPlain) {
+    for (const [, a] of attrs) if (!(a as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute) free(a.array);
+  }
   m.removeFromParent();
   return parts;
+}
+
+/** corners above which a wide mesh is cut */
+const WIDE = 20000;
+/** Cuts a wide mesh along the squares, triangle by triangle (or by whole building when `byBuilding` is given). */
+export function quarterBy(m: THREE.Mesh, tile: Tile | null = null, side = SQUARE, wide = WIDE, byBuilding?: Map<number, string>): Array<[THREE.Mesh, string]> {
+  const { geometry: g } = m;
+  const verts = g.index ? g.index.count : (g.getAttribute('position')?.count ?? 0);
+  if (verts <= (m.userData.lod ? 0 : wide)) return [[m, squareOf(m, tile, side)]];
+  const bldAttr = byBuilding ? g.getAttribute('aBld') : undefined;
+  return splitTriangles(
+    m,
+    (v0, wx, wz) => {
+      const bld = bldAttr ? bldAttr.getX(v0) - 1 : -1;
+      const key = bld >= 0 ? byBuilding!.get(bld) : undefined;
+      return key ?? square(wx, wz, tile, side);
+    },
+    () => squareOf(m, tile, side),
+    true,
+  );
 }
 function quarter(m: THREE.Mesh, tile: Tile | null = null, side = SQUARE, wide = WIDE): THREE.Mesh[] {
   return quarterBy(m, tile, side, wide).map(([mesh]) => mesh);
 }
 
 /** Splits a wide landmark mesh across an nx x nz grid over its world bounds so far wings switch to coarse independently. */
-function splitLandmark(m: THREE.Mesh, box: THREE.Box3, nx: number, nz: number): Array<[THREE.Mesh, string]> {
-  const { geometry: g } = m, n = g.getAttribute('position').count / 3, p = g.getAttribute('position').array, e = m.matrixWorld.elements;
-  const sx = nx / Math.max(1, box.max.x - box.min.x), sz = nz / Math.max(1, box.max.z - box.min.z);
-  const tag = new Uint8Array(n), counts = new Uint32Array(nx * nz);
-  for (let t = 0; t < n; t++) {
-    const i = t * 9, x = (p[i] + p[i + 3] + p[i + 6]) / 3, y = (p[i + 1] + p[i + 4] + p[i + 7]) / 3, z = (p[i + 2] + p[i + 5] + p[i + 8]) / 3;
-    const wx = e[0] * x + e[4] * y + e[8] * z + e[12], wz = e[2] * x + e[6] * y + e[10] * z + e[14];
-    const ix = Math.max(0, Math.min(nx - 1, Math.floor((wx - box.min.x) * sx)));
-    const iz = Math.max(0, Math.min(nz - 1, Math.floor((wz - box.min.z) * sz)));
-    const q = iz * nx + ix;
-    tag[t] = q;
-    counts[q]++;
-  }
-  const active: number[] = [];
-  for (let q = 0; q < counts.length; q++) if (counts[q]) active.push(q);
-  if (active.length < 2) {
-    free(tag);
-    const q = active[0] ?? 0;
-    return [[m, `${q % nx} ${Math.floor(q / nx)}`]];
-  }
-  const slot = new Int16Array(nx * nz).fill(-1);
-  active.forEach((q, k) => (slot[q] = k));
-  const attrs = Object.entries(g.attributes) as Array<[string, THREE.BufferAttribute]>;
-  const geos = active.map(() => new THREE.BufferGeometry());
-  for (const [name, a] of attrs) {
-    const s = a.itemSize * 3, from = a.array, Ctor = from.constructor as new (k: number) => THREE.TypedArray;
-    const outs = active.map((q) => new Ctor(counts[q] * s));
-    const curs = new Int32Array(active.length);
-    for (let t = 0; t < n; t++) {
-      const id = slot[tag[t]], dst = outs[id];
-      let o = curs[id];
-      for (let i = t * s, end = i + s; i < end; i++) dst[o++] = from[i];
-      curs[id] = o;
-    }
-    for (let id = 0; id < active.length; id++) geos[id].setAttribute(name, new THREE.BufferAttribute(outs[id], a.itemSize, a.normalized));
-  }
-  free(tag);
-  const parts = geos.map((part, id): [THREE.Mesh, string] => {
-    const mesh = m.clone(false);
-    mesh.geometry = part;
-    mesh.userData = { ...m.userData };
-    m.parent!.add(mesh);
-    mesh.updateMatrixWorld(true);
-    const q = active[id];
-    return [mesh, `${q % nx} ${Math.floor(q / nx)}`];
-  });
-  m.removeFromParent();
-  return parts;
+export function splitLandmark(m: THREE.Mesh, box: THREE.Box3, nx: number, nz: number): Array<[THREE.Mesh, string]> {
+  const spanX = box.max.x - box.min.x, spanZ = box.max.z - box.min.z;
+  const sx = Number.isFinite(spanX) && spanX > 1 ? nx / spanX : 0;
+  const sz = Number.isFinite(spanZ) && spanZ > 1 ? nz / spanZ : 0;
+  return splitTriangles(
+    m,
+    (_v0, wx, wz) => {
+      const ix = Number.isFinite(wx) ? Math.max(0, Math.min(nx - 1, Math.floor((wx - box.min.x) * sx))) : 0;
+      const iz = Number.isFinite(wz) ? Math.max(0, Math.min(nz - 1, Math.floor((wz - box.min.z) * sz))) : 0;
+      return `${ix} ${iz}`;
+    },
+    () => '0 0',
+    false,
+  );
 }

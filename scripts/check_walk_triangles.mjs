@@ -16,6 +16,26 @@ const req = createRequire(join(root, 'package.json'));
 const THREE = req('three');
 const out = join(tmpdir(), 'walk-tris-' + process.pid + '.mjs');
 
+const stubPlugin = {
+  name: 'stub-virtual',
+  setup(b) {
+    b.onResolve({ filter: /^virtual:fronts-index$/ }, () => ({ path: 'virtual:fronts-index', namespace: 'v' }));
+    b.onLoad({ filter: /.*/, namespace: 'v' }, () => ({
+      contents: 'export const BROUGHT = new Set(); export const HOUSE_STREETS = {}; export const LOAD_STREET = {};',
+    }));
+    b.onLoad({ filter: /src\/geometry\/(heroes|heroWorks)\.ts$/ }, async ({ path }) => {
+      let src = await readFile(path, 'utf8');
+      src = src.replace(/import\.meta\.glob<[\s\S]*?>\([^)]*\)/g, '{}');
+      return { contents: src, loader: 'ts' };
+    });
+    b.onLoad({ filter: /src\/geometry\/(builders|works)\.ts$/ }, async ({ path }) => {
+      let src = await readFile(path, 'utf8');
+      src = src.replace(/new URL\([^)]+\)/g, '""');
+      return { contents: src, loader: 'ts' };
+    });
+  },
+};
+
 await build({
   stdin: {
     resolveDir: join(root, 'src'),
@@ -35,6 +55,7 @@ await build({
       export { buildStephansdom } from './geometry/stephansdom';
       export { mergeStatic } from './geometry/mergeStatic';
       export { thinGround } from './geometry/thin';
+      export { quarterBy, splitLandmark } from './geometry/works';
       export { shapesIn } from './render/detail';
       export { isDense, taskFor } from './render/shapes';
       export { shape } from './render/weld';
@@ -45,8 +66,8 @@ await build({
     `,
   },
   bundle: true, format: 'esm', platform: 'node',
-  define: { 'import.meta.env': '{}' }, outfile: out, logLevel: 'error',
-  plugins: [await groundFiles(root)],
+  define: { 'import.meta.env': '{}', '__BUILD__': '""' }, outfile: out, logLevel: 'error',
+  plugins: [stubPlugin, await groundFiles(root)],
 });
 await stop();
 
@@ -91,39 +112,15 @@ function prepWelded(w) {
   return chunks;
 }
 
-function splitGrid(m, box, nx, nz) {
-  const g = m.geometry, pos = g.getAttribute('position');
-  if (!pos || g.index || pos.count < 3000) return [[m, 'all']];
-  const n = pos.count / 3, p = pos.array, e = m.matrixWorld.elements;
-  const sx = nx / Math.max(1, box.max.x - box.min.x), sz = nz / Math.max(1, box.max.z - box.min.z);
-  const tag = new Uint8Array(n), counts = new Uint32Array(nx * nz);
-  for (let t = 0; t < n; t++) {
-    const i = t * 9;
-    const lx = (p[i] + p[i + 3] + p[i + 6]) / 3, ly = (p[i + 1] + p[i + 4] + p[i + 7]) / 3, lz = (p[i + 2] + p[i + 5] + p[i + 8]) / 3;
-    const wx = e[0] * lx + e[4] * ly + e[8] * lz + e[12], wz = e[2] * lx + e[6] * ly + e[10] * lz + e[14];
-    const q = Math.max(0, Math.min(nz - 1, Math.floor((wz - box.min.z) * sz))) * nx + Math.max(0, Math.min(nx - 1, Math.floor((wx - box.min.x) * sx)));
-    tag[t] = q;
-    counts[q]++;
-  }
-  const active = [];
-  for (let q = 0; q < counts.length; q++) if (counts[q]) active.push(q);
-  if (active.length < 2) return [[m, 'q' + (active[0] ?? 0)]];
-  const attrs = Object.entries(g.attributes);
-  return active.map(q => {
-    const ng = new THREE.BufferGeometry();
-    for (const [name, a] of attrs) {
-      const s = a.itemSize * 3, from = a.array, dst = new from.constructor(counts[q] * s);
-      let o = 0;
-      for (let t = 0; t < n; t++) if (tag[t] === q) for (let k = t * s, end = k + s; k < end; k++) dst[o++] = from[k];
-      ng.setAttribute(name, new THREE.BufferAttribute(dst, a.itemSize, a.normalized));
-    }
-    const nm = m.clone(false);
-    nm.geometry = ng;
-    nm.userData = { ...m.userData };
-    nm.matrixWorld.copy(m.matrixWorld);
-    return [nm, 'q' + q];
-  });
-}
+// Track unexpected runtime/worker errors; never silently ignore build failures.
+const errors = [];
+const origErr = console.error;
+console.error = (...a) => {
+  const msg = a.map(String).join(' ');
+  if (msg.includes('computeBoundingSphere')) return;
+  errors.push(msg);
+  origErr(...a);
+};
 
 // 1. Streets: ground -2 -1 (Ring, Roses) and ground 0 -1 (Stephansplatz, Graben)
 const streetItems = [];
@@ -166,32 +163,41 @@ for (const tile of [[-1024, -512, -512, 0], [0, -512, 512, 0]]) {
   }
 }
 
-// 2. Houses: key dense squares (houses -4 -2 for Ring/Roses, houses 0 -1 / 0 -2 / 1 -1 near Graben & Stephansplatz)
+// 2. Houses: key dense squares (houses -4 -2 for Ring/Roses, houses 0 -1 / 0 -2 near Graben & Stephansplatz)
 const housePieces = [];
-const origErr = console.error;
-console.error = (...a) => { if (!String(a[0]).includes('computeBoundingSphere')) origErr(...a); };
 for (const id of ['houses -4 -2', 'houses 0 -1 / 0 -1', 'houses 0 -1 / 0 -2']) {
   const sec = secs.find(s => s.work.id === id);
   if (!sec) continue;
-  const groups = new Map();
+  const mine = new Set(sec.records);
+  const { group } = M.buildBuildings(records, b => !mine.has(number.get(b)), shops, roofs, facades, { fronts: M.FRONTS, pieces: M.PIECES, brought: new Set() });
+  group.updateMatrixWorld(true);
+  const byPiece = new Map();
+  let tile = null, byBuilding = null;
   if (!id.includes('/')) {
+    const [, gx, gz] = id.split(' ').map(Number);
+    tile = [gx * M.SQUARE, gz * M.SQUARE, (gx + 1) * M.SQUARE, (gz + 1) * M.SQUARE];
+    byBuilding = new Map();
     for (const i of sec.records) {
       const pts = records[i].outer;
-      const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
-      const cz = pts.reduce((s, p) => s + p[1], 0) / pts.length;
-      const k = `${id} ${Math.floor(cx / 128)} ${Math.floor(cz / 128)}`;
-      const arr = groups.get(k) ?? []; arr.push(i); groups.set(k, arr);
+      const cx = Math.max(tile[0], Math.min(tile[2] - 1, pts.reduce((s, p) => s + p[0], 0) / pts.length));
+      const cz = Math.max(tile[1], Math.min(tile[3] - 1, pts.reduce((s, p) => s + p[1], 0) / pts.length));
+      byBuilding.set(i, `${Math.floor(cx / (M.SQUARE / 2))} ${Math.floor(cz / (M.SQUARE / 2))}`);
     }
-  } else groups.set(id, sec.records);
-  for (const [, recs] of groups) {
-    const mine = new Set(recs);
-    const { group } = M.buildBuildings(records, b => !mine.has(number.get(b)), shops, roofs, facades, { fronts: M.FRONTS, pieces: M.PIECES, brought: new Set() });
-    group.updateMatrixWorld(true);
+  }
+  const raw = [];
+  group.traverse(o => { if (o.isMesh && !o.isInstancedMesh) raw.push(o); });
+  for (const m of raw) {
+    const parts = tile ? M.quarterBy(m, tile, M.SQUARE / 2, m.name === 'front' ? 0 : 2000, byBuilding) : [[m, id]];
+    for (const [part, key] of parts) {
+      if (!M.isDense(part, part.name === 'front' ? 0 : 700)) continue;
+      const arr = byPiece.get(key) ?? []; arr.push(part); byPiece.set(key, arr);
+    }
+  }
+  for (const [, list] of byPiece) {
     const bBox = new THREE.Box3();
     let area = 0, sum = 0;
     const meshes = [];
-    group.traverse(o => {
-      if (!o.isMesh || o.isInstancedMesh || !M.isDense(o, o.name === 'front' ? 0 : 700)) return;
+    for (const o of list) {
       const task = M.taskFor(o, 0, 0.55, 'shared');
       if (task.coarse) { task.coarse.walls = true; task.coarse.front = o.name === 'front'; }
       const r = M.shape(task);
@@ -200,13 +206,12 @@ for (const id of ['houses -4 -2', 'houses 0 -1 / 0 -1', 'houses 0 -1 / 0 -2']) {
         for (const ch of r.coarse.chunks) bBox.union(new THREE.Box3(new THREE.Vector3(...ch.box.slice(0, 3)), new THREE.Vector3(...ch.box.slice(3))).applyMatrix4(o.matrixWorld));
       }
       meshes.push({ fine: o.userData.fine, lod: o.userData.lod, faced: o.material.side === THREE.FrontSide, matrix: o.matrixWorld, near: prepWelded(r.near), coarse: prepWelded(r.coarse) });
-    });
+    }
     if (meshes.length) housePieces.push({ box: bBox, error: area ? Math.sqrt(sum / area) : 0, hasArea: area > 0, meshes });
   }
 }
-console.error = origErr;
 
-// 3. Large landmarks: Parlament, Burgtheater (60 m grid split) + Stephansdom
+// 3. Large landmarks: Parlament, Burgtheater (60 m grid split via real splitLandmark)
 const landmarkPieces = [];
 for (const buildFn of [() => M.buildParlament(data, data.buildings), () => M.buildBurgtheater(data, data.buildings)]) {
   const { group } = buildFn();
@@ -222,8 +227,12 @@ for (const buildFn of [() => M.buildParlament(data, data.buildings), () => M.bui
   const nx = Math.max(1, Math.round((wholeBox.max.x - wholeBox.min.x) / 60));
   const nz = Math.max(1, Math.round((wholeBox.max.z - wholeBox.min.z) / 60));
   const byCell = new Map();
-  for (const m of raw) for (const [nm, k] of splitGrid(m, wholeBox, nx, nz)) {
-    const arr = byCell.get(k) ?? []; arr.push(nm); byCell.set(k, arr);
+  for (const m of raw) {
+    const verts = m.geometry.index ? m.geometry.index.count : (m.geometry.getAttribute('position')?.count ?? 0);
+    const parts = verts > 3000 ? M.splitLandmark(m, wholeBox, nx, nz) : [[m, 'all']];
+    for (const [nm, k] of parts) {
+      const arr = byCell.get(k) ?? []; arr.push(nm); byCell.set(k, arr);
+    }
   }
   for (const [, list] of byCell) {
     const bBox = new THREE.Box3();
@@ -348,6 +357,8 @@ for (const sp of SPOTS) {
     ok: total <= sp.budget,
   });
 }
+console.error = origErr;
 console.table(rows);
+assert.equal(errors.length, 0, `unexpected build/worker errors: ${errors.join(' | ')}`);
 for (const r of rows) assert(r.ok, `${r.spot} selected ${r.total} triangles (budget ${r.budget})`);
 process.exit(0);
