@@ -45,6 +45,9 @@ DUPLICATES = {"8622452311", "6167346532", "839051925", "10553924709", "857606662
 
 # Fronts checked by eye where the nearest edge is the wrong one: OSM id -> building, edge, t
 PINNED = {
+    # Parémi, door left of the arch, 4.10 m from the left corner of Palais Nimptsch.
+    # https://commons.wikimedia.org/wiki/File:20250502_Palais_Nimptsch_Vienna.jpg
+    "n471037190": ("context-784", 3, 0.774),
     "n4946782429": ("w108563163", 0, 0.9),  # Kessnkeen
     "n478814056": ("w35336495", 14, 1.0),  # Bristol Restaurant
     "n4946782431": ("w108563163", 0, 0.437),  # Schnitzel One
