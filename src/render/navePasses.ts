@@ -280,7 +280,10 @@ void main() {
     float s = light( texelFetch( tPicture, clamp( i + ivec2( k == 0 ? 1 : k == 1 ? - 1 : 0, k == 2 ? 1 : k == 3 ? - 1 : 0 ), ivec2( 0 ), top ), 0 ).rgb );
     lo = min( lo, s ); hi = max( hi, s ); sum += s;
   }
-  float want = clamp( m + ( m - sum * 0.25 ) * uSharp, lo, hi );
+  // Bright tiles can drive a shaded dormer all the way to black if
+  // just one neighbour is black. Limit the negative sharpening lobe
+  // to one stop. The bright side and ordinary contrast are unchanged.
+  float want = clamp( m + ( m - sum * 0.25 ) * uSharp, max( lo, 0.5 * m ), hi );
   vec3 col = c.rgb * ( want / max( m, 1e-4 ) );
   col = ( col + textureLod( tMore, vAt, 0.0 ).rgb * uMore ) * uGain;
   float d = textureLod( tDepth, vAt, 0.0 ).r, z = metres( d );

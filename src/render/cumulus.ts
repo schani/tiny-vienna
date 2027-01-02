@@ -435,6 +435,11 @@ export class Cumulus {
           this.direct.set(mid / 255, (east - 128) / (127 * 320), (south - 128) / (127 * 320));
         })
         .finally(() => { this.waiting = false; });
+      // Three leaves the pack buffer bound across its fence wait, which
+      // prevents depth picking into a typed array. It rebinds the buffer
+      // itself before getBufferSubData.
+      const gl = this.renderer.getContext() as WebGL2RenderingContext;
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
     }
     if (sun.y <= 0) this.direct.set(1, 0, 0);
     veil.lerp(this.direct, 1 - Math.exp(-Math.min(dt, 0.1) / 0.8));
