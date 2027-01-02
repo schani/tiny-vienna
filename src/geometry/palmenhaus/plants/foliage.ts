@@ -1,3 +1,4 @@
+import { pseudostem } from './sheaths';
 import { Batch, V, offset, random, pi, pigment } from './kit';
 import { leaf, type Blade } from './blade';
 import { veins } from './pattern';
@@ -48,36 +49,9 @@ export async function foliage(b: Batch, sites: Site[]) {
         n = musa ? 8 : 19,
         top = offset(o, yaw, 0.016 * h, musa ? 0.46 * h : 0);
       if (musa) {
-        b.rod(o, offset(top, yaw, 0, -h * 0.1), h * 0.047, 0x81804a);
-        for (let j = 0; j < 7; j++) {
-          const a = j * 2.4;
-          b.rod(
-            offset(o, a, h * 0.021, 0),
-            offset(top, a, h * 0.029, (j - 5) * 0.011 * h),
-            0.022 * h,
-            j % 2 ? 0x95a04e : 0x778b4a,
-          );
-        }
+        pseudostem(b, o, h, yaw);
+        b.rod(o, top, 0.023 * h, 0x738343);
         leaf(b, m, 'banana', 0, top, yaw + 0.13, 1.47, 0.81, h * 0.54, h * 0.058, 0x97ba54);
-        b.rod(offset(top, yaw, 0, -0.14 * h), top, 0.015 * h, 0x9fba68);
-        for (let j = 0; j < 16; j++) {
-          const a = j * 2.4;
-          b.rod(
-            offset(o, a, h * 0.038, 0),
-            offset(top, a, h * 0.026, -R() * 0.18 * h),
-            0.008 * h,
-            j % 3 ? 0x9d9958 : 0x80603c,
-          );
-        }
-        for (let j = 0; j < 23; j++) {
-          const a = j * 2.4,
-            t = 0.03 + R() * 0.23;
-          const shoulder = offset(o, a, h * 0.046, h * t);
-          b.rod(offset(o, a, h * 0.047, 0), shoulder, 0.012 * h, j % 2 ? 0x967748 : 0xb49957);
-          const flap = offset(shoulder, a, 0.025 * h, -t * h * 0.24);
-          b.rod(shoulder, flap, 0.01 * h, 0x8f6c39);
-          b.rod(flap, offset(flap, a + 0.4, 0.015 * h, -t * h * 0.56), 0.0028 * h, 0x775132);
-        }
       }
       for (let i = 0; i < n; i++) {
         const t = i / n,

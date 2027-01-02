@@ -5,7 +5,7 @@ import type { Site } from './foliage';
 // The cover visible between the iron ribs. A permanent, closed inner mass
 // for each crown; the outer arcs of leaves emerge from it at street distance.
 // Keep the actual tall palm trunks and the direction of their lean.
-async function frame(sites: Site[], checkpoint: () => Promise<void>) {
+export async function frame(sites: Site[], checkpoint: () => Promise<void>) {
   const inner = new Batch(),
     leaves = new Batch(),
     rnd = random(542);
@@ -117,7 +117,7 @@ async function frame(sites: Site[], checkpoint: () => Promise<void>) {
 
 // Contract individual stems and leaves at their own origins, keeping all
 // geometry opaque. A single shared value per layer also works through glass.
-function presence(root: T.Group) {
+export function presence(root: T.Group) {
   const scale = { value: 1 },
     seen = new Set<T.Material>();
   root.traverse((obj) => {
@@ -144,7 +144,9 @@ function presence(root: T.Group) {
           // Diffuse bounce from neighbouring leaves under the glass.
           // Reflect it only on the lamina, never on fruit or the paths.
           #if NUM_DIR_LIGHTS > 0
-          totalEmissiveRadiance += diffuseColor.rgb * directionalLights[0].color * vec3(.023,.022,.005);
+          float throughLeaf=max(0.,-dot(normalize(vViewPosition),directionalLights[0].direction));
+          totalEmissiveRadiance += diffuseColor.rgb * directionalLights[0].color *
+            (vec3(.023,.022,.005)+vec3(.17,.145,.034)*throughLeaf*throughLeaf);
           #endif
           // G_LEAF supplies transmission. Keep shaded surfaces cool
           // green with some diffuse bounce from the surrounding soil.

@@ -75,6 +75,18 @@ export function canopy(b: Batch, m: Surface, site: Site) {
         t = j / 7,
         p = offset(fork, a, r * (0.49 - 0.32 * t), h * (0.11 + 0.38 * t));
       b.rod(fork, p, h * 0.009, 0x7b654f);
+      if (y < 1 && j < 4) {
+        const root = random(7345 + j + Math.floor(-x * 31));
+        for (let i = 0; i < 6; i++) {
+          let v = fork.clone().lerp(p, 0.46 + 0.53 * root());
+          const l = (v.y - y) * (0.36 + 0.62 * root());
+          for (let u = 0; u < 5; u++) {
+            const q = offset(v, root() * tau, 0.016 + 0.035 * root(), -l / 5);
+            b.rod(v, q, 0.009 - 0.0013 * u, i % 2 ? 0x795532 : 0x62543a, 0.89);
+            v = q;
+          }
+        }
+      }
       for (let k = 0; k < 8; k++) {
         const d = a + 1.9 * (R() - 0.5),
           q = offset(p, d, r * (0.17 + 0.35 * R()), h * (R() * 0.14 - 0.015));
@@ -126,7 +138,7 @@ export function undergrowth(b: Batch, m: Surface, site: Site) {
       const p = offset(o, R() * tau, r * R() * 0.77, h * R() * 0.32);
       b.put(
         'moss',
-        () => new T.SphereGeometry(1, 7, 4),
+        () => new T.SphereGeometry(1, 6, 3),
         b.solid,
         p,
         new V(0.63 * r, h, 0.49 * r),

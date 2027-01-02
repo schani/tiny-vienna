@@ -37,8 +37,8 @@ export function shoot(kind: Species, pairs = 10) {
       // Two changes of tangent. The tip of an outward twig can see
       // most of the vault, whereas the fork is shaded by the whole crown.
       const reach = Math.min(1, Math.hypot(a.x, a.z) * 3.1 + a.y * 0.45);
-      const tint = new T.Color(R() < 0.027 ? 0xb3a740 : col).multiplyScalar(
-        (0.13 + 0.83 * reach ** 2) * (0.65 + 0.65 * R()),
+      const tint = new T.Color(R() < 0.055 ? 0xdea13e : col).multiplyScalar(
+        (0.21 + 0.84 * reach ** 2) * (0.65 + 0.65 * R()),
       );
       const bend = 0.15 + 0.34 * R(),
         twist = 0.31 * R() - 0.155;
@@ -53,7 +53,7 @@ export function shoot(kind: Species, pairs = 10) {
       }
       return;
     }
-    const color = new T.Color(R() < 0.018 ? 0xc68537 : col).multiplyScalar(0.45 + 0.68 * R());
+    const color = new T.Color(R() < 0.052 ? 0xc68537 : col).multiplyScalar(0.45 + 0.68 * R());
     const curl = kind === 'dracaena' ? 0.74 : 0.19 + R() * 0.28;
     const fan = kind === 'caryota',
       N = kind === 'dracaena' ? 7 : kind === 'calathea' ? 5 : 3;
@@ -98,8 +98,8 @@ export function shoot(kind: Species, pairs = 10) {
           b.clone().lerp(tip, 0.11 + j * (0.88 / (pairs - 1))),
           a + (j % 2 ? 1 : -1) * (0.52 + 0.89 * R()),
           R() * 0.96 - 0.17,
-          0.178 + 0.059 * R(),
-          0.183,
+          0.119 + 0.152 * R(),
+          0.113 + 0.092 * R(),
           i > 4 ? 0x819956 : 0x598145,
         );
     }
@@ -135,8 +135,8 @@ export function shoot(kind: Species, pairs = 10) {
         start,
         a,
         0.08 + 1.38 * t,
-        cane ? 0.71 - 0.18 * t : 0.38 + 0.16 * R(),
-        cane ? 0.118 : 0.235,
+        cane ? 0.71 - 0.18 * t : 0.27 + 0.32 * R(),
+        cane ? 0.118 : 0.126 + 0.166 * R(),
         cane ? 0x788c59 : 0x9ac46e,
       );
     }
@@ -153,7 +153,7 @@ export async function understory(group: T.Group, checkpoint: () => Promise<void>
     models = new Map<Species, T.BufferGeometry>();
   for (const k of species) {
     maps.set(k, k === 'fig' ? await sprig() : pigment(await veins(k), true));
-    models.set(k, shoot(k));
+    models.set(k, shoot(k, 9));
     await checkpoint();
   }
   function plant(k: Species, x: number, y: number, z: number, s: number, yaw = R() * 6.28) {
@@ -271,13 +271,26 @@ export async function understory(group: T.Group, checkpoint: () => Promise<void>
           () =>
             shape([0, 0, 0, -1, 0.3, 0.42, 0, 0.08, 0.56, 1, 0.31, 0.54, 0, 0.39, 1], [0, 1, 2, 0, 2, 3, 1, 4, 2, 2, 4, 3]),
           litter.solid,
-          offset(toe, d, -0.079, 0.014),
-          new V(0.039, 0.032, 0.1 + R() * 0.08),
+          offset(toe, d, -0.11, 0.011),
+          new V(0.032 + 0.024 * R(), 0.068, 0.09 + R() * 0.14),
           q,
           j % 2 ? 0x895e35 : 0xb99848,
         );
       }
     }
+  }
+  // The path under the Musa in tour 3f. Lower prayer plants give way
+  // to arching strap leaves and the divided fans of the fishtail palm.
+  for (const [x, z, h] of [
+    [-41.65, -4.91, 0.86],
+    [-42.61, -4.72, 1.06],
+    [-43.5, -4.91, 0.74],
+    [-44.32, -4.63, 1.12],
+    [-45.6, -4.82, 0.68],
+  ]) {
+    plant('dracaena', x, 0.884, z, h);
+    plant('caryota', x, 0.886, z + 0.19, 0.46 * h, Math.PI + 0.31 * R());
+    plant('calathea', x - 0.24, 0.88, z - 0.24, 0.85 * h);
   }
   // 5f, the bank below the papaya label. 6f, the two raised planting
   // pockets on the outer edges of the hollow log and the rock by the steps.
@@ -314,8 +327,8 @@ export async function understory(group: T.Group, checkpoint: () => Promise<void>
         const base = mesh.instanceMatrix.array.slice(),
           n = mesh.count,
           c = mesh.boundingSphere!.center;
-        const core = Math.ceil(n * 0.17),
-          mid = Math.ceil(n * 0.46);
+        const core = Math.ceil(n * 0.15),
+          mid = Math.ceil(n * 0.43);
         let previous = -1;
         thin.push((x, y, z) => {
           const d = Math.hypot(c.x - x, c.y - y, c.z - z),

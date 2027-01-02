@@ -1,3 +1,4 @@
+import { entrance } from './entrance';
 import { palmBark } from './reeds';
 import { ivy } from './ivy';
 import { understory } from './understory';
@@ -59,7 +60,10 @@ export async function build(ctx: { checkpoint: () => Promise<void> }) {
   const detail = details();
   cloud.group.visible = false;
   const plants = garden(),
-    trees = restaurant.plants as Site[];
+    all = restaurant.plants as Site[],
+    door = all.filter((s) => s.z === -0.65 && Math.abs(s.x + 16.95) < 3),
+    trees = all.filter((s) => !door.includes(s));
+  const doorway = await entrance(root, door, ctx.checkpoint);
   await foliage(b, plants);
   await atlas(b, -55, 2.62, -5.19, pi);
   for (const m of b.meshes()) {
@@ -82,6 +86,7 @@ export async function build(ctx: { checkpoint: () => Promise<void> }) {
   const brasserieLayer = await layers(root, restaurantRoom, trees, true, ctx.checkpoint);
   detail.ready(root, restaurantRoom);
   flights.set(root, (t, n, x, y, z, inside) => {
+    doorway(x, z);
     butterflyLayer(x, y, z, inside);
     brasserieLayer(x, y, z, inside);
     detail.update(x, y, z, inside);

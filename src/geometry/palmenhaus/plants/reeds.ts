@@ -64,19 +64,20 @@ export async function screens(b: Batch, fig: T.Material) {
         const a = Math.PI + (x < -32 ? -1 : i % 2 ? 1 : -1) * (0.88 + 0.46 * R()),
           end = offset(at, a, 0.18 + 0.37 * R(), 0.11 + 0.17 * R());
         b.rod(at, end, 0.004, 0x698449);
-        for (let k = 0; k < 11; k++) {
-          const tip = at.clone().lerp(end, (k + 1) / 11);
+        const n = 6 + Math.floor(R() * 7);
+        for (let k = 0; k < n; k++) {
+          const tip = at.clone().lerp(end, (k + 0.56 + 0.44 * R()) / n);
           leaf(
             b,
             m,
             'lance',
             k % 3,
             tip,
-            a + (k % 2 ? 0.54 : -0.54),
-            0.65 - 0.058 * k + R() * 0.45,
+            a + (k % 2 ? 1 : -1) * (0.31 + 0.67 * R()),
+            0.52 - (0.94 * k) / n + R() * 0.69,
             R() - 0.5,
-            0.19 + 0.12 * R(),
-            0.042 + R() * 0.026,
+            0.092 + 0.117 * R(),
+            0.014 + R() * 0.019,
             k < 8 ? 0x658057 : 0x819854,
           );
         }

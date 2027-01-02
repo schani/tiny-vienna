@@ -108,12 +108,30 @@ for (const [name, x, y, z] of [
   console.log(name, result);
   assert(result.triangles <= ({ outside: 60000, outside40: 15000, outside120: 0 }[name] ?? 1000000));
 }
+// Crossing the café sill should retain both trunks and both crowns.
+const pair = new Map();
+for (const z of [5.54, 5.091, 5.089, 4.2, 3.1]) {
+  const result = count(-16.95, 2.47, z, z < 5.09);
+  if (z > 5.09) {
+    console.log('doorway', result);
+    assert(result.triangles <= 60000);
+  }
+  const seen = new Set();
+  g.traverseVisible((m) => {
+    if (!['entrance palm', 'entrance fig', 'entrance twigs', 'arching pinnae'].includes(m.name)) return;
+    if (pair.has(m.name)) assert.equal(pair.get(m.name), m.uuid);
+    pair.set(m.name, m.uuid);
+    seen.add(m.name);
+  });
+  assert.equal(seen.size, 4);
+}
 // Sample the four faces of each official tour viewpoint. The ceiling
 // below includes the little shadow hulls and even the obscured far beds.
 let visible = 0;
 for (const [x, y, z] of [
   [-51.04, 2.47, -6.08],
   [-41.85, 2.46, -6.82],
+  [-40, 2.47, -6.7],
   [-37, 2.48, -5.9],
   [-46.83, 2.47, 0.02],
   [-50.27, 5.59, -5.92],
@@ -121,8 +139,8 @@ for (const [x, y, z] of [
 ]) {
   for (let i = 0; i < 16; i++) visible = Math.max(visible, count(x, y, z, true, (i * Math.PI) / 8).triangles);
 }
-console.log('Peak in 96 views', visible);
-assert(visible <= 700000);
+console.log('Peak in 112 views', visible);
+assert(visible <= 691946);
 // Test every instance (both inside and outside batches), even if hidden
 // at the current viewing position. Section coordinates are the steelwork
 // survey used by the exterior model, in metres along Z then Y.

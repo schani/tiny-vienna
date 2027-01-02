@@ -15,8 +15,8 @@ export function blade(kind: Blade, variant: number) {
     fern = kind === 'fern',
     heart = kind === 'pothos' || kind === 'alocasia',
     long = kind === 'palm';
-  const n = banana ? 52 : fern ? 34 : heart ? 15 : long ? 5 : 4,
-    w = banana ? 5 : fern ? 4 : heart ? 4 : 1;
+  const n = banana ? 22 : fern ? 34 : heart ? 15 : long ? 5 : 4,
+    w = banana ? 2 : fern ? 4 : heart ? 4 : 1;
   const R = random(6161 * variant + 43461),
     curl = (banana ? 0.47 : fern ? 0.43 : long ? 0.26 : 0.16) * (0.7 + R() * 0.62),
     twist = R() - 0.5;
@@ -28,7 +28,7 @@ export function blade(kind: Blade, variant: number) {
     const strip: number[] = [];
     rows.push(strip);
     const tears = new Set<number>();
-    if (banana) for (let j = 0; j < variant + (variant > 1 ? 1 : 0); j++) tears.add(7 + Math.floor(R() * (n - 11)));
+    if (banana) for (let j = 0; j < variant + (variant > 1 ? 1 : 0); j++) tears.add(3 + Math.floor(R() * (n - 5)));
     let drop = 0,
       prev = -1;
     for (let i = 0; i <= n; i++) {
@@ -89,7 +89,8 @@ export function blade(kind: Blade, variant: number) {
     }
   }
   const g = shape(pos, idx, uv, rgb);
-  g.userData.far = fold(g, rows, banana ? 17 : fern ? 8 : heart ? 5 : 2);
+  // Preserve the discontinuities between torn banana strips at every distance.
+  if (!banana) g.userData.far = fold(g, rows, fern ? 8 : heart ? 5 : 2);
   return g;
 }
 export function leaf(
