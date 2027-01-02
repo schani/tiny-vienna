@@ -1,3 +1,4 @@
+import { cafeDatum, cafeFloor } from '../geometry/palmenhaus/lamps';
 import { greenhouse } from './greenhouse';
 import { rock } from '../geometry/wallStone';
 import { ROTUNDA } from '../geometry/heroes/hofburgWays';
@@ -28,6 +29,7 @@ export const GRID_CURVE = 1.6;
 export const SUN_MOST = 1.0;
 
 export const G = {
+  gCafeDatum: cafeDatum,
   gSky: { value: null as THREE.Texture | null },
   gSkyBounce: { value: null as THREE.Texture | null },
   gSunBounceA: { value: null as THREE.Texture | null },
@@ -197,7 +199,7 @@ uniform float uHeapsHere, gCoverSky;
 ${FOLD}
 ${TWILIGHT}
 #endif
-uniform float gOn, gLampOn, gLampMix, gSunMix, gOpen, gSkyPower, gTime, gClouds, gSnow, gWet, gClose, gFlood, gBlades;
+uniform float gCafeDatum, gOn, gLampOn, gLampMix, gSunMix, gOpen, gSkyPower, gTime, gClouds, gSnow, gWet, gClose, gFlood, gBlades;
 /** what the sun itself adds to the colour */
 vec3 gSunPart = vec3( 0.0 );
 // how far what is seen lies behind the surface that is drawn, along the sight line in metres
@@ -1472,7 +1474,7 @@ float gAbove = gW.y - gStreet( gW.xz );
   totalEmissiveRadiance *= gLampOn;
 #elif defined(G_HOTHOUSE_WALL)
   // Warm limewash with a narrow contact shadow under the cornice.
-  vec2 plaster = vec2(housePoint(gW).x, gW.y-4.07);
+  vec2 plaster = vec2(housePoint(gW).x, gW.y-gCafeDatum+${cafeFloor});
   // Spill around the three diffusers on the rear wall (gallery.ts).
   vec2 lamp = plaster.x < -57.17 ? vec2(-62.43,3.78) :
     (plaster.x < -46.305 ? vec2(-51.91,5.91) : vec2(-40.7,3.64));

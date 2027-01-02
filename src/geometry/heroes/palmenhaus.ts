@@ -892,9 +892,9 @@ function wing(p: Part, g: Glass, lamp: Part, dir: 1 | -1) {
   if (dir > 0) {
     const lining = p.tint.length;
     butterflyCove(p, g, w0, w1, ribs);
-    p.flat('gardenLining#efece6', w0, w1, 0, 8.35, BACK + 0.35);
     p.on([w0, 1], [w0, BACK + 0.35], (q, l) => q.flat(PLASTER, 7.25, l, 0, 8.35, 0.05));
     for (let i = lining; i < p.tint.length; i++) p.tint[i] = 'house' + p.tint[i].slice(p.tint[i].indexOf('#'));
+    p.flat('gardenLining#efece6', w0, w1, 0, 8.35, BACK + 0.35);
     return;
   }
   // The stone pavilion stops short of the back wall. Close that last

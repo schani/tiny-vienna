@@ -127,6 +127,19 @@ Sample field(P p, bool base = false) {
   F shoulder = box(x, y - 4.14f, z + 3.29f, 1.66f, .83f, .61f, .32f);
   shoulder = max(shoulder, y - 4.93f + .17f * x - .13f * (z + 3.3f));
   rock = soft(soft(rock, parapet, .12f), shoulder, .19f);
+  // Baumbrücke, right face. The stone facing wraps around the turn,
+  // leaving the two stair heads and the cable chase in the wall clear.
+  if (z < -4.61f) {
+    F crest = 5.47f + .31f * noise(1.42f * x, 0, 0) +
+              .12f * noise(5.1f * x, 0, 1) + .14f * sinf(2.8f * x);
+    F bank = box(x, y - 4.48f, z + 5.57f, 3.71f, 1.42f, .34f, .18f);
+    bank = max(bank, y - crest + .34f * (z + 5.53f));
+    rock = soft(rock, bank, .14f);
+  }
+  if (z < -1.55f && z > -4.42f && u > -.2f) {
+    F turn = box(u - 1.38f, y - 4.21f, z + 3.12f, .64f, .94f, .80f, .51f);
+    rock = soft(rock, turn + .08f * (z + 3.12f), .22f);
+  }
   const F bole =
       segment(p, {.72f, 3.91f, -4.26f}, {1.91f, 4.02f, -.18f}, 1.01f, 1.08f);
   const F radial = sqrtf(sq(u) + sq(z));
@@ -277,7 +290,9 @@ Sample field(P p, bool base = false) {
     F lower = 4.76f - y + .055f * sinf(x * 6.71f + z * 1.9f);
     mass = cut(mass, max(lower, corner), .116f);
   }
-  mass = max({mass, .57f - y, -5.76f - z, fabsf(x) - 4.87f, z - 2.58f});
+  mass = max({mass, .57f - y, -5.59f - z, fabsf(x) - 4.87f, z - 2.58f});
+  // The rock cladding stops at the inside face of the limestone wall.
+  if (z < -4.83f && y > 3.76f) mass = max(mass, z + 5.16f);
   return {mass, bark, seam, grain, wet, exposed};
 }
 struct Vertex {
@@ -381,7 +396,7 @@ int main() {
         int n = i + j * W + layer;
         F x = X[i], y = Y[j], z = Z[k];
         // Avoid the entire empty volume above the two arch spans.
-        val[n] = y > 5.12f && (z < -1.59f || z > 1.59f ||
+        val[n] = y > 6.05f && (z < -1.59f || z > 1.59f ||
                                fabsf(fabsf(x) - 2.5f) > 1.55f)
                      ? 1
                      : field({x, y, z}).distance;

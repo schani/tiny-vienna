@@ -1,5 +1,6 @@
 // Walk the two real openings, foyer, entire lower circuit and the raised crossing.
 // The same forward shoulder probes are used in Walk.go. No renderer is needed.
+import { mockCanvas } from './walk_models.mjs';
 import { build } from 'esbuild';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
@@ -29,14 +30,15 @@ export const floor=(x,z,y)=>beds.free(x,z) && passage(x,z,y,house,cafe,outside)
 export {house}
 export { glasshouseEyes } from ${JSON.stringify(resolve("src/geometry/palmenhaus/eyes.ts"))}
 export { greenhouse } from ${JSON.stringify(resolve('src/render/greenhouse.ts'))}
-export { toWorld, ORIGIN } from ${JSON.stringify(resolve('src/geometry/terrace.ts'))}
+export { buildPalmenhaus } from '../heroes/palmenhaus'
+export { toWorld, ORIGIN, PALMENHAUS_ID } from ${JSON.stringify(resolve('src/geometry/terrace.ts'))}
 export { PerspectiveCamera, Raycaster } from 'three'
 `,
     loader: 'ts',
     resolveDir: base,
   },
 });
-const { floor, way, halfWidth, house, greenhouse, glasshouseEyes, toWorld, ORIGIN, PerspectiveCamera, Raycaster } = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
+const { buildPalmenhaus, PALMENHAUS_ID, floor, way, halfWidth, house, greenhouse, glasshouseEyes, toWorld, ORIGIN, PerspectiveCamera, Raycaster } = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
 // A reversed rotation used to put the whole glasshouse outside the
 // shader's probe grid. Round-trip the actual coefficients sent to GLSL.
 const [, sin, cos] = greenhouse.match(/const vec2 garden = vec2\(([^,]+),([^)]+)\)/).map(Number);
@@ -165,6 +167,17 @@ globalThis.fetch = async (url) => {
 };
 const checkpoint = async () => {};
 const group = await house.build({ checkpoint });
+mockCanvas();
+const shell = buildPalmenhaus({ buildings: [{ id: PALMENHAUS_ID }] }, []);
+// The interior paint pass used to overwrite the special receiver
+// material, leaving the lamps on but their wall completely unlit.
+function flagged(root, key) {
+  let count = 0;
+  root.traverse((m) => { if (m.material?.defines?.[key] !== undefined) count++; });
+  return count;
+}
+assert(flagged(shell, 'G_HOTHOUSE_WALL') > 0);
+assert.equal(flagged(group, 'G_HOTHOUSE_LAMP'), 3);
 group.updateMatrixWorld(true);
 let draws = 0,
   triangles = 0,
@@ -179,6 +192,7 @@ const buffers = new Set();
 let wood = 0,
   heartwood = 0,
   parapet = 0,
+  rear = 0,
   boards = 0,
   screws = 0;
 const profile = Array.from({ length: 63 }, () => []);
@@ -218,6 +232,7 @@ group.traverse((m) => {
       if (radius < 1.45 && v < -0.74 && y > 1.4 && y < 3.24 && color.getX(j) > 1.85 * color.getY(j) && color.getY(j) > 1.5 * color.getZ(j) && color.getX(j) > 0.16) heartwood++;
       // A bake shortcut used to slice the upper ledge off at y = 4.25.
       if (x > -53.7 && x < -51.3 && z > -7.65 && z < -6.62 && y > 4.65) parapet++;
+      if (z < -9 && y > 5.1 && x > -56 && x < -49) rear++;
       rock++;
       wood += g.attributes.woodShare.getX(j);
       if (y > 1.04 && y < 2.79) assert(clear(x, z, -56.4, -6.69, -48.4, -6.62) > 0.39 ** 2, `arch ${x},${y},${z}`);
@@ -267,6 +282,7 @@ house.dispose(group);
 assert(wood > rock * 0.15 && wood < rock * 0.9 && bytes <= 6e6);
 const grooves = profile.filter((row) => row.length > 2 && Math.max(...row) - Math.min(...row) > 0.018).length;
 console.log({ count, draws, triangles, bytes, rock, cafe, plants, terrace, boards, screws, heartwood, grooves, parapet });
+assert(rear > 100, 'missing stone facing along rear wall of 6r');
 assert(parapet > 50, 'missing rock return above the upper landing');
 assert.equal(boards, 2 * 18 * 2);
 assert.equal(screws, boards * 2);
