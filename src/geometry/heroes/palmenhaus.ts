@@ -47,7 +47,7 @@ const BACK = -9.8;
 const at = (cx: number, cy: number, r: number, a: number): Pt2 => [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 
-/** Panes: one repeat of the texture is one light between glazing bars. */
+/** Integer UVs mark the divisions between neighbouring panes. */
 class Glass {
   pos: number[] = [];
   uv: number[] = [];
@@ -108,9 +108,13 @@ const wreath = (p: Part, m: Mat, x: number, y: number, z: number, r: number, t: 
 
 function ionic(p: Part, x: number, z: number, y0: number, y1: number, r: number) {
   p.column(STONE, x, z, y0, y1, r, 24, r * 1.6);
+  for (let j = -4; j <= 4; j++) {
+    const u = x + j * r * 0.26;
+    p.box(ROUGH, u - 0.012, u + 0.012, y1 - r * 0.33, y1 - 0.02, z + r * 1.35, z + r * 1.38);
+  }
   for (const s of [-1, 1]) {
     p.arc(STONE, x + s * r * 1.05, y1 - r * 0.85, 0, r * 0.48, z - r * 0.9, z + r * 1.05, 0, 2 * Math.PI, 18);
-    carve(p, STONE, [scroll(x + s * r * 1.05, y1 - r * 0.85, z + r * 1.06, r * 0.44, s > 0 ? Math.PI / 2 : Math.PI / 2, s * 1.4, r * 0.1)], 1);
+    carve(p, STONE, [scroll(x + s * r * 1.05, y1 - r * 0.85, z + r * 1.06, r * 0.44, Math.PI / 2, s * 1.4, r * 0.1)], 1);
   }
 }
 
@@ -205,7 +209,7 @@ function pavilion(p: Part, g: Glass, butterflies: boolean) {
       q.box(IRON, x, x + 0.88, 0, 0.75, z - 0.05, z + 0.06, true);
     }
     h.flat(-1.8, 1.8, 3.55, 5.5, z, 8, 2);
-  } else h.flat(-1.8, 1.8, 0.75, 5.5, z, 6, 4);
+  } else h.flat(-1.8, 1.8, 0.75, 5.5, z, 8, 4);
   for (const i of range(12)) {
     const [a, b] = [-1.8 * Math.cos(i * Math.PI / 12), -1.8 * Math.cos((i + 1) * Math.PI / 12)];
     const top = (x: number) => 5.5 + Math.sqrt(Math.max(0, 1.8 ** 2 - x * x));
@@ -215,6 +219,11 @@ function pavilion(p: Part, g: Glass, butterflies: boolean) {
   if (!butterflies) for (const s of [-1, 1]) q.arc(IRON_DARK, s * 0.45, 0.4, 0.2, 0.26, z + 0.06, z + 0.09, 0, 2 * Math.PI, 24);
   for (const x of [-1.76, -0.92, 0, 0.92, 1.76]) q.box(IRON, x - 0.05, x + 0.05, butterflies && !x ? 3.55 : 0, x || butterflies ? 5.6 : 3.6, z, z + 0.12, true);
   for (const y of [3.55, 4.7]) q.box(IRON, -1.8, 1.8, y - 0.06, y + 0.06, z, z + 0.14);
+  for (let i = -3; i <= 3; i++) {
+    const x = i * 0.45;
+    q.box(IRON, x - 0.022, x + 0.022, 5.48, 5.5 + Math.sqrt(1.75 ** 2 - x ** 2), z - 0.03, z + 0.05, true);
+  }
+  q.box(IRON, -1.54, 1.54, 6.27, 6.33, z - 0.03, z + 0.04, true);
   q.arc(IRON, 0, 5.5, 1.68, 1.8, z, z + 0.12, 0, Math.PI, 24);
   for (const i of range(4)) festoon(q, IRON, -1.8 + i * 0.9, -0.9 + i * 0.9, 4.66, 0.22, z + 0.16, 0.07);
   if (butterflies) {
@@ -237,11 +246,14 @@ function pavilion(p: Part, g: Glass, butterflies: boolean) {
     q.on([-PAV, zf], [-PAV, -PAV], (f, l) => f.flat(PLASTER, 0, l, 0, 8.6, 0.01));
     q.on([PAV, -PAV], [PAV, zf], (f, l) => f.wall(PLASTER, 0, l, 0, 8.6, [{ x: PAV, w: 2.7, lo: 0.9, hi: 3.5 }], 0.28, 0));
     q.on([PAV, zf], [-PAV, zf], (f, l) => archWall(f, PLASTER, 0, l, 0, 8.6, [{ ...PAV_DOOR, x: PAV }], 0.7, 0));
-    q.quad(PLASTER, [-PAV, 8.6, -PAV], [PAV, 8.6, -PAV], [PAV, 8.6, zf], [-PAV, 8.6, zf]);
   } else {
+    for (const side of [-1, 1]) {
+      q.on([side * PAV, -side * PAV], [side * PAV, side * PAV], (f, l) => f.flat(PLASTER, 0, l, 0, 8.6, 0.01));
+    }
     q.box('#686453', -PAV, PAV, 0, 0.14, -PAV, zf, true);
     for (const s of [-1, 1]) palm(q, s * 1.6, 0.14, -1, 4.1 + s * 0.4, s * 3);
   }
+  q.quad(PLASTER, [-PAV, 8.6, -PAV], [PAV, 8.6, -PAV], [PAV, 8.6, zf], [-PAV, 8.6, zf]);
   q.flat('#847f71', -PAV, PAV, 0, 8.6, -PAV + 0.12);
   // columns, entablature, keystone
   const ring = block(-PAV, PAV, -PAV, PAV);
@@ -261,7 +273,18 @@ function pavilion(p: Part, g: Glass, butterflies: boolean) {
     q.box(STONE, s * 1.62 - 0.14, s * 1.62 + 0.14, 9.9, 11.2, zf + 0.05, zf + 0.2);
   }
   q.box(STONE, -2.45, 2.45, 9.4, 11.35, zf - 0.6, zf + 0.05);
-  q.box('#7fa28f', -1.35, 1.35, 9.95, 11.1, zf + 0.05, zf + 0.12);
+  // The bowed copper panel hangs between the garland figures (032).
+  const edge = (x: number) => 0.16 * (1 - (x / 1.35) ** 2);
+  for (const i of range(12)) {
+    const a = -1.35 + 0.225 * i, b = a + 0.225;
+    const point = (x: number, y: number, d: number): V3 => [x, y + edge(x), zf + d + edge(x) * 0.55];
+    q.quad('#8c9c84', point(a, 9.83, 0.11), point(b, 9.83, 0.11), point(b, 10.98, 0.11), point(a, 10.98, 0.11));
+    for (const y of [9.83, 10.98]) q.limb(ROUGH, point(a, y, 0.13), point(b, y, 0.13), 0.053, 0.053, 5);
+  }
+  for (const s of [-1, 1]) {
+    const x = s * 1.47;
+    q.lathe(ROUGH, [[0.1, 9.78], [0.14, 10.03], [0.07, 10.31], [0.14, 10.42], [0.09, 10.82], [0.13, 11.04]], x, zf + 0.16, 10);
+  }
   lionHead(q, 0, 7.85, zf + 0.35, 0.42);
   carve(q, ROUGH, [-1, 1].flatMap((s) => range(4).map((i) => leaf([[s * 0.3, 7.7, zf + 0.12], [s * (0.8 - i * 0.05), 7.68 + i * 0.14, zf + 0.2], [s * (1.3 - i * 0.12), 7.5 + i * 0.27, zf + 0.1]], 0.12))));
 
@@ -340,7 +363,7 @@ function wing(p: Part, g: Glass, lamp: Part, dir: 1 | -1) {
   const [za, ya] = WING[k - 1], [zb, yb] = WING[k];
   const face = za + (zb - za) * (head - ya) / (yb - ya);
   const joint: Pt2 = [face, head];
-  g.flat(e0, e1, 0.96, head, face, 5, 7);
+  g.flat(e0, e1, 0.96, head, face, 0, 0);
   g.sheet(e0, e1, [joint, ...WING.slice(k)], 5, 0.62);
   p.box(IRON, e0, e1, 6.7, head + 0.03, face - 0.09, face + 0.15, true);
   for (const y of [1, 2.3, 3.2, 5.05]) p.box(IRON, e0, e1, y - 0.05, y + 0.05, face - 0.05, face + 0.09, true);
@@ -389,6 +412,10 @@ function wing(p: Part, g: Glass, lamp: Part, dir: 1 | -1) {
   for (const [a, b] of [span(-66.9, -52.6), span(-49.2, HALL - HALL_END)]) {
     p.box(STONE, a, b, 0, 0.85, 2.4, 3.35);
     p.box(STONE, a, b, 0.85, 0.97, 2.4, 3.45);
+    for (let x = a + 1.8; x < b - 0.65; x += 4.33) {
+      p.flat(BLACK, x - 0.38, x + 0.38, 0.38, 0.77, 3.36);
+      for (const j of range(6)) p.box(IRON_DARK, x - 0.38, x + 0.38, 0.39 + 0.065 * j, 0.415 + 0.065 * j, 3.36, 3.4);
+    }
     p.box(ROUGH, a, b, 0, 0.32, 3.35, 3.75);
   }
   for (const u of ribs.slice(1)) {
@@ -432,13 +459,24 @@ function wing(p: Part, g: Glass, lamp: Part, dir: 1 | -1) {
   const slope: Pt2[] = [[zr - 1.5, yr], [BACK + 0.35, 8.35]];
   const [b0, b1] = span(pavilionEdge, HALL - HALL_END);
   strap(p, SHEET, b0, b1, slope, 0.01);
-  // The sheet metal has an inner face. Close the eaves against the rear masonry.
-  p.quad(IRON_DARK, [b1, yr - 0.03, zr - 1.5], [b0, yr - 0.03, zr - 1.5], [b0, 8.32, BACK + 0.35], [b1, 8.32, BACK + 0.35]);
+  // Close the eaves against the rear masonry.
   p.box(IRON_DARK, b0, b1, 8.21, 8.39, BACK + 0.1, BACK + 0.5, true);
   p.box(IRON_DARK, b0, b1, yr - 0.13, yr, zr - 1.5, zr, true);
   for (const u of ribs.slice(1)) if (X(u) > b0 && X(u) < b1) strap(p, IRON, X(u) - 0.1, X(u) + 0.1, slope, 0.14);
   for (const u of [-55, -46.6, -42.3, -38]) p.box(BLACK, X(u) - 0.35, X(u) + 0.35, 8.8, 9.75, -8.9, -8.3, true);
 
+  // Fit the upper return to the same curved edge as the last roof sheet.
+  // Below this the pavilion wall encloses the vestibule and airlock.
+  const end = X(pavilionEdge);
+  const outline: Pt2[] = [joint, ...WING.slice(k), ...slope];
+  for (let j = 1; j < outline.length; j++) {
+    const [za, ya] = outline[j - 1], [zb, yb] = outline[j];
+    const base = 8.35;
+    if (yb <= base && ya <= base) continue;
+    const start = ya < base ? za + (zb - za) * (base - ya) / (yb - ya) : za;
+    g.quad([end, base, start], [end, base, zb], [end, yb, zb], [end, Math.max(ya, base), start], 0, 0, 1, 1);
+    if (yb > base) p.limb(IRON, [end, base, zb], [end, yb, zb], 0.029, 0.029, 4);
+  }
   // The public greenhouse and entrance have independent walkable floors.
   if (dir > 0) {
     p.flat(PLASTER, w0, w1, 0, 8.35, BACK + 0.35);
@@ -495,7 +533,7 @@ const LANTERN_SECTION: Pt2[] = [[ARCH_Z + LANTERN, CROWN], ...range(7).map((i): 
 function gable(p: Part, g: Glass) {
   const inner = 5.35;
   const n = 20;
-  g.flat(-inner, inner, 0.95, SPRING, 0, 12, 7);
+  g.flat(-inner, inner, 0.95, SPRING, 0, 0, 0);
   for (const i of range(n)) {
     const [a, b] = [-inner * Math.cos(Math.PI * i / n), -inner * Math.cos(Math.PI * (i + 1) / n)];
     const top = (x: number) => Math.sqrt(Math.max(0, inner * inner - x * x));
@@ -605,7 +643,7 @@ function hall(p: Part, g: Glass) {
     const m = (a + b) / 2;
     p.box(STONE, a - 0.1, b + 0.1, 0, 0.95, z0 - 0.6, zf + 0.2, true);
     sides(p, a, b, z0 - 0.5, zf, (q, l) => rustic(q, 0, l, 0.95, 8.45, 0));
-    p.volume(block(a - 0.25, b + 0.25, z0 - 0.75, zf + 0.25), 8.45, 8.95, STONE, STONE);
+    p.box(STONE, a - 0.25, b + 0.25, 8.45, 8.95, z0 - 0.75, zf + 0.25, true);
     p.volume(block(a + 0.05, b - 0.05, z0 - 0.4, zf), 8.95, 10.5, STONE, STONE);
     p.volume(block(a - 0.05, b + 0.05, z0 - 0.5, zf + 0.1), 10.5, 10.68, STONE, STONE);
     festoon(p, ROUGH, a + 0.2, b - 0.2, 10.4, 0.5, zf + 0.03, 0.22);
@@ -1292,6 +1330,7 @@ export function buildPalmenhaus(data: CityData, emissiveMaterials: THREE.MeshSta
   const glassMat = new THREE.MeshStandardMaterial({
     color: '#809199', roughness: 0.12, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide,
   });
+  glassMat.forceSinglePass = true;
   mark(glassMat, 'G_CLEAN', 'G_GLAZING');
   const placed = new Glass();
   placed.add(g, ORIGIN[0], 0.2 + RAISE, ORIGIN[1], TURN);
