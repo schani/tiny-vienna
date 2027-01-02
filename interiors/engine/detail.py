@@ -21,7 +21,7 @@ out.mkdir(exist_ok=True)
 
 
 def compress(name, data):
-    (out / name).write_bytes(gzip.compress(data, compresslevel=7, mtime=0))
+    (out / name).write_bytes(gzip.compress(data, compresslevel=9, mtime=0))
 
 
 def depth_sheet(view):
