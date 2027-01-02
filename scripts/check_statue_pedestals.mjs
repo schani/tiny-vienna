@@ -52,7 +52,7 @@ function measure(l, bytes, clean) {
 const rows = [];
 for (const r of records) {
   if (ids.length && !ids.includes(r.id)) continue;
-  const row = measure(r.lods[0], read('statues/' + r.id + '.bin'), ['jus-loewe', 'zeughausattika', 'parlament-attika'].includes(r.photo));
+  const row = measure(r.lods[0], read('statues/' + r.id + '.bin'), ['josefsbrunnen', 'leopoldsbrunnen', 'jus-loewe', 'zeughausattika', 'parlament-attika'].includes(r.photo));
   if (row) rows.push({ id: r.id, row });
 }
 const flagged = rows.filter(({ row: [L, a, b, sd, white] }) => white >= 50 || (L >= 82 && Math.hypot(a, b) < 10 && sd < 4));

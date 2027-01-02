@@ -112,6 +112,13 @@ const BOWLS: [string, string] = ['#8d8d66', '#6f7050'];
 
 const tritonPool: Fountain = { water: ['#686e4f', '#364532'], island: [0, 0, 1.22], lively: 0.79 };
 
+// Each bronze lion issues one coherent stream. Its mouth is 0.93 m
+// from the pillar axis, 1.08 m above the water (Leopoldsbrunnen, 5.jpg).
+const graben: Fountain = {
+  water: ['#b6cfce', '#8ba9ab'], island: [0, 0, .9],
+  jets: around(2, .5, .93, 2.535, 1.87, .22, { r: .018, breaks: .74, white: .63, spray: 12, rings: .5 }),
+};
+
 export const FOUNTAINS: Record<string, Fountain> = {
   'mt-triton-hofmann': tritonPool,
   'mt-triton-haerdtl': tritonPool,
@@ -149,8 +156,8 @@ export const FOUNTAINS: Record<string, Fountain> = {
     island: [0, 0, 1.1],
   },
   danubius: { water: ['#5c605a', '#393e3b'], jets: danubiusDrips() },
-  josefsbrunnen: { water: ['#cbdfd9', '#aecfc9'], jets: around(2, 0.5, 0.93, 2.54, 1.3, 0.3, { r: 0.011, breaks: 0.6, spray: 14 }), island: [0, 0, 0.9] },
-  leopoldsbrunnen: { water: ['#969a6e', '#727a52'], jets: around(2, 0.5, 0.93, 2.54, 1.3, 0.3, { r: 0.011, breaks: 0.6, spray: 14 }), island: [0, 0, 0.9] },
+  josefsbrunnen: graben,
+  leopoldsbrunnen: graben,
   // The bright arcs clear the rust-stained ledges on all four lobes.
   austriabrunnen: {
     water: ['#938858', '#504e39'], lively: 0.94, island: [0, 0, 0.88],

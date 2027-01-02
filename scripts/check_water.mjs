@@ -64,6 +64,20 @@ for (const { id, x, z, r, ring, y } of pools) {
 // A full arc must still be moving downward when it lands. Inspect the
 // actual buffers, including the pond jets and the two Rathauspark fans.
 const works = require('../public/data/statues.json');
+// Compare each running sheet with its known lip, then check that streams
+// reach clear water outside the central island, without overrunning the rim.
+const bowls = require('../src/geometry/scenes/basins.json');
+for (const [id, rim] of [['josefsbrunnen', 1.518], ['leopoldsbrunnen', 1.518]]) {
+  const [[y, ...edge]] = bowls[id];
+  const { island, jets } = mod.exports.FOUNTAINS[id];
+  assert(rim - y > .02 && rim - y < .09, id + ' freeboard');
+  assert(jets.length === 2);
+  for (const { from: [x, h, z], v: [u, v, w] } of jets) {
+    const t = (v + Math.sqrt(v * v + 2 * 9.81 * (h - y))) / 9.81;
+    const distance = Math.hypot(x + t * u, z + t * w);
+    assert(distance > island[2] + .25 && distance < Math.max(...edge) - .1, id + ' jet landing');
+  }
+}
 const streams = mod.exports.buildFountains(works).group.getObjectByName('streams');
 const { aSpeed, aPull, aLook, aCorner, aSlot } = streams.geometry.attributes;
 const sizes = new Map();

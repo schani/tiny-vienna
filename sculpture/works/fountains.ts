@@ -1,4 +1,4 @@
-import { cable } from '../ornament.ts';
+import { cable, net } from '../ornament.ts';
 import { add, cross, dot, len, lerp, mul, norm, sub, type V3, applyR } from '../lib/math.ts';
 import { drape, hoop, type DrapeOpt } from '../lib/drape.ts';
 import { human, type HumanOpt, type Joints } from '../lib/figure.ts';
@@ -376,31 +376,42 @@ function lionPort(s: Sculpt, R: number, st: string, m: string) {
 
 /** Graben fountain (J. M. Fischer, 1804): moulded octagonal basin, pedestal with two reliefs and two spouting lions, lead saint with a boy. */
 function grabenFountain(s: Sculpt, saint: 'josef' | 'leopold') {
-  const st = 'limestone';
+  const st = '#e4e3df';
   const lead = '#5a6060';
   const br = '#4c5252';
   s.nearTris = saint === 'leopold' ? 112000 : 125000;
-  [3.95, 3.6, 3.25].forEach((r, i) => s.frustum(ngon(r, 8, 0.5), ngon(r, 8, 0.5), i * 0.16, i * 0.16 + 0.16, 'graniteLight'));
-  // basin wall: moulded profile, breaking forward round every corner
-  const prof: P2 = [[2.95, 0.48], [2.95, 0.6], [2.88, 0.64], [2.79, 0.7], [2.76, 0.76], [2.8, 0.84], [2.86, 0.96], [2.86, 1.08], [2.8, 1.2], [2.74, 1.27], [2.75, 1.33], [2.84, 1.38], [2.94, 1.42], [2.97, 1.48], [2.96, 1.54], [2.9, 1.57]];
-  const inner = ngon(2.6, 8, 0.5);
-  const corner = (r: number, i: number): P2 => {
-    const at = (k: number): V3 => { const a = ((k + 0.5) / 8) * Math.PI * 2; return [Math.sin(a), 0, Math.cos(a)]; };
-    const c = mul(at(i), r + 0.015);
-    const out = (k: number) => mul(at(k + 0.5), 0.055);
-    const [p, n] = [mul(norm(sub(at(i - 1), at(i))), 0.24), mul(norm(sub(at(i + 1), at(i))), 0.24)];
-    return [add(c, p), add(add(c, p), out(i - 1)), mul(at(i), r + 0.075), add(add(c, n), out(i)), add(c, n), mul(at(i), r - 0.12)].map((q) => [q[0], q[2]]) as P2;
-  };
-  for (let q = 1; q < prof.length; q++) {
-    const [[r0, y0], [r1, y1]] = [prof[q - 1], prof[q]];
-    const [o0, o1] = [ngon(r0, 8, 0.5), ngon(r1, 8, 0.5)];
-    for (let i = 0; i < 8; i++) {
-      const j = (i + 1) % 8;
-      s.frustum([inner[i], inner[j], o0[j], o0[i]], [inner[i], inner[j], o1[j], o1[i]], y0, y1, st);
-      if (q > 1 && q < 14) s.frustum(corner(r0, i), corner(r1, i), y0, y1, st);
-    }
+  [3.95, 3.6, 3.25].forEach((r, i) => s.frustum(ngon(r, 8), ngon(r, 8), i * .16, (i + 1) * .16, '#b4b2ae', 'top'));
+  // leopoldsbrunnen/5 and josefsbrunnen/0. The broad hollow below the
+  // rolled rim ends on a bead. Only the foot breaks forward at the joints.
+  const profile: P2 = [
+    [2.98,.48], [2.98,.555], [2.94,.585], [2.92,.65], [2.85,.69],
+    [2.83,.73], [2.86,.758], [2.86,.809], [2.835,.833], [2.785,.852],
+    [2.745,.915], [2.735,1.035], [2.756,1.142], [2.811,1.257], [2.88,1.355],
+    [2.88,1.393], [2.955,1.418], [2.969,1.468], [2.956,1.506], [2.927,1.518],
+    [2.63,1.518], [2.60,1.492], [2.60,1.39], [2.60,.48], [2.98,.48],
+  ];
+  const M = s['hard'], start = M.pos.length;
+  // Sweep a continuous section without internal caps. The narrow strips
+  // at slab ends carry the darker runs where water spills from the joints.
+  const cuts = [0, .022, .09, .32, .65, .91, .978];
+  net(s, profile.map(([r, y]) => {
+    const ring = ngon(r, 8);
+    const row = ring.flatMap(([x, z], i) => cuts.map((t): V3 => {
+      const [u, v] = ring[(i + 1) % 8];
+      const joint = Math.min(t, 1 - t);
+      const k = 1 + (y < .69 && joint < .09 ? .013 : 0);
+      return [(x + t * (u - x)) * k, y, (z + t * (v - z)) * k];
+    }));
+    return [...row, row[0]];
+  }), { far: true, front: null, m: st, crease: 33 });
+  for (let i = start; i < M.pos.length; i += 3) {
+    const x = M.pos[i], y = M.pos[i + 1], z = M.pos[i + 2];
+    const a = Math.atan2(x, z) * 4 / Math.PI, d = Math.abs(a - Math.floor(a) - .5);
+    const run = Math.exp(-d * 55) * (23 + 10 * Math.sin(Math.floor(a) * 4.7 + (saint === 'josef' ? 1 : 0)));
+    const wash = 33 * Math.exp(-((y - .84) ** 2) * 430) + 18 * Math.exp(-((y - 1.391) ** 2) * 910);
+    for (let k = 0; k < 3; k++) M.col[i + k] -= Math.round(wash + run * (y > 1.5 ? .23 : 1));
   }
-  s.water(inner, 1.34);
+  s.water(ngon(2.6, 8), 1.452);
   // pedestal: plain foot, band of running waves, die, leaf moulding, baluster cornice
   const step = (h0: number, c0: number, h1: number, c1: number, y0: number, y1: number) => s.frustum(cut(h0, c0), cut(h1, c1), y0, y1, st);
   step(0.92, 0.32, 0.92, 0.32, 1.1, 1.62);
@@ -1227,7 +1238,7 @@ export default works(
     facing: 44,
     photo: 'josefsbrunnen',
     clear: 5,
-    jets: [-1, 1].map((q) => ({ from: [q * 0.93, 2.54, 0] as V3, v: [q * 1.3, 0.3, 0] as V3, n: 8 })),
+    jets: [-1, 1].map((q) => ({ from: [q * 0.93, 2.535, 0] as V3, v: [q * 1.87, 0.22, 0] as V3, n: 8 })),
     build: (s) => grabenFountain(s, 'josef'),
   },
   {
@@ -1242,7 +1253,7 @@ export default works(
     facing: 44,
     photo: 'leopoldsbrunnen',
     clear: 5,
-    jets: [-1, 1].map((q) => ({ from: [q * 0.93, 2.54, 0] as V3, v: [q * 1.3, 0.3, 0] as V3, n: 8 })),
+    jets: [-1, 1].map((q) => ({ from: [q * 0.93, 2.535, 0] as V3, v: [q * 1.87, 0.22, 0] as V3, n: 8 })),
     build: (s) => grabenFountain(s, 'leopold'),
   },
   // ------------------------------------------------------------------ Mosesbrunnen
