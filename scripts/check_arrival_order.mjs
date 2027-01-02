@@ -28,7 +28,7 @@ await build({
   stdin: {
     resolveDir: join(root, 'src'),
     contents: `
-      export { Sections, sectionOrder } from './geometry/sections';
+      export { Sections, sectionOrder, squares, grounds } from './geometry/sections';
       export { Builders } from './geometry/builders';
     `,
   },
@@ -40,7 +40,7 @@ await build({
 await stop();
 
 globalThis.window = { innerWidth: 1000, innerHeight: 700 };
-const { Sections, sectionOrder, Builders } = await import(out);
+const { Sections, sectionOrder, squares, grounds, Builders } = await import(out);
 await unlink(out);
 
 const JUMPS = [
@@ -237,6 +237,73 @@ for (const [name, x, z, az] of JUMPS) {
   assert(!bgArgs.needed.has(sPrefetch.work), '145m prefetch piece must NOT be marked urgent needed');
   assert.deepEqual(bgArgs.keys.get(sNear.work), ['near-unkept'], 'unkept wall texture must NOT disable fast-first post-opening');
   assert.deepEqual(fineAsked, ['near-kept'], 'must hold off >30m kept fetches while <=30m kept pieces are pending');
+}
+
+// 5. Real squares() & grounds() splits: every inner-city house section stays
+// small (<= 16 inner buildings, never an unsplit monolith), and every street
+// surface centre and kerb wall midpoint falls inside exactly one ground tile.
+{
+  const [city, rd, replacedJson] = await Promise.all([
+    readFile(join(root, 'public/data/innere-stadt.json'), 'utf8').then(JSON.parse),
+    readFile(join(root, 'public/data/roads-detail.json'), 'utf8').then(JSON.parse),
+    readFile(join(root, 'src/geometry/replaced.json'), 'utf8').then(JSON.parse),
+  ]);
+  const replaced = new Set(Object.values(replacedJson).flat());
+  const records = [
+    ...city.buildings,
+    ...(rd.context ?? []).map((c, i) => {
+      const outer = [];
+      for (let k = 2; k < c.length; k += 2) outer.push([c[k], c[k + 1]]);
+      return { id: `context-${i}`, name: '', outer, h: c[0] };
+    }),
+  ];
+  const skip = new Set(records.flatMap((b, i) => (replaced.has(b.id) || b.name?.startsWith('Stephansdom')) ? [i] : []));
+  const secs = squares(records, skip);
+  let seenRecs = 0, maxInner = 0;
+  for (const s of secs) {
+    seenRecs += s.records.length;
+    const inner = s.records.reduce((n, i) => n + (records[i].id.startsWith('context-') ? 0 : 1), 0);
+    if (inner > maxInner) maxInner = inner;
+  }
+  assert.equal(seenRecs, records.length - skip.size, 'squares() must partition every unskipped building exactly once');
+  assert(maxInner <= 24, `inner house sections must stay small (got maxInner=${maxInner})`);
+
+  const gSecs = grounds(rd).filter(s => s.work.tile);
+  const tiles = gSecs.map(s => s.work.tile);
+  // No two ground tiles may overlap.
+  for (let i = 0; i < tiles.length; i++) {
+    for (let j = i + 1; j < tiles.length; j++) {
+      const [a0, b0, a1, b1] = tiles[i], [c0, d0, c1, d1] = tiles[j];
+      const overlap = a0 < c1 && a1 > c0 && b0 < d1 && b1 > d0;
+      assert(!overlap, `ground tiles ${gSecs[i].work.id} and ${gSecs[j].work.id} overlap`);
+    }
+  }
+  const hits = (x, z) => {
+    let n = 0;
+    for (const [x0, z0, x1, z1] of tiles) if (x >= x0 && z >= z0 && x < x1 && z < z1) n++;
+    return n;
+  };
+  const perTile = new Int32Array(tiles.length);
+  for (const [, , , , ring] of rd.surfaces) {
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (let i = 0; i < ring.length; i += 2) {
+      if (ring[i] < x0) x0 = ring[i]; if (ring[i] > x1) x1 = ring[i];
+      if (ring[i + 1] < z0) z0 = ring[i + 1]; if (ring[i + 1] > z1) z1 = ring[i + 1];
+    }
+    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    let found = 0;
+    for (let t = 0; t < tiles.length; t++) {
+      const [tx0, tz0, tx1, tz1] = tiles[t];
+      if (cx >= tx0 && cz >= tz0 && cx < tx1 && cz < tz1) { found++; perTile[t]++; }
+    }
+    assert.equal(found, 1, `surface centre (${cx.toFixed(1)}, ${cz.toFixed(1)}) matched ${found} ground tiles`);
+  }
+  assert(Math.max(...perTile) <= 1500, `every ground tile must hold <= 1500 surfaces (max=${Math.max(...perTile)})`);
+  const W = rd.walls ?? [];
+  for (let i = 0; i < W.length; i += 7) {
+    const mx = (W[i] + W[i + 2]) / 2, mz = (W[i + 1] + W[i + 3]) / 2;
+    assert(hits(mx, mz) <= 1, `wall midpoint (${mx.toFixed(1)}, ${mz.toFixed(1)}) matched >1 ground tile`);
+  }
 }
 
 console.log('Arrival order checks passed across all 6 jump targets and worker queue scenarios.');

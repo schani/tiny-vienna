@@ -42,6 +42,8 @@ export const placesOf = (s: Section): Spot[] => s.spots ?? [[s.x, s.z, s.reach, 
 
 /** houses above which a square is cut into four: less is built for a view that only shows its corner */
 const CROWDED = 80;
+/** inner-city houses (with full authored fronts and shops) above which a 256 m square or 128 m quarter is cut further so live arrival stays under 1 s */
+const CROWDED_INNER = 16, CROWDED_QUARTER = 15;
 /** Squares of houses, by the middle of each house. */
 export function squares(records: BuildingRecord[], skip: Set<number>): Section[] {
   const wanted = records.flatMap((_, i) => (skip.has(i) ? [] : [i])), at = records.map(middle);
@@ -54,8 +56,16 @@ export function squares(records: BuildingRecord[], skip: Set<number>): Section[]
     }
     return [...of];
   };
+  const innerCount = (list: number[]): number => list.reduce((n, i) => n + (records[i].id.startsWith('context-') ? 0 : 1), 0);
   return sort(wanted, SQUARE)
-    .flatMap(([key, list]) => (list.length > CROWDED ? sort(list, SQUARE / 2).map(([part, few]) => [`${key} / ${part}`, few] as const) : [[key, list] as const]))
+    .flatMap(([key, list]): Array<readonly [string, number[]]> => {
+      if (list.length <= CROWDED && innerCount(list) <= CROWDED_INNER) return [[key, list] as const];
+      return sort(list, SQUARE / 2).flatMap(([part, few]) =>
+        innerCount(few) > CROWDED_QUARTER
+          ? sort(few, SQUARE / 4).map(([sub, tiny]) => [`${key} / ${part} / ${sub}`, tiny] as const)
+          : [[`${key} / ${part}`, few] as const],
+      );
+    })
     .map(([key, list]) => {
       const points = list.flatMap((i) => records[i].outer);
       return { work: { kind: 'houses', id: `houses ${key}`, records: list, box: boxOf(points) }, records: list, ...round(points), spots: list.map((i) => spotAt(records[i], 0)) };
@@ -64,6 +74,8 @@ export function squares(records: BuildingRecord[], skip: Set<number>): Section[]
 
 /** metres along the sides of the tiles the streets are laid in: whole squares */
 const TILE = 2 * SQUARE;
+/** surfaces above which a 512 m street tile is cut into 256 m quarters so live street arrival stays under 1 s */
+const CROWDED_GROUND = 1500;
 /** and of the cells that tell which part of a tile has streets */
 const CELL = TILE / 8;
 export type Spot = NonNullable<Section['spots']>[number];
@@ -86,20 +98,55 @@ const spotAt = (b: BuildingRecord, more: number): Spot => {
 
 /** The base of the map, then the streets tile by tile. */
 export function grounds(roads: RoadsDetail | null): Section[] {
-  const { x, z, r } = MIDDLE, used = new Map<string, Set<string>>();
+  const { x, z, r } = MIDDLE, used = new Map<string, { cells: Set<string>; surfs: number; rings: Array<[number, number, number[]]> }>();
   for (const [, , , , ring] of roads?.surfaces ?? []) {
-    const key = `${Math.floor(ring[0] / TILE)} ${Math.floor(ring[1] / TILE)}`;
-    let cells = used.get(key);
-    if (!cells) used.set(key, (cells = new Set()));
-    cellsAlong(ring, cells);
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (let i = 0; i < ring.length; i += 2) {
+      const px = ring[i], pz = ring[i + 1];
+      if (px < x0) x0 = px;
+      if (px > x1) x1 = px;
+      if (pz < z0) z0 = pz;
+      if (pz > z1) z1 = pz;
+    }
+    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    const key = `${Math.floor(cx / TILE)} ${Math.floor(cz / TILE)}`;
+    let entry = used.get(key);
+    if (!entry) used.set(key, (entry = { cells: new Set(), surfs: 0, rings: [] }));
+    entry.surfs++;
+    entry.rings.push([cx, cz, ring]);
+    cellsAlong(ring, entry.cells);
   }
-  return [
-    { work: { kind: 'ground', id: 'ground', tile: null }, x, z, reach: r, records: [] },
-    ...[...used].map(([key, cells]): Section => {
-      const [x0, z0] = key.split(' ').map((v) => +v * TILE);
-      return { work: { kind: 'ground', id: `ground ${key}`, tile: [x0, z0, x0 + TILE, z0 + TILE] }, x: x0 + TILE / 2, z: z0 + TILE / 2, reach: TILE * Math.SQRT1_2, records: [], spots: [...cells].map((c) => spotOf(c, 0, 0)) };
-    }),
-  ];
+  const tiles: Section[] = [];
+  const walls = roads?.walls ?? [];
+  for (const [key, { cells, surfs, rings }] of used) {
+    const [tx, tz] = key.split(' ').map(Number);
+    if (surfs > CROWDED_GROUND) {
+      const subs = new Map<string, Set<string>>();
+      for (const [cx, cz, ring] of rings) {
+        const qx = Math.max(tx * 2, Math.min(tx * 2 + 1, Math.floor(cx / SQUARE)));
+        const qz = Math.max(tz * 2, Math.min(tz * 2 + 1, Math.floor(cz / SQUARE)));
+        const qk = `${qx} ${qz}`;
+        let sub = subs.get(qk);
+        if (!sub) subs.set(qk, (sub = new Set()));
+        cellsAlong(ring, sub);
+      }
+      for (let i = 0; i < walls.length; i += 7) {
+        const mx = (walls[i] + walls[i + 2]) / 2, mz = (walls[i + 1] + walls[i + 3]) / 2;
+        if (Math.floor(mx / TILE) !== tx || Math.floor(mz / TILE) !== tz) continue;
+        const qk = `${Math.floor(mx / SQUARE)} ${Math.floor(mz / SQUARE)}`;
+        if (!subs.has(qk)) subs.set(qk, new Set([`${Math.floor(mx / CELL)} ${Math.floor(mz / CELL)}`]));
+      }
+      for (const [qk, sub] of subs) {
+        const [qx, qz] = qk.split(' ').map(Number);
+        const [x0, z0] = [qx * SQUARE, qz * SQUARE];
+        tiles.push({ work: { kind: 'ground', id: `ground ${key} / ${qk}`, tile: [x0, z0, x0 + SQUARE, z0 + SQUARE] }, x: x0 + SQUARE / 2, z: z0 + SQUARE / 2, reach: SQUARE * Math.SQRT1_2, records: [], spots: [...sub].map((c) => spotOf(c, 0, 0)) });
+      }
+    } else {
+      const [x0, z0] = [tx * TILE, tz * TILE];
+      tiles.push({ work: { kind: 'ground', id: `ground ${key}`, tile: [x0, z0, x0 + TILE, z0 + TILE] }, x: x0 + TILE / 2, z: z0 + TILE / 2, reach: TILE * Math.SQRT1_2, records: [], spots: [...cells].map((c) => spotOf(c, 0, 0)) });
+    }
+  }
+  return [{ work: { kind: 'ground', id: 'ground', tile: null }, x, z, reach: r, records: [] }, ...tiles];
 }
 
 const middle = (b: BuildingRecord) => [0, 1].map((k) => b.outer.reduce((s, p) => s + p[k], 0) / b.outer.length);
