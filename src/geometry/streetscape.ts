@@ -1164,7 +1164,11 @@ function buildEntrance(group: THREE.Group, data: StreetscapeData, s: Entrance, g
   still(group, polished, facing);
   still(group, steel, metal);
   still(group, glass, paneMat, false);
-  still(group, lit, glow, false);
+  // Underground strips are on by day too. They do not share the amber
+  // discharge lamps or the outdoor lamp dimmer.
+  still(group, lit, new THREE.MeshBasicMaterial({
+    color: new THREE.Color(1.72,1.65,1.53), vertexColors: true,
+  }), false);
   const signs = letters.printed(stairMap ? stairCells : undefined);
   if (signs) group.add(new THREE.Mesh(signs, printed(new THREE.MeshStandardMaterial({ map: stairMap ?? printSheet(), emissive: '#fff7e7', emissiveIntensity: .48, roughness: .52 }),!!stairMap)));
 }

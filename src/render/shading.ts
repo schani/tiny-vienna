@@ -1443,7 +1443,7 @@ ${WATER_SURFACE}
     diffuseColor.rgb *= 1.-.17*splash-.083*hands*wear.g-.16*rain*smoothstep(.52,.72,wear.r);
   }
   // Steady electric light, baked only on surfaces inside this opening.
-  totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.85,.66) * vUv.x;
+  totalEmissiveRadiance += diffuseColor.rgb * vec3(.83,.80,.75) * vUv.x;
 #ifdef G_PANES
   gPane = .68*(1.-smoothstep(.15,.6,abs(gN.y)))*(1.-smoothstep(.01,.05,gPixel));
   gPaneShine = .085;
