@@ -21,18 +21,23 @@ const frustum = new Frustum(),
   camera = new PerspectiveCamera(90, 1, 0.085, 2500);
 // Check shoot geometry in local space. A triangle spanning two leaf
 // bases turns the inside of a shrub into a fan of long, solid sheets.
-const inspected = new Set()
-g.traverse(m=>{
-  if(!['fig','calathea','caryota','dracaena','creeping fig'].includes(m.name)||inspected.has(m.geometry))return
-  inspected.add(m.geometry)
-  const {index,attributes:{position,uv}}=m.geometry
-  for(let i=0;i<index.count;i+=3){
-    const a=index.getX(i),b=index.getX(i+1),c=index.getX(i+2)
-    assert(Math.max(a,b,c)-Math.min(a,b,c)<=5, m.name+' spans two leaves')
-    assert([a,b,c].every(v=>v<position.count&&v<uv.count))
+const inspected = new Set();
+g.traverse((m) => {
+  if (!['fig', 'calathea', 'caryota', 'dracaena', 'creeping fig'].includes(m.name) || inspected.has(m.geometry)) return;
+  inspected.add(m.geometry);
+  const {
+    index,
+    attributes: { position, uv },
+  } = m.geometry;
+  for (let i = 0; i < index.count; i += 3) {
+    const a = index.getX(i),
+      b = index.getX(i + 1),
+      c = index.getX(i + 2);
+    assert(Math.max(a, b, c) - Math.min(a, b, c) <= 5, m.name + ' spans two leaves');
+    assert([a, b, c].every((v) => v < position.count && v < uv.count));
   }
-})
-assert(inspected.size>=4)
+});
+assert(inspected.size >= 4);
 function count(x, y, z, inside = true, yaw = undefined) {
   if (yaw !== undefined) {
     camera.position.set(x, y, z);

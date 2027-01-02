@@ -24,8 +24,18 @@ export async function ivy(group: T.Group) {
         const v = offset(new V(x, y + i * 0.237, z), u, r * 0.96, 0);
         b.rod(prev, v, 0.0075, 0x625c32);
         const scale = 0.34 + R() * 0.22;
-        const q = new T.Quaternion().setFromEuler(new T.Euler(0.77 + 0.37 * R(), tree ? u : Math.PI+(u-Math.PI)*.18, 0.49 * R() - 0.245, 'YXZ'));
-        b.put('creeping fig', () => shoot('fig'), mat, v, new V(scale, scale, tree?scale:scale*.53), q, i % 5 ? 0xcedab2 : 0xadbb8d);
+        const q = new T.Quaternion().setFromEuler(
+          new T.Euler(0.77 + 0.37 * R(), tree ? u : Math.PI + (u - Math.PI) * 0.18, 0.49 * R() - 0.245, 'YXZ'),
+        );
+        b.put(
+          'creeping fig',
+          () => shoot('fig'),
+          mat,
+          v,
+          new V(scale, scale, tree ? scale : scale * 0.53),
+          q,
+          i % 5 ? 0xcedab2 : 0xadbb8d,
+        );
         prev = v;
       }
     }

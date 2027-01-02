@@ -126,13 +126,14 @@ export function undergrowth(b: Batch, m: Surface, site: Site) {
     return;
   }
   if (kind === 'orchid') {
+    const bloom = R() < 0.19 ? 0xe9dacc : 0xc93b92;
     for (let i = 0; i < 8; i++) leaf(b, m, 'lance', i % 3, o, i * 2.4, 0.35 + R(), 0.38, h * 0.61, h * 0.19, 0x548738);
     let prev = o;
     for (let i = 1; i <= 9; i++) {
       const p = offset(o, yaw, h * 0.38 * (i / 9) ** 2, h * Math.sin(i * 0.18));
       b.rod(prev, p, 0.0041, 0x567235, 1);
       prev = p;
-      if (i > 4) flower(b, m, p, yaw + (i % 2 ? 1 : -1) * 0.72, 0.048, 0xc93b92);
+      if (i > 4) flower(b, m, p, yaw + (i % 2 ? 1 : -1) * 0.72, 0.048, bloom);
     }
     return;
   }
@@ -160,17 +161,30 @@ export function undergrowth(b: Batch, m: Surface, site: Site) {
     }
     return;
   }
+  const raised = y > 4 && kind === 'schefflera';
   const umb = kind === 'schefflera',
-    top = offset(o, yaw, 0.03, h * 0.48);
+    top = offset(o, yaw, raised ? h * (0.09 + 0.19 * R()) : 0.03, h * (raised ? 0.26 + 0.28 * R() : 0.48));
   b.rod(o, top, h * 0.015, 0x665637);
   for (let i = 0; i < 8; i++) {
     const a = i * 2.4 + yaw,
       t = i / 8,
-      p = offset(top, a, r * 0.68 * (1 - t * 0.54), h * (0.36 * t + 0.1 * R()));
+      p = offset(top, a, r * (raised ? 0.51 + R() * 0.77 : 0.68) * (1 - t * 0.54), h * (0.36 * t + 0.1 * R()));
     b.rod(top, p, h * 0.007, 0x637838);
     if (umb) {
       for (let j = 0; j < 8; j++)
-        leaf(b, m, 'oval', j % 3, p, (j * pi) / 4, 0.23 + 0.45 * R(), 0.15, h * 0.17, h * 0.066, 0x6d9e3c);
+        leaf(
+          b,
+          m,
+          'oval',
+          j % 3,
+          p,
+          (j * pi) / 4,
+          0.23 + 0.45 * R(),
+          0.15,
+          h * (raised ? 0.16 + 0.11 * R() : 0.17),
+          h * (raised ? 0.109 : 0.066),
+          raised ? 0x59813f : 0x6d9e3c,
+        );
     } else {
       for (let k = 0; k < 7; k++)
         leaf(
