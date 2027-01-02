@@ -1,0 +1,73 @@
+import * as T from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { centre, floor } from './plan';
+
+type Finish='oak'|'leather'|'metal'|'lacquer'|'stone'|'light'|'glass';
+const surface: Record<Finish,[number,number]>={oak:[.48,0],leather:[.38,0],metal:[.24,.68],lacquer:[.15,.18],stone:[.62,0],light:[.25,0],glass:[.12,.12]};
+type Batch={g:T.BufferGeometry; finish:Finish; m:T.Matrix4[]; c:T.Color[]};
+export class Kit {
+  group=new T.Group();
+  night={value:0};
+  private batches=new Map<string,Batch>();
+  private mats=new Map<Finish,T.MeshStandardMaterial>();
+  private seed=197;
+  random(){this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;return this.seed/4294967296;}
+  constructor(){this.group.position.set(centre,floor,0);this.group.name='Palmenhaus Brasserie';this.group.userData.dusk=this.night;}
+  private material(f:Finish){
+    let mat=this.mats.get(f); if(mat)return mat;
+    const [roughness,metalness]=surface[f];
+    mat=new T.MeshStandardMaterial({roughness,metalness,transparent:f==='glass',opacity:f==='glass'?.28:1,depthWrite:f!=='glass'});
+    // Local strip sources follow the counter kick, rail and backlit bottle niches.
+    // Keep the sun, environment and shadow maps of the main renderer.
+    mat.onBeforeCompile=s=>{
+      s.uniforms.brDusk=this.night;
+      s.vertexShader='varying vec3 brAt;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n brAt=(instanceMatrix*vec4(transformed,1.)).xyz;');
+      s.fragmentShader='varying vec3 brAt; uniform float brDusk;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+        vec3 q = brAt;
+        float end = max(abs(q.x)-8.45,0.);
+        vec2 strip = vec2(q.z+5.79,end);
+        float bar = 1./(1.+6.*dot(strip,strip)+5.*pow(abs(q.y-.61),2.));
+        vec2 back = vec2(q.z+8.27,end);
+        float shelf = 1./(1.+4.*dot(back,back)+1.7*pow(abs(q.y-1.8),2.));
+        vec2 lamp = vec2(mod(q.x+1.875,3.75)-1.875,abs(q.z-1.57)-1.88);
+        float pool = 1./(1.+.75*dot(lamp,lamp)+.12*pow(abs(q.y-2.7),2.));
+        outgoingLight+=diffuseColor.rgb*vec3(1.,.61,.31)*(.15+brDusk)*(1.3*bar+2.6*shelf+.48*pool);
+        ${f==='light'?'outgoingLight+=diffuseColor.rgb*(1.2+brDusk*3.);':''}
+        #include <opaque_fragment>`);
+    };
+    mat.customProgramCacheKey=()=>f==='light'?'brLamp':'brSurface';
+    this.mats.set(f,mat);return mat;
+  }
+  private add(key:string, make:()=>T.BufferGeometry,f:Finish,color:number,x:number,y:number,z:number,w:number,h:number,d:number,q?:T.Quaternion){
+    const id=key+f;
+    let b=this.batches.get(id);
+    if(!b){b={g:make(),finish:f,m:[],c:[]};this.batches.set(id,b);}
+    const m=new T.Matrix4();if(q)m.makeRotationFromQuaternion(q);
+    b.m.push(m.scale(new T.Vector3(w,h,d)).setPosition(x,y,z));
+    b.c.push(new T.Color(color).multiplyScalar(.926+.115*this.random()));
+  }
+  box(f:Finish,c:number,x:number,y:number,z:number,w:number,h:number,d:number,r=0){
+    // Bevel in physical units to avoid stretching a chair's radius along its length.
+    const k=r?[w,h,d,r].join('/'):'plain';
+    this.add(k,()=>r?new RoundedBoxGeometry(w,h,d,1,r):new T.BoxGeometry(),f,c,x,y,z,r?1:w,r?1:h,r?1:d);
+  }
+  cyl(f:Finish,c:number,x:number,y:number,z:number,r:number,h:number,taper=1,n=12){
+    this.add('c'+taper+'/'+n,()=>new T.CylinderGeometry(taper,1,1,n),f,c,x,y,z,r,h,r);
+  }
+  rod(f:Finish,c:number,x:number,y:number,z:number,X:number,Y:number,Z:number,r:number){
+    const v=new T.Vector3(X-x,Y-y,Z-z),h=v.length();
+    this.add('rod',()=>new T.CylinderGeometry(1,1,1,8),f,c,(x+X)/2,(y+Y)/2,(z+Z)/2,r,h,r,new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.normalize()));
+  }
+  async finish(){
+    let t=performance.now();
+    for(const b of this.batches.values()){
+      const mesh=new T.InstancedMesh(b.g,this.material(b.finish),b.m.length);
+      b.m.forEach((m,i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,b.c[i]);});
+      mesh.castShadow=b.finish!=='glass'&&b.finish!=='light';mesh.receiveShadow=true;
+      this.group.add(mesh);
+      if(performance.now()-t>4){await pause();t=performance.now();}
+    }
+    return this.group;
+  }
+}
+export const pause=()=>new Promise<void>(resolve=>setTimeout(resolve,0));
