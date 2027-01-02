@@ -196,6 +196,7 @@ export function citizenLooks(bones: string, uNow: THREE.IUniform, shade: (name: 
     const call = 'vec3 bP, objectNormal;\nif ( folkCorner( bP, objectNormal ) ) bPose( bP, objectNormal ); else bP = vec3( 0.0, -1e4, 0.0 );';
     const m = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.74, metalness: 0, side: THREE.DoubleSide });
     mark(m, 'G_CLEAN', 'G_NO_SNOW');
+    m.defines = { ...m.defines, G_GLASSHOUSE: '' };
     m.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, own);
       shader.vertexShader = shader.vertexShader

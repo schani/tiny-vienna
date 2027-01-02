@@ -396,6 +396,7 @@ function bodyMaterial(): THREE.MeshStandardMaterial {
   if (material) return material;
   const m = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.82, metalness: 0 });
   mark(m, 'G_CLEAN', 'G_NO_SNOW');
+  m.defines = { ...m.defines, G_GLASSHOUSE: '' };
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, strapped, { uNow: bodyClock });
     shader.vertexShader = shader.vertexShader

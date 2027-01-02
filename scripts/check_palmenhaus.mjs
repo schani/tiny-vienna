@@ -27,6 +27,7 @@ import {passage} from './passage'
 export * from './butterfly/paths'
 export const floor=(x,z,y)=>beds.free(x,z) && passage(x,z,y,house,cafe,outside)
 export {house}
+export { glasshouseEyes } from ${JSON.stringify(resolve("src/geometry/palmenhaus/eyes.ts"))}
 export { greenhouse } from ${JSON.stringify(resolve('src/render/greenhouse.ts'))}
 export { toWorld, ORIGIN } from ${JSON.stringify(resolve('src/geometry/terrace.ts'))}
 export { PerspectiveCamera, Raycaster } from 'three'
@@ -35,13 +36,46 @@ export { PerspectiveCamera, Raycaster } from 'three'
     resolveDir: base,
   },
 });
-const { floor, way, halfWidth, house, greenhouse, toWorld, ORIGIN, PerspectiveCamera, Raycaster } = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
+const { floor, way, halfWidth, house, greenhouse, glasshouseEyes, toWorld, ORIGIN, PerspectiveCamera, Raycaster } = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
 // A reversed rotation used to put the whole glasshouse outside the
 // shader's probe grid. Round-trip the actual coefficients sent to GLSL.
 const [, sin, cos] = greenhouse.match(/const vec2 garden = vec2\(([^,]+),([^)]+)\)/).map(Number);
 for (const [x, z] of [[-50, -5.92], [-66, 0.6], [-14, 3.92]]) {
   const [a, b] = toWorld([x, z]).map((v, i) => v - ORIGIN[i]);
   assert(Math.hypot(a * cos - b * sin - x, a * sin + b * cos - z) < 1e-5, 'glasshouse light probes rotated away from room');
+}
+// A fresh lab target has a zero meter. A city target remembers the
+// street. Once indoors, neither value may affect the picture.
+const main = readFileSync('src/main.ts', 'utf8');
+assert(main.includes('glasshouseEyes(pipeline, atmosphere.look.night, palms.inside, indoors.within, indoors.exposure)'));
+for (const path of ['bodyMesh', 'citizens']) {
+  assert(readFileSync('src/geometry/life/' + path + '.ts', 'utf8').includes('G_GLASSHOUSE'), path + ' lacks vault light');
+}
+function eyes(...input) {
+  let result;
+  glasshouseEyes({ setEyes: (...values) => { result = values; } }, ...input);
+  return result;
+}
+for (const n of [0, 0.25, 0.5, 0.75, 1]) {
+  const lab = eyes(n);
+  const city = eyes(n, 1, 0, 1);
+  assert.deepEqual(lab, city);
+  assert.equal(city[1], 1);
+  assert.equal(city[2], 0);
+  // Mirror pipeline.ts: a never-drawn meter is zero and clamps to 0.5.
+  const aperture = (input, meter) => 1 + (Math.max(0.5, meter) - 1) * input[2];
+  assert.equal(aperture(lab, 0), aperture(city, 2.37));
+  assert.equal(aperture(lab, 0), 1);
+  const street = eyes(n, 0, 0, 1);
+  assert.deepEqual(street, [1 + 0.35 * n, 0, 1 - n]);
+  const ratio = city[0] / street[0];
+  assert(Math.abs(Math.log2(ratio)) < 1, 'more than one stop at the door');
+  for (const t of [.01, .25, .5, .75, .99]) {
+    const [exposure, curve, adaptation] = eyes(n, t, 0, 1);
+    assert(Math.abs(exposure - (street[0] * (1-t) + city[0] * t)) < 1e-6);
+    assert.equal(curve, t);
+    assert.equal(adaptation, (1-n) * (1-t));
+  }
 }
 let count = 0;
 function walk(points, initial) {

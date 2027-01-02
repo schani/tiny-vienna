@@ -2217,6 +2217,16 @@ ${WATER_LIGHT}
     gDull = 1.0 - gPane;
   }
 #endif
+#ifdef G_GLASSHOUSE
+  // The reflected lobe sees the same vault, foliage and earth as
+  // diffuse light. Preserve the direct glints on the top of the leaf.
+  vec2 underGlass = housePoint(gW);
+  if (inVault(underGlass)) {
+    float glassView = clamp(.38 + .37*gR.y + .16*dot(gR.xz,garden),.04,.86);
+    float foliage = underGlass.x < -32.8 ? .36 : .63;
+    gDull *= glassView * foliage;
+  }
+#endif
   if ( gDull > 0.0 ) radiance += gDull * gSkyImage( gR, material.roughness ) * mix( 0.2, 1.0, gSeen( gS, gR ) );
 #endif
 `;

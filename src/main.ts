@@ -73,6 +73,7 @@ import { painted, resolveWallColor } from './palette';
 import type { Satellite } from './satellite';
 import type { Tour } from './tour';
 import { palmenhaus } from './geometry/palmenhaus';
+import { glasshouseEyes } from './geometry/palmenhaus/eyes';
 import { PALMENHAUS_ID } from './geometry/terrace';
 import type { StreetRuntime } from './streetMode';
 import { Shipment } from './geometry/shipped';
@@ -1589,7 +1590,7 @@ async function init() {
     mow(indoors.within ? null : { x: at.x, z: at.z, ahead: [-e[8] / flat, -e[10] / flat], pixel: [0, (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / pipeline.grid.h], high: 1 });
     // by day eyes get used to the shade of a narrow street; under a roof they forget it, or they would be dazzled twice on coming out
     pipeline.adapt(dt);
-    pipeline.setEyes(indoors.exposure * dark() * (1 + palms.inside * (2.07 - 1.7 * atmosphere.look.night)), Math.max(palms.inside, indoors.within), 1 - Math.max(atmosphere.look.night, indoors.within));
+    glasshouseEyes(pipeline, atmosphere.look.night, palms.inside, indoors.within, indoors.exposure);
     pipeline.render((target) => painter.walk(target, camera, atmosphere.look.night, indoors, facade, atmosphere.look.windows), painter.horizon);
     air.density = clear;
     G.gMist.value.x = over;
