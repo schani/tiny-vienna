@@ -1,7 +1,8 @@
 import * as THREE from 'three';
+import { need } from '../../need';
 import { free } from '../../render/free';
 import catalogue from './models.json';
-import type { Head, Model } from './format';
+import type { Head } from './format';
 import type { Answer, Ask, Lists } from './flora.worker';
 import { flora, needleLayers } from './materials';
 
@@ -24,21 +25,53 @@ function fetchAll(renderer: THREE.WebGLRenderer, base: string) {
   flora.uBloom.value = leaves.findIndex((l) => l.name === 'bloom');
   type Job = { ask: Ask; done: (a: Answer) => void };
   const jobs: Job[] = [];
-  const ask = <T extends Answer>(q: Ask) => new Promise<T>((done, fail) => jobs.push({ ask: q, done: (a) => ('error' in a ? fail(new Error(a.error)) : done(a as T)) }));
+  const idle: Array<() => void> = [];
+  let boughsPending = true;
+  const wake = () => { while (idle.length && (jobs.length || !boughsPending)) idle.shift()!(); };
+  const ask = <T extends Answer>(q: Ask, front = false) => new Promise<T>((done, fail) => {
+    const job: Job = { ask: q, done: (a) => ('error' in a ? fail(new Error(a.error)) : done(a as T)) };
+    if (front) jobs.unshift(job);
+    else jobs.push(job);
+    wake();
+  });
   type Picture = Extract<Answer, { look: unknown }>;
-  const afar = ask<Extract<Answer, { boughs: unknown }>>({ boughs: `${root}boughs.webp`, kinds: leaves.map(({ bare }, i) => ({ bare, needle: needleLayers[i] })), blocks });
+  const kinds = leaves.map(({ bare }, i) => ({ bare, needle: needleLayers[i] }));
   const grown = ask<Extract<Answer, { points: unknown }>>({ trees: `${root}trees.bin` });
   const leafy = leaves.map(({ name, bare }, i) => ask<Picture>({ leaf: `${root}leaf-${name}.webp`, bare: !!bare, needle: needleLayers[i], side: LEAF / less, blocks }));
   const barky = barks.map(({ name }) => ask<Picture>({ bark: `${root}bark-${name}.webp`, side: BARK / less, blocks }));
-  for (let i = 0; i < Math.min(3, jobs.length); i++) {
+  // Fetch boughs.webp once and fan its 20 species rows across all flora workers.
+  const step = Math.max(1, Math.ceil(kinds.length / 4));
+  const afar = need(`${root}boughs.webp`, (r) => r.blob()).then(
+    (blob) => {
+      const chunks: Array<Promise<Extract<Answer, { boughs: unknown }>>> = [];
+      for (let from = 0; from < kinds.length; from += step) {
+        chunks.push(ask<Extract<Answer, { boughs: unknown }>>({ boughs: blob, from, kinds: kinds.slice(from, from + step), blocks }, true));
+      }
+      boughsPending = false;
+      wake();
+      return Promise.all(chunks).then((cs) => ({ boughs: cs.flatMap((c) => c.boughs) }));
+    },
+    (err) => {
+      boughsPending = false;
+      wake();
+      throw err;
+    },
+  );
+  const workerCount = Math.min(4, Math.max(3, navigator.hardwareConcurrency || 3), jobs.length);
+  for (let i = 0; i < workerCount; i++) {
     const w = new Worker(new URL('./flora.worker.ts', import.meta.url), { type: 'module' });
     const next = () => {
       const j = jobs.shift();
-      if (!j) return w.terminate();
-      const end = (a: Answer) => (j.done(a), next());
-      w.onmessage = ({ data }: MessageEvent<Answer>) => end(data);
-      w.onerror = () => end({ error: 'the worker broke' });
-      w.postMessage(j.ask);
+      if (j) {
+        const end = (a: Answer) => (j.done(a), next());
+        w.onmessage = ({ data }: MessageEvent<Answer>) => end(data);
+        w.onerror = () => end({ error: 'the worker broke' });
+        w.postMessage(j.ask);
+      } else if (boughsPending) {
+        idle.push(next);
+      } else {
+        w.terminate();
+      }
     };
     next();
   }
@@ -75,6 +108,10 @@ function fetchAll(renderer: THREE.WebGLRenderer, base: string) {
     }),
   ]);
   return Promise.all([grown, pictures]).then(([g]) => g);
+}
+
+export function preloadFlora(renderer: THREE.WebGLRenderer, base: string): void {
+  void (once ??= fetchAll(renderer, base)).catch(() => {});
 }
 
 export async function fetchFlora(renderer: THREE.WebGLRenderer, base: string, use: (lists: Lists) => void): Promise<void> {

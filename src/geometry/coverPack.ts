@@ -79,12 +79,26 @@ function tiled({ w, h, cells }: Cover): { tiles: Uint8Array; count: number; wher
     }
     return count++;
   };
+  const aligned = (w & 3) === 0 && (cells.byteOffset & 3) === 0;
+  const cells32 = aligned ? new Uint32Array(cells.buffer, cells.byteOffset, (w * h) >> 2) : null;
+  const w32 = w >> 2;
   // the first is empty: whatever lies outside
   plain.set(0, add());
   for (let j = 0; j < down; j++) for (let i = 0; i < across; i++) {
     const from = j * TILE * w + i * TILE, wide = Math.min(TILE, w - i * TILE), high = Math.min(TILE, h - j * TILE), first = cells[from];
     let same = wide === TILE && high === TILE;
-    for (let v = 0; same && v < high; v++) for (let u = 0; u < wide; u++) if (cells[from + v * w + u] !== first) { same = false; break; }
+    if (same && cells32) {
+      const f32 = Math.imul(first, 0x01010101) >>> 0;
+      let row = j * TILE * w32 + i * 4;
+      for (let v = 0; v < TILE; v++, row += w32) {
+        if (cells32[row] !== f32 || cells32[row + 1] !== f32 || cells32[row + 2] !== f32 || cells32[row + 3] !== f32) {
+          same = false;
+          break;
+        }
+      }
+    } else {
+      for (let v = 0; same && v < high; v++) for (let u = 0; u < wide; u++) if (cells[from + v * w + u] !== first) { same = false; break; }
+    }
     let n = same ? plain.get(first) : undefined;
     if (n === undefined) {
       n = add();
@@ -144,17 +158,37 @@ export function pack(cover: Cover): Packed {
         b += pal[k * 3 + 2];
         n++;
       }
-    if (n) soft.set([r / n, g / n, b / n, 255], (j * fw + i) * 4);
+    if (n) {
+      const o = (j * fw + i) * 4;
+      soft[o] = r / n;
+      soft[o + 1] = g / n;
+      soft[o + 2] = b / n;
+      soft[o + 3] = 255;
+    }
   }
   free(cells);
   // colour runs over the eaves, or streets would darken them in the smaller pictures
   const had = new Uint8Array(soft.length);
+  const soft32 = new Uint32Array(soft.buffer, soft.byteOffset, fw * fh);
+  const had32 = new Uint32Array(had.buffer, had.byteOffset, fw * fh);
+  const alphaMask = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1 ? 0xff000000 : 0x000000ff;
   for (let round = 0; round < 6; round++) {
-    had.set(soft);
-    for (let j = 1; j < fh - 1; j++) for (let i = 1; i < fw - 1; i++) {
-      const o = (j * fw + i) * 4;
-      if (had[o + 3]) continue;
-      for (const q of [o - 4, o + 4, o - fw * 4, o + fw * 4]) if (had[q + 3]) soft.set(had.subarray(q, q + 4), o);
+    had32.set(soft32);
+    for (let j = 1; j < fh - 1; j++) {
+      const base = j * fw;
+      for (let i = 1; i < fw - 1; i++) {
+        const p = base + i;
+        if (had32[p] & alphaMask) continue;
+        // Preserve overwrite priority of [p-1, p+1, p-fw, p+fw] (last non-zero alpha wins).
+        let q = had32[p + fw];
+        if (q & alphaMask) { soft32[p] = q; continue; }
+        q = had32[p - fw];
+        if (q & alphaMask) { soft32[p] = q; continue; }
+        q = had32[p + 1];
+        if (q & alphaMask) { soft32[p] = q; continue; }
+        q = had32[p - 1];
+        if (q & alphaMask) soft32[p] = q;
+      }
     }
   }
   free(had);

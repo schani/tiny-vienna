@@ -1,12 +1,10 @@
 import { maybeGunzip, need } from '../../need';
-import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { half, squeeze } from '../../render/squeeze';
-import catalogue from './models.json';
 import { fold, JOINT, LONGEST, packJoints, POINT, REACH, SHOOT, stemScale, THICKEST, WIDE, type Model } from './format';
 
 /** Unpacks the grown trees into lists that the shaders read, and their pictures into blocks for the graphics card. */
 
-export type Ask = { trees: string; models?: Model[] } | { leaf: string; bare: boolean; needle: boolean; side: number; blocks: boolean } | { bark: string; side: number; blocks: boolean } | { boughs: string; kinds: Array<{ bare: number; needle: boolean }>; blocks: boolean };
+export type Ask = { trees: string; models?: Model[] } | { leaf: string; bare: boolean; needle: boolean; side: number; blocks: boolean } | { bark: string; side: number; blocks: boolean } | { boughs: string | Blob; from?: number; kinds: Array<{ bare: number; needle: boolean }>; blocks: boolean };
 /** Where a model lies in the lists of all, and how much of it is needed. */
 export interface Grown {
   shoots: { from: number; count: number };
@@ -218,11 +216,14 @@ function sizes(a: Uint8ClampedArray, side: number, blocks: boolean, full: boolea
 
 self.onmessage = async ({ data: q }: MessageEvent<Ask>) => {
   try {
-    const url = 'trees' in q ? q.trees : 'leaf' in q ? q.leaf : 'boughs' in q ? q.boughs : q.bark;
     if ('trees' in q) {
+      const [{ MeshoptDecoder }, catalogueMod] = await Promise.all([
+        import('meshoptimizer/decoder'),
+        q.models ? Promise.resolve(null) : import('./models.json'),
+      ]);
       await MeshoptDecoder.ready;
-      const models = q.models ?? (catalogue.models as unknown as Model[]);
-      const buf = await need(url, (r) => r.arrayBuffer().then(maybeGunzip));
+      const models = q.models ?? (catalogueMod!.default.models as unknown as Model[]);
+      const buf = await need(q.trees, (r) => r.arrayBuffer().then(maybeGunzip));
       // whole rows of the textures they go into
       const rows = (n: number) => Math.ceil(n / WIDE) * WIDE * 4;
       const shoots = new Uint32Array(rows(models.reduce((n, m) => n + m.shoots, 0))), points: number[] = [], grownModels: Grown[] = [], joints = new Float32Array(rows(models.reduce((n, m) => n + m.joints * 2, 0)));
@@ -243,11 +244,13 @@ self.onmessage = async ({ data: q }: MessageEvent<Ask>) => {
       return post({ shoots, points: lines, joints, models: grownModels, bytes: buf.byteLength }, [shoots.buffer, lines.buffer, joints.buffer]);
     }
     let bytes = 0;
-    const map = await need(url, async (r) => {
-      const blob = await r.blob();
-      bytes = blob.size;
-      return createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-    });
+    const map = 'boughs' in q && q.boughs instanceof Blob
+      ? ((bytes = q.boughs.size), await createImageBitmap(q.boughs, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))
+      : await need('leaf' in q ? q.leaf : 'boughs' in q ? (q.boughs as string) : q.bark, async (r) => {
+          const blob = await r.blob();
+          bytes = blob.size;
+          return createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+        });
     const cut = (x: number, y: number, size: number, side: number) => {
       const c = new OffscreenCanvas(side, side), g = c.getContext('2d', { willReadFrequently: true })!;
       g.imageSmoothingQuality = 'high';
@@ -264,7 +267,9 @@ self.onmessage = async ({ data: q }: MessageEvent<Ask>) => {
         }
         return all;
       };
-      const boughs = q.kinds.map(({ bare, needle }, row) => {
+      const from = q.from ?? 0;
+      const boughs = q.kinds.map(({ bare, needle }, idx) => {
+        const row = from + idx;
         const a = two(0, row, N * 2), gaps = two(1, row, N * 2), f = two(2, row, N), deep = two(3, row, N);
         for (let i = 0; i < a.length; i += 4) a[i + 3] = gaps[i + 1];
         for (let i = 0; i < f.length; i += 4) [f[i + 2], f[i + 3]] = [deep[i + 1], f[i + 2]];

@@ -249,6 +249,13 @@ export async function unload(blob: Blob, shared: Blob | null): Promise<Map<strin
   const names = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 4, length))) as Array<[name: string, size: number, cuts: Array<[at: number, from: number, length: number]>]>;
   const crates = new Map<string, ArrayBuffer>();
   let at = 4 + length;
+  if (names.length === 1 && names[0][2].length === 0) {
+    const [name, size] = names[0];
+    new Uint8Array(bytes).copyWithin(0, at, at + size);
+    const exact = 'transfer' in bytes ? (bytes as ArrayBuffer & { transfer(n: number): ArrayBuffer }).transfer(size) : bytes.slice(0, size);
+    crates.set(name, exact);
+    return crates;
+  }
   for (const [name, size, cuts] of names) {
     const crate = new Uint8Array(size);
     let done = 0;

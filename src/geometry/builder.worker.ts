@@ -9,6 +9,7 @@ import type { Built, Site, Workshop } from './works';
 // for its Workshop. Only workers install the canvas adapter and handlers.
 export const workshop = () => import('./works');
 
+let warmCanvas: (() => void) | null = null;
 const worker = self as unknown as { document: unknown; onmessage: (e: MessageEvent<Ask>) => void; postMessage: (m: Answer, t?: Transferable[]) => void };
 
 // The landmarks draw their textures on canvases, and all are read back: they stay off the graphics card, whose answers would come by way of the busy page.
@@ -19,13 +20,16 @@ if (typeof window === 'undefined') {
   } as unknown as typeof OffscreenCanvas.prototype.getContext;
   worker.document = { createElement: () => new OffscreenCanvas(1, 1) };
 
-  /** The first drawing in a worker, and the first letters of each face, wait until the page has nothing to do. It is about to be busy for seconds: both are done at once. */
+  /** The first drawing in a worker, and the first letters of each face, wait until the page has nothing to do. Warm them only when this worker actually opens the workshop, not while unwrapping shipped parts. */
   const FACES = [
     '"Times New Roman", serif', '600 # "Times New Roman", "Nimbus Roman", Georgia, serif', 'italic 500 # "Times New Roman", "Nimbus Roman", Georgia, serif', '700 # "Times New Roman", Georgia, serif', '600 # Georgia, serif',
     'italic # Georgia,serif', '"UnifrakturCook","Old English Text MT","Luminari","Zapfino",serif', '600 # "Gill Sans","Helvetica Neue",Arial,sans-serif', '600 # "Helvetica Neue",Arial,sans-serif', '"Hoefler Text", Garamond, "Times New Roman", serif',
     '700 # Arial, sans-serif', '# Arial, sans-serif', 'italic 600 # Georgia, serif', '700 # "Arial Narrow", Arial, sans-serif', ...Object.values(FONTS),
   ];
-  {
+  let warmed = false;
+  warmCanvas = () => {
+    if (warmed) return;
+    warmed = true;
     const g = new OffscreenCanvas(32, 32).getContext('2d')!, fade = g.createLinearGradient(0, 0, 0, 32);
     fade.addColorStop(0, '#fff');
     fade.addColorStop(1, 'rgba(0,0,0,0.5)');
@@ -37,7 +41,7 @@ if (typeof window === 'undefined') {
       g.fillText('Wäß', 2, 20);
     }
     g.getImageData(0, 0, 1, 1);
-  }
+  };
   worker.postMessage('awake');
 }
 
@@ -58,6 +62,7 @@ const hasSite = new Promise<void>((go) => (siteReady = go));
 let shopP: Promise<Workshop> | null = null;
 const getShop = (): Promise<Workshop> =>
   (shopP ??= workshop().then(({ Workshop: W }) => {
+    warmCanvas?.();
     const shop = new W(opened!);
     if (site) shop.setSite(site);
     return shop;
