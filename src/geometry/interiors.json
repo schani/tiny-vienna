@@ -312,6 +312,10 @@
     "slug": "eis-greissler",
     "close": true,
     "fine": true,
+    "lateral": [
+      1.5,
+      1.68
+    ],
     "cards": false,
     "depthWebp": true,
     "signs": true,
@@ -609,6 +613,10 @@
     "slug": "manner",
     "close": true,
     "fine": true,
+    "lateral": [
+      1.5,
+      1.68
+    ],
     "cards": false,
     "depthWebp": true,
     "signs": true,

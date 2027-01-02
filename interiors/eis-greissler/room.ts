@@ -1,4 +1,4 @@
-import { PlaneGeometry } from 'three';
+import { PlaneGeometry, QuadraticBezierCurve3, SphereGeometry, TubeGeometry, Vector3 } from 'three';
 import { studio, finish } from '../kit/east.ts';
 import { fittings } from '../kit/eastFit.ts';
 import type { Interior } from '../types.ts';
@@ -85,11 +85,86 @@ export function room(): Interior {
     oval({ ...finish(white), glow: [4, 3.5, 2.9] }, 0, y, z, r, r, r, 48);
     s.room.lamps.push({ kind: 'ball', at: [0, y, z], r, lm: 2970, color: [1, 0.874, 0.74] });
   }
-  // Enamel return at the foot of the entrance, and stainless waste bin.
-  for (const t of [-1, 1]) {
-    box(trim, t * 0.854, 1.2, -0.053, 0.456, 2.398, 0.102, 0.012);
-    box(0xd2d1cb, t * 0.638, 1.195, -0.117, 0.027, 2.385, 0.029, 0.009);
+  // The operator's axial view shows a transverse checked arch at the
+  // entrance, then a much shallower plaster vault above the two pendants.
+  const checked = { ...finish(0xfdfcf8, 0.36), map: 'interiors/eis-greissler/karo.png' };
+  function arch(name: string, half: number, rise: number, spring: number, start: number, length: number, enamel: boolean) {
+    const arc = new PlaneGeometry(2 * half, length, 96, 1);
+    const { position, uv } = arc.attributes;
+    let distance = 0;
+    for (let i = 0; i <= 96; i++) {
+      const angle = (i / 96 - 0.5) * Math.PI;
+      const x = half * Math.sin(angle),
+        y = spring + rise * Math.cos(angle);
+      if (i) distance += Math.hypot(x - position.getX(i - 1), y - position.getY(i - 1));
+      for (const row of [0, 1]) {
+        const k = i + row * 97;
+        position.setXYZ(k, x, y, -start - row * length);
+        uv.setXY(k, distance / 0.26, (row * length) / 0.26);
+      }
+    }
+    arc.computeVertexNormals();
+    s.put(name, () => arc, enamel ? checked : white, s.pose(0, 0, 0));
   }
+  arch('plaster', 1.3, 0.495, 3.661, 0, 5.055, false);
+  arch('reveal', 0.62, 0.62, 2.39, 0, 0.45, true);
+  for (const side of [-1, 1]) {
+    const reveal = new PlaneGeometry(0.45, 2.106);
+    const { uv } = reveal.attributes;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * 0.45) / 0.26, (uv.getY(i) * 2.106) / 0.26);
+    s.put('return', () => reveal, checked, s.pose(side * 0.62, 1.337, -0.225, -side * turn));
+    box(trim, side * 0.96, 1.195, -0.225, 0.68, 2.39, 0.45, 0.006);
+    box(trim, side * 0.631, 0.142, -0.225, 0.031, 0.284, 0.45, 0.006);
+  }
+  // Fill the back of the entrance wall above and beside the opening.
+  const back = new PlaneGeometry(1.24, 1.77, 96, 1);
+  for (let i = 0; i <= 96; i++) {
+    const angle = (i / 96 - 0.5) * Math.PI;
+    for (const j of [0, 1])
+      back.attributes.position.setXYZ(i + j * 97, -0.62 * Math.sin(angle), j ? 2.39 + 0.62 * Math.cos(angle) : 4.16, -0.45);
+  }
+  back.computeVertexNormals();
+  s.put('spandrel', () => back, trim, s.pose(0, 0, 0));
+  for (const side of [-1, 1]) box(trim, side * 0.96, 3.275, -0.225, 0.68, 1.77, 0.45, 0);
+  // The checked cow is a projecting wall mount. Its pattern follows the
+  // elevation of the animal, including across the jaw and neck.
+  const horn = finish(0x182128, 0.21);
+  at(-1.294, 2.966, -2.85, -0.17, () => {
+    oval(horn, 0.022, 0, 0, 0.025, 0.285, 0.214, 48);
+    oval(dark, 0.046, 0, 0, 0.016, 0.261, 0.194, 48);
+    function part(x: number, y: number, z: number, a: number, b: number, c: number, roll: number) {
+      const g = new SphereGeometry(1, 48, 32).scale(a, b, c).rotateZ(roll).translate(x, y, z);
+      const { position, uv } = g.attributes;
+      for (let i = 0; i < position.count; i++) uv.setXY(i, position.getX(i) / 0.19, position.getY(i) / 0.19);
+      s.put('porcelain' + x, () => g, checked, s.pose(0, 0, 0));
+    }
+    part(0.144, 0.012, 0, 0.193, 0.152, 0.137, 0.12);
+    part(0.298, 0.066, 0, 0.145, 0.162, 0.132, -0.3);
+    part(0.424, 0.039, 0, 0.169, 0.088, 0.095, -0.46);
+    oval(horn, 0.563, -0.019, 0, 0.042, 0.049, 0.089, 32);
+    for (const t of [-1, 1]) {
+      const ear = new SphereGeometry(1, 32, 16).scale(0.063, 0.034, 0.088).rotateZ(0.77);
+      s.put('ear', () => ear, trim, s.pose(0.22, 0.142, t * 0.127));
+      oval(white, 0.361, 0.121, t * 0.112, 0.029, 0.02, 0.014, 24);
+      oval(horn, 0.369, 0.122, t * 0.122, 0.016, 0.017, 0.008, 24);
+      oval(dark, 0.594, -0.011, t * 0.041, 0.009, 0.013, 0.014);
+      const curve = new QuadraticBezierCurve3(
+        new Vector3(0.245, 0.18, t * 0.086),
+        new Vector3(0.218, 0.283, t * 0.179),
+        new Vector3(0.328, 0.348, t * 0.189),
+      );
+      const tip = new TubeGeometry(curve, 24, 0.041, 16, false);
+      const { position } = tip.attributes;
+      for (let i = 0; i < position.count; i++) {
+        const f = Math.floor(i / 17) / 24,
+          p = curve.getPointAt(f);
+        const v = new Vector3().fromBufferAttribute(position, i).lerp(p, f ** 1.6);
+        position.setXYZ(i, v.x, v.y, v.z);
+      }
+      tip.computeVertexNormals();
+      s.put('horn' + t, () => tip, horn, s.pose(0, 0, 0));
+    }
+  });
   const binX = 1.071,
     binZ = -1.049;
   round(metal, binX, 0.261, binZ, 0.12, 0.518, 0.152);
@@ -228,7 +303,8 @@ export function room(): Interior {
   s.room.boards = {
     preis: {
       photo,
-      source: 'Der Standard, 13 March 2026, Vienna branch, https://www.derstandard.at/story/3000000312208/so-viel-kostet-2026-eine-kugel-eis-in-wiener-eissalons',
+      source:
+        'Der Standard, 13 March 2026, Vienna branch, https://www.derstandard.at/story/3000000312208/so-viel-kostet-2026-eine-kugel-eis-in-wiener-eissalons',
     },
     karte: { photo, sharp: true },
     tafel: { photo, sharp: true },

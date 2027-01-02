@@ -21,3 +21,11 @@ The depth selected by `check_shop_lighting.py` is 6.92 m. The operator's
 shows plain pale plaster at the end of the narrow staff aisle to the right
 of the dresser. The contrasting shelves, flowers and cones are forward of
 that wall. The low contrast of this particular patch is intentional.
+
+The [axial view](https://www.eis-greissler.at/wp-content/uploads/2022/12/eis-greissler-shop-rotenturmstrasse-vienna.jpg)
+shows the checked lining of the entrance, the projecting cow's head on
+a dark mount to the left, two suspended globes and the shallow curve
+where the rear checked wall meets the plaster. The model estimates a
+45 cm reveal and a 49.5 cm vault rise from that view. The
+[counter view](https://www.eis-greissler.at/wp-content/uploads/2023/02/eisladen-wien-innere-stadt.jpg)
+shows the diagonal lines in the half-tone checks of the tiled floor.

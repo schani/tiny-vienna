@@ -39,7 +39,7 @@ for x in range(256):
     for y in range(256):
         h, v = x < 128, y < 128
         colour = (213, 210, 204) if min(x % 128, y % 128) < 4 else (
-            (125, 177, 200) if (v and h or (v or h) and (x+y) % 32 < 16)
+            (100, 151, 181) if (v and h or (v or h) and (x+y) % 24 < 11)
             else (246, 241, 235))
         pixels[x, y] = colour
 check.save(root/'karo.png')
