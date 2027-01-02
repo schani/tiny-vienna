@@ -747,15 +747,28 @@ export class OutKit extends FineKit {
     }
     this.box(shade, -w * 0.46, w * 0.46, foot, spring + 0.52, back - 0.09, back);
     const hood = (width: number) => {
-      const b = new Tracery(width * 0.042);
+      // The outer drip stands proud of a second cusped arch. Stagger
+      // the crocket tips up the rake so the openings remain clear.
+      const b = new Tracery(width * 0.043), inner = new Tracery(width * 0.027);
       for (const s of [-1, 1]) {
-        b.line([[s * 0.46 * width, 0], [s * 0.32 * width, 0.255], [0, 0.84]], 1.05);
-        b.line(Array.from({ length: 13 }, (_, i): V2 => {
+        b.line([[s * 0.46 * width, 0], [s * 0.32 * width, 0.255], [0, 0.84]], 1.12);
+        inner.line([[s * width * 0.415, 0], [s * width * 0.27, 0.25], [0, 0.735]], 1);
+        for (let i = 0; i < 5; i++) {
+          const t = 0.11 + i * 0.18, x = s * width * (0.46 - t * 0.46);
+          this.at(x, t * 0.84, 0, s * 1.11, () => this.bud(stone, 0, 0, 0, 0.111 - i * 0.009));
+        }
+        const arc = (r: number, h: number) => Array.from({ length: 13 }, (_, i): V2 => {
           const a = Math.PI * i / 12;
-          return [s * width * (0.222 + 0.222 * Math.cos(a)), 0.19 * Math.sin(a)];
-        }), 0.95);
+          return [s * width * (0.222 + r * Math.cos(a)), h * Math.sin(a)];
+        });
+        b.line(arc(0.222, 0.19), 0.95);
+        inner.line(arc(0.198, 0.148), 0.9);
+        for (const k of [-1, 1]) inner.line([[s * width * (0.222 + k * 0.178), 0.063],
+          [s * width * (0.222 + k * 0.096), 0.075], [s * width * (0.222 + k * 0.078), 0.134]], 0.82);
       }
       b.foiled(0, 0.331, width * 0.156, 3, HALF, 0.76);
+      inner.foiled(0, 0.331, width * 0.129, 3, HALF, 0.88);
+      this.bars(stone, inner.bars, 0, 0, -0.019, 1.28);
       this.bars(stone, b.bars, 0, 0, 0, 1.15);
       this.finial(stone, 0, 0.797, 0, 0.29);
       this.lathe(stone, [[0, -0.087], [0.054, -0.066], [0.027, -0.043], [0.042, 0.019], [0, 0.027]], 0, 0, 8);
@@ -767,7 +780,8 @@ export class OutKit extends FineKit {
       this.at(x, spring, mid, s * HALF, () => hood(front - back));
       this.reed(x, front, foot - 0.05, spring, 0.045);
       this.reed(x, back, foot - 0.06, spring, 0.038);
-      this.needle(x, spring - 0.04, front, 1.63, 0.112);
+      this.needle(x, spring - 0.04, front, 1.76, 0.148);
+      for (const side of [-1, 1]) this.reed(x + side * 0.063, front + 0.052, spring - 0.04, spring + 0.695, 0.022);
       this.needle(x, spring - 0.04, back + 0.01, 2.02, 0.125);
     }
     this.lathe(shade, [[0, spring + 0.17], [w * 0.48, spring + 0.39],
