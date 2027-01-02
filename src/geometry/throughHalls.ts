@@ -136,21 +136,42 @@ export function throughHall(way: ThroughWay, house?: BuildingRecord) {
   for (let i = 0; i + 1 < path.length; i++) {
     const k = i + 1;
     p.quad(stone, floor(i, 0), floor(i, 1), floor(k, 1), floor(k, 0));
-    for (const side of way.arcade ? [0] : [0, 1]) {
-      const [a, b] = side ? [k, i] : [i, k];
-      if (way.finish === 'singer' || way.finish === 'orderCourt' || way.finish === 'orderGate' || way.finish === 'zwettl' || osm === blutEntry) {
-        orderWall(p, at(a, side, 0.21), at(b, side, 0.21), spring);
-        continue;
-      }
-      p.quad(stone, at(a, side, 0.21), at(b, side, 0.21), at(b, side, 0.68), at(a, side, 0.68));
-      p.quad(plaster, at(a, side, 0.68), at(b, side, 0.68), at(b, side, spring), at(a, side, spring), 0.78);
-    }
-
     const [x, z] = path[i],
       [u, v] = path[k],
       L = Math.hypot(u - x, v - z);
     const yaw = Math.atan2(x - u, z - v);
     const groin = way.finish === 'singer' || way.finish === 'orderCourt';
+    // The top of a wall and the foot of the vault must use the same
+    // vertices. A long straight edge opposite several shorter ones can
+    // leak a row of sky pixels after projection and subpixel rounding.
+    const panels = !section ? 1 : groin ? 3 : Math.ceil(L / 5);
+    const point = (n: number, j: number): V3 => {
+      // The transverse bays are placed in the local frame of orderWalk.
+      // Only their outer ends follow the mitre of the street jambs.
+      if (groin && (n === 1 || n === 2)) {
+        const across = Math.fround(section![j][0]), along = Math.fround(n === 1 ? -.44 : .44 - L);
+        const c = Math.cos(yaw), s = Math.sin(yaw);
+        return [x + across*c + along*s, section![j][1], z - across*s + along*c];
+      }
+      const a = arc(i, j), b = arc(k, j), t = n / panels;
+      return [a[0] + t * (b[0] - a[0]), a[1], a[2] + t * (b[2] - a[2])];
+    };
+    for (const side of way.arcade ? [0] : [0, 1]) {
+      const edge = Array.from({ length: panels + 1 }, (_, n) =>
+        section ? point(n, side * 33) : at(n ? k : i, side, spring));
+      if (side) edge.reverse();
+      const foot = (v: V3, y: number): V3 => [v[0], y, v[2]];
+      for (let j = 1; j < edge.length; j++) {
+        if (groin && j === 2) continue; // The wall follows each transverse arch in orderVault.
+        const a = edge[j - 1], b = edge[j];
+        if (groin || way.finish === 'orderGate' || way.finish === 'zwettl' || osm === blutEntry) {
+          orderWall(p, foot(a, .21), foot(b, .21), spring);
+          continue;
+        }
+        p.quad(stone, foot(a, .21), foot(b, .21), foot(b, .68), foot(a, .68));
+        p.quad(plaster, foot(a, .68), foot(b, .68), b, a, .78);
+      }
+    }
     const lay = (paving: Part) => {
       // Map each paving stone to the actual mitre at either end of this run.
       for (let j = 0; j < paving.pos.length; j += 3) {
@@ -179,14 +200,6 @@ export function throughHall(way: ThroughWay, house?: BuildingRecord) {
       p.add(q, x, 0, z, yaw);
     } else
       p.curve(() => {
-        // Short panels keep shallow grazing triangles well conditioned on long runs.
-        const panels = groin ? 3 : Math.ceil(L / 5);
-        const point = (panel: number, j: number): V3 => {
-          const a = arc(i, j),
-            b = arc(k, j),
-            t = groin ? [0, 0.44 / L, 1 - 0.44 / L, 1][panel] : panel / panels;
-          return [a[0] + t * (b[0] - a[0]), a[1], a[2] + t * (b[2] - a[2])];
-        };
         for (let n = 0; n < panels; n++) if (!groin || n !== 1)
           for (let j = 0; j < 33; j++) p.quad(plaster, point(n, j), point(n + 1, j), point(n + 1, j + 1), point(n, j + 1), 0.68);
       });

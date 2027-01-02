@@ -16,6 +16,7 @@ try {
     stdin: {
       resolveDir: join(process.cwd(), 'src/geometry'),
       contents: `
+        export { barrel, springOf } from './portalSection';
         export { Part } from './heroes/iconicKit';
         export { Group, Vector3 } from 'three';
         export { ways } from './throughWays';
@@ -47,6 +48,31 @@ try {
   });
   const M = await import(join(dir, 'test.mjs'));
   assert.equal(M.ways.length, rows.length);
+  // A single top edge opposite several collinear vault edges leaks
+  // daylight after screen-space rounding. Compare float32 coordinates
+  // on both sides of the spring line, including the transverse arches.
+  let vaulted = 0, joints = 0;
+  function checkSpring(part, way) {
+    if (!M.barrel(way) || way.barrier === 'grating') return;
+    const spring = M.springOf(way), { pos, light } = part;
+    const wall = [], vault = [];
+    const key = i => [pos[i], pos[i + 2]].join(',');
+    for (let t = 0; t < part.tint.length; t++) {
+      const vertices = [9 * t, 9 * t + 3, 9 * t + 6];
+      const edge = vertices.filter(i => Math.abs(pos[i + 1] - spring) < 1e-5);
+      if (edge.length !== 2) continue;
+      const third = vertices.find(i => !edge.includes(i));
+      const below = pos[third + 1] < spring;
+      // The builder gives wall, dado, barrel and spandrel separate
+      // light factors. Ignore unrelated trim crossing the same plane.
+      if (!(below ? [.78, .82] : [.68, .75]).some(l => Math.abs(light[t] - l) < 1e-5)) continue;
+      (below ? wall : vault).push(edge.map(key).sort().join('/'));
+    }
+    assert.ok(wall.length, 'no spring line on ' + way.osm);
+    assert.deepEqual(vault.sort(), wall.sort(), 'unmatched spring edges on ' + way.osm);
+    vaulted++;
+    joints += wall.length;
+  }
   let materials = 0, meshes = 0;
   // Check before the side openings clip and retriangulate the wall.
   // A twisted quad gives the shared diagonal two different weathering frames.
@@ -74,6 +100,7 @@ try {
     try {
       row = i;
       const group = new M.Group(), part = M.throughHall(way);
+      checkSpring(part, way);
       if (way.finish === 'orderCourt') group.add(...M.courtIvy(part, 0, way));
       if (way.osm === M.blutEntry) group.add(...M.lanePlants(0, way));
       if (way.finish === 'zwettl') assert(M.museumFront(part, 0, 6.99, 5.62));
@@ -98,6 +125,7 @@ try {
       throw new Error('Cannot pack row ' + i + ', OSM ' + way.osm + ' (' + way.houses.join(', ') + ')', { cause });
     }
   }
+  console.log(joints, 'matched spring edges across', vaulted, 'vaulted passages');
   console.log(panels, 'wall panels inspected across', inspected.size, 'passages', faults);
   // The freestanding Gonzagagasse grating has no walls.
   assert.deepEqual(rows.filter((w, i) => !inspected.has(i)).map(w => w.barrier), ['grating']);

@@ -25,8 +25,11 @@ export function orderVault(p: Part, r: number, spring: number, rise: number, len
           }
           if (edge === 1) {
             const foot = (v: V3): V3 => [v[0], spring, v[2]];
-            if (x === z) p.quad(stone, b, foot(b), foot(c), c, 0.75);
-            else p.quad(stone, c, foot(c), foot(b), b, 0.75);
+            const [left, right] = x === z ? [b, c] : [c, b];
+            if (j < 15) p.quad(stone, left, foot(left), foot(right), right, 0.75);
+            else p.tri(stone, left, foot(b), right, 0.75);
+            // Continue the exact springing edge down through the dado.
+            orderWall(p, [left[0], 0.21, left[2]], [right[0], 0.21, right[2]], spring);
           }
         }
       });
