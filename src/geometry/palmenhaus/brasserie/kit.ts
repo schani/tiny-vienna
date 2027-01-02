@@ -9,7 +9,7 @@ const surface: Record<Finish, [number, number]> = {
   leather: [0.38, 0],
   metal: [0.24, 0.68],
   lacquer: [0.15, 0.18],
-  stone: [0.62, 0],
+  stone: [0.39, 0],
   light: [0.25, 0],
   glass: [0.12, 0.12],
   opal: [0.54, 0],
@@ -53,7 +53,7 @@ export class Kit {
       opacity: f === 'glass' ? 0.26 : f === 'opal' ? 0.78 : 1,
       depthWrite: !translucent,
     });
-    mat.defines = { G_CLEAN: '', G_NO_SNOW: '' };
+    mat.defines = { ...mat.defines, G_CLEAN: '', G_NO_SNOW: '' };
     // Local strip sources follow the counter kick, rail and backlit bottle niches.
     // Keep the sun, environment and shadow maps of the main renderer.
     mat.onBeforeCompile = (s) => {
@@ -112,7 +112,7 @@ export class Kit {
     m.scale(new T.Vector3(w, h, d)).setPosition(x, y + this.lift, z);
     if (this.pivot) m.premultiply(this.pivot);
     b.m.push(m);
-    b.c.push(new T.Color(color).multiplyScalar(0.926 + 0.115 * this.random()));
+    b.c.push(new T.Color(color).multiplyScalar(f==='stone'?0.977+0.037*this.random():0.926 + 0.115 * this.random()));
   }
   box(f: Finish, c: number, x: number, y: number, z: number, w: number, h: number, d: number, r = 0) {
     // Bevel in physical units to avoid stretching a chair's radius along its length.
@@ -133,24 +133,26 @@ export class Kit {
   hoop(c: number, x: number, y: number, z: number, r: number) {
     this.add('hoop', () => new T.TorusGeometry(1, 0.024, 6, 32).rotateX(Math.PI / 2), 'metal', c, x, y, z, r, r, r);
   }
-  tile(x: number, z: number) {
+  tile(i: number, j: number) {
+    // Diamond course, cut to half stones at the perimeter. The staggered
+    // rows terminate on the midpoints of each corner pair.
+    const dx=31.7/54, dz=14.89/26;
+    const left=i===0, right=i===54, near=j===26, far=j===0;
+    const x=-15.85+i*dx,z=-9.8+j*dz;
     // Only the top and the four chamfers can be seen above the mortar bed.
     this.add(
-      'slab',
+      'slab'+[left,right,near,far].map(Number).join(''),
       () => {
-        const points: number[] = [];
-        for (const r of [0, 0.004])
-          for (const [i, j] of [
-            [-1, 1],
-            [1, 1],
-            [1, -1],
-            [-1, -1],
-          ])
-            points.push(i * (31.7 / 78 - 0.001 - r), r - 0.004, j * (14.89 / 36 - 0.001 - r));
-        const indices = [4, 5, 6, 4, 6, 7];
-        for (let i = 0; i < 4; i++) {
-          const j = (i + 1) % 4;
-          indices.push(i, j, j + 4, i, j + 4, i + 4);
+        const points:number[]=[],indices:number[]=[];
+        const corners=[[0,1],[1,0],[0,-1],[-1,0]].filter(([a,b])=>
+             !(left&&a<0 || right&&a>0 || near&&b>0 || far&&b<0));
+        const n=corners.length;
+        for (const r of [.001,.004])for(const [a,b] of corners)
+          points.push(a*(dx-r),r-.004,b*(dz-r));
+        for(let a=1;a<n-1;a++)indices.push(n,n+a,n+a+1);
+        for(let a=0;a<n;a++){
+          const b=(a+1)%n;
+          indices.push(a,b,n+b,a,n+b,n+a);
         }
         const g = new T.BufferGeometry();
         g.setAttribute('position', new T.Float32BufferAttribute(points, 3));

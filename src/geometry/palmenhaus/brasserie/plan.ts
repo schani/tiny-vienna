@@ -57,8 +57,8 @@ for (const s of [-1, 1]) {
   row(s * 7.66, 4.13, 2.61, -1, 3);
   for (const face of [-1, 1]) row(s * 6, -0.65 + 0.37 * face, 5.25, face, 6);
   if (s < 0) {
-    row(s * 12.91, 3.76, 4.35, -1, 5, true);
-    row(s * 12.91, -0.99, 4.35, 1, 5, true);
+    row(s * 12.48, 3.76, 3.91, -1, 5, true);
+    row(s * 12.48, -0.99, 3.91, 1, 5, true);
   } else
     for (const z of [1.25, 3.88])
       for (const x of [12.39, 13.14, 14.94]) {
@@ -89,6 +89,8 @@ block(stair.left, 0.3, 0.065, 9.5);
 block(stair.right, -2.19, 0.065, 4.62);
 block(13.77, stair.end, 4.03, 0.065);
 for (const x of [-9.4, -5.65, -1.88, 1.88, 5.65, 9.4]) block(x, 4.795, 0.84, 0.31);
+export const returnBench = { x: -14.753, z: 1.385, w: 5.36, side: 1, lounge: true };
+block(returnBench.x,returnBench.z,.62,returnBench.w);
 block(-15.422, 2.018, 0.694, 3.39);
 block(0, -6.22, 16.9, 0.86);
 block(0, -8.93, 18.3, 1.58);

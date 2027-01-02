@@ -19,17 +19,19 @@ export async function counter(k: Kit, checkpoint: () => Promise<void>) {
     for (const y of [3.56, 4.53]) k.box('oak', 0x2f1e19, i, y, -8.249, 0.991, 0.012, 0.006);
     k.box('glass', 0xb4cdba, i, 1.8, -7.959, 0.933, 1.36, 0.014);
     k.box('metal', 0x6f6355, i + 0.425, 1.8, -7.928, 0.018, 0.235, 0.046);
-    k.box('light', 0xffdfa4, i, 1.81, -8.337, 0.955, 1.456, 0.041);
+    k.box('light', 0xffedcb, i, 1.81, -8.337, 0.955, 1.456, 0.041);
     k.box('metal', gold, i - 0.491, 1.776, -8.17, 0.04, 1.63, 0.36);
     for (const y of [1.115, 1.569, 2.024, 2.487]) k.box('metal', gold, i, y, -8.159, 0.98, 0.03, 0.363);
     for (const h of [1.13, 1.584, 2.039]) {
       for (let j = 0; j < 8; j++) {
-        const x = i - 0.394 + j * 0.113 + 0.015 * k.random(),
-          y = 0.169 + 0.101 * k.random();
+        if(k.random()<.091)continue;
+        const z=-8.181+.118*k.random();
+        const x = i - 0.401 + j * 0.113 + 0.035 * k.random(),
+          y = 0.137 + 0.159 * k.random();
         const c = [0x332116, 0x6b250f, 0x314323, 0x828052, 0x17503a][Math.floor(k.random() * 5)];
-        k.cyl('lacquer', c, x, h + y / 2, -8.135, 0.036, y);
-        k.cyl('lacquer', c, x, h + y + 0.04, -8.135, 0.015, 0.08);
-        k.cyl('metal', gold, x, h + y + 0.084, -8.135, 0.017, 0.019);
+        k.cyl('lacquer', c, x, h + y / 2, z, 0.036, y);
+        k.cyl('lacquer', c, x, h + y + 0.04, z, 0.015, 0.08);
+        k.cyl('metal', gold, x, h + y + 0.084, z, 0.017, 0.019);
       }
     }
   }
