@@ -8,10 +8,32 @@ import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
+import { build, stop } from 'esbuild';
 
 const args = process.argv.slice(2);
 const dirIdx = args.indexOf('--webp-dir');
 const webpDir = dirIdx >= 0 ? args[dirIdx + 1] : 'public/data/interiors';
+const ubahnOnly = args.includes('--ubahn-only');
+
+const depthBundle = await build({
+  entryPoints: ['src/geometry/scenes/concourseDepth.ts'],
+  bundle: true,
+  format: 'esm',
+  write: false,
+});
+await stop();
+const concourseDepthJs = depthBundle.outputFiles[0].text;
+const depthWorkerJs = `
+import { unpackHallDepth } from '/concourseDepth.js';
+self.onmessage = async ({ data: { id, blob } }) => {
+  try {
+    const { indices, masks } = await unpackHallDepth(blob);
+    postMessage({ id, indices, masks }, { transfer: [indices.buffer, masks.buffer] });
+  } catch (e) {
+    postMessage({ id, error: String(e) });
+  }
+};
+`;
 
 function checkVp8lUntagged(buf, label) {
   assert.equal(buf.toString('ascii', 0, 4), 'RIFF', label);
@@ -51,6 +73,16 @@ const server = createServer((req, res) => {
     if (url === '/') {
       res.writeHead(200, { 'content-type': 'text/html' });
       res.end('<!doctype html><canvas id="c" width="16" height="16"></canvas>');
+      return;
+    }
+    if (url === '/concourseDepth.js') {
+      res.writeHead(200, { 'content-type': 'text/javascript' });
+      res.end(concourseDepthJs);
+      return;
+    }
+    if (url === '/depthWorker.js') {
+      res.writeHead(200, { 'content-type': 'text/javascript' });
+      res.end(depthWorkerJs);
       return;
     }
     const mShopGz = /^\/shop-gz\/([^/]+)\/(range\.gz|detail\/range\.gz)$/.exec(url);
@@ -121,6 +153,7 @@ try {
   await page.goto(`http://127.0.0.1:${port}/`);
 
   // 1. GPU readback bit-exactness for ALL 30 shop rooms (base + 4 detail slices)
+  if (!ubahnOnly) {
   const shopResult = await page.evaluate(async (slugs) => {
     const gl = document.getElementById('c').getContext('webgl2', { antialias: false, alpha: true });
     if (!gl) throw Error('No WebGL2');
@@ -298,86 +331,31 @@ try {
   for (const [label, arr] of [['base gz  ', timing.baseGz], ['base webp', timing.baseW], ['det  gz  ', timing.detGz], ['det  webp', timing.detW]]) {
     console.log(`  ${label}: wall med=${med(arr,'wallMs')}ms | syncUpload med=${med(arr,'syncMs')}ms | maxFrameGap med=${med(arr,'maxGap')}ms max=${hi(arr,'maxGap')}ms | maxLongTask=${hi(arr,'maxLongTask')}ms`);
   }
+  }
 
-  // 3. ALL 9 U-Bahn stations through real createImageBitmap + strip unpackDepth
+  // 3. ALL 9 U-Bahn stations through real Worker(OffscreenCanvas) + main-thread yielding fallback
   const ubResult = await page.evaluate(async (halls) => {
-    const W = 3840, H = 3648, indexBytes = 960 * 880 * 2, stripH = 128;
-    const opts = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' };
-    let totalPixels = 0, maxChunkMs = 0;
-    for (const hall of halls) {
-      const [oldRaw, blob] = await Promise.all([
-        fetch(`/ubahn-old/${hall}`).then((r) => r.arrayBuffer()).then((b) => new Uint8Array(b)),
-        fetch(`/ubahn-new/${hall}`).then((r) => r.blob()),
-      ]);
-      const bitmap = await createImageBitmap(blob, opts);
-      const canvas = new OffscreenCanvas(W, stripH);
-      const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      ctx.drawImage(bitmap, 0, 0, 1536, 128, 0, 0, 1536, 128);
-      const sdfRgba = ctx.getImageData(0, 0, 1536, 128).data;
-      const sdf = new Uint8Array(128 * 1536);
-      for (let i = 0; i < sdf.length; i++) sdf[i] = sdfRgba[i << 2];
-      // Verify SDF bit-exact
-      for (let i = 0; i < sdf.length; i++) {
-        if (sdf[i] !== oldRaw[indexBytes + i]) throw Error(`Ubahn SDF mismatch at ${hall} px ${i}`);
-      }
-      totalPixels += sdf.length;
+    const { unpackHallDepth } = await import('/concourseDepth.js');
+    const W = 3840, H = 3648, indexBytes = 960 * 880 * 2;
+    const worker = new Worker('/depthWorker.js', { type: 'module' });
+    let seq = 0;
+    const askWorker = (blob) => new Promise((resolve, reject) => {
+      const id = ++seq;
+      const onMsg = ({ data }) => {
+        if (data.id !== id) return;
+        worker.removeEventListener('message', onMsg);
+        if (data.error) reject(Error(data.error));
+        else resolve(data);
+      };
+      worker.addEventListener('message', onMsg);
+      worker.postMessage({ id, blob });
+    });
 
-      const size = 1 << 17, mask = size - 1;
-      const slots = new Int32Array(size).fill(-1);
-      const k0 = new Uint32Array(65536), k1 = new Uint32Array(65536);
-      const k2 = new Uint32Array(65536), k3 = new Uint32Array(65536);
-      const indices = new Uint8Array(indexBytes);
-      let count = 0;
-      let chunkStart = performance.now();
-      for (let sy = 128; sy < H; sy += stripH) {
-        if (sy > 128 && (((sy - 128) / stripH) & 7) === 0) {
-          maxChunkMs = Math.max(maxChunkMs, performance.now() - chunkStart);
-          await new Promise((r) => setTimeout(r, 0));
-          chunkStart = performance.now();
-        }
-        const rows = Math.min(stripH, H - sy);
-        ctx.drawImage(bitmap, 0, sy, W, rows, 0, 0, W, rows);
-        const rgba = ctx.getImageData(0, 0, W, rows).data;
-        const tRows = rows >> 2, baseTy = (sy - 128) >> 2;
-        for (let ly = 0; ly < tRows; ly++) {
-          const y0 = (ly << 2) * W, y1 = y0 + W, y2 = y1 + W, y3 = y2 + W;
-          const outRow = (baseTy + ly) * 960;
-          for (let tx = 0; tx < 960; tx++) {
-            const x = tx << 2;
-            const o0 = (y0 + x) << 2, o1 = (y1 + x) << 2, o2 = (y2 + x) << 2, o3 = (y3 + x) << 2;
-            const a = (rgba[o0] | (rgba[o0 + 4] << 8) | (rgba[o0 + 8] << 16) | (rgba[o0 + 12] << 24)) >>> 0;
-            const b = (rgba[o1] | (rgba[o1 + 4] << 8) | (rgba[o1 + 8] << 16) | (rgba[o1 + 12] << 24)) >>> 0;
-            const c = (rgba[o2] | (rgba[o2 + 4] << 8) | (rgba[o2 + 8] << 16) | (rgba[o2 + 12] << 24)) >>> 0;
-            const d = (rgba[o3] | (rgba[o3 + 4] << 8) | (rgba[o3 + 8] << 16) | (rgba[o3 + 12] << 24)) >>> 0;
-            const h = (Math.imul(a, 0x9e3779b1) ^ Math.imul(b, 0x85ebca77) ^ Math.imul(c, 0xc2b2ae3d) ^ Math.imul(d, 0x27d4eb2f)) >>> 0;
-            let slot = (h ^ (h >>> 16)) & mask, id;
-            for (;;) {
-              const cur = slots[slot];
-              if (cur === -1) { id = count++; slots[slot] = id; k0[id] = a; k1[id] = b; k2[id] = c; k3[id] = d; break; }
-              if (k0[cur] === a && k1[cur] === b && k2[cur] === c && k3[cur] === d) { id = cur; break; }
-              slot = (slot + 1) & mask;
-            }
-            const out = (outRow + tx) << 1;
-            indices[out] = id & 255;
-            indices[out + 1] = id >>> 8;
-          }
-        }
-      }
-      maxChunkMs = Math.max(maxChunkMs, performance.now() - chunkStart);
-      bitmap.close();
-      const dictRows = Math.ceil((count * 16) / 1536);
-      const masks = new Uint8Array((128 + dictRows) * 1536);
-      masks.set(sdf, 0);
-      const view = new DataView(masks.buffer, 128 * 1536);
-      for (let i = 0; i < count; i++) {
-        const off = i << 4;
-        view.setUint32(off, k0[i], true);
-        view.setUint32(off + 4, k1[i], true);
-        view.setUint32(off + 8, k2[i], true);
-        view.setUint32(off + 12, k3[i], true);
-      }
+    function verifyExact(hall, oldRaw, indices, masks) {
       if (indexBytes + masks.byteLength + W * H > 16 * 1024 * 1024) throw Error('GPU budget exceeded: ' + hall);
-      // Compare every single depth pixel against old dictionary lookup!
+      for (let i = 0; i < 128 * 1536; i++) {
+        if (masks[i] !== oldRaw[indexBytes + i]) throw Error(`Ubahn SDF mismatch at ${hall} px ${i}`);
+      }
       const oldTiles = indexBytes + 128 * 1536;
       const newTiles = 128 * 1536;
       for (let ty = 0; ty < 880; ty++) {
@@ -391,13 +369,65 @@ try {
           }
         }
       }
-      totalPixels += 880 * 960 * 16;
     }
-    return { halls: halls.length, totalPixels, maxChunkMs: +maxChunkMs.toFixed(1) };
+
+    async function measureMainPiece(fn) {
+      // MessageChannel fires without Chromium's 4 ms setTimeout clamping, so it
+      // measures actual main-thread event-loop blocking accurately down to <0.5 ms.
+      let maxPiece = 0, running = true, last = performance.now();
+      const ch = new MessageChannel();
+      ch.port1.onmessage = () => {
+        const now = performance.now();
+        maxPiece = Math.max(maxPiece, now - last);
+        last = now;
+        if (running) ch.port2.postMessage(0);
+      };
+      ch.port2.postMessage(0);
+      const t0 = performance.now();
+      const res = await fn();
+      const wall = performance.now() - t0;
+      running = false;
+      ch.port1.onmessage = null;
+      return { res, wall, maxPiece };
+    }
+
+    let totalPixels = 0, workerMaxMain = 0, workerMaxWall = 0;
+    for (const hall of halls) {
+      const [oldRaw, blob] = await Promise.all([
+        fetch(`/ubahn-old/${hall}`).then((r) => r.arrayBuffer()).then((b) => new Uint8Array(b)),
+        fetch(`/ubahn-new/${hall}`).then((r) => r.blob()),
+      ]);
+      const { res: { indices, masks }, wall, maxPiece } = await measureMainPiece(() => askWorker(blob));
+      workerMaxMain = Math.max(workerMaxMain, maxPiece);
+      workerMaxWall = Math.max(workerMaxWall, wall);
+      verifyExact(hall, oldRaw, indices, masks);
+      totalPixels += 128 * 1536 + 880 * 960 * 16;
+    }
+    worker.terminate();
+
+    // Also test main-thread yielding fallback on largest station (stubentor, 55,104 tiles)
+    const [oldStub, stubBlob] = await Promise.all([
+      fetch('/ubahn-old/stubentor').then((r) => r.arrayBuffer()).then((b) => new Uint8Array(b)),
+      fetch('/ubahn-new/stubentor').then((r) => r.blob()),
+    ]);
+    await unpackHallDepth(stubBlob, 3); // warm JIT + canvas
+    const fb = await measureMainPiece(() => unpackHallDepth(stubBlob, 3));
+    verifyExact('stubentor(fallback)', oldStub, fb.res.indices, fb.res.masks);
+    return {
+      halls: halls.length,
+      totalPixels,
+      workerMaxMain: +workerMaxMain.toFixed(2),
+      workerMaxWall: +workerMaxWall.toFixed(1),
+      fallbackMaxMain: +fb.maxPiece.toFixed(2),
+      fallbackWall: +fb.wall.toFixed(1),
+    };
   }, stations);
-  console.log(`PASS ubahn browser decode+dedup: ${ubResult.halls} stations, ${ubResult.totalPixels} pixels, 0 mismatches, maxChunk=${ubResult.maxChunkMs}ms`);
+  console.log(`PASS ubahn worker OffscreenCanvas: ${ubResult.halls} stations, ${ubResult.totalPixels} pixels, 0 mismatches, workerMaxMain=${ubResult.workerMaxMain}ms (wall=${ubResult.workerMaxWall}ms) | fallback(stubentor) maxMain=${ubResult.fallbackMaxMain}ms (wall=${ubResult.fallbackWall}ms)`);
+  assert(ubResult.workerMaxMain < 8, `Worker main-thread block ${ubResult.workerMaxMain}ms >= 8ms`);
+  assert(ubResult.fallbackMaxMain < 25, `Fallback main-thread block ${ubResult.fallbackMaxMain}ms >= 25ms`);
 
   // 4. inscription.webp GPU RGBA8 readback (including RGB under alpha == 0)
+  if (!ubahnOnly) {
   const inscResult = await page.evaluate(async () => {
     const gl = document.getElementById('c').getContext('webgl2');
     const opts = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
@@ -429,6 +459,7 @@ try {
     return { bytes: a.length };
   });
   console.log(`PASS inscription GPU RGBA8 readback: ${inscResult.bytes} bytes (incl. alpha==0 RGB), 0 mismatches`);
+  }
 } finally {
   await browser.close();
   server.close();
