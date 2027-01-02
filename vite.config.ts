@@ -4,10 +4,10 @@ import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, s
 import { readFile, unlink, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
-import { deflateRaw, deflateRawSync, inflateRawSync, gzip } from 'node:zlib';
+import { deflateRaw, inflateRawSync, gzip } from 'node:zlib';
 import { buildSync } from 'esbuild';
 import { defineConfig, type Plugin } from 'vite';
-import { packStatueMesh } from './scripts/pack_statue_mesh.mjs';
+import { packStatueMesh, packFarStatueMesh } from './scripts/pack_statue_mesh.mjs';
 import { duplicates } from './scripts/duplicates.mjs';
 import { packedJson } from './src/cityFiles';
 import { encodeRoadsPayload } from './src/geometry/roadsPack';
@@ -162,19 +162,28 @@ function packData(shared: Record<string, string>): Plugin {
       if (existsSync(far) && existsSync(list)) {
         const raw = await readFile(far), records = JSON.parse(await readFile(list, 'utf8'));
         const fine = packStatues(out, shared, records);
-        const blocks: Buffer[] = [];
-        let offset = 0;
-        for (const { lods: [, lod] } of records) {
-          const bytes = lod.len.reduce((a: number, b: number) => a + b, 0);
-          const src = raw.subarray(lod.off, lod.off + bytes);
-          const packed = bytes > 1024 ? deflateRawSync(src, { level: 9 }) : src;
-          lod.off = offset;
-          if (bytes - packed.length > 1024) {
-            if (!inflateRawSync(packed).equals(src)) throw new Error('Bad far statue block');
-            lod.packed = packed.length;
+        const blocks: Buffer[] = new Array(records.length);
+        let nextIdx = 0;
+        const farWorker = async (): Promise<void> => {
+          for (let i; (i = nextIdx++) < records.length; ) {
+            const lod = records[i].lods[1];
+            const bytes = lod.len.reduce((a: number, b: number) => a + b, 0);
+            const src = raw.subarray(lod.off, lod.off + bytes);
+            const res = await packFarStatueMesh(src, lod);
+            lod.len = res.len;
+            if (res.packed) {
+              if (res.bytes.length !== res.packed) throw new Error('Bad far statue block');
+              inflateRawSync(res.bytes);
+              lod.packed = res.packed;
+            } else delete lod.packed;
+            blocks[i] = Buffer.from(res.bytes.buffer, res.bytes.byteOffset, res.bytes.byteLength);
           }
-          blocks.push(lod.packed ? packed : src);
-          offset += lod.packed ?? bytes;
+        };
+        await Promise.all([farWorker(), farWorker(), farWorker(), farWorker()]);
+        let offset = 0;
+        for (let i = 0; i < records.length; i++) {
+          records[i].lods[1].off = offset;
+          offset += blocks[i].length;
         }
         await writeFile(far, Buffer.concat(blocks));
         await fine;

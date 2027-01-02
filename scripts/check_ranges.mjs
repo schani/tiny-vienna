@@ -43,16 +43,28 @@ if (process.argv[2]) {
   const records = JSON.parse(gunzipSync(dist('statues.json.gz')));
   const original = JSON.parse(source('statues.json'));
   assert.equal(records.length, original.length);
+  const { MeshoptDecoder } = await import('meshoptimizer/decoder');
+  const { statueBytes } = await import('../src/geometry/statueBytes.ts');
+  const { meshHash } = await import('./check_statue_mesh.mjs');
+  await MeshoptDecoder.ready;
   let end = 0, packed = 0;
   for (const [i, { id, lods: [, l] }] of records.entries()) {
-    const old = original[i].lods[1], n = old.len.reduce((a,b) => a + b, 0);
+    const old = original[i].lods[1], n = old.len.reduce((a, b) => a + b, 0);
+    const cur = l.len.reduce((a, b) => a + b, 0);
     assert.equal(original[i].id, id);
-    assert.deepEqual(l.len, old.len);
     assert.equal(l.off, end);
-    end += l.packed ?? n;
+    end += l.packed ?? cur;
     const block = far.subarray(l.off, end);
     if (l.packed) packed++;
-    assert((l.packed ? inflateRawSync(block) : block).equals(was.subarray(old.off, old.off + n)), id);
+    const raw = l.packed ? inflateRawSync(block) : block;
+    const orig = was.subarray(old.off, old.off + n);
+    if (raw.length && raw[0] === 2) {
+      assert.equal(raw.length, cur, id);
+      assert.equal(meshHash(statueBytes(raw, l), l), meshHash(statueBytes(orig, old), old), id);
+    } else {
+      assert.deepEqual(l.len, old.len);
+      assert(raw.equals(orig), id);
+    }
   }
   assert.equal(end, far.length);
   console.log({ statues: records.length, packed, saved: was.length - far.length });
