@@ -1076,8 +1076,9 @@ export class Stage {
     renderer.autoClear = false;
 
     // shadows: the houses around, then the whole city for what lies further off
-    const [still, all, map] = this.suns;
-    const state = `walk|${this.shape}|${this.lights.direction.toArray().map((v) => v.toFixed(3))}`;
+    const [still, combined, map] = this.suns;
+    const direction = '|' + lights.direction.toArray().map(v => v.toFixed(3)).join();
+    const state = `walk|${this.shape}${direction}`;
     const gatherStill = (x: number, z: number, r: number, far: boolean, seen: DetailView): THREE.Mesh[] => {
       detail.select(seen);
       const list = this.gather(-1, null).filter((m) => m.castShadow);
@@ -1122,14 +1123,17 @@ export class Stage {
     const willSpotChange = spotKey !== me.spotKey || fresh;
     const stillDist = Math.hypot(still.x - eye.x, still.z - eye.z);
     const needSyncStill = still.r !== SHADED || stillDist > 64;
-    // tens of millions of triangles in one frame: the one on the map will do, and never stack it onto the first street frame's still cast
-    if (map.r !== WHOLE || (!needSyncStill && !this.stillJob && due(map, map.cast, this.castNow, 8000))) cast(map, WHOLE, true);
+    // A clock or season change invalidates the projection, including
+    // any slices in flight. Refresh the city first so it can cover the
+    // street while the detailed pass catches up.
+    if (this.stillJob && !this.stillJob.state.endsWith(direction)) this.stillJob = null;
+    if (map.r !== WHOLE || !map.state.endsWith(direction) || (!needSyncStill && !this.stillJob && due(map, map.cast, this.castNow, 8000))) cast(map, WHOLE, true);
     if (needSyncStill) {
       this.stillJob = null;
       cast(still, SHADED, false);
     } else {
       let startedStill = false;
-      if (!this.stillJob && (!willSpotChange || stillDist > 45) && (due(still, still.state, state, 1500) || stillDist > 20)) {
+      if (!this.stillJob && (!willSpotChange || stillDist > 45 || !still.state.endsWith(direction)) && (due(still, still.state, state, 1500) || stillDist > 20)) {
         if (!this.stillSpare) {
           const light = new THREE.DirectionalLight();
           light.castShadow = true;
@@ -1200,15 +1204,19 @@ export class Stage {
         }
       }
     }
-    // who moves throws a shadow onto a copy of that
-    this.aimSun(all, { x: still.x, y: still.light.target.position.y, z: still.z, r: SHADED }, 0);
-    if (!all.light.shadow.map) this.castShadows(all.light, [], true);
-    this.copyShadows(still.light, all.light, eye);
+    // Depth values copied from a different direction cannot be sampled
+    // with today's light matrix. Never blend moving shadows into the city.
+    const all = still.state.endsWith(direction) ? combined : map;
     live.children = this.parts.moving;
     live.updateMatrixWorld();
-    const swaying = grove.shades.sway({ x: still.x, z: still.z, r: SWAYING }, texelsOf(still));
-    this.castShadows(all.light, [...this.parts.moving, ...swaying], false);
-    for (const m of swaying) m.visible = false;
+    if (all === combined) {
+      this.aimSun(all, { x: still.x, y: still.light.target.position.y, z: still.z, r: SHADED }, 0);
+      if (!all.light.shadow.map) this.castShadows(all.light, [], true);
+      this.copyShadows(still.light, all.light, eye);
+      const swaying = grove.shades.sway({ x: still.x, z: still.z, r: SWAYING }, texelsOf(still));
+      this.castShadows(all.light, [...this.parts.moving, ...swaying], false);
+      for (const m of swaying) m.visible = false;
+    }
 
     // the cathedral by its finer shapes, in the shade of what stands round it
     const carved = (m: THREE.Mesh) => Array.isArray(m.material) ? m.material.some(q => q.userData.carved) : m.material.userData.carved;

@@ -97,12 +97,17 @@ try {
         if (!walk.on || !name || !stage.suns[1].light.shadow.map) return result;
         const still = stage.suns[0], id = still.at;
         if (!frames) start = { at: walk.at.toArray(), az: walk.azimuth };
-        if (!frames || last !== id || window.finalSample || name === 'run' && frames % 8 === 0) {
+        const active = stage.suns.findIndex(s => s.light === stage.live.children[0]);
+        if (active < 1) throw Error('No street shadow light');
+        const light = stage.suns[active].light;
+        const axis = light.position.clone().sub(light.target.position).normalize();
+        if (axis.distanceTo(stage.lights.direction) > .002) throw Error('Stale street light direction');
+        if (!frames || last !== id || active !== records.at(-1)?.active || window.finalSample || name === 'run' && frames % 8 === 0) {
           const pose = name === 'run' ? { at: walk.at.toArray(), az: walk.azimuth } : start;
           const samples = stage.suns.map(s => sample(s, pose));
           const counts = samples.map(a => a.filter(v => v > 3).length);
           console.log('shade ' + JSON.stringify([name, frames, pose.at, counts, still.state, stage.suns[2].cast, stage.joined, walk.speed.length()]));
-          records.push({ name, frames, pose, samples });
+          records.push({ name, frames, pose, samples, active, speed: walk.speed.length() });
           if (save && name !== 'run') shots[name + frames] = renderer.domElement.toDataURL('image/jpeg', .9).split(',')[1];
           last = id; window.finalSample = false;
         }
@@ -112,11 +117,11 @@ try {
       window.finish = () => {
         const rows = [];
         for (const r of records) {
-          const [, combined] = r.samples;
+          const displayed = r.samples[r.active];
           const settled = r.name === 'run' ? sample(stage.suns[0], r.pose) : records.findLast(q => q.name === r.name).samples[0];
           const shade = settled.filter(v => v > 3).length;
-          const lost = settled.filter((v,i) => v > 3 && combined[i] < 1).length;
-          rows.push({ view: r.name, frame: r.frames, shade, lost });
+          const lost = settled.filter((v,i) => v > 3 && displayed[i] < 1).length;
+          rows.push({ view: r.name, frame: r.frames, source: r.active === 2 ? 'city' : 'street', speed: r.speed, shade, lost });
         }
         return { rows, dropped, images: shots };
       };
@@ -169,7 +174,7 @@ try {
   // Allow boundary movement within 10% of the patch. A blank reference
   // at the known shaded start cannot establish a passing comparison.
   const start = rows.filter(r => r.view === (fromMap ? 'map' : 'link'));
-  if (dropped || start.length < 2 || start.at(-1).shade < 576 || !rows.some(r => r.view === 'run') ||
+  if (dropped || start.length < 2 || start.at(-1).shade < 576 || !rows.some(r => r.view === 'run' && r.speed > 18) ||
       rows.some(r => r.lost > 64)) process.exitCode = 1;
 } finally {
   await ctx.close();
