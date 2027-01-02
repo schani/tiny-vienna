@@ -135,9 +135,15 @@ Scan gStoneCuts( vec2 p, vec2 dx, vec2 dy, bool aggregate, bool fine, vec2 view 
 /** Without repeats: each region, as wide as \`patch_\` of a repeat, shows another part of the scan, and the higher of two wins where they meet. */
 Scan gScan( int k, vec2 p, vec2 dx, vec2 dy, float wander ) {
   float l = wander * 9.0, i = floor( l ), f = l - i;
+  if ( f < 0.3 ) {
+    vec2 oa = fract( sin( vec2( 3.0, 7.0 ) * i ) * 43.7 ) * gScanSize[ k ];
+    return gScanRaw( k, p + oa, dx, dy );
+  }
+  if ( f > 0.7 ) {
+    vec2 ob = fract( sin( vec2( 3.0, 7.0 ) * ( i + 1.0 ) ) * 43.7 ) * gScanSize[ k ];
+    return gScanRaw( k, p + ob, dx, dy );
+  }
   vec2 oa = fract( sin( vec2( 3.0, 7.0 ) * i ) * 43.7 ) * gScanSize[ k ], ob = fract( sin( vec2( 3.0, 7.0 ) * ( i + 1.0 ) ) * 43.7 ) * gScanSize[ k ];
-  if ( f < 0.3 ) return gScanRaw( k, p + oa, dx, dy );
-  if ( f > 0.7 ) return gScanRaw( k, p + ob, dx, dy );
   Scan a = gScanRaw( k, p + oa, dx, dy ), b = gScanRaw( k, p + ob, dx, dy );
   return gScanMix( a, b, smoothstep( 0.35, 0.65, f + 0.3 * ( b.up - a.up ) * ( 1.0 - abs( 2.0 * f - 1.0 ) / 0.4 ) ) );
 }
@@ -149,13 +155,45 @@ vec4 gScanColorRaw( int k, vec2 p, vec2 dx, vec2 dy ) {
   vec4 c = textureGrad( gScanC, vec3( at, float( k ) ), dx, dy );
   return vec4( c.rgb / 0.214, c.a );
 }
-vec4 gScanColor( int k, vec2 p, vec2 dx, vec2 dy, float wander ) {
+vec4 gScanColorW( int k, vec2 p, vec2 dx, vec2 dy, float wander, out float blend ) {
   float l = wander * 9.0, i = floor( l ), f = l - i;
+  if ( f < 0.3 ) {
+    blend = 0.0;
+    vec2 oa = fract( sin( vec2( 3.0, 7.0 ) * i ) * 43.7 ) * gScanSize[ k ];
+    return gScanColorRaw( k, p + oa, dx, dy );
+  }
+  if ( f > 0.7 ) {
+    blend = 1.0;
+    vec2 ob = fract( sin( vec2( 3.0, 7.0 ) * ( i + 1.0 ) ) * 43.7 ) * gScanSize[ k ];
+    return gScanColorRaw( k, p + ob, dx, dy );
+  }
   vec2 oa = fract( sin( vec2( 3.0, 7.0 ) * i ) * 43.7 ) * gScanSize[ k ], ob = fract( sin( vec2( 3.0, 7.0 ) * ( i + 1.0 ) ) * 43.7 ) * gScanSize[ k ];
-  if ( f < 0.3 ) return gScanColorRaw( k, p + oa, dx, dy );
-  if ( f > 0.7 ) return gScanColorRaw( k, p + ob, dx, dy );
   vec4 a = gScanColorRaw( k, p + oa, dx, dy ), b = gScanColorRaw( k, p + ob, dx, dy );
-  return mix( a, b, smoothstep( 0.35, 0.65, f + 0.3 * ( b.a - a.a ) * ( 1.0 - abs( 2.0 * f - 1.0 ) / 0.4 ) ) );
+  blend = smoothstep( 0.35, 0.65, f + 0.3 * ( b.a - a.a ) * ( 1.0 - abs( 2.0 * f - 1.0 ) / 0.4 ) );
+  return mix( a, b, blend );
+}
+vec4 gScanColor( int k, vec2 p, vec2 dx, vec2 dy, float wander ) {
+  float unused;
+  return gScanColorW( k, p, dx, dy, wander, unused );
+}
+vec2 gScanSlopeRaw( int k, vec2 p, vec2 dx, vec2 dy ) {
+  float s = 1.0 / gScanSize[ k ];
+  vec2 at = vec2( p.x, - p.y ) * s;
+  dx = vec2( dx.x, - dx.y ) * s; dy = vec2( dy.x, - dy.y ) * s;
+  return vec2( 0.5 - textureGrad( gScanN, vec3( at, float( k ) ), dx, dy ).rg ) * 2.0 * gScanLean[ k ];
+}
+vec2 gScanSlopeW( int k, vec2 p, vec2 dx, vec2 dy, float wander, float blend ) {
+  float i = floor( wander * 9.0 );
+  if ( blend <= 0.0 ) {
+    vec2 oa = fract( sin( vec2( 3.0, 7.0 ) * i ) * 43.7 ) * gScanSize[ k ];
+    return gScanSlopeRaw( k, p + oa, dx, dy );
+  }
+  if ( blend >= 1.0 ) {
+    vec2 ob = fract( sin( vec2( 3.0, 7.0 ) * ( i + 1.0 ) ) * 43.7 ) * gScanSize[ k ];
+    return gScanSlopeRaw( k, p + ob, dx, dy );
+  }
+  vec2 oa = fract( sin( vec2( 3.0, 7.0 ) * i ) * 43.7 ) * gScanSize[ k ], ob = fract( sin( vec2( 3.0, 7.0 ) * ( i + 1.0 ) ) * 43.7 ) * gScanSize[ k ];
+  return mix( gScanSlopeRaw( k, p + oa, dx, dy ), gScanSlopeRaw( k, p + ob, dx, dy ), blend );
 }
 `;
 

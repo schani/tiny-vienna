@@ -68,7 +68,9 @@ void main() {
   vec3 afterglow;
   c = twilightSky( c, up, side, solar, twilight, afterglow );
   float day = 1.0 - uNight;
-  c += uSunColor * ( 0.05 * pow( near, 8.0 ) + 0.16 * pow( near, 90.0 ) ) * day * ( 1.0 - 0.8 * uCover );
+  float n2 = near * near, n4 = n2 * n2;
+  float sunGlare = 0.05 * n4 * n4 + ( near > 0.8 ? 0.16 * pow( near, 90.0 ) : 0.0 );
+  c += uSunColor * sunGlare * day * ( 1.0 - 0.8 * uCover );
   vec3 pointLight = vec3( 0.0 );
   if ( uNight > 0.66 && up > 0.02 ) {
     // points of light a pixel or two wide, few of them bright: one place in every cell of a grid on the faces of a cube
@@ -94,26 +96,32 @@ void main() {
   float transmission = 1.0;
   bool source = any( greaterThan( pointLight, vec3( 0.0 ) ) );
   if ( fair > 0.0 && d.y > 0.003 ) {
-    float ice = cirrus( d ), halo = pow( near, 6.0 );
-    vec3 all = mix( c, 0.62 * gHorizon + uSunColor * ( 0.1 + 0.1 * halo ), ice * ( 0.5 + 0.35 * halo ) * mix( 1.0, 0.35, uNight ) );
-    // High ice still sees the sun after the lower water clouds go dark.
-    all += afterglow * ( twilight * ice * ( 0.09 + 0.24 * side ) );
     vec4 s = heaps( skyFold( skyBefore( d, uHeapsGone ) ) );
-    float fraction = uHeapsHere * smoothstep( 0.0, 0.1, fair ) * smoothstep( 0.003, 0.05, d.y );
+    // Opaque cumulus hides high ice completely unless a point source needs cirrus transmission.
+    float ice = ( d.y > 0.012 && ( source || s.a < 0.9999 ) ) ? cirrus( d ) : 0.0;
+    vec3 all = c;
+    if ( ice > 0.0 ) {
+      float halo = n4 * n2;
+      all = mix( c, 0.62 * gHorizon + uSunColor * ( 0.1 + 0.1 * halo ), ice * ( 0.5 + 0.35 * halo ) * mix( 1.0, 0.35, uNight ) );
+      // High ice still sees the sun after the lower water clouds go dark.
+      if ( twilight > 0.0 ) all += afterglow * ( twilight * ice * ( 0.09 + 0.24 * side ) );
+    }
     if ( source ) {
+      float fraction = uHeapsHere * smoothstep( 0.0, 0.1, fair ) * smoothstep( 0.003, 0.05, d.y );
       float direct = cloudRay( d, uCloudOrigin ) * ( 1.0 - 0.85 * ice );
       transmission -= fraction * ( 1.0 - direct );
     }
     // Forward scattering peaks at a thin sunward edge. No extra light
     // gets through a dense core, even where the solar disc would be.
-    float through = ( 1.0 - s.a ) * ( 1.0 - 0.85 * ice );
-    vec3 lining = uSunColor * ( through * ( 1.0 - through ) * pow( near, 480.0 ) );
-    all += lining;
+    if ( near > 0.95 ) {
+      float through = ( 1.0 - s.a ) * ( 1.0 - 0.85 * ice );
+      all += uSunColor * ( through * ( 1.0 - through ) * pow( near, 480.0 ) );
+    }
     if ( s.a > 0.003 ) {
       // towards evening the shade is lit by the blue overhead alone
       vec3 dome = mix( 0.12 * gHorizon + 0.95 * gZenith, 0.55 * gHorizon + 0.45 * gZenith, smoothstep( 0.05, 0.4, uTowards.y ) );
       vec3 lit = uSunColor * 0.2 * 4.0 * s.r * s.r + dome * 1.6 * 1.5 * s.g * s.g;
-      lit = twilightCloud( lit, afterglow, side, solar, twilight, s.r, s.a );
+      if ( twilight > 0.0 ) lit = twilightCloud( lit, afterglow, side, solar, twilight, s.r, s.a );
       // the air between makes far ones pale and blue
       float d1 = 34000.0 * s.b * s.b / max( s.a, 0.05 ) * 0.45, clear_ = exp( - d1 * ( 3.3e-5 + 5.5e-5 * exp( - d1 * d.y / 3000.0 ) ) );
       vec3 heap_ = mix( c * s.a, lit, clear_ );

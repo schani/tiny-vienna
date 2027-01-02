@@ -100,9 +100,11 @@ export const G = {
 };
 
 /** where in the grid a place is; needs `gGround` and `gBox` */
-export const GRID_CELL = /* glsl */ `float gStreet( vec2 xz ) { return texture( gGround, ( xz - gBox.xy ) / gBox.zw ).r; }
+export const GRID_CELL = /* glsl */ `float gStreet( vec2 xz ) { return textureLod( gGround, ( xz - gBox.xy ) / gBox.zw, 0.0 ).r; }
 vec3 gCell( vec3 w ) {
-  return vec3( ( w.xz - gBox.xy ) / gBox.zw, pow( clamp( ( w.y - gStreet( w.xz ) ) / ${GRID_TOP.toFixed(1)}, 0.0, 1.0 ), ${(1 / GRID_CURVE).toFixed(4)} ) );
+  float h = clamp( ( w.y - gStreet( w.xz ) ) / ${GRID_TOP.toFixed(1)}, 0.0, 1.0 );
+  ${Math.abs(1 / GRID_CURVE - 0.625) < 1e-6 ? 'float s = sqrt( h ); float z = s * sqrt( sqrt( s ) );' : `float z = pow( h, ${(1 / GRID_CURVE).toFixed(4)} );`}
+  return vec3( ( w.xz - gBox.xy ) / gBox.zw, z );
 }
 `;
 
@@ -207,7 +209,7 @@ vec3 gPaneTo = vec3( 0.0, 0.0, 1.0 );
 
 ${SKY_NOISE}${WATER_PARS}${GRID_CELL}/** xyz: where the open sky lies, w: how much of it there is */
 vec4 gOpenSky( vec3 w ) {
-  vec4 s = texture( gSky, gCell( w ) );
+  vec4 s = textureLod( gSky, gCell( w ), 0.0 );
   return mix( vec4( 0.0, 0.25, 0.0, 0.5 ), vec4( ( s.rgb - 0.5 ) * 0.5, s.a * 0.5 ), gOn );
 }
 float gSeen( vec4 sky, vec3 n ) {
@@ -226,14 +228,21 @@ vec3 gBounced( highp sampler3D grid, vec3 c, vec3 n, out float canopy, out float
   canopy = sampleLight.a;
   vec4 direction = textureLod( grid, vec3( c.xy, z + 0.5 ), 0.0 );
   buried = direction.a;
-  vec3 light = sampleLight.rgb, way = direction.rgb * 2.0 - 1.0;
+  vec3 light = sampleLight.rgb;
+  if ( light.r + light.g + light.b <= 0.0 ) return vec3( 0.0 );
+  vec3 way = direction.rgb * 2.0 - 1.0;
   float side = min( length( way ), 0.95 ), a = ( 1.0 - side ) / ( 1.0 + side ), p = 1.0 + 2.0 * side;
   float q = 0.5 + 0.5 * dot( n, way ) / max( side, 0.01 );
   return light * light * ( a + ( 1.0 - a ) * ( p + 1.0 ) * pow( clamp( q, 0.0, 1.0 ), p ) );
 }
 vec3 gBounced( highp sampler3D grid, vec3 c, vec3 n ) {
-  float unused, buried;
-  return gBounced( grid, c, n, unused, buried );
+  float z = clamp( c.z, 0.03125, 0.96875 ) * 0.5;
+  vec3 light = textureLod( grid, vec3( c.xy, z ), 0.0 ).rgb;
+  if ( light.r + light.g + light.b <= 0.0 ) return vec3( 0.0 );
+  vec3 way = textureLod( grid, vec3( c.xy, z + 0.5 ), 0.0 ).rgb * 2.0 - 1.0;
+  float side = min( length( way ), 0.95 ), a = ( 1.0 - side ) / ( 1.0 + side ), p = 1.0 + 2.0 * side;
+  float q = 0.5 + 0.5 * dot( n, way ) / max( side, 0.01 );
+  return light * light * ( a + ( 1.0 - a ) * ( p + 1.0 ) * pow( clamp( q, 0.0, 1.0 ), p ) );
 }
 #if defined( G_PAVED ) || defined( G_TIMBER )
 vec3 gLocalLight = vec3( 0.0 ), gLocalDir = vec3( 0.0 );
@@ -304,8 +313,8 @@ vec3 gIndirect( vec3 w, vec3 n, vec4 sky, vec3 skyColor, vec3 groundColor, float
 #endif
   if ( gLampOn > 0.0 ) {
     c = gCell( w + n * 0.9 );
-    vec3 l = texture( gLamps, c ).rgb;
-    vec3 d = texture( gLampDir, c ).rgb * 2.0 - 1.0;
+    vec3 l = textureLod( gLamps, c, 0.0 ).rgb;
+    vec3 d = textureLod( gLampDir, c, 0.0 ).rgb * 2.0 - 1.0;
     vec3 local = l * l * 6.0 * gLampOn * gLampMix * ( 1.0 - 0.35 * gSnow );
     // Retain only diffuse spill on surfaces facing away from a lamp.
     e += local * ( 0.12 + 1.3 * max( 0.0, dot( n, d ) ) );
@@ -527,7 +536,7 @@ vec3 gAcross( vec3 w, vec3 r, vec3 n, float steps ) {
   vec3 warm = gSunMix < 1.0 ? gBounced( gSunBounceA, c, way ) : vec3( 0.0 );
   if ( gSunMix > 0.0 ) warm = mix( warm, gBounced( gSunBounceB, c, way ), gSunMix );
   vec3 seen = ( warm * gSunLight + gBounced( gSkyBounce, c, way ) * ( gZenith + gHorizon ) * 1.57 * gSkyPower ) * 0.318;
-  if ( gLampOn > 0.0 ) { vec3 l = texture( gLamps, c ).rgb; seen += l * l * 0.5 * gLampOn * gLampMix; }
+  if ( gLampOn > 0.0 ) { vec3 l = textureLod( gLamps, c, 0.0 ).rgb; seen += l * l * 0.5 * gLampOn * gLampMix; }
   // its windows are dark, its cornice and string courses catch the light
   if ( up > 1.0 ) {
     vec2 q = vec2( dot( p.xz, vec2( - n.z, n.x ) ) / 2.9, ( up - 0.9 ) / 3.9 );
@@ -835,7 +844,8 @@ void gPhotographed( inout vec3 c, vec2 at, vec2 ax, vec2 ay, float gLod, vec3 n,
   Scan old = gScan( S_AGED, at * 0.62, ax * 0.62, ay * 0.62, roam.r );
   // light and dark places of a weathered wall, larger than life and as they are
   vec4 runs = gScanColor( S_RUNS, at * vec2( 0.9, 0.4 ), ax * vec2( 0.9, 0.4 ), ay * vec2( 0.9, 0.4 ), roam.g );
-  vec4 foul = gScanColor( S_MOSSY, at * 0.55, ax * 0.55, ay * 0.55, fract( roam.r + 0.4 ) );
+  float foulBlend;
+  vec4 foul = gScanColorW( S_MOSSY, at * 0.55, ax * 0.55, ay * 0.55, fract( roam.r + 0.4 ), foulBlend );
   float stain = smoothstep( 1.05, 0.25, dot( foul.rgb, vec3( 0.3, 0.55, 0.15 ) ) ), run = smoothstep( 1.12, 0.55, runs.g );
   float grey = dot( c, vec3( 0.3, 0.55, 0.15 ) );
   float grain = mix( 0.20, 0.31, exposed ) * mix( 1.3, 0.7, worked );
@@ -865,7 +875,7 @@ void gPhotographed( inout vec3 c, vec2 at, vec2 ax, vec2 ay, float gLod, vec3 n,
   float damp = wet * smoothstep( - 0.3, 0.25, tide );
   if ( damp > 0.0 ) {
     c *= mix( vec3( 1.0 ), foul.rgb * vec3( 0.86, 0.87, 0.8 ), damp * 0.85 );
-    slope += gScan( S_MOSSY, at * 0.55, ax * 0.55, ay * 0.55, fract( roam.r + 0.4 ) ).slope * damp * 0.8;
+    slope += gScanSlopeW( S_MOSSY, at * 0.55, ax * 0.55, ay * 0.55, fract( roam.r + 0.4 ), foulBlend ) * damp * 0.8;
   }
   c = mix( c, vec3( grey * 1.05 ), 0.2 * wet * smoothstep( - 0.4, - 0.1, tide ) * smoothstep( 0.12, - 0.08, tide ) );
   // where damp sits for decades the paint scales off the undercoat, on backs down to the brick
@@ -1056,7 +1066,7 @@ void gExposedPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   }
 #endif
   // some houses were painted last year, others long ago
-  float age = smoothstep( 0.3, 0.72, textureLod( gGrain, w.xz * 0.0061, log2( max( 1e-4, max( length( wx ), length( wy ) ) * 256.0 * 0.0061 ) ) ).r );
+  float ageLod = log2( max( 1e-4, max( length( wx ), length( wy ) ) * 256.0 * 0.0061 ) );
   float grey = dot( c, vec3( 0.3, 0.55, 0.15 ) );
   // Light ashlar, balusters and carved trim. unify() also gives untextured
   // materials a 1x1 white map and non-buildings a zero building number.
@@ -1068,14 +1078,14 @@ void gExposedPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
   if ( masonry ) c *= 1.0 - 0.17 * smoothstep( 0.55, 0.85, min( c.g, c.r ) ) * smoothstep( 0.24, 0.49, c.b );
 #endif
   if ( abs( n.y ) < 0.93 ) {
-    vec4 broad = texture( gGrain, vec2( side, w.y ) * 0.071 );
-    vec4 grit = gGrit( vec2( side, w.y ) * 0.83 );
-    // rain runs down: narrow, far-reaching streaks that begin and end softly
-    float run = texture( gGrain, vec2( side * 0.61, w.y * 0.021 ) ).r * 0.6 + texture( gGrain, vec2( side * 2.3, w.y * 0.047 + 0.4 ) ).r * 0.4;
-    // none where the sky is out of sight, in passages and arcades
-    float streak = smoothstep( 0.48, 0.7, run ) * smoothstep( 0.3, 0.6, broad.r ) * smoothstep( 0.03, 0.2, seen );
-    float soot = smoothstep( 0.42, 0.72, broad.r * 0.75 + grit.r * 0.25 );
     if ( n.y > 0.25 ) {
+      float age = smoothstep( 0.3, 0.72, textureLod( gGrain, w.xz * 0.0061, ageLod ).r );
+      vec4 broad = texture( gGrain, vec2( side, w.y ) * 0.071 );
+      vec4 grit = gGrit( vec2( side, w.y ) * 0.83 );
+      // rain runs down: narrow, far-reaching streaks that begin and end softly
+      float run = texture( gGrain, vec2( side * 0.61, w.y * 0.021 ) ).r * 0.6 + texture( gGrain, vec2( side * 2.3, w.y * 0.047 + 0.4 ) ).r * 0.4;
+      // none where the sky is out of sight, in passages and arcades
+      float streak = smoothstep( 0.48, 0.7, run ) * smoothstep( 0.3, 0.6, broad.r ) * smoothstep( 0.03, 0.2, seen );
       // sloping roofs shed most of it: one even film of soot, faint runs down the slope
       float tile = step( c.g, c.r );
       c *= 1.0 - ( 0.06 + 0.12 * age ) - 0.09 * streak * ( 0.4 + 0.6 * age );
@@ -1113,6 +1123,7 @@ void gExposedPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
       gLean = - ( alongZ ? vec3( 0.0, slope.y, slope.x ) : vec3( slope.x, slope.y, 0.0 ) ) * ( 1.0 - abs( n.y ) );
 #endif
     } else if ( gScanOn[ S_STONE ] * gScanOn[ S_RUNS ] * gScanOn[ S_MOSSY ] > 0.0 ) {
+      float age = smoothstep( 0.3, 0.72, textureLod( gGrain, w.xz * 0.0061, ageLod ).r );
       float under = smoothstep( 0.55, 0.15, seen );
       vec2 at = vec2( side, w.y ), ax = dFdx( at ), ay = dFdy( at );
       vec4 roam = texture( gGrain, at * vec2( 0.017, 0.013 ) );
@@ -1264,6 +1275,12 @@ void gExposedPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
       gLean = - ( alongZ ? vec3( 0.0, slope.y, slope.x ) : vec3( slope.x, slope.y, 0.0 ) ) * ( 1.0 - abs( n.y ) );
     } else {
       float under = smoothstep( 0.55, 0.15, seen );
+      float age = smoothstep( 0.3, 0.72, textureLod( gGrain, w.xz * 0.0061, ageLod ).r );
+      vec4 broad = texture( gGrain, vec2( side, w.y ) * 0.071 );
+      vec4 grit = gGrit( vec2( side, w.y ) * 0.83 );
+      float run = texture( gGrain, vec2( side * 0.61, w.y * 0.021 ) ).r * 0.6 + texture( gGrain, vec2( side * 2.3, w.y * 0.047 + 0.4 ) ).r * 0.4;
+      float streak = smoothstep( 0.48, 0.7, run ) * smoothstep( 0.3, 0.6, broad.r ) * smoothstep( 0.03, 0.2, seen );
+      float soot = smoothstep( 0.42, 0.72, broad.r * 0.75 + grit.r * 0.25 );
       float dirt = ( 0.19 + 0.2 * age ) * soot + ( 0.24 + 0.22 * age ) * streak + 0.18 * under * ( 0.4 + 0.6 * broad.r ) + 0.25 * smoothstep( - 0.2, - 0.7, n.y );
       // splashed foot and rising damp with a ragged edge
       float damp = smoothstep( 0.2, - 0.5, above - 1.7 * broad.g - 0.9 * grit.r - 0.5 * age );
@@ -1289,10 +1306,11 @@ void gExposedPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
 #endif
     }
   } else {
-    vec4 broad = texture( gGrain, w.xz * 0.047 );
-    vec4 grit = gGrit( w.xz * 0.43 );
     if ( n.y < 0.0 ) c *= 0.8;
     else if ( above > 1.0 ) {
+      float age = smoothstep( 0.3, 0.72, textureLod( gGrain, w.xz * 0.0061, ageLod ).r );
+      vec4 broad = texture( gGrain, w.xz * 0.047 );
+      vec4 grit = gGrit( w.xz * 0.43 );
       // Aerial photos show flat roofs in one tone each: dust settles evenly and gravel hides the rest.
       // It only gathers, and stays damp enough for algae, where walls and parapets keep sun and wind away.
       float copper = step( c.r * 1.06, c.g );
@@ -1334,10 +1352,12 @@ void gExposedPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
         // blades are subpixel. Its mip levels filter the relief in distance.
         if ( ! isOrthographic ) c *= clamp( 1.0 + ( s.up - 0.5 ) * 1.3, 0.46, 1.4 );
         s.slope *= isOrthographic ? 0.35 : 0.64;
-        Scan earth = gScan( S_SOIL, p, ax, ay, roam.g );
         float bare = smoothstep( 0.35, 0.75, turf.a + 0.9 * ( 0.5 - s.up ) ) * 0.72;
-        c = mix( c, vec3( 0.15, 0.118, 0.085 ) * earth.tone, bare );
-        s = gScanMix( s, earth, bare );
+        if ( bare > 0.0 ) {
+          Scan earth = gScan( S_SOIL, p, ax, ay, roam.g );
+          c = mix( c, vec3( 0.15, 0.118, 0.085 ) * earth.tone, bare );
+          s = gScanMix( s, earth, bare );
+        }
 #elif defined( G_PATH )
         s = gScan( S_PATH, p, ax, ay, roam.r );
         Scan loose = gScan( S_GRAVEL, p * 0.8, ax * 0.8, ay * 0.8, roam.g );
@@ -1361,6 +1381,8 @@ void gExposedPatina( inout vec3 c, vec3 w, vec3 n, float above, float seen ) {
       }
 #endif
       // trodden and driven over: broad stains, spills, chewing gum
+      vec4 broad = texture( gGrain, w.xz * 0.047 );
+      vec4 grit = gGrit( w.xz * 0.43 );
       float worn = smoothstep( 0.4, 0.68, broad.r * 0.7 + grit.r * 0.3 );
       c *= 1.0 - 0.24 * worn - 0.16 * smoothstep( 0.52, 0.86, grit.r ) + 0.08 * ( grit.g - 0.5 );
       // spills run out and dry with a dark rim
@@ -1418,6 +1440,9 @@ vec3 gN = normalize( normal * mat3( viewMatrix ) );
 bool gAsk = gWet > 0.0 || gSnow > 0.0;
 vec4 gS = gAsk ? gOpenSky( gW + gN * 1.3 ) : vec4( 0.0, 1.0, 0.0, 1.0 );
 float gAbove = gAsk || gMist.x > 0.0 ? gW.y - gStreet( gW.xz ) : 9.0;
+#elif defined( G_CLEAN ) && !defined( G_FLOOD ) && !defined( G_INOX ) && !defined( G_CUPOLA ) && !defined( G_WATER )
+vec4 gS = gOpenSky( gW + gN * 1.3 );
+float gAbove = gWet > 0.0 || gSnow > 0.0 || gMist.x > 0.0 ? gW.y - gStreet( gW.xz ) : 9.0;
 #else
 vec4 gS = gOpenSky( gW + gN * 1.3 );
 float gAbove = gW.y - gStreet( gW.xz );
@@ -1800,7 +1825,7 @@ const swap = (name: string, from: string, to: string) => {
 };
 
 // see `Stage.castShadows`
-swap('shadowmap_pars_fragment', 'unpackRGBAToDepth( texture2D( depths, uv ) )', 'texture2D( depths, uv ).r');
+swap('shadowmap_pars_fragment', 'unpackRGBAToDepth( texture2D( depths, uv ) )', 'textureLod( depths, uv, 0.0 ).r');
 // Stage passes the walking map's texel pitch through radius (unused by PCFSoft).
 // Keep the stock lookup for shop windows, which also sample the street from inside.
 swap('shadowmap_vertex', 'shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias', `shadowWorldNormal *
@@ -1820,6 +1845,7 @@ swap('shadowmap_vertex', 'shadowWorldNormal * directionalLightShadows[ i ].shado
 // We have raw D16 depths, so correct the receiver plane at each sample
 // before comparing (Castaño, Shadow Mapping Summary, bias and filtering).
 swap('shadowmap_pars_fragment', 'float getShadow( sampler2D shadowMap', `
+bool gSkipShadow = false;
 #if defined( SHADOWMAP_TYPE_PCF_SOFT ) && !defined( G_PANES )
 vec4 gCubicWeights( float f ) {
   float a = 1.0 - f;
@@ -1829,10 +1855,11 @@ vec4 gCubicWeights( float f ) {
 float getShadow( sampler2D shadowMap`);
 swap('shadowmap_pars_fragment', 'shadowCoord.z += shadowBias;', `
 #if defined( SHADOWMAP_TYPE_PCF_SOFT ) && !defined( G_PANES )
-  // Differentiate outside the frustum branch. A one-texel move on the
-  // orthographic projection covers shadowRadius metres in either axis.
+  // Differentiate outside the frustum and back-face branches. A one-texel move
+  // on the orthographic projection covers shadowRadius metres in either axis.
   vec3 plane = cross( dFdx( shadowCoord.xyz ), dFdy( shadowCoord.xyz ) );
 #endif
+  if ( gSkipShadow ) return 0.0;
   shadowCoord.z += shadowBias;`);
 swap('shadowmap_pars_fragment', 'uv -= f * texelSize;', `uv -= f * texelSize;
 #ifndef G_PANES
@@ -1847,14 +1874,16 @@ swap('shadowmap_pars_fragment', 'uv -= f * texelSize;', `uv -= f * texelSize;
     vec4 by = vec4( 1.0 - f.y, 1.0, 1.0, f.y ) / 3.0;
     vec4 offset = vec4( -1.0, 0.0, 1.0, 2.0 );
     vec4 across = ( offset - f.x ) * slope.x - max( 0.4, 0.011 / shadowRadius );
+    vec4 baseAcross = vec4( shadowCoord.z - shadowBias ) * scale + across;
+    float x0 = uv.x - dx, x1 = uv.x, x2 = uv.x + dx, x3 = uv.x + 2.0 * dx;
     float cover = 0.0, broad = 0.0, distanceSum = 0.0;
     for ( int row = 0; row < 4; row ++ ) {
-      vec2 here = uv + vec2( 0.0, offset[ row ] * dy );
-      vec4 z = vec4( texture2D( shadowMap, here - vec2( dx, 0.0 ) ).r,
-                     texture2D( shadowMap, here ).r,
-                     texture2D( shadowMap, here + vec2( dx, 0.0 ) ).r,
-                     texture2D( shadowMap, here + vec2( 2.0 * dx, 0.0 ) ).r );
-      vec4 gap = ( vec4( shadowCoord.z - shadowBias ) - z ) * scale + across + ( offset[ row ] - f.y ) * slope.y;
+      float y = uv.y + offset[ row ] * dy;
+      vec4 z = vec4( textureLod( shadowMap, vec2( x0, y ), 0.0 ).r,
+                     textureLod( shadowMap, vec2( x1, y ), 0.0 ).r,
+                     textureLod( shadowMap, vec2( x2, y ), 0.0 ).r,
+                     textureLod( shadowMap, vec2( x3, y ), 0.0 ).r );
+      vec4 gap = baseAcross - z * scale + ( offset[ row ] - f.y ) * slope.y;
       vec4 blocked = step( vec4( 0.0 ), gap );
       cover += dot( wx, blocked ) * wy[ row ];
       broad += dot( bx, blocked ) * by[ row ];
@@ -1869,6 +1898,10 @@ swap('shadowmap_pars_fragment', 'uv -= f * texelSize;', `uv -= f * texelSize;
     return 1.0 - shade * shadowIntensity;
   }
 #endif`);
+swap('lights_physical_pars_fragment', 'vec3 irradiance = dotNL * directLight.color;', `#ifndef USE_CLEARCOAT
+	if ( dotNL <= 0.0 || ( directLight.color.r + directLight.color.g + directLight.color.b ) <= 0.0 ) return;
+#endif
+	vec3 irradiance = dotNL * directLight.color;`);
 chunk.dithering_pars_fragment += '\nlayout( location = 1 ) out highp vec4 gNormalOut;\nlayout( location = 2 ) out highp vec4 gSunOut;\n';
 chunk.dithering_fragment += NORMAL_OUT;
 chunk.lights_pars_begin += `${PARS}
@@ -1893,6 +1926,16 @@ chunk.lights_physical_fragment = SURFACE + chunk.lights_physical_fragment + /* g
 chunk.lights_lambert_fragment = SURFACE + chunk.lights_lambert_fragment;
 swap('lights_fragment_begin', 'getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal )', 'gIndirect( gW, gN, gS, hemisphereLights[ i ].skyColor, hemisphereLights[ i ].groundColor, gDome.z )');
 swap('lights_fragment_begin', 'getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n\t\tdirectLight.color *= gCloud( gW.xz );');
+{
+  const shadowCall = 'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;';
+  swap('lights_fragment_begin', shadowCall, `#if !defined( USE_CLEARCOAT ) && !defined( G_CLOTH ) && !defined( G_ROSE ) && !defined( G_SPRIG )
+		gSkipShadow = dot( geometryNormal, directLight.direction ) <= 0.0;
+		#else
+		gSkipShadow = false;
+		#endif
+		${shadowCall}
+		gSkipShadow = false;`);
+}
 {
   // the sun comes first of the directional lights
   const [before, after] = chunk.lights_fragment_begin.split('directLight.color *= gCloud( gW.xz );');
