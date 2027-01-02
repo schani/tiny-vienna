@@ -50,6 +50,7 @@ export interface LivingCitySystem {
   counts: () => Record<string, number>;
   /** what lies and stands where in the streets, once it is known */
   grid: () => WalkGrid | null;
+  addRoomGuest: Crowd['addRoomGuest'];
   /** somebody else on foot, for whom drivers brake */
   walker: { x: number; z: number } | null;
   people: () => ReturnType<Crowd['people']>;
@@ -268,6 +269,7 @@ export function buildLivingCity(
     people: () => crowd?.people() ?? [],
     dogs: () => crowd?.dogs() ?? [],
     grid: () => walkGrid,
+    addRoomGuest: (guest) => crowd?.addRoomGuest(guest),
     walker: null,
     movers: (out) => {
       traffic?.movers(out);

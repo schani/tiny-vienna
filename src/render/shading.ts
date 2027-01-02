@@ -1,3 +1,4 @@
+import { greenhouse } from './greenhouse';
 import { rock } from '../geometry/wallStone';
 import { ROTUNDA } from '../geometry/heroes/hofburgWays';
 import { TWILIGHT } from './twilight';
@@ -247,7 +248,12 @@ vec3 gBounced( highp sampler3D grid, vec3 c, vec3 n ) {
 #if defined( G_PAVED ) || defined( G_TIMBER )
 vec3 gLocalLight = vec3( 0.0 ), gLocalDir = vec3( 0.0 );
 #endif
+${greenhouse}
 vec3 gIndirect( vec3 w, vec3 n, vec4 sky, vec3 skyColor, vec3 groundColor, float leaves ) {
+#ifdef G_GLASSHOUSE
+  vec2 localVault = housePoint(w);
+  if (inVault(localVault)) return vaultLight(w,n,skyColor,gSunLight,localVault);
+#endif
   vec3 beam = gSunLight;
 #if defined( G_PANES ) && !defined( G_TIMBER )
   beam = gRoomSun;
@@ -1996,7 +2002,11 @@ swap('lights_fragment_begin', 'getDirectionalLightInfo( directionalLight, direct
   gSunPart = reflectedLight.directDiffuse + reflectedLight.directSpecular;
 #endif
 `;
-  chunk.lights_fragment_begin = `${before}directLight.color *= gCloud( gW.xz );${after.replace(lit, lit + sun)}`;
+  chunk.lights_fragment_begin = `${before}directLight.color *= gCloud( gW.xz );
+#ifdef G_GLASSHOUSE
+  if (inVault(housePoint(gW))) directLight.color *= .75;
+#endif
+${after.replace(lit, lit + sun)}`;
 }
 chunk.lights_fragment_maps += /* glsl */ `
 #ifdef G_LAWN

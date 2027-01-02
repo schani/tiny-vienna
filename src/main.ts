@@ -72,6 +72,8 @@ import { eveningAt, seasonOf, type Season, type Weather } from './render/sky';
 import { painted, resolveWallColor } from './palette';
 import type { Satellite } from './satellite';
 import type { Tour } from './tour';
+import { palmenhaus } from './geometry/palmenhaus';
+import { PALMENHAUS_ID } from './geometry/terrace';
 import type { StreetRuntime } from './streetMode';
 import { Shipment } from './geometry/shipped';
 
@@ -377,7 +379,8 @@ async function init() {
   let laid!: (g: Streets) => void;
   const streets = {} as Partial<Record<Work['kind'], Built>>;
   const living = buildLivingCity(data, readFile<TrafficData | null>(filePs.traffic, null), figures, new Promise<Streets>((done) => (laid = done)), (finer) => (finer ? stage?.refined() : stage?.touch('shape')));
-  scene.add(living.group);
+  const palms = palmenhaus(renderer, buildingBase(allBuildings.findIndex(b => b.id === PALMENHAUS_ID)), living, () => atmosphere.season === 'winter');
+  scene.add(living.group, palms.group);
 
   if (due()) await breath();
   cutaway.adopt(scene);
@@ -482,7 +485,7 @@ async function init() {
   const stageParts: { still: THREE.Object3D[]; grove: THREE.Object3D; moving: THREE.Object3D[]; beyond?: THREE.Group } = {
     still: [masses, paving, statues.group, trees.litter, seasonal, living.parked],
     grove: trees.group,
-    moving: [living.group, scenes.group, highlights, blades],
+    moving: [living.group, palms.group, scenes.group, highlights, blades],
   };
   let street: StreetRuntime | null = null;
   let streetInitP: Promise<StreetRuntime> | null = null;
@@ -1093,6 +1096,7 @@ async function init() {
       },
       onBeyondTouch: () => stage?.touch('shape'),
       livingGrid: living.grid,
+      gardenFloor: palms.floor,
       pendingPanels,
     });
     pendingPanels = [];
@@ -1271,7 +1275,7 @@ async function init() {
     return c;
   })() : null;
 
-  (window as unknown as Record<string, unknown>).__tinyWien = { sections, scenes, controller, cutaway, living, applyMood, setClock, setSeason, setWeather, atmosphere, grid, stage, satellite, G, SCANS, pipeline, data, scene, renderer, tour, walk: null, setWalk, indoors: null, facade: null, statues, loading };
+  (window as unknown as Record<string, unknown>).__tinyWien = { sections, scenes, palms, controller, cutaway, living, applyMood, setClock, setSeason, setWeather, atmosphere, grid, stage, satellite, G, SCANS, pipeline, data, scene, renderer, tour, walk: null, setWalk, indoors: null, facade: null, statues, loading };
 
   // the parts may come in now; what is in view has to stand before the picture gives way to the city
   const initAt = performance.now();
@@ -1424,6 +1428,9 @@ async function init() {
     await sm.loadBelow();
     if (!statueParam && !(view && presets[view]) && params.has('x') && params.has('z')) {
       const x = Number(params.get('x')), z = Number(params.get('z')), az = controller.view.azimuth;
+      const palm = await palms.arrival(x, z);
+      if (sm.walk.on) return;
+      if (typeof palm === 'number') return setWalk(true, x, z, az, palm);
       for (const hall of sm.indoors.halls) {
         const floor = await hall.arrival(x, z);
         if (sm.walk.on) return;
@@ -1574,6 +1581,7 @@ async function init() {
     dressCitizens(renderer, './data/');
     if (!holdingVeil) dressShopFolk(renderer, './data/');
     peopleFrom(camera.position, camera, renderer.domElement.height);
+    palms.update(at.x, at.z, dt, atmosphere.time, atmosphere.look.night, true, camera.position);
     indoors.update(camera.position, outside(), dt);
     facade.update(camera.position, camera, holdingVeil || !facade.ready ? behindFor(camera.position) : null, holdingVeil);
     if (holdingVeil) statues.select({ camera, horizon: painter.horizon, zoom: 7.9, target: at, azimuth, elevation: 0.3 }, statueHidden, shownStatue, facade.ready, facade.active || nearDom(at.x, at.z), true);
@@ -1581,12 +1589,12 @@ async function init() {
     mow(indoors.within ? null : { x: at.x, z: at.z, ahead: [-e[8] / flat, -e[10] / flat], pixel: [0, (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / pipeline.grid.h], high: 1 });
     // by day eyes get used to the shade of a narrow street; under a roof they forget it, or they would be dazzled twice on coming out
     pipeline.adapt(dt);
-    pipeline.setEyes(indoors.exposure * dark(), indoors.within, 1 - Math.max(atmosphere.look.night, indoors.within));
+    pipeline.setEyes(indoors.exposure * dark() * (1 + palms.inside * (2.07 - 1.7 * atmosphere.look.night)), Math.max(palms.inside, indoors.within), 1 - Math.max(atmosphere.look.night, indoors.within));
     pipeline.render((target) => painter.walk(target, camera, atmosphere.look.night, indoors, facade, atmosphere.look.windows), painter.horizon);
     air.density = clear;
     G.gMist.value.x = over;
     minimap.draw(at.x, at.z, azimuth, walk.dash, dt, living.movers);
-    if (frameCount % 15 === 0) streetSign.textContent = indoors.title(camera.position) ?? streetName(at.x, at.z);
+    if (frameCount % 15 === 0) streetSign.textContent = palms.title ?? indoors.title(camera.position) ?? streetName(at.x, at.z);
   };
   /** by night both views are taken with the lens open wider */
   const dark = () => 1 + 0.35 * atmosphere.look.night;
@@ -1683,6 +1691,7 @@ async function init() {
     controller.update(dt);
     atmosphere.update(dt, controller.camera, controller.zoom, cutaway.open);
     const v = controller.view;
+    palms.update(v.x, v.z, dt, atmosphere.time, atmosphere.look.night, false, controller.camera.position, v.zoom > 10);
     // The light is worked out bit by bit, quickly while the picture still stands for the city. The map is painted anew when that shows
     grid.step(dt, false, loading.over ? 0.35 : 0.8);
     const light = G.gOn.value + G.gSunMix.value;

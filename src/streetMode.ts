@@ -43,6 +43,7 @@ export interface StreetInit {
   onBeyondLamps: (at: Array<{ x: number; y: number; z: number }>) => void;
   onBeyondTouch: () => void;
   livingGrid: () => WalkGrid | null;
+  gardenFloor: (x: number, z: number, y: number) => number | false | null;
   pendingPanels: Panel[];
 }
 
@@ -93,6 +94,8 @@ export function createStreetMode(init: StreetInit): StreetRuntime {
     canvas,
     livingGrid,
     (x, z, on) => {
+      const palm = init.gardenFloor(x, z, walk.at.y);
+      if (typeof palm === 'number') return palm;
       const floor = indoors.floor(x, walk.at.y, z);
       if (floor !== null) return floor;
       const low = belowFloor(x, z, walk.at.y);
@@ -100,8 +103,14 @@ export function createStreetMode(init: StreetInit): StreetRuntime {
       const y = on.height(x, z, on.free(x, z, ROAD | TRACK) ? 0.32 : 0.2);
       return y + standingLift(x, y, z);
     },
-    (x, z, from) => indoors.free(x, z, from) ?? belowFree(x, z, from.y),
-    belowStand
+    (x, z, from) => {
+      const palm = init.gardenFloor(x, z, from.y);
+      return palm === null ? indoors.free(x, z, from) ?? belowFree(x, z, from.y) : palm !== false;
+    },
+    (x, z) => {
+      const palm = init.gardenFloor(x, z, Infinity);
+      return typeof palm === 'number' ? [x, palm, z] : belowStand(x, z);
+    }
   );
 
   const minimap = new Minimap(mapCanvas, data, roadsDetail, allBuildings, data.landmarks);

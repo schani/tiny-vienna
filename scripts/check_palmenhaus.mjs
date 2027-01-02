@@ -1,0 +1,208 @@
+// Walk the two real openings, foyer, entire lower circuit and the raised crossing.
+// The same forward shoulder probes are used in Walk.go. No renderer is needed.
+import { build } from 'esbuild';
+import { resolve } from 'node:path';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+const base = process.argv[2] ?? 'src/geometry/palmenhaus/';
+const cafe = existsSync(base + 'brasserie/index.ts');
+const plants = existsSync(base + 'plants/index.ts');
+const terrace = existsSync(base + 'exterior/index.ts');
+const integration = [
+  cafe ? "import * as cafe from './brasserie/plan';" : 'const cafe={free:()=>.95};',
+  plants ? "import * as beds from './plants';" : 'const beds={free:()=>true};',
+  terrace ? "import * as outside from './exterior';" : 'const outside=undefined;',
+].join('\n');
+const { outputFiles } = await build({
+  bundle: true,
+  write: false,
+  platform: 'node',
+  format: 'esm',
+  stdin: {
+    contents:
+      integration +
+      `
+import * as house from './butterfly'
+import {passage} from './passage'
+export * from './butterfly/paths'
+export const floor=(x,z,y)=>beds.free(x,z) && passage(x,z,y,house,cafe,outside)
+export {house}
+export { greenhouse } from ${JSON.stringify(resolve('src/render/greenhouse.ts'))}
+export { toWorld, ORIGIN } from ${JSON.stringify(resolve('src/geometry/terrace.ts'))}
+export { PerspectiveCamera, Raycaster } from 'three'
+`,
+    loader: 'ts',
+    resolveDir: base,
+  },
+});
+const { floor, way, halfWidth, house, greenhouse, toWorld, ORIGIN, PerspectiveCamera, Raycaster } = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
+// A reversed rotation used to put the whole glasshouse outside the
+// shader's probe grid. Round-trip the actual coefficients sent to GLSL.
+const [, sin, cos] = greenhouse.match(/const vec2 garden = vec2\(([^,]+),([^)]+)\)/).map(Number);
+for (const [x, z] of [[-50, -5.92], [-66, 0.6], [-14, 3.92]]) {
+  const [a, b] = toWorld([x, z]).map((v, i) => v - ORIGIN[i]);
+  assert(Math.hypot(a * cos - b * sin - x, a * sin + b * cos - z) < 1e-5, 'glasshouse light probes rotated away from room');
+}
+let count = 0;
+function walk(points, initial) {
+  let h = initial;
+  for (let j = 1; j < points.length; j++) {
+    const [a, b] = points[j - 1],
+      dx = points[j][0] - a,
+      dz = points[j][1] - b;
+    const n = Math.ceil(Math.hypot(dx, dz) / 0.065),
+      dir = Math.atan2(dz, dx);
+    for (let i = 1; i <= n; i++) {
+      const x = a + (dx * i) / n,
+        z = b + (dz * i) / n;
+      const next = floor(x, z, h);
+      assert(typeof next === 'number' && Math.abs(next - h) < 0.24, `floor ${x},${z} from ${h} to ${next}`);
+      for (const t of [-0.8, 0, 0.8]) {
+        const f = floor(x + 0.4 * Math.cos(dir + t), z + 0.4 * Math.sin(dir + t), h);
+        assert(f !== false, `shoulder at ${x},${z}, yaw ${dir + t}, floor ${h}`);
+      }
+      h = next;
+      count++;
+    }
+  }
+  return h;
+}
+for (const [points, y] of [
+  [
+    [
+      [-73.3, 3.65],
+      [-73.3, -2.1],
+      [-69.15, -2.1],
+      [-67, -2.5],
+      [-65, -3.5],
+    ],
+    0.14,
+  ],
+  [way, 0.9],
+  [
+    [
+      [-61.12, -6.9],
+      [-61.12, -8.57],
+      [-55, -8.57],
+      [-55, -3.85],
+      [-50, -3.85],
+      [-50, -8.57],
+      [-43.9, -8.57],
+      [-43.9, -7.1],
+    ],
+    0.9,
+  ],
+  [
+    [
+      [-16.95, 8.95],
+      [-16.95, 4.32],
+    ],
+    0.13,
+  ],
+])
+  assert(Math.abs(walk([...points].reverse(), walk(points, y)) - y) < 0.01);
+if (cafe) {
+  const stairs = [
+    [-5.82, -4.75],
+    [-5.82, 0.28],
+  ];
+  assert(Math.abs(walk(stairs, 0.95) - 3.84) < 0.01);
+  assert(Math.abs(walk(stairs.reverse(), 3.84) - 0.95) < 0.01);
+}
+// The two paving courses and their shoulders must fit between the
+// plantings. Test the actual edge used by the movement controller.
+assert(halfWidth >= 0.6 && halfWidth <= 0.75);
+assert.equal(floor(-55, -6.7 + 0.57, 0.9), 0.9);
+assert.equal(floor(-55, -6.7 + 0.81, 0.9), false);
+assert.equal(floor(-55, -8.57, 0.9), false);
+assert.equal(floor(-55, -6.7, 0.9), 0.9);
+assert.equal(floor(-55, -6.7, 3.9), 3.9);
+for (const [x, z] of [
+  [-55, -3.85],
+  [-52, -4],
+  [-75, -3.35],
+  [-72, 1.22],
+  [-18.6, 5.02],
+])
+  assert.equal(floor(x, z, 0.9), false);
+globalThis.fetch = async (url) => {
+  assert.equal(url, './data/grotto.bin');
+  return new Response(readFileSync('public/data/grotto.bin'));
+};
+const checkpoint = async () => {};
+const group = await house.build({ checkpoint });
+group.updateMatrixWorld(true);
+let draws = 0,
+  triangles = 0,
+  bytes = 0,
+  rock = 0;
+const sq = (x) => x * x;
+const clear = (x, z, a, b, c, d) => {
+  const t = Math.max(0, Math.min(1, ((x - a) * (c - a) + (z - b) * (d - b)) / (sq(c - a) + sq(d - b))));
+  return sq(x - a - t * (c - a)) + sq(z - b - t * (d - b));
+};
+const buffers = new Set();
+let wood = 0;
+group.traverse((m) => {
+  if (!m.isMesh) return;
+  draws++;
+  const g = m.geometry;
+  if (m.name === 'Baumbrücke') {
+    const { position: p, color, normal } = g.attributes;
+    assert(color.normalized && normal.normalized);
+    assert.equal(color.offset, 0);
+    assert.equal(g.attributes.woodShare.data, color.data);
+    assert.equal(g.attributes.woodShare.offset, 3);
+    assert.equal(normal.offset, 0);
+    for (let j = 0; j < p.count; j++) {
+      const x = m.position.x + p.getX(j) * m.scale.x,
+        z = m.position.z + p.getZ(j) * m.scale.z;
+      const y = m.position.y + p.getY(j) * m.scale.y;
+      rock++;
+      wood += g.attributes.woodShare.getX(j);
+      if (y > 1.04 && y < 2.79) assert(clear(x, z, -56.4, -6.69, -48.4, -6.62) > 0.39 ** 2, `arch ${x},${y},${z}`);
+      if (y > 3.98 && y < 5.91)
+        assert(
+          Math.min(clear(x, z, -55, -8.57, -55, -3.85), clear(x, z, -55, -3.85, -50, -3.85), clear(x, z, -50, -3.85, -50, -8.57)) >
+            0.38 ** 2,
+          `trunk ${x},${y},${z}`,
+        );
+    }
+  }
+  g.computeBoundingSphere();
+  assert(Number.isFinite(g.boundingSphere.radius));
+  triangles += ((g.index?.count ?? g.attributes.position.count) * (m.count ?? 1)) / 3;
+  for (const attr of [...Object.values(g.attributes), g.index, m.instanceMatrix, m.instanceColor])
+    if (attr && !buffers.has(attr.array)) {
+      buffers.add(attr.array);
+      bytes += attr.array.byteLength;
+    }
+});
+// 6f, upper left. The two doors once left a triangular fragment
+// hanging from the crown over the visitor. Probe both edges and the tip.
+const camera = new PerspectiveCamera(90,1,.08,2500);
+camera.position.set(-50,5.49,-5.37);
+camera.lookAt(-53.9126,5.49,-4.5384);
+camera.updateMatrixWorld(true);
+const ray = new Raycaster();
+const trunks = group.children.filter(m => m.name === 'Baumbrücke');
+for (const [x,y] of [[163,60],[207,115],[173,141],[200,53]]) {
+  ray.setFromCamera({x:x/384-1,y:1-y/384},camera);
+  const hit = ray.intersectObjects(trunks,false)[0];
+  assert(!hit || hit.distance>1.5, `hanging crown obstructs 6f at ${x},${y} (${hit?.distance} m)`);
+}
+// Also check the station beside the water. The vault above the facing
+// rail is open all the way to the left edge of the tour's front face.
+camera.position.set(-50.27, 5.59, -5.92);
+camera.lookAt(-54.1826, 5.59, -5.0884);
+camera.updateMatrixWorld(true);
+for (let x = 8; x <= 320; x += 24) {
+  for (let y = 8; y <= 260; y += 24) {
+    ray.setFromCamera({ x: x / 384 - 1, y: 1 - y / 384 }, camera);
+    const hit = ray.intersectObjects(trunks, false)[0];
+    assert(!hit || hit.distance > 2, `crown in 6f at ${x},${y} (${hit?.distance} m)`);
+  }
+}
+house.dispose(group);
+assert(wood > rock * 0.15 && wood < rock * 0.9 && bytes <= 6e6);
+console.log({ count, draws, triangles, bytes, rock, cafe, plants, terrace });

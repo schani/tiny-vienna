@@ -67,6 +67,7 @@ interface Agent {
   share: number;
   /** at a café table: at home when it rains and in winter */
   guest: boolean;
+  room?: RoomGuest;
   /** at a Christmas market: with whom, their place among them, their mug and who they are, see Look */
   party: Party | null;
   place: number;
@@ -130,7 +131,15 @@ interface Dog extends Body {
 
 export type StaticKind = 'driver' | 'sitter' | 'musician' | 'person';
 
+/** Coordinates and floor in world space. Indoor visitors share the city's
+ * body and clothing pools, but a roof keeps the rain out. */
+export interface RoomGuest {
+  x: number; z: number; yaw: number; floor: number; seat: number;
+  way?: [number, number][];
+  outside: boolean; staff: boolean; present: (hour:number) => boolean;
+}
 export interface Crowd {
+  addRoomGuest: (guest: RoomGuest) => void;
   group: THREE.Group;
   update: (dt: number) => void;
   /** share of the daytime crowd that is out; 0 leaves the night owls */
@@ -432,7 +441,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
   let season: Season = 'spring', rain = false, snow = false;
   let shades: ReturnType<typeof rotate>;
   const dress = (ag: Agent): void => {
-    const look = outfit(rng(ag.seed), ag.w.kind, ag.role, season);
+    const look = outfit(rng(ag.seed), ag.w.kind, ag.role, ag.room && !ag.room.outside ? 'summer' : season);
     // An evening palette for night owls, without putting them all in
     // the same non-dyeable business suit or changing clothes in view.
     if (ag.night && ag.role === 'street' && ag.seed % 4 === 0) {
@@ -452,7 +461,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     }
     const free = !(look.mask & ((1 << WEAR.FLAG) | (1 << WEAR.ACCORDION) | (1 << WEAR.MOZART)));
     if (free && ag.w.kind !== 'child' && !ag.w.seat) {
-      if (rain && r() < 0.62) {
+      if (!ag.room && rain && r() < 0.62) {
         look.mask = (look.mask & ~(1 << WEAR.CARRIER)) | (1 << WEAR.UMBRELLA);
         look.accent = hex(pick(r, UMBRELLAS));
       } else if (!(look.mask & (1 << WEAR.CARRIER)) && r() < 0.09) look.mask |= 1 << WEAR.PHONE;
@@ -607,6 +616,20 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
       if (ag.guest) firstGuest = Math.min(firstGuest, agents.length - 1);
       dress(ag);
     }
+  };
+  let firstIndoor = Infinity, hourOfDay = 12;
+  const addRoomGuest = (guest: RoomGuest): void => {
+    const ag = stay(adult(), guest.staff ? 'suit' : 'street', guest.x, guest.z, guest.yaw);
+    if (!ag) return;
+    firstIndoor = Math.min(firstIndoor, agents.length - 1);
+    ag.room = guest;
+    ag.w.y = guest.floor - street(guest.x, guest.z);
+    if (guest.seat) {
+      ag.w.seat = guest.seat + .105;
+      ag.w.legsOut = .36 + R() * .09;
+      ag.guest = true;
+    }
+    dress(ag);
   };
   const addParty: Crowd['addParty'] = (places, floor) => {
     const share = R(), guests: Array<{ ag: Agent; w: Walker; holds: GestureName }> = [];
@@ -855,6 +878,10 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
   const atHome = (ag: Agent): boolean => {
     if (ag.leader >= 0) return atHome(agents[ag.leader]);
     if (ag.party) return season !== 'winter' || ag.share >= Math.min(busy, time.shopping) * 1.7;
+    if (ag.room) {
+      if (ag.room.outside && cafesClosed()) return true;
+      return !ag.room.present(hourOfDay) || (!ag.room.staff && ag.share > Math.min(1, busy * 1.45));
+    }
     if (ag.guest && cafesClosed()) return true;
     if (ag.w.seat && !ag.guest && (rain || snow)) return true;
     if (ag.atStop) return ag.share >= Math.min(busy, time.transit);
@@ -978,6 +1005,10 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
   const move = (ag: Agent, dt: number): void => {
     const { w } = ag, { x, z } = w, g = on(ag.low), road = ag.low ? undefined : wheels;
     w.move(ag.toYaw, ag.want, ag.clear, dt);
+    if (ag.room) {
+      if (ag.room.way) w.y = ag.room.floor - street(w.x,w.z);
+      return;
+    }
     if (road?.on(x, z)) {
       // the tail of something long has swung out to here: quickly out of its way
       const away = road.aside(x, z);
@@ -995,6 +1026,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
   };
   /** nobody stands inside somebody else: a small step away from each other */
   const apart = (i: number, dt: number): void => {
+    if (agents[i].room) return;
     const { w, low } = agents[i], c0 = cellOf(w.x, w.z);
     if (c0 < 0) return;
     let mx = 0, mz = 0;
@@ -1473,6 +1505,26 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
   const think = (i: number, dt: number): void => {
     const ag = agents[i], { w } = ag;
     let going = false;
+    if (ag.room) {
+      const way = ag.room.way;
+      if (!way?.length || ag.pause > 0) {
+        ag.pause = Math.max(0,ag.pause-dt);
+        stand(ag,ag.faceYaw);
+        return;
+      }
+      const [x,z] = way[ag.place];
+      const d = Math.hypot(x-w.x,z-w.z);
+      if (d < .14) {
+        ag.place = (ag.place+1) % way.length;
+        ag.pause = 1.5 + R()*4;
+        stand(ag,ag.faceYaw);
+      } else {
+        ag.toYaw = Math.atan2(x-w.x,z-w.z);
+        ag.clear = d;
+        ag.want = Math.abs(wrap(ag.toYaw-w.yaw)) > .48 ? 0 : Math.min(1.08, d*2);
+      }
+      return;
+    }
     if (ag.mode === 'route') going = route(i, dt);
     else if (ag.mode === 'follow') follow(i, dt);
     else if (ag.mode === 'stroll') going = stroll(i, dt);
@@ -1543,7 +1595,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
   /** The shader's way may touch the corner of a wall by a finger's breadth: back out of it. (x, z): where one came from. */
   const besideWall = (ag: Agent, x: number, z: number): void => {
     const { w } = ag, g = on(ag.low);
-    if (w.seat || g.free(w.x, w.z, SOLID) || !g.free(x, z, SOLID)) return;
+    if (ag.room || w.seat || g.free(w.x, w.z, SOLID) || !g.free(x, z, SOLID)) return;
     for (const d of [0.02, 0.05, 0.1])
       for (let k = 0; k < 8; k++) {
         const x1 = w.x + Math.sin((k * Math.PI) / 4) * d, z1 = w.z + Math.cos((k * Math.PI) / 4) * d;
@@ -1610,8 +1662,12 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     const every = lifeView.far ? SPECK : GLANCE;
     const wasAfar = asAfar;
     asAfar = afar;
-    const cafesEmpty = cafesClosed() && !seen.subarray(Math.min(firstGuest, known), known).includes(1);
-    for (let i = 0, end = cafesEmpty ? Math.min(firstGuest, known) : known; i < end; i++) {
+    const cafesEmpty = cafesClosed() && !seen.subarray(Math.min(firstGuest, known), Math.min(firstIndoor, known)).includes(1);
+    for (let i = 0; i < known; i++) {
+      if (cafesEmpty && i === firstGuest && i < firstIndoor) {
+        i = firstIndoor;
+        if (i >= known) break;
+      }
       if (!inside(px[i], pz[i], 3)) {
         if (seen[i]) {
           agents[i].w.catchUp();
@@ -1706,7 +1762,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
   return {
     group,
     update,
-    setHour: (hour) => { time = attendance(hour); },
+    setHour: (hour) => { hourOfDay = hour; time = attendance(hour); },
     setBusy: (share) => {
       busy = share;
     },
@@ -1727,6 +1783,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
       agents.forEach(dress);
       if (known) shades = rotate(agents, season, dress);
     },
+    addRoomGuest,
     addStatic,
     addParty,
     open: (low, x, z, mask) => on(low).free(x, z, mask),
