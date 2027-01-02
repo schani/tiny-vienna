@@ -3,7 +3,7 @@ import { pigment } from './kit';
 
 // One bent twig spans 18 x 22 cm. Petioles and independent highlights
 // separate the individual leaves, even on the small-leaf forms. Use
-// one six-cell atlas for a whole bed, one tile only for the climbers.
+// one atlas of six forms for a whole bed, one tile only for the climbers.
 const shoots = [
   // Ficus, coffee, hibiscus, lantana, croton, pinnate fern, creeping fig.
   [
@@ -100,9 +100,9 @@ export async function sprig(ivy = false) {
         if (id === 2) value *= 1.18;
         alpha = 255;
       }
-      if (id === 3) {
+      if (id === 3 && n > -.46) {
         const d = Math.hypot((u - 0.48) * 0.84, v - 0.818);
-        if (d < 0.089 + 0.009 * Math.sin(14 * Math.atan2(v - 0.818, u - 0.48))) return [255, d < 0.05 ? 205 : 87, 27, 255];
+        if (d < 0.054 + 0.009 * Math.sin(14 * Math.atan2(v - 0.818, u - 0.48))) return [255, d < 0.032 ? 205 : 87, 27, 255];
       }
       return [value + (id === 1 ? -13 : 8), value, value + (id === 5 ? 14 : -4), alpha];
     },

@@ -140,7 +140,12 @@ function presence(root: T.Group) {
           // Daylight scattered from the underside of the canopy reduces
           // blue skylight in the shaded leaves below it.
           diffuseColor.rgb *= vec3(1.15,1.,.69);
-          if (!gl_FrontFacing) diffuseColor.rgb *= vec3(1.28,1.13,.97);
+          if (!gl_FrontFacing) diffuseColor.rgb *= vec3(1.15,1.08,.72);
+          // Diffuse bounce from neighbouring leaves under the glass.
+          // Reflect it only on the lamina, never on fruit or the paths.
+          #if NUM_DIR_LIGHTS > 0
+          totalEmissiveRadiance += diffuseColor.rgb * directionalLights[0].color * vec3(.023,.022,.005);
+          #endif
           // G_LEAF supplies transmission. Keep shaded surfaces cool
           // green with some diffuse bounce from the surrounding soil.
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb,vec3(.27,.61,.12))),.105);
