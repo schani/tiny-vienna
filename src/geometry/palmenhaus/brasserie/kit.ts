@@ -64,14 +64,14 @@ export class Kit {
       const ground = f === 'oak' || f === 'stone';
       if (ground) s.uniforms.brContact = { value: this.contact };
       s.vertexShader =
-        'varying vec3 brAt, brEye; varying vec2 brUV;\n' +
+        'varying vec3 brAt, brEye; varying vec2 brUV; varying float brFace;\n' +
         s.vertexShader.replace(
           '#include <project_vertex>',
-          '#include <project_vertex>\n brUV=uv; brAt=(instanceMatrix*vec4(transformed,1.)).xyz; brEye=transpose(mat3(modelMatrix))*(cameraPosition-modelMatrix[3].xyz);',
+          '#include <project_vertex>\n brFace=dot(normalize(transformedNormal),normalize(mat3(modelViewMatrix)*vec3(0.,.43,1.))); brUV=uv; brAt=(instanceMatrix*vec4(transformed,1.)).xyz; brEye=transpose(mat3(modelMatrix))*(cameraPosition-modelMatrix[3].xyz);',
         );
       s.fragmentShader =
         (ground ? 'uniform sampler2D brContact;\n' : '') +
-        'varying vec3 brAt, brEye; varying vec2 brUV; uniform float brDusk;\n' +
+        'varying vec3 brAt, brEye; varying vec2 brUV; varying float brFace; uniform float brDusk;\n' +
         s.fragmentShader.replace(
           '#include <opaque_fragment>',
           `
@@ -88,6 +88,16 @@ export class Kit {
         float brWarm=(.09+brDusk)*(.47*bar+.20*shelf+.19*pool);
         outgoingLight+=diffuseColor.rgb*(vec3(1.,.81,.58)*brBounce+
           vec3(1.,.72,.52)*brWarm*(1.-.62*metalnessFactor));
+        ${f==='oak'||f==='leather'||f==='metal'? `
+          // The low furniture receives little of the vault on its inward
+          // side. Keep direct sun on the seat and shoulder of the back.
+          float brHeight=q.y-(q.x>${stair.left} && q.z>${stair.end}?${loft}:0.);
+          if(brHeight>.001 && brHeight<1.08 && q.z> -4.8){
+            float brOpen=smoothstep(-.66,.94,brFace);
+            float brAmbient=mix(.12,.86,brOpen)*mix(.48,1.,smoothstep(.09,.56,brHeight));
+            vec3 brLit=reflectedLight.directDiffuse+reflectedLight.directSpecular;
+            outgoingLight=mix(outgoingLight,min(outgoingLight,brLit)+max(vec3(0.),outgoingLight-brLit)*brAmbient,1.-brDusk);
+          }`:''}
         ${f === 'linen' ? 'outgoingLight+=diffuseColor.rgb*vec3(.37,.33,.26)*(1.-brDusk);' : ''}
         ${f === 'light' ? 'outgoingLight=diffuseColor.rgb*mix(.47,1.1,brDusk)*mix(1.,.078,step(8.3,-q.z));' : ''}
         ${f === 'oak' ? oakGrain : f === 'stone' ? patina : f === 'top' ? reflected : f === 'leather' ? upholstery : ''}
