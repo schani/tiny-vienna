@@ -2113,6 +2113,15 @@ chunk.lights_fragment_maps += /* glsl */ `
   float lawnView = .5 - .5 * gN.y;
   irradiance *= vec3( .63, .54, .32 ) + lawnView * vec3( .53, .52, .14 );
 #elif defined( G_LEAF ) && NUM_DIR_LIGHTS > 0
+  #if defined( G_GLASSHOUSE ) && NUM_HEMI_LIGHTS > 0
+    // The glazed side illuminates the back of the blade even where a
+    // steel rib masks the solar disc. Pass more green than blue through.
+    vec2 leafRoom = housePoint(gW);
+    if (leafRoom.x < -32.8 && inVault(leafRoom)) {
+      vec3 transmitted = vaultLight(gW,-gN,hemisphereLights[0].skyColor,gSunLight,leafRoom);
+      irradiance += vec3(.56,.64,.19) * transmitted;
+    }
+  #endif
   // sun through the leaves
   irradiance += directionalLights[ 0 ].color * gCloud( gW.xz ) * 0.3 * max( 0.0, 0.25 - dot( geometryNormal, directionalLights[ 0 ].direction ) );
 #endif
