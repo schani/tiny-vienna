@@ -284,7 +284,7 @@ function copperTent(p: Part) {
     p.add(f, 0, 0, 0, j * Math.PI / 2);
   }
   p.lathe(COPPER_DARK, [[0.7, 16.85], [0.62, 17.03], [0.68, 17.07], [0.49, 17.18],
-    [0.5, 17.48], [0.64, 17.92], [0.48, 18.13], [0.18, 18.32], [0, 18.41]], 0, 0, 32);
+    [0.67, 17.36], [0.795, 17.61], [0.736, 17.91], [0.52, 18.13], [0.18, 18.32], [0, 18.41]], 0, 0, 32);
   // Split leaves fold down over the edge and turn back to the base.
   for (const i of range(14)) {
     const a = i * Math.PI / 7, drop = 0.12 * Math.sin(i * 4.8);
@@ -1099,8 +1099,16 @@ function hall(p: Part, g: Glass) {
   for (const z of [ARCH_Z - 0.48, ARCH_Z + 0.48]) {
     p.railing(IRON, X(-HALL_END + 0.6), X(HALL_END - 0.6), top + 0.14, 0.95, z, 0.95, 0.05);
     for (const u of RIBS.slice(1, -1)) {
-      wreath(p, IRON, X(u), top + 0.75, z, 0.36, 0.09);
-      p.limb(IRON, [X(u) - 0.55, top + 0.1, z], [X(u) - 0.55, top + 1.45, z], 0.04, 0.02, 4);
+      const x = X(u);
+      p.box(IRON, x - 0.2, x + 0.2, top + 0.14, top + 0.37, z - 0.08, z + 0.08, true);
+      wreath(p, IRON, x, top + 0.72, z, 0.313, 0.042);
+      for (const s of [-1, 1]) {
+        const post = x + s * 0.405;
+        p.limb(IRON, [post, top + 0.12, z], [post, top + 1.42, z], 0.037, 0.021, 6);
+        p.limb(IRON, [x, top + 0.22, z], [post, top + 0.63, z], 0.036, 0.031, 5);
+        p.arc(IRON, x + s * 0.296, top + 1.17, 0.086, 0.126, z - 0.026, z + 0.026, 0, 2 * Math.PI, 12);
+        p.ball(IRON, [post, top + 1.437, z], 0.047, 6);
+      }
     }
   }
 
