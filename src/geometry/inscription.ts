@@ -52,7 +52,7 @@ let loading: Promise<THREE.Texture> | undefined;
 /** Shared by three.js and the hall renderer. Do not premultiply: even texels
  * with zero coverage carry distances to stems and their continuations. */
 export function typeSheet() {
-  return (loading ??= need(new URL('data/inscription.png', document.baseURI).href, async (r) => {
+  return (loading ??= need(new URL('data/inscription.webp', document.baseURI).href, async (r) => {
     const bitmap = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
     const t = new THREE.Texture(bitmap);
     t.flipY = false;

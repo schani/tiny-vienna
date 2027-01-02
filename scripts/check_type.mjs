@@ -9,7 +9,15 @@ import { strict as assert } from 'node:assert';
 const { cells, width, height, em } = JSON.parse(readFileSync('src/geometry/inscription.json'));
 const shader = readFileSync('src/geometry/inscription.ts', 'utf8');
 assert.match(shader, /t\.anisotropy = 1;/, 'Driver anisotropy resamples across divergent glyph lookups');
-const rgba = execFileSync('magick', ['public/data/inscription.png', '-depth', '8', 'rgba:-'], { maxBuffer: width * height * 4 + 1024 });
+const rawWebp = readFileSync('public/data/inscription.webp');
+assert.equal(rawWebp.toString('ascii', 0, 4), 'RIFF');
+assert.equal(rawWebp.toString('ascii', 8, 12), 'WEBP');
+for (let pos = 12; pos + 8 <= rawWebp.length; ) {
+  const cc = rawWebp.toString('ascii', pos, pos + 4), sz = rawWebp.readUInt32LE(pos + 4);
+  assert(!['ICCP', 'EXIF', 'XMP ', 'VP8 '].includes(cc), 'Unexpected WebP chunk ' + cc);
+  pos += 8 + sz + (sz & 1);
+}
+const rgba = execFileSync('magick', ['public/data/inscription.webp', '-depth', '8', 'rgba:-'], { maxBuffer: width * height * 4 + 1024 });
 assert.equal(rgba.length, width * height * 4);
 const tested = new Set();
 for (const ppem of [1, 4, 16, 64]) {

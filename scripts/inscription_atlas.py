@@ -178,8 +178,8 @@ def street_letters(height):
 height = street_letters(height)
 with open('src/geometry/posterContours.json','w') as f:
     json.dump({metrics[k][7]:v for k,v in contours.items()},f,separators=(',',':'))
-# Lossless PNG, since transparent pixels also carry distances.
-Image.fromarray(sheet[:height]).save('public/data/inscription.png', optimize=True)
+# Lossless exact WebP, since transparent pixels also carry distances.
+Image.fromarray(sheet[:height]).save('public/data/inscription.webp', format='WEBP', lossless=True, exact=True, quality=100, method=6)
 with open('src/geometry/inscription.json','w') as f:
     json.dump(dict(width=WIDTH,height=height,em=EM,cells=metrics),f,default=int,separators=(',',':'))
 print(WIDTH,height)
