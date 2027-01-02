@@ -7,7 +7,7 @@ import { promisify } from 'node:util';
 import { deflateRaw, deflateRawSync, inflateRawSync, gzip } from 'node:zlib';
 import { buildSync } from 'esbuild';
 import { defineConfig, type Plugin } from 'vite';
-import { packStatue } from './scripts/pack_statue_paint.mjs';
+import { packStatueMesh } from './scripts/pack_statue_mesh.mjs';
 import { duplicates } from './scripts/duplicates.mjs';
 import { packedJson } from './src/cityFiles';
 import { encodeRoadsPayload } from './src/geometry/roadsPack';
@@ -114,7 +114,7 @@ async function packStatues(out: string, shared: Record<string, string>, records:
   const next = async (): Promise<void> => {
     for (let f; (f = files.pop()); ) {
       const raw = await readFile(join(dir, f));
-      await writeFile(join(dir, f + '.gz'), await packStatue(raw, near.get(f)));
+      await writeFile(join(dir, f + '.gz'), await packStatueMesh(raw, near.get(f)));
       await unlink(join(dir, f));
     }
   };
