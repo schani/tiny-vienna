@@ -27,12 +27,43 @@ for (const stone of stones) {
     assert.ok(Math.abs(x-other.x)>(w+other.w)/2 || Math.abs(y-other.y)>(h+other.h)/2,'overlapping stones');
   }
   const cast = carving(stone);
+  // D65 CIELAB b* from linear sRGB. Open shade in a source photograph
+  // must not turn neutral stone blue when the city lights it a second time.
+  const { col } = cast.parts[0];
+  const f = (v:number) => v>216/24389 ? Math.cbrt(v) : (24389/27*v+16)/116;
+  const yellowness = new Float32Array(col.length/3);
+  for (let i=0;i<col.length;i+=3) {
+    const r=col[i], g=col[i+1], b=col[i+2];
+    yellowness[i/3]=200*(f(.2126729*r+.7151522*g+.072175*b)-f((.0193339*r+.119192*g+.9503041*b)/1.08883));
+  }
+  const median = yellowness.sort()[Math.floor(yellowness.length/2)];
+  console.log(id,'median b*',median.toFixed(2));
+  assert.ok(median>=0,'blue cast on '+id);
   const inv = cast.places[0].clone().invert();
   const centre = new Vector3(WEST,y,AXIS+x).applyMatrix4(inv);
   assert.ok(centre.length()<1e-5);
   const {pos,nor} = cast.parts[0];
   assert.ok(nor.every(Number.isFinite) && pos.every(Number.isFinite));
   assert.ok(pos.length>9*10000);
+  // Weld coincident vertices across the carved face and its rounded
+  // return, including the back embedded in the wall.
+  const edges = new Map<string,number>();
+  for (const part of cast.parts) {
+    const p = part.pos;
+    for (let i=0;i<p.length;i+=9) {
+      const points = [0,3,6].map(j=>[0,1,2].map(k=>Math.round(p[i+j+k]*8192)));
+      for (let j=0;j<3;j++) {
+        const a=points[j], b=points[(j+1)%3];
+        const x=a.join(','), y=b.join(',');
+        const key=x<y ? x+'/'+y : y+'/'+x;
+        const sign=x<y ? 1 : -1;
+        const previous=edges.get(key);
+        assert.ok(x!==y && (previous===undefined || previous===-sign),'bad edge in '+id+' '+key);
+        edges.set(key,previous===undefined ? sign : 0);
+      }
+    }
+  }
+  for (const [key,count] of edges) assert.equal(count,0,'open edge in '+id+' '+key);
   // Check again after the same rounding as clusters/give.ts. A folded
   // triangle would sample a second, reversed copy of a letter.
   for (let i=0; i<pos.length; i+=9) {

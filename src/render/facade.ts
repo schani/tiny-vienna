@@ -5,12 +5,12 @@ import * as THREE from 'three';
 import { OUTSIDE } from '../geometry/dom/outside';
 import { Clusters, List, setup, type Setup, type View } from './clusters';
 import { depthOnlyTarget } from './depthTarget';
-import { AO_OUT, FACADE, HAND_OUT, LAMP_ROW, LAMPS } from './facadeShader';
+import { AO_OUT, FACADE, HAND_OUT, SHAPE_OUT, LAMP_ROW, LAMPS } from './facadeShader';
 import { roughness } from './grain';
 import { Samples, heed } from './nave';
 import { Program } from './rawProgram';
 import { BLUR, GATHER, WHOLE_VERTEX } from './navePasses';
-import { DEPTH_FRAGMENT, SHAPE_FRAGMENT, SHAPE_VERTEX } from './naveShader';
+import { DEPTH_FRAGMENT, SHAPE_VERTEX } from './naveShader';
 import { G } from './shading';
 
 /**
@@ -74,7 +74,7 @@ class Outside {
     this.inv = place.clone().invert();
     const gl = (this.gl = renderer.getContext() as WebGL2RenderingContext);
     this.clusters = new Clusters(gl, 3.2e6, 9.5e6);
-    this.programs = { shape: Program.acquire(gl, SHAPE_VERTEX, SHAPE_FRAGMENT.replace('if ( vHigh < uCut ) discard;', '')), depth: Program.acquire(gl, SHAPE_VERTEX, DEPTH_FRAGMENT) };
+    this.programs = { shape: Program.acquire(gl, SHAPE_VERTEX, SHAPE_OUT), depth: Program.acquire(gl, SHAPE_VERTEX, DEPTH_FRAGMENT) };
     this.shade = depthOnlyTarget(renderer, SHADE, SHADE, { type: THREE.UnsignedIntType, filter: THREE.LinearFilter, compare: THREE.LessEqualCompare });
     const depth = this.shade.depthTexture!;
     const u: U = (this.uniforms = {

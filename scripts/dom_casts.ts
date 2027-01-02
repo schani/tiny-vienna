@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import { BufferAttribute, BufferGeometry, Color, Matrix4 } from 'three';
+import { BufferAttribute, BufferGeometry, Color, Matrix4, ShapeUtils, Vector2 } from 'three';
 import type { Piece } from '../src/geometry/dom/outKit';
 import { AXIS } from '../src/geometry/heroes/domRoof';
 import { WEST } from '../src/geometry/heroes/domWest';
@@ -43,13 +43,31 @@ export function carving(stone: Stone): Piece {
     }
     return start;
   }
+  const next = new Map<number,number>();
   for (let i=0; i<rim; i++) {
     const a=row(idx()), b=row(idx());
+    next.set(a,b);
     for (let j=0;j<3;j++) edge.push(b+j,a+j,a+j+1,b+j,a+j+1,b+j+1);
   }
+  // Each memorial is one continuous slab. Close the back before making
+  // the cluster hierarchy so its coarse level can stand alone.
+  const back: number[] = [], pigment: number[] = [], outline: Vector2[] = [];
+  let cursor=0;
+  do {
+    const offset=(cursor+3)*3;
+    back.push(...side.slice(offset,offset+3));
+    pigment.push(...tint.slice(offset,offset+3));
+    outline.push(new Vector2(side[offset],side[offset+1]));
+    if (!next.has(cursor) || outline.length>rim) throw Error('Broken rim on '+stone.id);
+    cursor=next.get(cursor)!;
+  } while (cursor!==0);
+  if (outline.length!==rim) throw Error('Multiple rims on '+stone.id);
+  const lid = ShapeUtils.triangulateShape(outline,[]).flatMap(([a,b,c])=>[a,c,b]);
+  if (lid.length!==3*(rim-2)) throw Error('Incomplete back on '+stone.id);
   if (off!==buf.length) throw Error('Wrong carved stone size');
   const place = new Matrix4().makeRotationY(-Math.PI/2).setPosition(WEST,stone.y,AXIS+stone.x);
   return { key: 'epitaph-'+stone.id, places: [place], parts: [
     make('memorial',points,rgb,face), make('stone',new Float32Array(side),new Float32Array(tint),edge),
+    make('stone',new Float32Array(back),new Float32Array(pigment),lid),
   ] };
 }

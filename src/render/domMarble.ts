@@ -51,15 +51,27 @@ export class DomMarble {
 export const MARBLE = /* glsl */ `
 uniform sampler2D uMarble;
 uniform float uCarving;
-vec3 engraving(vec3 point, vec3 dx, vec3 dy) {
-  ${stones.map(({x,y,w,h,tile:[a,b,c,d]}) => `{
+// Each axis is piecewise affine. Use the corresponding derivative so
+// the change in density does not affect the slope or mip selection.
+float registerCut(float x, vec2 photo, vec2 tile, out float rate) {
+  if (x < photo.x) { rate = tile.x/photo.x; return x * rate; }
+  if (x > photo.y) { rate = (1.-tile.y)/(1.-photo.y); return 1. + (x-1.)*rate; }
+  rate = (tile.y-tile.x)/(photo.y-photo.x);
+  return tile.x + (x-photo.x)*rate;
+}
+vec4 engraving(vec3 point, vec3 dx, vec3 dy) {
+  ${stones.map(({x,y,w,h,field,print,tile:[a,b,c,d]}) => `{
     vec2 xy = point.zy - vec2(${x+AXIS},${y});
     vec2 size = vec2(${w},${h});
     if (all(lessThanEqual(abs(xy),size*.5+.001))) {
-      vec2 scale = vec2(${c},-${d}) / (size * vec2(${sheet}));
-      vec2 uv = vec2(${a+c/2},${b+d/2}) / vec2(${sheet}) + scale * xy;
-      return (textureGrad(uMarble,uv,dx.zy*scale,dy.zy*scale).rgb * 255. - 128.) / vec3(165.,165.,415.);
+      vec2 f = xy * vec2(1.,-1.) / size + .5, uv, rate;
+      uv.x = registerCut(f.x,vec2(${field[0]},${field[2]}),vec2(${print[0]},${print[2]}),rate.x);
+      uv.y = registerCut(f.y,vec2(${field[1]},${field[3]}),vec2(${print[1]},${print[3]}),rate.y);
+      vec2 scale = rate * vec2(${c},-${d}) / (size * vec2(${sheet}));
+      uv = (vec2(${a},${b}) + vec2(${c},${d}) * uv) / vec2(${sheet});
+      vec4 trace = textureGrad(uMarble,uv,dx.zy*scale,dy.zy*scale);
+      return vec4((trace.rgb * 255. - 128.) / vec3(165.,165.,415.),trace.a);
     }
   }`).join('\n')}
-  return vec3(0.);
+  return vec4(0.);
 }`;

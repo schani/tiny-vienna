@@ -1,7 +1,7 @@
 import { MARBLE } from './domMarble';
 import { opticalDepth } from './extinction';
 import { OUTSIDE } from '../geometry/dom/outside';
-import { FROM_CORNER, GRAIN, NOISE, RELIEF, SHINE } from './naveShader';
+import { FROM_CORNER, GRAIN, NOISE, RELIEF, SHINE, SHAPE_FRAGMENT } from './naveShader';
 import { AO, HAND } from './navePasses';
 import { PARS } from './shading';
 
@@ -9,12 +9,21 @@ import { PARS } from './shading';
 
 const WHAT = OUTSIDE.map((s, i) => `const int ${s.toUpperCase()} = ${i};`).join('\n');
 
+/** Bit zero marks the scanned saints. Bit one marks stone reliefs with
+ * their own rounded edges so the city does not round them a second time. */
+export const SHAPE_OUT = SHAPE_FRAGMENT.replace('if ( vHigh < uCut ) discard;', '')
+  .replace('65280u', `( vStuff == ${OUTSIDE.indexOf('memorial')} ? 65282u : 65280u )`);
+
 /** niches and pinnacles are deeper than anything indoors */
 export const AO_OUT = AO.replace('const float FAR = 1.5;', 'const float FAR = 3.2;').replace('const int WAYS = 2, STEPS = 8;', 'const int WAYS = 2, STEPS = 10;');
 /** the depth of whatever lies in a dot, also where the last picture just missed it */
 export const HAND_OUT = HAND.replace('float d = textureLod( tDepth, vAt, 0.0 ).r, z = metres( d );', `float d = 1.0;
   { ivec2 e = textureSize( tDepth, 0 ), o = ivec2( vAt * vec2( e ) ); for ( int y = - 1; y <= 1; y ++ ) for ( int x = - 1; x <= 1; x ++ ) d = min( d, texelFetch( tDepth, clamp( o + ivec2( x, y ), ivec2( 0 ), e - 1 ), 0 ).r ); }
-  float z = metres( d );`).replace(', tMore;', ';').replace('col = ( col + textureLod( tMore, vAt, 0.0 ).rgb * uMore ) * uGain;', 'col *= uGain;');
+  float z = metres( d );`).replace('outNormal = vec4( n * 0.5 + 0.5, 1.0 );', `
+  // Pass the normal length used by G_SHARP to the city. The fillet
+  // probes for the large ashlar span whole rows of small carved detail.
+  bool cut = ( texelFetch( tNor, ivec2( vAt * size ), 0 ).w & 2u ) != 0u;
+  outNormal = vec4( n * ( cut ? 0.39 : 0.5 ) + 0.5, 1.0 );`).replace(', tMore;', ';').replace('col = ( col + textureLod( tMore, vAt, 0.0 ).rgb * uMore ) * uGain;', 'col *= uGain;');
 
 /** floodlights round the cathedral, see facade.ts; tiles of their shadow map in a row */
 export const LAMPS = 12, LAMP_ROW = 4;
@@ -318,6 +327,11 @@ void main() {
     s.glow = warm * uWindows * ( 0.09 + 0.07 * d.z ) * ( 0.6 + 0.8 * cloud.r ) * ( 1.0 - dull );
   } else if ( stuff == SHEET ) {
     s.base *= 1.0 + 0.3 * ( cloud.r - 0.5 ) + 0.2 * ( patch_.r - 0.5 );
+    // Runoff collects along the short folded lips of the memorial covers.
+    if ( P.x < -32. && P.y < 4.4 && P.z > 7.9 && P.z < 13. ) {
+      float run = grit( P * vec3( 0.18, 0.13, 1. ), 2.3 ).r;
+      s.base *= mix( vec3(.74,.75,.74), vec3(1.04,1.28,1.19), smoothstep(.34,.66,run) );
+    }
     float seam = abs( fract( q.x / 0.6 ) - 0.5 ) * 0.6, soft = max( wide * 0.7, 0.001 );
     seam = 0.3 - seam;
     s.base *= 1.0 - 0.35 * ( 1.0 - smoothstep( 0.012 - soft, 0.012 + soft, seam ) ) * clamp( 0.024 / soft, 0.0, 1.0 );
@@ -333,9 +347,11 @@ void main() {
   } else if ( stuff == MEMORIAL ) {
     s.rough = .78;
     if ( uCarving > 0. && away < 14. ) {
-      vec3 cut = engraving( P, stepX, stepY ) * uCarving * ( 1. - smoothstep( 9., 14., away ) );
+      vec4 cut = engraving( P, stepX, stepY ) * uCarving * ( 1. - smoothstep( 9., 14., away ) );
       s.slope += vec3( 0., -cut.y, cut.x );
-      s.base *= ( 1. + cut.z ) * ( 1. + cut.z );
+      // Worn cuts retain dirt and see less of the sky even on an overcast day.
+      s.base *= ( 1. + cut.z ) * ( 1. + cut.z ) * ( 1. - .275 * cut.w );
+      ao *= 1. - .36 * cut.w;
     }
   } else if ( stuff == TILE ) {
     s.rough = 0.45; s.base *= 0.9 + 0.2 * patch_.r;
@@ -400,6 +416,23 @@ void main() {
   }
   shine += seen * F * occl;
   vec3 c = diffuse * lit + shine + s.glow;
+  // Clear cover over the O5 cut. The deferred surface behind the
+  // glass still shades normally. Intersect the actual view ray with
+  // both faces of the pane, including the darker green polished edge.
+  if ( P.x < -31.98 && P.x > -32.058 && V.x < -.025 && abs(P.z-8.757) < .9 && abs(P.y-1.691) < .6 ) {
+    vec2 edge = vec2(.247,.188);
+    vec2 a = P.zy - vec2(8.757,1.691) - V.zy * (P.x+32.058)/V.x;
+    vec2 b = a + V.zy*(.008/V.x);
+    vec2 af = edge - abs(a), bf = edge - abs(b);
+    float d = min(af.x,af.y), e = min(bf.x,bf.y), aa = max(.0004,wide*.6);
+    float onPane = smoothstep(-aa,aa,max(d,e));
+    float lip = 1. - smoothstep(.001-aa,.001+aa,min(d,e));
+    vec3 skyPane = turn * vec3(V.x,-V.y,-V.z);
+    float fresnel = .071 + .88 * pow(1.+V.x,5.);
+    vec3 light = gSkyImage(skyPane,.12) * gSeen(sky,skyPane);
+    vec3 through = c * mix(vec3(.88,.949,.935),vec3(.33,.53,.50),lip);
+    c = mix(c,mix(through,light,fresnel),onPane);
+  }
   c = mix( c, uFogColor, 1.0 - exp( - ${opticalDepth('uFog', 'away')} ) );
   if ( any( isnan( c ) ) || any( isinf( c ) ) ) c = vec3( 0.0 );
   outColor = vec4( clamp( c, 0.0, 400.0 ), 1.0 );

@@ -1,4 +1,4 @@
-import { memorialPair } from './domMemorials';
+import { southSlabs } from './domMemorials';
 import { archFrieze, type V2, type V3 } from './churchKit';
 import { AXIS } from './domRoof';
 import type { Bar } from './domTracery';
@@ -371,31 +371,6 @@ function northSlabs(k: DomKit) {
   k.box(SLAB, -8.85, -6.95, 3.4, 3.6, 0, 0.42);
   k.at(-7.9, 0, 0, 0, () => k.pediment(SLAB, '#a49679', -0.95, 0.95, 3.6, 0.55, 0.3, 0.44, 0.1));
 }
-/** gabled tablet, baroque cartouche under a lead hood, red slab, dark aedicule */
-function southSlabs(k: DomKit) {
-  const [PALEST, LEAD, BLACK] = ['#cfc6b2', '#4c5450', '#5f574a'];
-  k.box(PALEST, 7.43, 8.19, 2.45, 3.62, 0, 0.1);
-  k.box('#ded6c4', 7.52, 8.10, 2.55, 3.46, 0.1, 0.115);
-  k.inscribe({ lines: ['D · O · M', 'HIC · IACET', 'IOANNES · CASPARVS', 'NEVBÖCK', 'IVR · VTR · DOCTOR', 'VIENNENSIS', 'QVI · OBIIT · ANNO', 'MDXCIV', 'XV · CAL · SEPT', 'R · I · P'], x: 7.81, y: 3.005, z: 0.117, w: 0.56, h: 0.89, stone: '#ded6c4' });
-  k.box(PALEST, 7.38, 8.24, 3.62, 3.7, 0, 0.16);
-  k.slab(PALEST, [[7.40, 3.7], [8.22, 3.7], [7.81, 3.92]], 0, 0.13);
-  for (const s of [-1, 1]) k.bars(LEAD, [line([[7.81, 3.96], [7.81 + s * 0.436, 3.69]], 0.05, 0.22)], 0, 0, 0);
-  k.slab(PALEST, [[7.49, 2.45], [7.60, 2.26], [7.81, 2.2], [8.02, 2.26], [8.13, 2.45]], 0, 0.1);
-  memorialPair(k);
-  // pilasters, entablature and a segment over the dark slab
-  k.box(BLACK, 10.84, 12.12, 1.2, 3.42, 0, 0.1);
-  k.inscribe({ lines: ['MEMENTO · MORI', 'SISTE · GRADVM', 'QVISQVIS · ES', 'HOC · SVB · LAPIDE', 'EXPECTAT', 'BEATAM · RESVRRECTIONEM', 'FRANCISCVS · ANTONIVS', 'KIRCHMAYR', 'CANONICVS · AD · S · STEPH', 'AETATIS · SVAE · LXVI', 'A · D · MDCCXXXIV', 'ORATE · PRO · EO'], x: 11.48, y: 2.275, z: 0.121, w: 0.72, h: 1.85, stone: '#4b463f', ink: 'rgba(216,190,128,.92)', over: 'skull' });
-  for (const x of [10.97, 11.99]) {
-    k.box(BLACK, x - 0.1, x + 0.1, 1.2, 3.3, 0.1, 0.2);
-    k.box('#6d6455', x - 0.13, x + 0.13, 3.3, 3.42, 0, 0.24);
-  }
-  k.box('#8f8570', 10.76, 12.2, 3.42, 3.56, 0, 0.3);
-  const seg = Array.from({ length: 13 }, (_, i): V2 => { const a = (i / 12) * Math.PI; return [11.48 - Math.cos(a) * 0.68, 3.56 + Math.sin(a) * 0.62]; });
-  k.slab(BLACK, seg, 0, 0.1);
-  k.box('#8f8570', 11.12, 11.84, 3.74, 3.82, 0.1, 0.14);
-  k.bars(LEAD, [line(seg.map(([x, y]): V2 => [11.48 + (x - 11.48) * 1.08, 3.54 + (y - 3.56) * 1.08]), 0.07, 0.3)], 0, 0, 0);
-}
-
 /** double chapel at the outer end */
 function chapel(k: DomKit, s: number) {
   const X = (v: number) => s * v;
