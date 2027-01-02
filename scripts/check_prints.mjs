@@ -76,6 +76,10 @@ try {
     for (const distant of style ? [false] : [false, true]) {
       const g = plateShape(style, variant, distant);
       assert(g.attributes.position.array.every(Number.isFinite));
+      if (!distant) {
+        g.computeBoundingBox();
+        assert(g.boundingBox.min.z + 0.09 <= -0.025, 'street plate fasteners must reach recessed masonry');
+      }
       const uv = g.attributes.uv;
       for (let i = 0; i < uv.count; i++) assert.equal(Math.floor(uv.getX(i) / 12), variant);
       g.dispose();
@@ -145,7 +149,7 @@ try {
       near.set(name,Math.min(distance,near.get(name)??Infinity));
       return letters;
     };
-    buildFlights(entrance,data.pavilions,0,new Kit(),new Kit(),letters,new Kit(),new Kit(),{wares:new Kit(),panes:new Kit()});
+    buildFlights(entrance,data.pavilions,0,new Kit(),new Kit(),letters,new Kit(),new Kit(),{group:new Group(),wares:new Kit(),panes:new Kit()});
   }
   const ctx = new Proxy({}, { get: (o, k) => o[k] ?? (() => ({ addColorStop() {} })) });
   globalThis.document = { createElement: () => ({ getContext: () => ctx }) };

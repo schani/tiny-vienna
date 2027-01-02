@@ -159,6 +159,12 @@ export function plateShape(style: number, variant: number, distant = false) {
       ];
   if (old && variant !== 3) screws.push([0, sy], [0, -sy]);
   for (const [x, y] of screws) {
+    // A rustication joint or a boss can hold one corner clear of the
+    // wall. Continue each fastening behind the shell across the 100 mm
+    // maximum reveal tested in check_signs.mjs. Both ends are buried.
+    const shank = new THREE.CylinderGeometry(0.004, 0.004, 0.104, 6, 1, true).rotateX(Math.PI / 2);
+    for (let i = 0; i < shank.attributes.uv.count; i++) shank.attributes.uv.setXY(i, 7, 0);
+    pieces.push(shank.translate(x, y, -0.066).toNonIndexed());
     const screw = new THREE.SphereGeometry(0.007, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).scale(1, 1, 0.46);
     const q = screw.attributes.position;
     for (let i = 0; i < q.count; i++) screw.attributes.uv.setXY(i, 10 + q.getX(i) / 0.007, q.getY(i) / 0.007);

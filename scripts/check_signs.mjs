@@ -27,9 +27,13 @@ const all = JSON.parse(raw).signs;
 // --fit searches for another position on the same front without dropping
 // duplicates or trying the separate eight-metre sight-line test.
 const fit = process.argv.includes('--fit');
+// --strict fails on any obstruction. With --review, also require every
+// selected tuple to exist and be visible from all three pedestrian distances.
+const strict = process.argv.includes('--strict');
 const review = process.argv.includes('--review');
 const selected = review ? new Set(JSON.parse(readFileSync(process.argv[process.argv.indexOf('--review') + 1])).map((s) => JSON.stringify(s))) : null;
 const signs = review ? all.filter((s) => selected.has(JSON.stringify(s))) : all;
+if (strict && selected && (!selected.size || signs.length !== selected.size)) throw Error('Missing survey plates');
 const reach = review ? 11 : 3.65,
   mid = review ? 165 : 77;
 const log = (...args) => {
@@ -600,6 +604,12 @@ function report() {
       flags.push(obstacle);
     }
     if (3.3 + (p.s[4] ?? 0) > 5 || 3.3 + (p.s[4] ?? 0) < 2.5) flags.push('height');
+    if (strict && review && !fit && !flags.length) {
+      const rays = sight(p, p.s[4] ?? 0);
+      if (!rays.join('').includes('X')) continue;
+      f.sight = rays.join('/');
+      flags.push('sight');
+    }
     if (!flags.length) {
       if (!review || fit) continue;
       const next = lift(p);
@@ -611,7 +621,7 @@ function report() {
     }
     bad++;
     for (const k of flags) counts[k] = (counts[k] ?? 0) + 1;
-    if (review && !fit && (f.hidden || f.letter)) {
+    if (!strict && review && !fit && (f.hidden || f.letter)) {
       const other = all.find((q) => q !== p.s && q[3] === p.s[3] && Math.hypot(q[0] - p.x, q[1] - p.z) <= 60 && !signs.includes(q));
       if (other) {
         console.log('drop', p.s, 'near', other);
@@ -619,8 +629,8 @@ function report() {
         continue;
       }
     }
-    const next = choose(p);
-    console.log(JSON.stringify(p.s), flags.map((k) => k + '=' + (f[k] ?? p.s[4])).join(' '), '->', next ? JSON.stringify(next) : 'no free wall');
+    const next = strict ? null : choose(p);
+    console.log(JSON.stringify(p.s), flags.map((k) => k + '=' + (f[k] ?? p.s[4])).join(' '), ...(strict ? [] : ['->', next ? JSON.stringify(next) : 'no free wall']));
     if (next) {
       p.s = next;
       moved++;
@@ -628,6 +638,7 @@ function report() {
   }
 
   console.log(signs.length, 'plates,', bad, 'affected,', moved, 'moves', counts);
+  if (strict && bad) throw Error(bad + ' obstructed street plates');
   if (process.argv.includes('--write')) {
     const updated = raw.replace(
       JSON.stringify(all),
