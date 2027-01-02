@@ -1,3 +1,4 @@
+import { cafeCentre as centre, cafeFloor as floor } from '../lamps';
 import type { Place } from '../types';
 
 /** Ohmann's middle hall. Dimensions from terrace.ts and the measured envelope in
@@ -5,8 +6,7 @@ import type { Place } from '../types';
  * Furniture is estimated from https://www.palmenhaus.at/impressionen/ (F21 a01,
  * a02, a19, Lounge, Mezzanin and S17 Interior Abend). See also the 1998 review
  * https://www.nextroom.at/building.php?_inc=press&id=2000&sid=4905 . */
-export const centre = -16.95,
-  floor = 0.95;
+export { centre, floor };
 export const loft = 2.89;
 export const stair = { left: 10.54, right: 11.77, start: -4.49, end: 0.1, count: 17 };
 export const level = (x: number, z: number) => (x >= stair.left && z >= stair.end ? loft : 0);
@@ -21,7 +21,8 @@ export const trees = [
   [2.7, -0.65],
 ];
 export type Spot = Place;
-export const stoolZ = -5.24, footrest = { height: 0.37, forward: 0.45 };
+export const stoolZ = -5.24,
+  footrest = { height: 0.37, forward: 0.45 };
 export const seats: Spot[] = [],
   posts: Spot[] = [];
 export const tables: { x: number; z: number; w: number; d: number; round: boolean }[] = [];

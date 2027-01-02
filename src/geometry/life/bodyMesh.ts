@@ -1,3 +1,4 @@
+import { cafeDatum } from '../palmenhaus/lamps';
 import { WALKER_LIGHT } from '../passageLight';
 import * as THREE from 'three';
 import { G as CITY, GRID_CELL, mark } from '../../render/shading';
@@ -398,13 +399,14 @@ function bodyMaterial(): THREE.MeshStandardMaterial {
   mark(m, 'G_CLEAN', 'G_NO_SNOW');
   m.defines = { ...m.defines, G_GLASSHOUSE: '' };
   m.onBeforeCompile = (shader) => {
+    shader.uniforms.cafeDatum = cafeDatum;
     Object.assign(shader.uniforms, strapped, { uNow: bodyClock });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${SKELETON}${OWN}${BONES}${fixedTint()}${LOOK}varying vec3 vTint, vOwn;\nvarying float vFade;`)
       .replace('#include <beginnormal_vertex>', 'vec3 bP = position, objectNormal = normal;\nbPose( bP, objectNormal );\nvTint = bTint();\nvOwn = position;\nvFade = bBody.w;')
       .replace('#include <begin_vertex>', 'vec3 transformed = bP;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vTint, vOwn;\nvarying float vFade;\n${CLOTH}`)
+      .replace('#include <common>', `#include <common>\nuniform float cafeDatum;\nvarying vec3 vTint, vOwn;\nvarying float vFade;\n${CLOTH}`)
       .replace('#include <opaque_fragment>', WALKER_LIGHT)
       .replace('#include <color_fragment>', 'if ( vFade > 0.0 ) { float rank = fract( 52.9829189 * fract( dot( floor( gl_FragCoord.xy ), vec2( 0.06711056, 0.00583715 ) ) ) ); if ( vFade >= 2.0 ? rank >= vFade - 2.0 : rank < vFade ) discard; }\ndiffuseColor.rgb *= vTint * cloth( vOwn );');
   };

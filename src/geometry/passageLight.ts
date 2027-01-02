@@ -1,3 +1,4 @@
+import { cafeCentre, cafeLight } from './palmenhaus/lamps';
 import * as THREE from 'three';
 import { note } from '../render/recipes';
 import { G, mark } from '../render/shading';
@@ -169,5 +170,14 @@ export const WALKER_LIGHT = /* glsl */ `
       gSunPart *= 1. - entering * cover;
     }
   }
+  #ifdef G_GLASSHOUSE
+    vec2 cafeLocal = housePoint(gW);
+    if (cafeLocal.x >= -32.8 && inVault(cafeLocal)) {
+      vec3 q = vec3(cafeLocal.x - (${cafeCentre}), gW.y - cafeDatum, cafeLocal.y);
+      // atmosphere.ts stores 1 - .45 * night in the shared sky uniform.
+      float brDusk = clamp((1. - gSkyPower) / .45, 0., 1.);
+      ${cafeLight}
+    }
+  #endif
   #include <opaque_fragment>
 `;

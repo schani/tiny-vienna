@@ -1,3 +1,4 @@
+import { cafeDatum, cafeFloor } from './lamps';
 import * as THREE from 'three';
 import { ORIGIN, TOP, TURN, PAVING, toWorld } from '../terrace';
 import type { LivingCitySystem } from '../living';
@@ -15,6 +16,7 @@ const localZ = (x: number, z: number) => (x - ORIGIN[0]) * s + (z - ORIGIN[1]) *
 export function palmenhaus(renderer: THREE.WebGLRenderer, base: number, living: LivingCitySystem, winter: () => boolean) {
   const group = new THREE.Group();
   const origin = base + TOP - PAVING;
+  cafeDatum.value = origin + cafeFloor;
   group.name = 'Palmenhaus';
   group.position.set(ORIGIN[0], origin, ORIGIN[1]);
   group.rotation.y = TURN;
