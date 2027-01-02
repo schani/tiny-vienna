@@ -113,7 +113,7 @@ function sheet(p: Part, f: Skin, nu: number, nv: number, tint: (u: number, v: nu
       // splits the back along 1–3 and opens a gap on sagging canvas.
       if (side < 0) [corners[1], corners[3]] = [corners[3], corners[1]];
       const c = corners.map(([a, b]) => f(a / nu, b / nv)), m = tint((i + 0.5) / nu, (j + 0.5) / nv);
-      p.quad(m, c[0], c[1], c[2], c[3], side > 0 ? 1 : back);
+      p.quad(p.canvas(m), c[0], c[1], c[2], c[3], side > 0 ? 1 : back);
       if (bend) {
         const [a, b, c, d] = corners.map(([x, y]) => bend(x / nu, y / nv));
         clothFace(p, p.tint.length - 2, [a, b, c]);
@@ -198,7 +198,7 @@ export function awning(p: Part, o: Awning, x0: number, x1: number, y: number, z:
   }
   if (o.cheeks && !shut) for (const x of [x0 + 0.01, x1 - 0.01]) for (const s of [1, -1]) {
     const [a, b, c]: V3[] = [[x, y, z0], [x, rail, front], [x, rail, z0]];
-    if (s > 0) p.tri(o.m, a, b, c); else p.tri(o.m, c, b, a);
+    if (s > 0) p.tri(p.canvas(o.m), a, b, c); else p.tri(p.canvas(o.m), c, b, a);
   }
   const teeth = Math.max(1, Math.round(w / 0.3)), k = o.cut === 'scallops' ? 6 : 2;
   const edge = (u: number): number => {

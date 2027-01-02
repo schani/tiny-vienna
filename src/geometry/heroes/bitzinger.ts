@@ -48,8 +48,8 @@ function base(p: Part, len: number, n: number, slots: number[]) {
 function awning(p: Part, x0: number, x1: number) {
   const [y, d, drop] = [2.46, 0.95, 0.12];
   const top: V3[] = [[x0, y, 0], [x1, y, 0], [x1, y - drop, d], [x0, y - drop, d]];
-  p.quad('#dcdad2', top[3], top[2], top[1], top[0]);
-  p.quad('#a5a298', top[0], top[1], top[2], top[3]);
+  p.quad('cloth#dcdad2', top[3], top[2], top[1], top[0]);
+  p.quad('cloth#a5a298', top[0], top[1], top[2], top[3]);
   p.box('#c9c6bd', x0, x1, y - drop - 0.06, y - drop + 0.02, d - 0.03, d + 0.02, true);
   for (const x of [x0 + 0.1, x1 - 0.1]) p.limb(DARK, [x, y - 0.35, 0], [x, y - drop, d - 0.1], 0.018, 0.018, 4);
 }

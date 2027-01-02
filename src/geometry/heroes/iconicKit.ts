@@ -139,6 +139,10 @@ export class Part {
     try { draw(); } finally { this.level = old; }
   }
 
+  /** Preserve the dye when the caller supplied a bare colour or a fascia finish. */
+  canvas(m: Mat): Mat {
+    return 'cloth' + m.slice(m.indexOf('#'));
+  }
   tri(m: Mat, a: V3, b: V3, c: V3, light = 1) {
     const { places } = this, at = places.room(9), { all } = places;
     all[at] = a[0];
@@ -983,6 +987,7 @@ export class Part {
   }
   parasol(x: number, z: number, y: number, w: number, d: number, ry: number, m: Mat = '#e9e2d2') {
     const p = new Part();
+    m = p.canvas(m);
     const c: V3 = [0, 3, 0];
     const o: V3[] = [[-w / 2, 2.45, d / 2], [w / 2, 2.45, d / 2], [w / 2, 2.45, -d / 2], [-w / 2, 2.45, -d / 2]];
     o.forEach((a, i) => {
@@ -1351,6 +1356,7 @@ function skin(kind: string): THREE.MeshStandardMaterial {
   if (kind === 'limestone' || kind === 'sandstone' || kind === 'granite' || kind === 'conglomerate') {
     m.defines = { ...m.defines, G_MINERAL: rock[kind] };
   }
+  if (kind === 'cloth') mark(m, 'G_CLOTH', 'G_CLEAN');
   if (kind === 'fabric') mark(m, 'G_CLOTH', 'G_FLAG', 'G_CLEAN', 'G_NO_SNOW');
   if (kind === 'hewn' || kind === 'vermiculated') {
     m.defines = { ...m.defines, G_MINERAL: rock.limestone, USE_UV: '' };

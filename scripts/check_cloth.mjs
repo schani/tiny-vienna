@@ -1,4 +1,5 @@
 // node scripts/check_cloth.mjs — check the assembled surfaces, including their inscriptions.
+import { readFileSync, readdirSync } from 'node:fs';
 import { buildSync } from 'esbuild';
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
@@ -88,5 +89,50 @@ for (const m of hung) {
     assert.ok(Math.abs(aFlex.getX(i) - 0.012 * (pivot - y)) < 1e-6);
   }
 }
+// All the wall-mounted awning builders feed the same Part palette. A
+// bare colour, including one inherited from the house, defaults to stone.
+const skin = new Part();
+for (const shape of ['basket', 'slope', 'shut']) {
+  const part = new Part();
+  awning(part, { m: '#abcd12', stripe: 'sash#abbdef', cheeks: true, d: 1.2, shape }, 0, 4, 3, 0);
+  const dye = part.tint.filter((m) => /#(abcd12|abbdef)$/.test(m));
+  assert.ok(dye.length && dye.every((m) => /^(cloth|fabric)#/.test(m)), shape + ' carries masonry');
+  skin.add(part, 0, 0, 0, 0);
+}
+skin.parasol(0, 0, 0, 3, 3, 0, '#abcdef');
+assert.ok(skin.tint.includes('cloth#abcdef'));
+const checked = new Set();
+meshes(skin, { buildings: [] }, '', (label, make) => {
+  const mat = make();
+  if (label === 'cloth' || label === 'fabric') {
+    checked.add(label);
+    assert.ok('G_CLOTH' in mat.defines && 'G_CLEAN' in mat.defines && !('G_MINERAL' in mat.defines), label);
+  }
+  return mat;
+});
+assert.deepEqual(checked, new Set(['cloth', 'fabric']));
+// Include the local helpers in older, individually measured streets.
+let builders = 0;
+for (const file of readdirSync('src/geometry', { recursive: true })) {
+  if (!file.endsWith('.ts') || file === 'fronts/cloth.ts') continue;
+  const source = readFileSync('src/geometry/' + file, 'utf8');
+  for (const match of source.matchAll(/(?:function awning\b|const awning\s*=)\s*\([^)]*\)[^{]*\{/g)) {
+    let end = match.index + match[0].length, nesting = 1;
+    while (nesting && end < source.length) {
+      if (source[end] === '{') nesting++;
+      if (source[end] === '}') nesting--;
+      end++;
+    }
+    const body = source.slice(match.index, end);
+    for (const [, dye] of body.matchAll(/\.(?:quad|tri)\(([^,]+),/g))
+      assert.ok(/\.canvas\(|['"](?:cloth|fabric)#/.test(dye), file + ' awning uses ' + dye);
+    builders++;
+  }
+}
+assert.ok(builders >= 10);
+const shading = readFileSync('src/render/shading.ts', 'utf8');
+assert.match(shading, /#elif defined\(G_CLOTH\).*G_UMBRELLA[^#]*#else\s+gPatina\(/);
+assert.match(readFileSync('src/geometry/streetscape.ts', 'utf8'), /mark\(cloth, 'G_CLOTH', 'G_UMBRELLA'\)/);
+console.log(builders, 'custom awning builders, shop blinds, parasols and cloth shaders checked.');
 console.log('Flag, free, held and wall banners, three awnings, ink and fixings passed.');
 process.exit(0);

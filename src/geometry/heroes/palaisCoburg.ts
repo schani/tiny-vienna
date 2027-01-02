@@ -541,7 +541,7 @@ function garden(p: Part) {
     });
   const face = (t: number, off = 0): Pt2 => [490.5 + 0.767 * t + 0.642 * off, 47.6 - 0.642 * t + 0.767 * off];
   canopy(face(1.5), face(10.4), 'clear#6d949c', 2.7);
-  canopy(face(10.6), face(18.4), '#e4e1d8', 3.1);
+  canopy(face(10.6), face(18.4), 'cloth#e4e1d8', 3.1);
   canopy(face(18.6), face(26.6), 'clear#6d949c', 2.7);
   canopy([476.4, 48.7], [485, 41.5], 'clear#6d949c', 4.6);
   canopy([508.2, 22], [519.2, 12.8], 'clear#6d949c', 4.6);

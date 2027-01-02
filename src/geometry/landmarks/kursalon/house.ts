@@ -96,11 +96,11 @@ export function garden(p: Part): void {
   // awning rolled out a little over the doors, arms folded against the pilasters
   p.on([14.7, -12.54], [-15.3, -12.54], (q, l) => {
     q.box('#2c5148', 0, l, 8.66, 8.86, 0.02, 0.3, true);
-    q.quad(AWNING, [0, 8.36, 1.25], [l, 8.36, 1.25], [l, 8.78, 0.28], [0, 8.78, 0.28]);
-    q.quad(AWNING, [l, 8.355, 1.25], [0, 8.355, 1.25], [0, 8.775, 0.28], [l, 8.775, 0.28], 0.7);
+    q.quad(q.canvas(AWNING), [0, 8.36, 1.25], [l, 8.36, 1.25], [l, 8.78, 0.28], [0, 8.78, 0.28]);
+    q.quad(q.canvas(AWNING), [l, 8.355, 1.25], [0, 8.355, 1.25], [0, 8.775, 0.28], [l, 8.775, 0.28], 0.7);
     q.box('#d9ddd6', 0, l, 8.31, 8.38, 1.22, 1.29, true);
     const n = 150;
-    for (let i = 0; i < n; i++) { const [a, b] = [(i * l) / n, ((i + 1) * l) / n]; const d = 0.02 * Math.sin(i * 1.3); q.quad(AWNING, [a, 8.06, 1.26 + d], [b, 8.06, 1.26 - d], [b, 8.32, 1.26], [a, 8.32, 1.26], 0.95 + d * 3); q.quad(AWNING, [b, 8.06, 1.25 - d], [a, 8.06, 1.25 + d], [a, 8.32, 1.25], [b, 8.32, 1.25], 0.8); }
+    for (let i = 0; i < n; i++) { const [a, b] = [(i * l) / n, ((i + 1) * l) / n]; const d = 0.02 * Math.sin(i * 1.3); q.quad(q.canvas(AWNING), [a, 8.06, 1.26 + d], [b, 8.06, 1.26 - d], [b, 8.32, 1.26], [a, 8.32, 1.26], 0.95 + d * 3); q.quad(q.canvas(AWNING), [b, 8.06, 1.25 - d], [a, 8.06, 1.25 + d], [a, 8.32, 1.25], [b, 8.32, 1.25], 0.8); }
     for (let i = 0; i < 6; i++) { const x = 1.2 + (i * (l - 2.4)) / 5; q.limb('#2c5148', [x, 8.7, 0.25], [x + 0.5, 8.5, 0.8], 0.025, 0.025, 5); q.limb('#2c5148', [x + 0.5, 8.5, 0.8], [x, 8.36, 1.22], 0.022, 0.022, 5); }
   });
 }
@@ -177,9 +177,9 @@ function stripes(p: Part, x0: number, x1: number): void {
   for (let i = 0; i < n; i++) {
     const [a, b] = [x0 + (i * (x1 - x0)) / n, x0 + ((i + 1) * (x1 - x0)) / n];
     const m = i % 2 ? '#dfe3d6' : AWNING;
-    p.quad(m, [a, 5.56, 1.55], [b, 5.56, 1.55], [b, 6.0, 0.48], [a, 6.0, 0.48]);
-    p.quad(m, [b, 5.55, 1.55], [a, 5.55, 1.55], [a, 5.99, 0.48], [b, 5.99, 0.48], 0.7);
-    for (const s of [0, 1]) { const o: V3[] = [[a, 5.34, 1.56], [b, 5.34, 1.56], [b, 5.57, 1.55], [a, 5.57, 1.55]]; const [e, f, g, h] = s ? [o[1], o[0], o[3], o[2]] : o; p.quad(m, e, f, g, h, s ? 0.78 : 1); p.detail(0.05, () => p.tri(m, ...(s ? [f, [(a + b) / 2, 5.27, 1.56] as V3, e] : [e, [(a + b) / 2, 5.27, 1.56] as V3, f]) as [V3, V3, V3], s ? 0.78 : 1)); }
+    p.quad(p.canvas(m), [a, 5.56, 1.55], [b, 5.56, 1.55], [b, 6.0, 0.48], [a, 6.0, 0.48]);
+    p.quad(p.canvas(m), [b, 5.55, 1.55], [a, 5.55, 1.55], [a, 5.99, 0.48], [b, 5.99, 0.48], 0.7);
+    for (const s of [0, 1]) { const o: V3[] = [[a, 5.34, 1.56], [b, 5.34, 1.56], [b, 5.57, 1.55], [a, 5.57, 1.55]]; const [e, f, g, h] = s ? [o[1], o[0], o[3], o[2]] : o; p.quad(p.canvas(m), e, f, g, h, s ? 0.78 : 1); p.detail(0.05, () => p.tri(p.canvas(m), ...(s ? [f, [(a + b) / 2, 5.27, 1.56] as V3, e] : [e, [(a + b) / 2, 5.27, 1.56] as V3, f]) as [V3, V3, V3], s ? 0.78 : 1)); }
   }
 }
 

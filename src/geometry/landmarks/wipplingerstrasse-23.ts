@@ -181,7 +181,7 @@ function tower(p: Part): void {
     for (const o of wins) { q.pane({ ...o, lo: o.x ? 0.75 : 0.3 }, -0.22, DARK, 2, 2, 0.08, '#4d5c61'); q.box(GRANITE, o.x - o.w / 2, o.x + o.w / 2, o.lo - 0.1, o.lo + 0.02, -0.25, 0.05); }
     mezzanine(q, -arc, arc, [-2.3, 0, 2.3], 0.85, 1.7);
     // awning let down over the bow
-    for (let i = 0; i < 18; i++) { const [a, b] = [-arc + (i * 2 * arc) / 18, -arc + ((i + 1) * 2 * arc) / 18]; q.quad(GREEN, [a, 6.05, 0.8], [b, 6.05, 0.8], [b, 6.95, 0.06], [a, 6.95, 0.06]); q.quad(GREEN, [b, 6.05, 0.79], [a, 6.05, 0.79], [a, 6.95, 0.05], [b, 6.95, 0.05], 0.7); q.quad(GREEN, [a, 5.85, 0.8], [b, 5.85, 0.8], [b, 6.05, 0.8], [a, 6.05, 0.8], 0.92); q.quad(GREEN, [b, 5.85, 0.79], [a, 5.85, 0.79], [a, 6.05, 0.79], [b, 6.05, 0.79], 0.7); }
+    for (let i = 0; i < 18; i++) { const [a, b] = [-arc + (i * 2 * arc) / 18, -arc + ((i + 1) * 2 * arc) / 18]; q.quad(q.canvas(GREEN), [a, 6.05, 0.8], [b, 6.05, 0.8], [b, 6.95, 0.06], [a, 6.95, 0.06]); q.quad(q.canvas(GREEN), [b, 6.05, 0.79], [a, 6.05, 0.79], [a, 6.95, 0.05], [b, 6.95, 0.05], 0.7); q.quad(q.canvas(GREEN), [a, 5.85, 0.8], [b, 5.85, 0.8], [b, 6.05, 0.8], [a, 6.05, 0.8], 0.92); q.quad(q.canvas(GREEN), [b, 5.85, 0.79], [a, 5.85, 0.79], [a, 6.05, 0.79], [b, 6.05, 0.79], 0.7); }
   });
   // balcony round the drum
   p.lathe(TRIM, [[R, 21.7], [R + 0.12, 21.85], [R + 0.2, 22.02], [R + 0.52, 22.16], [R + 0.62, 22.24], [R + 0.62, 22.42], [3.8, 22.46]], T[0], T[1], 48);

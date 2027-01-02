@@ -151,9 +151,9 @@ export function shop(p: Part, o: Win, k: { frame?: Mat; sign?: string; board?: M
       const [u, v] = [a - 0.2 + ((o.w + 0.4) * i) / n, a - 0.2 + ((o.w + 0.4) * (i + 1)) / n];
       const c = i % 2 ? e : m;
       const [y0, y1] = [o.hi + 0.15, o.hi - 0.75];
-      p.quad(c, [u, y1, 1.15], [v, y1, 1.15], [v, y0, 0.06], [u, y0, 0.06]);
-      p.quad(c, [v, y1 - 0.02, 1.15], [u, y1 - 0.02, 1.15], [u, y0 - 0.02, 0.06], [v, y0 - 0.02, 0.06], 0.7);
-      p.prism(c, [[(u + v) / 2, y1 - 0.24], [v, y1 - 0.16], [v, y1], [u, y1], [u, y1 - 0.16]], 1.13, 1.16);
+      p.quad(p.canvas(c), [u, y1, 1.15], [v, y1, 1.15], [v, y0, 0.06], [u, y0, 0.06]);
+      p.quad(p.canvas(c), [v, y1 - 0.02, 1.15], [u, y1 - 0.02, 1.15], [u, y0 - 0.02, 0.06], [v, y0 - 0.02, 0.06], 0.7);
+      p.prism(p.canvas(c), [[(u + v) / 2, y1 - 0.24], [v, y1 - 0.16], [v, y1], [u, y1], [u, y1 - 0.16]], 1.13, 1.16);
     }
     for (const x of [a - 0.18, b + 0.18]) p.limb('metal#8d9192', [x, o.hi - 0.76, 1.13], [x, o.hi - 0.7, 0.05], 0.02, 0.02, 5);
   }

@@ -23,7 +23,7 @@ function windows(q: Part, x: number, pair: boolean, seed: number) {
     q.box(TRIM, x - h - 0.02, x + h + 0.02, lo - 0.42, lo - 0.14, 0, 0.05);
     for (const s of [-1, 1]) q.box(TRIM, x + s * (h - 0.05) - 0.07, x + s * (h - 0.05) + 0.07, lo - 0.34, lo - 0.14, 0, 0.13);
     // awnings let down before some windows of the top floor
-    if (r === 3 && (seed * 7) % 5 < 2) for (const w of wins) { const c = seed % 2 ? '#d9b341' : '#c9793a'; const k = 0.55 + 0.35 * ((seed * 3) % 4) / 4; q.quad(c, [w.x - 0.55, hi - 1.8 * k, 0.12], [w.x + 0.55, hi - 1.8 * k, 0.12], [w.x + 0.55, hi, 0.05], [w.x - 0.55, hi, 0.05]); q.limb('#d8d6ce', [w.x - 0.56, hi - 1.8 * k, 0.12], [w.x + 0.56, hi - 1.8 * k, 0.12], 0.02, 0.02, 5); }
+    if (r === 3 && (seed * 7) % 5 < 2) for (const w of wins) { const c = seed % 2 ? '#d9b341' : '#c9793a'; const k = 0.55 + 0.35 * ((seed * 3) % 4) / 4; q.quad(q.canvas(c), [w.x - 0.55, hi - 1.8 * k, 0.12], [w.x + 0.55, hi - 1.8 * k, 0.12], [w.x + 0.55, hi, 0.05], [w.x - 0.55, hi, 0.05]); q.limb('#d8d6ce', [w.x - 0.56, hi - 1.8 * k, 0.12], [w.x + 0.56, hi - 1.8 * k, 0.12], 0.02, 0.02, 5); }
   }
 }
 const holes = (axes: Array<[number, boolean]>, r: number): Win[] => axes.flatMap(([x, pair]) => (pair ? [x - 0.72, x + 0.72] : [x]).map((c): Win => ({ x: c, w: 1.12, lo: ROWS[r][0], hi: ROWS[r][1] })));

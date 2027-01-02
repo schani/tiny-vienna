@@ -259,9 +259,9 @@ function ringFront(p: Part, l: number) {
     // awning over the pavement café
     const [s0, s1] = [Math.min(at(1), at(14)), Math.max(at(1), at(14))];
     const v: V3[] = [[s0, 3.1, 2.6], [s1, 3.1, 2.6], [s1, 4.2, 0.1], [s0, 4.2, 0.1]];
-    p.quad('#6a5248', v[0], v[1], v[2], v[3]);
-    p.quad('#6a5248', v[1], v[0], v[3], v[2], 0.7);
-    p.box('#6a5248', s0, s1, 2.8, 3.1, 2.58, 2.6, true);
+    p.quad('cloth#6a5248', v[0], v[1], v[2], v[3]);
+    p.quad('cloth#6a5248', v[1], v[0], v[3], v[2], 0.7);
+    p.box('cloth#6a5248', s0, s1, 2.8, 3.1, 2.58, 2.6, true);
   }
   const z = 0.6;
   const side = [-1, 1].map((s): Win => ({ x: c + s * 5.05, w: 1.5, lo: FOOT, hi: 4.1 }));

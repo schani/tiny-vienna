@@ -146,7 +146,7 @@ export function shop(p: Part, x0: number, x1: number, wins: Spot[], o: { awning?
   for (let i = 0; i + 1 < w.length; i++) { const m = (w[i].x + w[i].w / 2 + w[i + 1].x - w[i + 1].w / 2) / 2; if (w[i + 1].x - w[i + 1].w / 2 - w[i].x - w[i].w / 2 < 0.6) continue; stamp(p, 'globes', m, 2.95, 0, (q) => { q.box('#d8d5cc', -0.07, 0.07, -0.2, 0.3, 0, 0.08); for (const s of [-1, 1]) { q.limb('#e4e1d8', [0, 0.25, 0.08], [s * 0.26, 0.3, 0.22], 0.02, 0.02, 5); q.limb('#e4e1d8', [s * 0.26, 0.3, 0.22], [s * 0.28, 0.08, 0.24], 0.02, 0.02, 5); q.ball('lamp#fff3d8', [s * 0.28, -0.06, 0.24], 0.14, 10); } }); }
   for (const [a, b] of o.awning ?? []) {
     const [y0, y1, z0, z1] = [5.45, 3.35, 0.12, 2.6]; const m = '#efede6';
-    p.quad(m, [a, y1, z1], [b, y1, z1], [b, y0, z0], [a, y0, z0]); p.quad(m, [b, y1, z1], [a, y1, z1], [a, y0, z0], [b, y0, z0], 0.7); p.box(m, a, b, y1 - 0.28, y1, z1 - 0.02, z1, true); p.box('#c9c6bd', a, b, y0, y0 + 0.14, 0, 0.22);
+    p.quad(p.canvas(m), [a, y1, z1], [b, y1, z1], [b, y0, z0], [a, y0, z0]); p.quad(p.canvas(m), [b, y1, z1], [a, y1, z1], [a, y0, z0], [b, y0, z0], 0.7); p.box(p.canvas(m), a, b, y1 - 0.28, y1, z1 - 0.02, z1, true); p.box('#c9c6bd', a, b, y0, y0 + 0.14, 0, 0.22);
     for (const x of lines(a + 0.3, b - 0.3, Math.max(1, Math.round((b - a) / 3)))) p.limb('#8fa396', [x, 3.0, 0.05], [x, y1 + 0.05, z1 - 0.15], 0.025, 0.025, 5);
   }
   if (o.hedge) for (let x = x0 + 0.5; x < x1 - 0.5; x += 1.15) { p.box('#e7e4db', x, x + 1.05, 0.2, 0.5, 2.75, 3.15, true); shrub(p, '#3f5a35', [x + 0.3, 0.72, 2.95], [0.32, 0.3, 0.22]); shrub(p, '#4a6840', [x + 0.75, 0.74, 2.95], [0.32, 0.32, 0.22]); }

@@ -172,7 +172,7 @@ vec4 gTurf( vec2 p ) {
 export const PARS = /* glsl */ `
 uniform highp sampler3D gSky, gSkyBounce, gSunBounceA, gSunBounceB, gLamps, gLampDir;
 uniform sampler2D gGround;
-#if defined(G_FLEX) && defined(G_CLOTH)
+#if defined(G_CLOTH) && (defined(G_FLEX) || defined(G_UMBRELLA))
 varying vec2 vFabric;
 #endif
 #ifndef G_PAVED
@@ -1669,6 +1669,10 @@ ${WATER_SURFACE}
   gPaneShine = .052;
   gPaneBlur = .065;
   gPaneTo = normalize( normal + mat3( viewMatrix ) * gLean );
+#elif defined(G_CLOTH) && (defined(G_FLEX) || defined(G_UMBRELLA))
+  // Dyed canvas has its own weave below. Keep the broad fading of
+  // exposed folds without inheriting the default mineral surface.
+  diffuseColor.rgb *= 0.98 + 0.04 * texture( gGrain, vFabric * .37 ).r;
 #else
   gPatina( diffuseColor.rgb, gW, gN, gAbove, clamp( gS.w + 2.0 * dot( gN, gS.xyz ), 0.0, 1.0 ) );
 #endif
@@ -1706,7 +1710,7 @@ ${WATER_SURFACE}
     roughnessFactor = min( 1.0, sqrt( sqrt( alpha * alpha + rough * rough * gSlopeVariance ) ) );
   }
 #endif
-#if defined(G_FLEX) && defined(G_CLOTH)
+#if defined(G_CLOTH) && (defined(G_FLEX) || defined(G_UMBRELLA))
   // Awnings use dyed canvas. Crossed yarns catch the light in turn.
   // Fade each direction before its period spans fewer than two pixels.
   vec2 yarn = vFabric*vec2(680.,820.);
@@ -2250,9 +2254,9 @@ uniform vec3 gAir;
 uniform float gCloth;
 #ifdef G_FLEX
   attribute vec2 aFlex;
-  #ifdef G_CLOTH
-    varying vec2 vFabric;
-  #endif
+#endif
+#if defined(G_CLOTH) && (defined(G_FLEX) || defined(G_UMBRELLA))
+  varying vec2 vFabric;
 #endif
 ` + source.replace('#include <begin_vertex>', `#include <begin_vertex>
   mat3 basisAir = mat3(modelMatrix);
@@ -2261,6 +2265,12 @@ uniform float gCloth;
   #endif
   vec3 flow = vec3(gAir.x, 0., gAir.y) * smoothstep(.015,.08,gAir.z) * basisAir;
   #ifdef G_UMBRELLA
+    // Thread spacing is measured on the unbent canopy in metres. The
+    // hanging skirt needs its vertical coordinate instead of radial depth.
+    #ifdef G_CLOTH
+    vec3 clothAt = position * vec3(length(basisAir[0]),length(basisAir[1]),length(basisAir[2]));
+    vFabric = abs(normal.y)>.35 ? clothAt.xz : vec2(abs(normal.x)>abs(normal.z)?clothAt.z:clothAt.x,clothAt.y);
+    #endif
     // Only the skirt can move. Even the lowest sag between ribs is held.
     flow /= max(vec3(.0001), vec3(dot(basisAir[0],basisAir[0]),dot(basisAir[1],basisAir[1]),dot(basisAir[2],basisAir[2])));
     transformed += flow * (.018 + .005 * sin(gCloth)) * smoothstep(.055,.17,-position.y);

@@ -75,7 +75,7 @@ const west: Side = {
 };
 west.base[0].holes.push(open(wx[8]));
 /** striped awning, rolled out to z */
-const awning = (q: Part, x: number, m: string, stripe?: string): void => { const n = 11, a = x - 1.2, w = 2.4 / n; for (let i = 0; i < n; i++) { const c = stripe && i % 2 ? stripe : m, [u, v] = [a + i * w, a + (i + 1) * w]; for (const up of [true, false]) { const P: Array<[number, number, number]> = [[u, 1.95, 1.15], [v, 1.95, 1.15], [v, 2.8, 0.06], [u, 2.8, 0.06]]; const k = up ? P : [...P].reverse(); q.quad(c, k[0], k[1], k[2], k[3], up ? 1 : 0.7); } q.quad(c, [u, 1.76, 1.15], [v, 1.76, 1.15], [v, 1.95, 1.15], [u, 1.95, 1.15], 0.95); } q.box('#8a8b88', x - 1.22, x + 1.22, 2.76, 2.88, 0, 0.12); for (const s of [-1, 1]) q.limb('#8a8b88', [x + s * 1.16, 2.0, 0.1], [x + s * 1.16, 1.94, 1.13], 0.014, 0.014, 4); };
+const awning = (q: Part, x: number, m: string, stripe?: string): void => { const n = 11, a = x - 1.2, w = 2.4 / n; for (let i = 0; i < n; i++) { const c = stripe && i % 2 ? stripe : m, [u, v] = [a + i * w, a + (i + 1) * w]; for (const up of [true, false]) { const P: Array<[number, number, number]> = [[u, 1.95, 1.15], [v, 1.95, 1.15], [v, 2.8, 0.06], [u, 2.8, 0.06]]; const k = up ? P : [...P].reverse(); q.quad(q.canvas(c), k[0], k[1], k[2], k[3], up ? 1 : 0.7); } q.quad(q.canvas(c), [u, 1.76, 1.15], [v, 1.76, 1.15], [v, 1.95, 1.15], [u, 1.95, 1.15], 0.95); } q.box('#8a8b88', x - 1.22, x + 1.22, 2.76, 2.88, 0, 0.12); for (const s of [-1, 1]) q.limb('#8a8b88', [x + s * 1.16, 2.0, 0.1], [x + s * 1.16, 1.94, 1.13], 0.014, 0.014, 4); };
 const how: Fill[] = ['show', 'door', 'show', 'door', 'show', 'door', 'show'], ground = (x: number): number => 0.42 - (x / LS) * 0.76;
 const south: Side = {
   edges: [1], L: LS, xs: sx,

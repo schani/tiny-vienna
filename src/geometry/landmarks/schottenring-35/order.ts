@@ -177,12 +177,12 @@ export function bays(p: Part, x: number, half: number, jamb: number, awning: boo
   if (awning) {
     const [y0, y1, d]: V3 = [3.28, 4.5, 0.86];
     const c: Mat = '#262c34';
-    for (const k of [0, 0.012]) { const q: [V3, V3, V3, V3] = [[x - half + 0.04, y0 + k, d], [x + half - 0.04, y0 + k, d], [x + half - 0.04, y1 + k, -0.2], [x - half + 0.04, y1 + k, -0.2]]; if (k) p.quad(c, ...q); else p.quad(c, q[1], q[0], q[3], q[2], 0.7); }
-    p.box(c, x - half + 0.04, x + half - 0.04, y0 - 0.14, y0 + 0.01, d - 0.01, d, true);
+    for (const k of [0, 0.012]) { const q: [V3, V3, V3, V3] = [[x - half + 0.04, y0 + k, d], [x + half - 0.04, y0 + k, d], [x + half - 0.04, y1 + k, -0.2], [x - half + 0.04, y1 + k, -0.2]]; if (k) p.quad(p.canvas(c), ...q); else p.quad(p.canvas(c), q[1], q[0], q[3], q[2], 0.7); }
+    p.box(p.canvas(c), x - half + 0.04, x + half - 0.04, y0 - 0.14, y0 + 0.01, d - 0.01, d, true);
     for (const s of [-1, 1]) p.limb('metal#5b5f60', [x + s * (half - 0.08), y0, d - 0.02], [x + s * (half - 0.08), 3.3, -0.3], 0.014, 0.014, 5);
     // W on the cloth
     const at = (u: number, t: number): V3 => [x + u, y0 + (y1 - y0) * t + 0.02, d - (d + 0.2) * t + 0.012];
-    p.detail(0.03, () => { for (const [u, v] of [[-0.22, -0.11], [0, -0.11], [0, 0.11], [0.22, 0.11]]) p.quad('#c9cbc8', at(v - 0.012, 0.42), at(v + 0.012, 0.42), at(u + 0.012, 0.74), at(u - 0.012, 0.74)); p.quad('#a9aca9', at(-0.26, 0.28), at(0.26, 0.28), at(0.26, 0.31), at(-0.26, 0.31)); });
+    p.detail(0.03, () => { for (const [u, v] of [[-0.22, -0.11], [0, -0.11], [0, 0.11], [0.22, 0.11]]) p.quad('cloth#c9cbc8', at(v - 0.012, 0.42), at(v + 0.012, 0.42), at(u + 0.012, 0.74), at(u - 0.012, 0.74)); p.quad('cloth#a9aca9', at(-0.26, 0.28), at(0.26, 0.28), at(0.26, 0.31), at(-0.26, 0.31)); });
   }
 }
 
