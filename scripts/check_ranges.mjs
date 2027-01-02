@@ -28,3 +28,32 @@ const { need } = await import('data:text/javascript;base64,' + Buffer.from(code.
 const got = await need('https://example.test/people.bin', (r) => r.arrayBuffer());
 console.log({ parts, asked, bytes: got.byteLength });
 assert.equal(got.byteLength, 100);
+
+// Optional post-build check. Verify every offset, including tiny shapes left
+// raw and empty far levels. Compressed and raw blocks may share one request.
+if (process.argv[2]) {
+  const { gunzipSync, inflateRawSync } = await import('node:zlib');
+  const dist = name => readFileSync(process.argv[2] + '/data/' + name);
+  const source = name => readFileSync('public/data/' + name);
+  const cast = source('people/people.bin');
+  assert(gunzipSync(dist('people/people.bin.gz')).equals(cast));
+  assert(dist('people/people.bin.head').equals(cast.subarray(0, 4 + cast.readUInt32LE(0))));
+  assert(gunzipSync(dist('people/shopfolk.bin')).equals(source('people/shopfolk.bin')));
+  const far = dist('statues.bin'), was = source('statues.bin');
+  const records = JSON.parse(gunzipSync(dist('statues.json.gz')));
+  const original = JSON.parse(source('statues.json'));
+  assert.equal(records.length, original.length);
+  let end = 0, packed = 0;
+  for (const [i, { id, lods: [, l] }] of records.entries()) {
+    const old = original[i].lods[1], n = old.len.reduce((a,b) => a + b, 0);
+    assert.equal(original[i].id, id);
+    assert.deepEqual(l.len, old.len);
+    assert.equal(l.off, end);
+    end += l.packed ?? n;
+    const block = far.subarray(l.off, end);
+    if (l.packed) packed++;
+    assert((l.packed ? inflateRawSync(block) : block).equals(was.subarray(old.off, old.off + n)), id);
+  }
+  assert.equal(end, far.length);
+  console.log({ statues: records.length, packed, saved: was.length - far.length });
+}
