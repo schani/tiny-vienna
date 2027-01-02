@@ -387,6 +387,10 @@ export class Workshop {
     const group = tile ? await buildStreets(roads!, data, tile, true) : await buildGround(data, roads);
     if (tile && holdsBridge(tile)) group.add(await buildCrossing(buildStreets, roads!, data));
     await this.lay(group, id, fine, tile);
+    if (tile) {
+      const { thinGround } = await import('./thin');
+      await thinGround(group, fine);
+    }
     return { group, extra: {} };
   }
 

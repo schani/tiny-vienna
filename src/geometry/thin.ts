@@ -1,15 +1,42 @@
+import type * as THREE from 'three';
 import type { TypedArray } from 'three';
 import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
 import type { Result, Welded } from '../render/weld';
 import type { Lod } from './mergeStatic';
-import type { Built, Work } from './works';
+import type { Built, Fine, Work } from './works';
 
 /** Leaves out triangles of the coarse shapes that nobody can tell from the opening view: walls cut up around windows, flat paving. Takes too long for a visitor's browser, so only the parts that come with the site have it. */
 
 /** Metres that may be left out: coarse shapes are off by more than that already. On the ground thin layers lie on each other, there only what is flat goes. */
-const AWAY = 0.12, GROUND = 0.004;
+const AWAY = 0.12, GROUND = 0.004, GROUND_NEAR = 0.0015;
 /** how much a turned surface and another colour weigh against metres */
 const TURNED = 0.3, COLOUR = 0.5;
+
+/** Perimeter-locked interior simplification for draped street tiles (baked and live). */
+export async function thinGround(group: THREE.Object3D, fine: Map<string, { list: Fine }>): Promise<void> {
+  await MeshoptSimplifier.ready;
+  group.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || (m as THREE.InstancedMesh).isInstancedMesh) return;
+    const shape = m.userData.shape as Result | undefined;
+    if (!shape) return;
+    if (m.name === 'curbs' && (m.userData.lod as Lod | undefined)?.over && shape.near) {
+      shape.near = thinner(shape.near, shape, 0.018, true);
+      shape.thinned = true;
+      return;
+    }
+    if (!m.name.startsWith('surface-') && m.name !== 'cast-iron' && m.name !== 'curbs') return;
+    if (shape.coarse) {
+      shape.coarse = thinner(shape.coarse, shape, GROUND, true);
+      shape.thinned = true;
+    }
+    const piece = m.userData.piece as [string, number] | undefined;
+    if (piece && (m.name.startsWith('surface-') || m.name === 'cast-iron')) {
+      const own = fine.get(piece[0]);
+      if (own?.list[piece[1]]) own.list[piece[1]] = thinner(own.list[piece[1]], shape, GROUND_NEAR, true);
+    }
+  });
+}
 
 export async function thin({ parcel }: Built, kind: Work['kind']): Promise<void> {
   await MeshoptSimplifier.ready;
@@ -17,6 +44,7 @@ export async function thin({ parcel }: Built, kind: Work['kind']): Promise<void>
   for (const m of parcel.meshes) {
     const shape = m.userData.shape as Result | undefined, e = m.matrix;
     if (shape && kind === 'ground' && !m.instances) {
+      if (shape.thinned) continue;
       if (m.name === 'curbs' && (m.userData.lod as Lod | undefined)?.over && shape.near) {
         shape.near = thinner(shape.near, shape, 0.018, true);
         continue;

@@ -573,7 +573,9 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
     // stones between changes of alignment, except at a curve or ramp.
     const pieces = kind === 0 ? Math.max(1, Math.round(L / 2.04)) : 1;
     const tint = kind === 2 ? gutter : kind === 1 && hi === 0.34 && lo >= 0.25 ? earth : granite;
-    const quarter = backing ? Number(ax + bx >= tx0 + tx1) + 2 * Number(az + bz >= tz0 + tz1) : 0;
+    const cx = Math.max(0, Math.min(3, Math.floor(((ax + bx) * 2 - tx0 * 4) / (tx1 - tx0))));
+    const cz = Math.max(0, Math.min(3, Math.floor(((az + bz) * 2 - tz0 * 4) / (tz1 - tz0))));
+    const quarter = backing ? cx + 4 * cz : 0;
     let pair = curbs.get(quarter);
     if (!pair) curbs.set(quarter, pair = { close: new Bucket(), far: new Map() });
     let from: number[][] | null = null, first: number[][] | null = null, u = stones;

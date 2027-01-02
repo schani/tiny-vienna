@@ -55,6 +55,8 @@ export interface Result {
   coarse: Welded | null;
   /** Fourth normal byte holds authored vertex locks until thin(). */
   front?: boolean;
+  /** Street meshes already simplified in the worker do not need a second pass during bake. */
+  thinned?: boolean;
   /** typical displacement in local units, including detail lost to collapsed triangles */
   error?: number;
   /** Double area for combining the errors of all materials of a building. */

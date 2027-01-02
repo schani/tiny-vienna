@@ -1,4 +1,4 @@
-import { coarsePiece, type StreetEye } from './streetView';
+import { coarsePiece, kerbBand, type StreetEye } from './streetView';
 import * as THREE from 'three';
 import type { Lod } from '../geometry/mergeStatic';
 import { breath, due } from './breath';
@@ -79,6 +79,7 @@ export interface Detail {
 }
 
 interface Building { box: THREE.Box3; sum: number; area: number; error: number; coarse: boolean; eye?: StreetEye }
+interface KerbStep { box: THREE.Box3; far: boolean; gone: boolean; eye?: StreetEye }
 interface Split {
   mesh: THREE.Mesh;
   /** what is drawn close up and from afar */
@@ -86,6 +87,7 @@ interface Split {
   far: THREE.Mesh[];
   guest?: boolean;
   building?: Building;
+  kerb?: KerbStep;
   lod?: Lod;
   /** what is needed to show the fine shape once it comes */
   plan?: Result;
@@ -478,7 +480,7 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
       pool([...results.map((r) => r.near), ...results.map((r) => r.coarse)], [...results, ...results]);
       const swarms: Swarm[] = [];
       const plain: THREE.Mesh[] = [];
-      const buildings = new Map<string, Building>(), bounds = new THREE.Box3();
+      const buildings = new Map<string, Building>(), kerbs = new Map<string, KerbStep>(), bounds = new THREE.Box3();
       for (const mesh of list) {
         if ((mesh as THREE.InstancedMesh).isInstancedMesh && !mesh.userData.copies) {
           if ((mesh as THREE.InstancedMesh).count && mesh.userData.moves !== 0) swarms.push(new Swarm(mesh as THREE.InstancedMesh));
@@ -491,6 +493,12 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
           continue;
         }
         const s: Split = { mesh, near: piece ? [] : [mesh], far: [], lod: mesh.userData.lod, steps: mesh.userData.steps };
+        if (mesh.name === 'curbs' && s.steps && s.lod) {
+          const k = kerbs.get(s.steps) ?? { box: new THREE.Box3(), far: false, gone: false };
+          kerbs.set(s.steps, k);
+          s.kerb = k;
+          for (const w of [shape.near, shape.coarse]) if (w) for (const chunk of w.chunks) k.box.union(bounds.setFromArray(chunk.box).applyMatrix4(mesh.matrixWorld));
+        }
         delete mesh.userData.shape;
         if (piece) {
           const own = pieces.get(piece[0]) ?? [];
@@ -634,8 +642,16 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
         const isFar = v.zoom < FAR_ZOOM, width = v.shade ? Infinity : 1 / v.sharpness;
         // where a level is still to come its block shows the next one
         const instead = new Map<string, number>();
-        for (const { lod, near, steps } of levels.sort((a, b) => a.lod!.over - b.lod!.over)) {
-          const now = instead.get(steps!) ?? width;
+        for (const { lod, near, steps, kerb } of levels.sort((a, b) => a.lod!.over - b.lod!.over)) {
+          let base = width;
+          if (kerb && v.walk && !kerb.box.isEmpty()) {
+            if (kerb.eye !== v.walk) {
+              kerb.eye = v.walk;
+              Object.assign(kerb, kerbBand(kerb.box, kerb.far, kerb.gone, v.walk));
+            }
+            base = kerb.far ? 0.05 : 0.01;
+          }
+          const now = instead.get(steps!) ?? base;
           if (!near.length && now > lod!.over && now <= lod!.upTo!) instead.set(steps!, lod!.upTo! * 1.0001);
         }
         for (const s of splits) {
@@ -644,11 +660,20 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
             b.eye = v.walk;
             b.coarse = coarsePiece(b.box, b.error, b.coarse, v.walk);
           }
-          const pixel = (s.steps && instead.get(s.steps)) || width;
+          const k = s.kerb;
+          let stepWidth = width;
+          if (k && v.walk && !k.box.isEmpty()) {
+            if (k.eye !== v.walk) {
+              k.eye = v.walk;
+              Object.assign(k, kerbBand(k.box, k.far, k.gone, v.walk));
+            }
+            stepWidth = k.far ? 0.05 : 0.01;
+          }
+          const pixel = (s.steps && instead.get(s.steps)) || stepWidth;
           // Both sides of the street depth split must use the same
           // triangles, including the fine pieces of window frames.
           const coarse = v.walk && b ? b.coarse : isFar;
-          const fine = s.mesh.userData.fine * (v.walk && b ? (coarse ? 9 : 60) : v.sharpness) < 1 || (!!s.lod && (pixel <= s.lod.over || pixel > (s.lod.upTo ?? Infinity)));
+          const fine = (k && v.walk && !k.box.isEmpty() ? !!s.mesh.userData.fine && k.gone : s.mesh.userData.fine * (v.walk && b ? (coarse ? 9 : 60) : v.sharpness) < 1) || (!!s.lod && (pixel <= s.lod.over || pixel > (s.lod.upTo ?? Infinity)));
           const { off } = s.mesh.userData;
           // Adopted scans keep their own mesh. Their empty near list would
           // otherwise select the second reduction even in the close camera.

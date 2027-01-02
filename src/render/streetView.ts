@@ -13,12 +13,27 @@ export function switchDistance(error: number, focal: number): number {
 
 export interface StreetEye { x: number; z: number; focal: number }
 
+/** Horizontal distance from the eye to the nearest edge of a box. */
+export function boxEdge({ min, max }: THREE.Box3, { x, z }: StreetEye): number {
+  return Math.hypot(Math.max(0, min.x - x, x - max.x), Math.max(0, min.z - z, z - max.z));
+}
+
 /** Decide at the centre, limiting the offset from the nearest wall for
  * long complexes. A whole eye cell of hysteresis keeps a step reversible. */
-export function coarsePiece({ min, max }: THREE.Box3, error: number, previous: boolean, { x, z, focal }: StreetEye): boolean {
-  const edge = Math.hypot(Math.max(0, min.x - x, x - max.x), Math.max(0, min.z - z, z - max.z));
-  const distance = Math.min(edge + 16, Math.hypot((min.x + max.x) / 2 - x, (min.z + max.z) / 2 - z));
-  return distance > switchDistance(error, focal) + (previous ? 0 : slack);
+export function coarsePiece(box: THREE.Box3, error: number, previous: boolean, eye: StreetEye): boolean {
+  const { min, max } = box;
+  const edge = boxEdge(box, eye);
+  const distance = Math.min(edge + 16, Math.hypot((min.x + max.x) / 2 - eye.x, (min.z + max.z) / 2 - eye.z));
+  return distance > switchDistance(error, eye.focal) + (previous ? 0 : slack);
+}
+
+/** Distance-based kerb band on foot: 5-strip bevel up to ~30 m, 2-strip
+ * kerb while at least a pixel tall, retaining walls kept beyond. */
+export function kerbBand(box: THREE.Box3, prevFar: boolean, prevGone: boolean, eye: StreetEye): { far: boolean; gone: boolean } {
+  const edge = boxEdge(box, eye);
+  const far = edge > Math.max(30, 0.02 * eye.focal) + (prevFar ? 0 : slack);
+  const gone = edge > Math.max(NEAR, 0.14 * eye.focal) + (prevGone ? 0 : slack);
+  return { far, gone };
 }
 
 /** The split between cameras is a plane, not a circle on the ground.
