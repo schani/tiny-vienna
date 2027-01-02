@@ -14,7 +14,7 @@ export async function build(ctx: Context) {
   // Mortar continues under the reveal around each stone and across the threshold.
   k.box('stone', 0x938775, 0, -0.031, -2.355, 31.7, 0.052, 14.89);
   for (let i = 0; i <= 54; i++) {
-    for (let j = (i+1)%2; j <= 26; j+=2) k.tile(i,j);
+    for (let j = (i + 1) % 2; j <= 26; j += 2) k.tile(i, j);
     await ctx.checkpoint();
   }
   k.box('leather', 0x686665, 0, 0.005, 4.395, 2.73, 0.01, 1.19, 0.004);
@@ -47,9 +47,9 @@ export async function build(ctx: Context) {
       const top = 7.22 - k.lift;
       k.cyl('metal', 0x574e42, x, (top + 3.27) / 2, z, 0.009, top - 3.27);
       k.cyl('metal', 0xd3cbc1, x, 3.238, z, 0.087, 0.166, 0.87, 24);
-      for(const h of [3.175,3.211,3.247,3.283]) k.hoop(0x868078,x,h,z,.087);
-      k.cyl('metal',0xd0c8b9,x,3.124,z,.134,.069,.64,24);
-      k.cyl('metal',0xb6b1a3,x,3.058,z,.188,.066,.72,24);
+      for (const h of [3.175, 3.211, 3.247, 3.283]) k.hoop(0x868078, x, h, z, 0.087);
+      k.cyl('metal', 0xd0c8b9, x, 3.124, z, 0.134, 0.069, 0.64, 24);
+      k.cyl('metal', 0xb6b1a3, x, 3.058, z, 0.188, 0.066, 0.72, 24);
       k.cyl('glass', 0xe2d6c0, x, 2.958, z, 0.239, 0.136, 0.78, 24);
       k.hoop(0xc6bda9, x, 2.89, z, 0.239);
       for (let j = 0; j < 20; j++) {

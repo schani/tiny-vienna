@@ -98,22 +98,23 @@ export async function architecture(k: Kit, ctx: Context) {
     k.cyl('stone', 0x35271a, -15.38, 1.445, z, 0.123, 0.01, 1, 20);
   }
   // Paired chords, web and rivets of the lighting bridge above the arcade.
-  for(const y of [6.56,6.88]){
-    k.rod('metal',INSIDE_IRON,-9.64,y,4.47,9.64,y,4.47,.035);
-    k.rod('metal',INSIDE_IRON,-9.64,y,4.19,9.64,y,4.19,.025);
+  for (const y of [6.56, 6.88]) {
+    k.rod('metal', INSIDE_IRON, -9.64, y, 4.47, 9.64, y, 4.47, 0.035);
+    k.rod('metal', INSIDE_IRON, -9.64, y, 4.19, 9.64, y, 4.19, 0.025);
   }
-  for(let i=0;i<60;i++){
-    const x=-9.6+i*.32,y=i%2?6.56:6.88;
-    k.rod('metal',INSIDE_IRON,x,y,4.47,x+.32,13.44-y,4.47,.017);
-    k.rod('metal',INSIDE_IRON,x,y,4.47,x,y,4.19,.013);
-    k.rod('metal',0xbcb298,x,y,4.427,x,y,4.39,.023);
+  for (let i = 0; i < 60; i++) {
+    const x = -9.6 + i * 0.32,
+      y = i % 2 ? 6.56 : 6.88;
+    k.rod('metal', INSIDE_IRON, x, y, 4.47, x + 0.32, 13.44 - y, 4.47, 0.017);
+    k.rod('metal', INSIDE_IRON, x, y, 4.47, x, y, 4.19, 0.013);
+    k.rod('metal', 0xbcb298, x, y, 4.427, x, y, 4.39, 0.023);
   }
-  for(const x of [-9.4,-5.65,-1.88,1.88,5.65,9.4]){
-    k.rod('metal',INSIDE_IRON,x,6.55,4.19,x,6.26,4.83,.041);
-    k.rod('metal',INSIDE_IRON,x,6.88,4.47,x,6.26,4.83,.038);
-    k.rod('metal',INSIDE_IRON,x,6.59,4.21,x,6.04,4.21,.015);
-    k.box('stone',0xe0d8c8,x,5.96,4.205,.293,.226,.198,.038);
-    k.box('metal',0x777268,x,5.96,4.101,.229,.161,.016,.007);
+  for (const x of [-9.4, -5.65, -1.88, 1.88, 5.65, 9.4]) {
+    k.rod('metal', INSIDE_IRON, x, 6.55, 4.19, x, 6.26, 4.83, 0.041);
+    k.rod('metal', INSIDE_IRON, x, 6.88, 4.47, x, 6.26, 4.83, 0.038);
+    k.rod('metal', INSIDE_IRON, x, 6.59, 4.21, x, 6.04, 4.21, 0.015);
+    k.box('stone', 0xe0d8c8, x, 5.96, 4.205, 0.293, 0.226, 0.198, 0.038);
+    k.box('metal', 0x777268, x, 5.96, 4.101, 0.229, 0.161, 0.016, 0.007);
   }
   const piers = [-9.4, -5.65, -1.88, 1.88, 5.65, 9.4];
   for (const [j, x] of piers.entries()) {

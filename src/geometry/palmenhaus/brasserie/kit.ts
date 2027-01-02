@@ -112,7 +112,9 @@ export class Kit {
     m.scale(new T.Vector3(w, h, d)).setPosition(x, y + this.lift, z);
     if (this.pivot) m.premultiply(this.pivot);
     b.m.push(m);
-    b.c.push(new T.Color(color).multiplyScalar(f==='stone'?0.977+0.037*this.random():0.926 + 0.115 * this.random()));
+    b.c.push(
+      new T.Color(color).multiplyScalar(f === 'stone' ? 0.977 + 0.037 * this.random() : 0.926 + 0.115 * this.random()),
+    );
   }
   box(f: Finish, c: number, x: number, y: number, z: number, w: number, h: number, d: number, r = 0) {
     // Bevel in physical units to avoid stretching a chair's radius along its length.
@@ -136,23 +138,32 @@ export class Kit {
   tile(i: number, j: number) {
     // Diamond course, cut to half stones at the perimeter. The staggered
     // rows terminate on the midpoints of each corner pair.
-    const dx=31.7/54, dz=14.89/26;
-    const left=i===0, right=i===54, near=j===26, far=j===0;
-    const x=-15.85+i*dx,z=-9.8+j*dz;
+    const dx = 31.7 / 54,
+      dz = 14.89 / 26;
+    const left = i === 0,
+      right = i === 54,
+      near = j === 26,
+      far = j === 0;
+    const x = -15.85 + i * dx,
+      z = -9.8 + j * dz;
     // Only the top and the four chamfers can be seen above the mortar bed.
     this.add(
-      'slab'+[left,right,near,far].map(Number).join(''),
+      'slab' + [left, right, near, far].map(Number).join(''),
       () => {
-        const points:number[]=[],indices:number[]=[];
-        const corners=[[0,1],[1,0],[0,-1],[-1,0]].filter(([a,b])=>
-             !(left&&a<0 || right&&a>0 || near&&b>0 || far&&b<0));
-        const n=corners.length;
-        for (const r of [.001,.004])for(const [a,b] of corners)
-          points.push(a*(dx-r),r-.004,b*(dz-r));
-        for(let a=1;a<n-1;a++)indices.push(n,n+a,n+a+1);
-        for(let a=0;a<n;a++){
-          const b=(a+1)%n;
-          indices.push(a,b,n+b,a,n+b,n+a);
+        const points: number[] = [],
+          indices: number[] = [];
+        const corners = [
+          [0, 1],
+          [1, 0],
+          [0, -1],
+          [-1, 0],
+        ].filter(([a, b]) => !((left && a < 0) || (right && a > 0) || (near && b > 0) || (far && b < 0)));
+        const n = corners.length;
+        for (const r of [0.001, 0.004]) for (const [a, b] of corners) points.push(a * (dx - r), r - 0.004, b * (dz - r));
+        for (let a = 1; a < n - 1; a++) indices.push(n, n + a, n + a + 1);
+        for (let a = 0; a < n; a++) {
+          const b = (a + 1) % n;
+          indices.push(a, b, n + b, a, n + b, n + a);
         }
         const g = new T.BufferGeometry();
         g.setAttribute('position', new T.Float32BufferAttribute(points, 3));

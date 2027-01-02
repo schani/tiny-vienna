@@ -6,27 +6,38 @@ import * as T from 'three';
 export function panels(group: T.Group) {
   if (typeof document === 'undefined') return;
   // Acid-etched scrolling fronds in the low lounge panes.
-  const pane=document.createElement('canvas');
-  pane.width=768; pane.height=192;
-  const brush=pane.getContext('2d')!;
-  brush.fillStyle='#eee8c335';brush.fillRect(0,0,pane.width,pane.height);
-  brush.lineWidth=2.2;brush.strokeStyle='#fff6dc92';
-  for(let j=0;j<16;j++){
-    const u=j*49+9,h=57+41*Math.sin(j*2.43);
-    brush.beginPath();brush.moveTo(u,192);
-    brush.bezierCurveTo(u+32,181,u-28,h+21,u,h);
-    for(let i=0;i<7;i++){
-      const v=h+i*11;
-      brush.moveTo(u,v+15);
-      brush.quadraticCurveTo(u+17,v-12,u+24,v);
-      brush.moveTo(u,v+20);
-      brush.quadraticCurveTo(u-27,v+6,u-17,v-5);
+  const pane = document.createElement('canvas');
+  pane.width = 768;
+  pane.height = 192;
+  const brush = pane.getContext('2d')!;
+  brush.fillStyle = '#eee8c335';
+  brush.fillRect(0, 0, pane.width, pane.height);
+  brush.lineWidth = 2.2;
+  brush.strokeStyle = '#fff6dc92';
+  for (let j = 0; j < 16; j++) {
+    const u = j * 49 + 9,
+      h = 57 + 41 * Math.sin(j * 2.43);
+    brush.beginPath();
+    brush.moveTo(u, 192);
+    brush.bezierCurveTo(u + 32, 181, u - 28, h + 21, u, h);
+    for (let i = 0; i < 7; i++) {
+      const v = h + i * 11;
+      brush.moveTo(u, v + 15);
+      brush.quadraticCurveTo(u + 17, v - 12, u + 24, v);
+      brush.moveTo(u, v + 20);
+      brush.quadraticCurveTo(u - 27, v + 6, u - 17, v - 5);
     }
     brush.stroke();
   }
-  const frost=new T.CanvasTexture(pane); frost.colorSpace=T.SRGBColorSpace;
-  const etched=new T.Mesh(new T.PlaneGeometry(4.39,1.12),new T.MeshStandardMaterial({map:frost,transparent:true,depthWrite:false,roughness:.67}));
-  etched.position.set(-13.57,1.12,4.89);etched.rotation.y=Math.PI;group.add(etched);
+  const frost = new T.CanvasTexture(pane);
+  frost.colorSpace = T.SRGBColorSpace;
+  const etched = new T.Mesh(
+    new T.PlaneGeometry(4.39, 1.12),
+    new T.MeshStandardMaterial({ map: frost, transparent: true, depthWrite: false, roughness: 0.67 }),
+  );
+  etched.position.set(-13.57, 1.12, 4.89);
+  etched.rotation.y = Math.PI;
+  group.add(etched);
   for (const side of [-1, 1]) {
     const canvas = document.createElement('canvas');
     canvas.width = 256;

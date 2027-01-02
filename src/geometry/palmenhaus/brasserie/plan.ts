@@ -90,7 +90,7 @@ block(stair.right, -2.19, 0.065, 4.62);
 block(13.77, stair.end, 4.03, 0.065);
 for (const x of [-9.4, -5.65, -1.88, 1.88, 5.65, 9.4]) block(x, 4.795, 0.84, 0.31);
 export const returnBench = { x: -14.753, z: 1.385, w: 5.36, side: 1, lounge: true };
-block(returnBench.x,returnBench.z,.62,returnBench.w);
+block(returnBench.x, returnBench.z, 0.62, returnBench.w);
 block(-15.422, 2.018, 0.694, 3.39);
 block(0, -6.22, 16.9, 0.86);
 block(0, -8.93, 18.3, 1.58);

@@ -24,8 +24,8 @@ export async function counter(k: Kit, checkpoint: () => Promise<void>) {
     for (const y of [1.115, 1.569, 2.024, 2.487]) k.box('metal', gold, i, y, -8.159, 0.98, 0.03, 0.363);
     for (const h of [1.13, 1.584, 2.039]) {
       for (let j = 0; j < 8; j++) {
-        if(k.random()<.091)continue;
-        const z=-8.181+.118*k.random();
+        if (k.random() < 0.091) continue;
+        const z = -8.181 + 0.118 * k.random();
         const x = i - 0.401 + j * 0.113 + 0.035 * k.random(),
           y = 0.137 + 0.159 * k.random();
         const c = [0x332116, 0x6b250f, 0x314323, 0x828052, 0x17503a][Math.floor(k.random() * 5)];
