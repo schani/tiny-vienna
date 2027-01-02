@@ -40,9 +40,10 @@ void main(){
   old+=b/(1.+b*4.)-b;
   vec4 bounds=iBounds[0];
   vec2 uv=(pos+slope*z/size.xy-bounds.xy)/(bounds.zw-bounds.xy);
-  bool source=iLamp(0,vec3(uv,z/size.z));
+  vec3 point=vec3(uv,z/size.z);
+  bool source=iLampCell(0,ivec3(point*vec3(256.,128.,256.)))>0.;
   bool changed=any(greaterThan(abs(night-old),vec3(.00001)))||
-      (!source&&any(greaterThan(abs(day-c*.34),vec3(.00001))));
+      (iLampWeight(0,point)==0.&&any(greaterThan(abs(day-c*.34),vec3(.00001))));
   vec3 weights=vec3(.2126,.7152,.0722);
   result=vec4(dot(day,weights),dot(c,weights),source?1.:0.,changed?1.:0.);
 }

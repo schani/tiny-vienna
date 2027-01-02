@@ -667,27 +667,48 @@ vec3 iShelf(vec3 c,int full,int view,vec2 pos,vec2 slope,float hit,float night){
 int iLampByte(int slot,int k){
   return int(texelFetch(iDepth,ivec3(384+k%1536,1248+k/1536,slot),0).r*255.+.5);
 }
-bool iLamp(int slot,vec3 p){
-  if(any(lessThan(p,vec3(0.)))||any(greaterThanEqual(p,vec3(1.))))return false;
-  ivec3 v=ivec3(p*vec3(256.,128.,256.));
+float iLampCell(int slot,ivec3 v){
+  if(any(lessThan(v,ivec3(0)))||any(greaterThanEqual(v,ivec3(256,128,256))))return 0.;
   ivec3 cell=v>>3;
   int index=cell.x+32*cell.y+512*cell.z;
   int page=iLampByte(slot,index)+256*iLampByte(slot,index+16384);
-  if(page==0)return false;
+  if(page==0)return 0.;
   int row=32768+(page-1)*64+(v.y&7)+8*(v.z&7);
-  return (iLampByte(slot,row)&(1<<(v.x&7)))!=0;
+  return float((iLampByte(slot,row)>>(v.x&7))&1);
+}
+// Tetrahedral interpolation widens support by one voxel. The mask
+// only locates a luminaire. Its outline comes from the colour capture.
+float iLampWeight(int slot,vec3 p){
+  vec3 at=p*vec3(256.,128.,256.)-.5;
+  ivec3 v=ivec3(floor(at));
+  vec3 f=fract(at);
+  vec3 high=step(f.yzx,f), low=1.-high;
+  ivec3 first=ivec3(high*low.zxy), last=ivec3(low*high.zxy);
+  float a=max(max(f.x,f.y),f.z), d=min(min(f.x,f.y),f.z);
+  float b=f.x+f.y+f.z-a-d;
+  float m=(1.-a)*iLampCell(slot,v)+(a-b)*iLampCell(slot,v+first)
+         +(b-d)*iLampCell(slot,v+ivec3(1)-last)+d*iLampCell(slot,v+ivec3(1));
+  return smoothstep(.01,.42,m);
 }
 vec3 iPaneRadiance(vec3 c,int slot,vec2 pos,vec2 slope,float hit,float night){
-  // Exposure from the street attenuates diffuse materials. Only actual
-  // emitters need the highlights lost to the limited capture range.
   float day=.34;
-  float y=dot(c,vec3(.2126,.7152,.0722));
-  if(night<1.&&y>.33){
+  const vec3 luma=vec3(.2126,.7152,.0722);
+  float y=dot(c,luma);
+  if(night<1.&&y>.52){
     vec4 bounds=iBounds[slot];
     vec3 size=iSize[slot].xyz;
     vec2 q=pos+slope*hit/size.xy;
-    if(iLamp(slot,vec3((q-bounds.xy)/(bounds.zw-bounds.xy),hit/size.z)))
-      day+=1.15*smoothstep(.33,.81,y);
+    float lamp=iLampWeight(slot,vec3((q-bounds.xy)/(bounds.zw-bounds.xy),hit/size.z));
+    if(lamp>0.){
+      // Reproject into the central pinhole for a filtered estimate of
+      // nearby wall brightness. A pale vault needs a higher threshold.
+      vec2 centre=vec2(.5,iSize[slot].w);
+      vec2 uv=centre+(q-centre)*(size.z/(size.z+hit));
+      vec2 st=vec2(270.,168.)+vec2(1350.,840.)*vec2(uv.x,1.-uv.y);
+      vec3 mean=iColour(clamp(st,vec2(278.,176.),vec2(1612.,1000.))/iAtlas,slot,4.,night);
+      float edge=.52+.18*smoothstep(.38,.8,dot(mean*mean,luma));
+      day+=1.15*lamp*smoothstep(edge,.92,y);
+    }
   }
   c*=mix(day,1.08,night);
   vec3 bright=max(vec3(0.),c-.76);
