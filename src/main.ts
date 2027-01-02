@@ -416,7 +416,8 @@ async function init() {
   let christmas: Christmas | null = null;
 
   renderer.shadowMap.autoUpdate = false;
-  // most of the city lies only on the graphics card
+  // most of the city lies only on the graphics card: allow context restore so the page reloads cleanly
+  canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
   canvas.addEventListener('webglcontextrestored', () => location.reload());
 
   controller.depthAt = (x, y) => pipeline.depthAt(x, y);

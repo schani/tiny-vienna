@@ -396,6 +396,9 @@ export function projectRide(shade: THREE.InstancedMesh, body: THREE.InstancedMes
       const attr = body.geometry.getAttribute(key);
       if (attr) g.setAttribute(key, attr);
     }
+    // Share bounds with the source LOD: its CPU corners may already be released after GPU upload.
+    g.boundingBox = shape.boundingBox;
+    g.boundingSphere = shape.boundingSphere;
     shade.geometry = g;
   }
 }

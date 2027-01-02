@@ -307,6 +307,33 @@ async function check() {
     assert.ok(Math.abs(col.getY(0) - 0.25) < 1e-4);
     assert.ok(Math.abs(col.getZ(1) - 0.1) < 1e-4);
   }
+  // Night vehicle/horse shadow projection shares released LOD attributes and must preserve boundingSphere/Box.
+  {
+    const out = buildSync({
+      stdin: { resolveDir: process.cwd(), contents: `export { projectRide } from './src/geometry/life/ride.ts'; export { G } from './src/render/shading.ts'; export { release } from './src/render/compact.ts';` },
+      bundle: true, platform: 'node', format: 'esm', write: false,
+    });
+    const { projectRide, G, release } = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].contents).toString('base64'));
+    const shape = new THREE.BufferGeometry();
+    const pos = new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), 3);
+    shape.setAttribute('position', pos);
+    shape.setIndex(new THREE.BufferAttribute(new Uint16Array([0, 1, 2]), 1));
+    shape.computeBoundingSphere();
+    shape.computeBoundingBox();
+    release(pos);
+    pos.onUploadCallback();
+    const body = new THREE.InstancedMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial(), 1);
+    const shade = new THREE.InstancedMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial(), 1);
+    const prevLamp = G.gLampOn.value;
+    G.gLampOn.value = 1;
+    try {
+      projectRide(shade, body, shape);
+      assert.equal(shade.geometry.boundingSphere, shape.boundingSphere, 'projectRide must copy boundingSphere from released LOD');
+      assert.equal(shade.geometry.boundingBox, shape.boundingBox, 'projectRide must copy boundingBox from released LOD');
+    } finally {
+      G.gLampOn.value = prevLamp;
+    }
+  }
   // Background rebuilds with shipped parts keep one heavy worker (recycled every 12 builds) and two lightweight workers free,
   // while urgent near builds still use free workers immediately and shed extra heavy workers once nothing near waits.
   {
