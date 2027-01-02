@@ -14,6 +14,49 @@ type Parts = Array<Raw & { finish: string }>;
 export interface Piece { key: string; parts: Parts; places: THREE.Matrix4[] }
 /** a niche waiting for its saint: the frame it stands in, and how tall it may be */
 export interface Niche { place: THREE.Matrix4; h: number }
+/** a canonical stamp mesh (bud, leaf, finial stem) built once at `refScale` */
+export interface StampDef { key: string; parts: Parts; refScale: number }
+/** a piece-local placement of a canonical stamp */
+export interface StampRef { meshKey: string; matrix: THREE.Matrix4 }
+export interface StampRegistry {
+  defs: Map<string, StampDef>;
+  buckets: Map<string, StampDef[]>;
+  cache: Map<string, { def: StampDef; ratio: number }>;
+  maxMergeErr: Map<string, number>;
+}
+export const createStampRegistry = (): StampRegistry => ({ defs: new Map(), buckets: new Map(), cache: new Map(), maxMergeErr: new Map() });
+
+function isUnitSimilarity(m: THREE.Matrix4): boolean {
+  const e = m.elements;
+  const lx = e[0] * e[0] + e[1] * e[1] + e[2] * e[2];
+  const ly = e[4] * e[4] + e[5] * e[5] + e[6] * e[6];
+  const lz = e[8] * e[8] + e[9] * e[9] + e[10] * e[10];
+  if (Math.abs(lx - 1) > 1e-4 || Math.abs(ly - 1) > 1e-4 || Math.abs(lz - 1) > 1e-4) return false;
+  const d01 = e[0] * e[4] + e[1] * e[5] + e[2] * e[6];
+  const d02 = e[0] * e[8] + e[1] * e[9] + e[2] * e[10];
+  const d12 = e[4] * e[8] + e[5] * e[9] + e[6] * e[10];
+  return Math.abs(d01) < 1e-4 && Math.abs(d02) < 1e-4 && Math.abs(d12) < 1e-4;
+}
+
+function partsMatchScaled(a: Parts, b: Parts, ratio: number, tol: number): number {
+  if (a.length !== b.length) return -1;
+  let maxD2 = 0;
+  for (let p = 0; p < a.length; p++) {
+    if (a[p].finish !== b[p].finish || a[p].pos.length !== b[p].pos.length) return -1;
+    const pa = a[p].pos, pb = b[p].pos, na = a[p].nor, nb = b[p].nor, ca = a[p].col, cb = b[p].col;
+    for (let i = 0; i < pa.length; i += 3) {
+      const dx = pa[i] - pb[i] * ratio, dy = pa[i + 1] - pb[i + 1] * ratio, dz = pa[i + 2] - pb[i + 2] * ratio;
+      const d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 > tol * tol) return -1;
+      if (d2 > maxD2) maxD2 = d2;
+      const dn = Math.abs(na[i] - nb[i]) + Math.abs(na[i + 1] - nb[i + 1]) + Math.abs(na[i + 2] - nb[i + 2]);
+      if (dn > 0.015) return -1;
+      const dc = Math.abs(ca[i] - cb[i]) + Math.abs(ca[i + 1] - cb[i + 1]) + Math.abs(ca[i + 2] - cb[i + 2]);
+      if (dc > 0.004) return -1;
+    }
+  }
+  return Math.sqrt(maxD2);
+}
 
 const TAU = Math.PI * 2, HALF = Math.PI / 2;
 const hex = (t: string) => { const v = parseInt(t.slice(1), 16); return [v >> 16, (v >> 8) & 255, v & 255]; };
@@ -45,9 +88,53 @@ export class OutKit extends FineKit {
   private within: Array<{ places: Array<[string, THREE.Matrix4]> }> = [];
   private readonly kids = new Map<string, Array<[string, THREE.Matrix4]>>();
   private readonly niches: Array<{ of: string | null; place: THREE.Matrix4; h: number }> = [];
+  private readonly pieceStamps = new Map<string, StampRef[]>();
   private now: string | null = null;
   /** drawn for a place high up, though its frame does not tell */
   lofty = false;
+  /** when true, record buds/leaves/finial stems as canonical GPU stamps instead of baking triangles */
+  stampMode = false;
+  readonly stampRegistry: StampRegistry;
+
+  constructor(stampRegistry: StampRegistry = createStampRegistry()) {
+    super();
+    this.stampRegistry = stampRegistry;
+  }
+
+  private recordStamp(meshKey: string, matrix: THREE.Matrix4) {
+    const owner = this.now ?? '';
+    let list = this.pieceStamps.get(owner);
+    if (!list) this.pieceStamps.set(owner, (list = []));
+    list.push({ meshKey, matrix });
+  }
+
+  private canonicalStamp(bucketKey: string, scale: number, build: (k: OutKit) => void): { def: StampDef; ratio: number } {
+    const reg = this.stampRegistry;
+    const ckey = `${bucketKey}|${scale.toFixed(6)}`;
+    const hit = reg.cache.get(ckey);
+    if (hit) return hit;
+    const tmp = new OutKit();
+    build(tmp);
+    const parts = tmp.raw();
+    let list = reg.buckets.get(bucketKey);
+    if (!list) reg.buckets.set(bucketKey, (list = []));
+    for (const def of list) {
+      const ratio = scale / def.refScale;
+      const err = partsMatchScaled(parts, def.parts, ratio, 0.000025);
+      if (err >= 0) {
+        if (err > (reg.maxMergeErr.get(def.key) ?? 0)) reg.maxMergeErr.set(def.key, err);
+        const out = { def, ratio };
+        reg.cache.set(ckey, out);
+        return out;
+      }
+    }
+    const def: StampDef = { key: `${bucketKey}#${list.length}`, parts, refScale: scale };
+    list.push(def);
+    reg.defs.set(def.key, def);
+    const out = { def, ratio: 1 };
+    reg.cache.set(ckey, out);
+    return out;
+  }
 
   protected tinted(t: Tint): Tint {
     return sorted(t);
@@ -76,7 +163,7 @@ export class OutKit extends FineKit {
     else this.within.push({ places: [[key, m.clone()]] });
   }
   /** all pieces with the places they stand at; what stands only once is `name` itself */
-  taken(name: string): { pieces: Piece[]; niches: Niche[] } {
+  taken(name: string): { pieces: Piece[]; niches: Niche[]; stamps: Map<string, StampRef[]> } {
     const whole: Piece = { key: name, parts: this.raw(), places: [new THREE.Matrix4()] };
     const put = (key: string, m: THREE.Matrix4) => {
       this.pieces.get(key)!.places.push(m);
@@ -85,7 +172,9 @@ export class OutKit extends FineKit {
     for (const { places: [[key, m]] } of this.within) put(key, m);
     const pieces = [whole, ...this.pieces.values()];
     const niches = this.niches.flatMap(({ of, place, h }): Niche[] => (of ? this.pieces.get(of)!.places.map((m) => ({ place: m.clone().multiply(place), h })) : [{ place, h }]));
-    return { pieces, niches };
+    const stamps = new Map<string, StampRef[]>();
+    for (const [k, list] of this.pieceStamps) stamps.set(k === '' ? name : k, list);
+    return { pieces, niches, stamps };
   }
 
   // ---------------------------------------------------------------- foliage
@@ -137,6 +226,16 @@ export class OutKit extends FineKit {
   }
   /** crocket: a stem that swings out of the stone, its leaf curling over into a bulge, two small ones beside it */
   bud(t: Tint, x: number, y: number, z: number, s: number) {
+    if (this.stampMode && isUnitSimilarity(this.m)) {
+      const e = this.m.elements;
+      const hi = e[13] + e[1] * x + e[5] * y + e[9] * z > 16 || this.lofty;
+      const col = this.tinted(t);
+      const bkey = `bud|${col}|${s > 0.16 ? 1 : 0}|${hi ? 1 : 0}`;
+      const { def, ratio } = this.canonicalStamp(bkey, s, (k) => { k.lofty = hi; k.bud(t, 0, 0, 0, s); });
+      const mat = this.m.clone().multiply(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion(), new THREE.Vector3(ratio, ratio, ratio)));
+      this.recordStamp(def.key, mat);
+      return;
+    }
     this.at(x, y, z, 0, () => {
       const lean: V2[] = [[-0.3, -0.12], [-0.02, 0.2], [0.2, 0.52], [0.52, 0.78], [0.86, 0.78], [0.98, 0.54], [0.82, 0.34], [0.64, 0.4]];
       this.curl(t, lean.map(([u, v]): V2 => [u * s, v * s]), s * 0.36, s * 0.07);
@@ -148,7 +247,18 @@ export class OutKit extends FineKit {
   finial(t: Tint, x: number, y: number, z: number, h: number) {
     this.at(x, y, z, 0, () => {
       const r = h * 0.05;
-      this.lathe(t, [[r * 1.5, 0], [r * 1.05, h * 0.12], [r, h * 0.2], [r * 1.9, h * 0.235], [r * 2, h * 0.265], [r * 1.1, h * 0.3], [r, h * 0.62], [r * 1.5, h * 0.66], [r * 1.1, h * 0.7], [r * 0.9, h * 0.84], [r * 1.7, h * 0.9], [r * 1.3, h * 0.965], [0, h]], 0, 0, 9);
+      const stem = (k: OutKit, H: number) => {
+        const R = H * 0.05;
+        k.lathe(t, [[R * 1.5, 0], [R * 1.05, H * 0.12], [R, H * 0.2], [R * 1.9, H * 0.235], [R * 2, H * 0.265], [R * 1.1, H * 0.3], [R, H * 0.62], [R * 1.5, H * 0.66], [R * 1.1, H * 0.7], [R * 0.9, H * 0.84], [R * 1.7, H * 0.9], [R * 1.3, H * 0.965], [0, H]], 0, 0, 9);
+      };
+      if (this.stampMode && isUnitSimilarity(this.m)) {
+        const col = this.tinted(t);
+        const { def, ratio } = this.canonicalStamp(`fin|${col}`, h, (k) => stem(k, h));
+        const mat = this.m.clone().multiply(new THREE.Matrix4().makeScale(ratio, ratio, ratio));
+        this.recordStamp(def.key, mat);
+      } else {
+        stem(this, h);
+      }
       const tier = (n: number, at: number, s: number, turn: number) => this.ring(n, r * 0.7, () => this.bud(t, 0, at, 0, s), turn);
       tier(4, h * 0.27, h * 0.2, 0);
       if (h > 0.45) tier(4, h * 0.3, h * 0.11, Math.PI / 4);
@@ -158,6 +268,17 @@ export class OutKit extends FineKit {
   /** a lobed leaf on the wall */
   leaf(t: Tint, x: number, y: number, z: number, r: number, a: number, h?: number, out?: number) {
     if (h !== undefined && out !== undefined) return super.leaf(t, x, y, z, r, a, h);
+    if (this.stampMode && isUnitSimilarity(this.m)) {
+      const e = this.m.elements;
+      const hi = e[13] + e[1] * x + e[5] * y + e[9] * z > 16 || this.lofty;
+      const col = this.tinted(t);
+      const bkey = `leaf|${col}|${hi ? 1 : 0}`;
+      const { def, ratio } = this.canonicalStamp(bkey, r, (k) => { k.lofty = hi; k.leaf(t, 0, 0, 0, r, 0); });
+      const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), a);
+      const mat = this.m.clone().multiply(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(ratio, ratio, ratio)));
+      this.recordStamp(def.key, mat);
+      return;
+    }
     const [c, s] = [Math.cos(a), Math.sin(a)], keep = this.m;
     // the leaf is drawn in the plane x = 0 along y and out along z; here y is its way on the wall
     this.m = keep.clone().multiply(new THREE.Matrix4().set(c, -s, 0, x, s, c, 0, y, 0, 0, 1, z, 0, 0, 0, 1));

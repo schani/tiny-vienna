@@ -72,32 +72,35 @@ function naveSide(k: DomKit, s: number) {
       k.pierced(WALL, a, b, 0.2, 21, 0, [-1.95, 1.95].map((e, j) => gothic(X(c + e), 6, 2.75, 13.1, 4, { splay: 0.5, deep: 1.1, head: heads[j] })));
       k.plinth([[a, 0], [b, 0]], 1.05, 0.16);
       k.masonry(a, b, 1.2, 4.95, 0);
-      k.at(X(c), 0, 0, 0, () => k.again(`bay ${i % 2} ${s}`, () => {
-        k.solidLathe(TRIM, [[0.2, 6], [0.1, 6.4], [0.1, 16], [0.2, 16.5]], 0, 0.02, 6);
-        k.bars(TRIM, new Tracery(0.12).foiled(0, 18.9, 0.88, 4, 0, 0.9).foils(0, 18.9, 0.4, 4, Math.PI / 4, 0.4).bars, 0, 0, 0);
-        for (const x of [-3.95, 3.95]) k.bars(TRIM, new Tracery(0.1).foiled(x, 18.95, 0.5, 4, 0, 0.9).bars, 0, 0, 0);
-        k.leafCornice(8.4, 20.7, 0.05, 0.45);
-        k.mould(TRIM, [[-4.2, 0], [4.2, 0]], [[0, 5], [0.24, 5.15], [0.24, 5.3], [0, 5.6]]);
-        // the great gable stands open before the roof behind it, over an arcade
+      k.at(X(c), 0, 0, 0, () => {
         const [foot, rail] = [21, 28.8];
         const top = s > 0 ? GABLE_TOP : GABLE_TOP + 0.6;
         const hw = 3.3;
-        k.quad(GLOOM, [-4.5, foot, -0.06], [4.5, foot, -0.06], [4.5, 25.6, -0.06], [-4.5, 25.6, -0.06]);
-        k.quad(GLOOM, [-4.5, 25.6, -0.06], [4.5, 25.6, -0.06], [hw, rail, -0.06], [-hw, rail, -0.06]);
-        const under = new Tracery(0.13);
-        for (let q = -3; q <= 3; q++) {
-          under.line([[q, foot], [q, rail - 1.1]]);
-          if (q < 3) under.light(q + 0.5, 0.47, rail - 1.05);
-        }
-        k.bars(TRIM, under.bars, 0, 0, 0.02);
-        for (const e of [-1, 1]) k.slab(TRIM, [[e * 4.55, 25.4], [e * 4.95, 25.4], [e * (hw + 0.38), rail], [e * hw, rail]], -0.3, 0.32, true);
-        k.box(TRIM, -hw, hw, rail - 0.1, rail + 0.12, 0, 0.42);
-        k.wimperg(0, rail, 0.2, hw, { rail: 0, spring: 3.1, eave: 0, h: top - rail, lights: 4, kind: i % 2 ? 'four' : 'five', finial: 2.6, arch: 1.6, wings: 0.62 });
-        for (const x of [-3.1, 0, 3.1]) k.wimperg(x, foot, 0.62, 1.34, { rail: 1.55, spring: 3.15, eave: 3.6, h: 7.3, lights: 4, kind: x ? 'four' : i % 2 ? 'lozenge' : 'fish', finial: 2.1 });
-        k.box(TRIM, -4.45, 4.45, foot - 0.05, foot + 0.12, 0, 0.75);
-        for (const x of [-1.55, 1.55]) k.pinnacle(TRIM, x, foot, 0.62, 9.6, 0.36, 0, 5, 0.62);
-        for (const x of [-4.5, 4.5]) k.pinnacle(TRIM, x, foot, 0.5, 8.6, 0.4, 0, 5, 0.6);
-      }));
+        k.again('bay base', () => {
+          k.solidLathe(TRIM, [[0.2, 6], [0.1, 6.4], [0.1, 16], [0.2, 16.5]], 0, 0.02, 6);
+          k.bars(TRIM, new Tracery(0.12).foiled(0, 18.9, 0.88, 4, 0, 0.9).foils(0, 18.9, 0.4, 4, Math.PI / 4, 0.4).bars, 0, 0, 0);
+          for (const x of [-3.95, 3.95]) k.bars(TRIM, new Tracery(0.1).foiled(x, 18.95, 0.5, 4, 0, 0.9).bars, 0, 0, 0);
+          k.leafCornice(8.4, 20.7, 0.05, 0.45);
+          k.mould(TRIM, [[-4.2, 0], [4.2, 0]], [[0, 5], [0.24, 5.15], [0.24, 5.3], [0, 5.6]]);
+          // the great gable stands open before the roof behind it, over an arcade
+          k.quad(GLOOM, [-4.5, foot, -0.06], [4.5, foot, -0.06], [4.5, 25.6, -0.06], [-4.5, 25.6, -0.06]);
+          k.quad(GLOOM, [-4.5, 25.6, -0.06], [4.5, 25.6, -0.06], [hw, rail, -0.06], [-hw, rail, -0.06]);
+          const under = new Tracery(0.13);
+          for (let q = -3; q <= 3; q++) {
+            under.line([[q, foot], [q, rail - 1.1]]);
+            if (q < 3) under.light(q + 0.5, 0.47, rail - 1.05);
+          }
+          k.bars(TRIM, under.bars, 0, 0, 0.02);
+          for (const e of [-1, 1]) k.slab(TRIM, [[e * 4.55, 25.4], [e * 4.95, 25.4], [e * (hw + 0.38), rail], [e * hw, rail]], -0.3, 0.32, true);
+          k.box(TRIM, -hw, hw, rail - 0.1, rail + 0.12, 0, 0.42);
+          for (const x of [-3.1, 3.1]) k.wimperg(x, foot, 0.62, 1.34, { rail: 1.55, spring: 3.15, eave: 3.6, h: 7.3, lights: 4, kind: 'four', finial: 2.1 });
+          k.box(TRIM, -4.45, 4.45, foot - 0.05, foot + 0.12, 0, 0.75);
+          for (const x of [-1.55, 1.55]) k.pinnacle(TRIM, x, foot, 0.62, 9.6, 0.36, 0, 5, 0.62);
+          for (const x of [-4.5, 4.5]) k.pinnacle(TRIM, x, foot, 0.5, 8.6, 0.4, 0, 5, 0.6);
+        });
+        k.again(`bay mid ${i % 2}`, () => k.wimperg(0, foot, 0.62, 1.34, { rail: 1.55, spring: 3.15, eave: 3.6, h: 7.3, lights: 4, kind: i % 2 ? 'lozenge' : 'fish', finial: 2.1 }));
+        k.again(`bay top ${i % 2} ${s}`, () => k.wimperg(0, rail, 0.2, hw, { rail: 0, spring: 3.1, eave: 0, h: top - rail, lights: 4, kind: i % 2 ? 'four' : 'five', finial: 2.6, arch: 1.6, wings: 0.62 }));
+      });
     });
     for (const x of [-9.25, 0.65, 10.6]) {
       k.at(X(x), 0, 0, 0, () => {
@@ -225,8 +228,20 @@ function choir(k: DomKit) {
   for (const s of [-1, 1])
     flank(k, s, s > 0 ? 19.1 : -17.1, (X) => {
       const [a, b] = [Math.min(X(36.4), X(60.1)), Math.max(X(36.4), X(60.1))];
-      k.pierced(WALL, a, b, 0.2, 21.6, 0, [[38.3, 1.6], [44, 3], [51.6, 3], [57.95, 2.2]].map(([x, w]) => gothic(X(x), 5.9, w, 13, w > 2.5 ? 4 : w > 2 ? 3 : 2, { splay: 0.55, deep: 1, pane: 'grid', head: x < 50 ? 'five' : 'three' })));
-      k.at((a + b) / 2, 0, 0, 0, () => crown(b - a));
+      k.at(0, 0, 0, 0, () => k.again('choir flank upper', () => {
+        k.pierced(WALL, 36.4, 60.1, 0.2, 21.6, 0, [[38.3, 1.6], [44, 3], [51.6, 3], [57.95, 2.2]].map(([x, w]) => gothic(x, 5.9, w, 13, w > 2.5 ? 4 : w > 2 ? 3 : 2, { splay: 0.55, deep: 1, pane: 'grid', head: x < 50 ? 'five' : 'three' })));
+        k.at((36.4 + 60.1) / 2, 0, 0, 0, () => {
+          const l = 60.1 - 36.4;
+          k.arcade(-l / 2, l / 2, 21.7, 1.85, 0.12);
+          k.mould(TRIM, [[-l / 2, 0], [l / 2, 0]], [[0, 5], [0.24, 5.15], [0.24, 5.3], [0, 5.7]]);
+        });
+      }), [s, 1, 1]);
+      k.at((a + b) / 2, 0, 0, 0, () => {
+        const l = b - a;
+        k.leafCornice(l, 21.6, 0, 0.4);
+        k.plinth([[-l / 2 - 0.16, 0], [l / 2 + 0.16, 0]], 1.35, 0.18);
+        k.masonry(-l / 2, l / 2, 1.5, 5, 0);
+      });
       for (const x of [40.25, 47.9, 55.5]) k.at(X(x), 0, 0, 0, () => buttress(k, 1.45, 2.1, { head: 17, pin: 28.2 }));
     });
   k.edges(APSES, false, (l, i) => {
@@ -243,17 +258,19 @@ function choir(k: DomKit) {
 
 /** forged bars before a window: uprights through the eyes of flat ones, and a moulded frame of stone round it */
 function grating(k: DomKit, x: number, y: number, w: number, h: number) {
-  const IRON: Tint = '#2f2d2b', NODE: Tint = '#383532', n = Math.max(3, Math.round(w / 0.145)), m = Math.max(2, Math.round(h / 0.36)), z = -0.1;
-  const high = (u: number) => { const p = outline({ x: 0, y: 0, w, h, top: 'seg' }); let q = 0; p.forEach((a, i) => { const b = p[(i + 1) % p.length]; if (Math.abs(b[0] - a[0]) > 1e-6 && (a[0] - u) * (b[0] - u) <= 0) q = Math.max(q, a[1] + ((b[1] - a[1]) * (u - a[0])) / (b[0] - a[0])); }); return q; };
-  for (let i = 1; i < n; i++) k.limb(IRON, [x - w / 2 + (i * w) / n, y, z], [x - w / 2 + (i * w) / n, y + high(-w / 2 + (i * w) / n), z], 0.0095, 0.0095, 8);
-  for (let j = 1; j < m; j++) {
-    const q = y + ((j - 0.3) * h) / m;
-    if (q > y + high(-w / 2 + 0.03)) continue;
-    k.box(IRON, x - w / 2 - 0.01, x + w / 2 + 0.01, q - 0.005, q + 0.005, z - 0.014, z + 0.014);
-    for (let i = 1; i < n; i++) k.ball(NODE, [x - w / 2 + (i * w) / n, q, z], [0.0195, 0.0105, 0.0195], 8);
-  }
-  const edge = (b: number) => outline({ x, y, w, h, top: 'seg' }, b), ring = edge(0.09);
-  k.bars(TRIM, [{ p: ring.slice(1).concat([ring[0]]), w: 0.1, d: 0.06 }], 0, 0, 0.012);
+  k.at(x, y, 0, 0, () => k.again(`grating ${w.toFixed(3)} ${h.toFixed(3)}`, () => {
+    const IRON: Tint = '#2f2d2b', NODE: Tint = '#383532', n = Math.max(3, Math.round(w / 0.145)), m = Math.max(2, Math.round(h / 0.36)), z = -0.1;
+    const high = (u: number) => { const p = outline({ x: 0, y: 0, w, h, top: 'seg' }); let q = 0; p.forEach((a, i) => { const b = p[(i + 1) % p.length]; if (Math.abs(b[0] - a[0]) > 1e-6 && (a[0] - u) * (b[0] - u) <= 0) q = Math.max(q, a[1] + ((b[1] - a[1]) * (u - a[0])) / (b[0] - a[0])); }); return q; };
+    for (let i = 1; i < n; i++) k.limb(IRON, [-w / 2 + (i * w) / n, 0, z], [-w / 2 + (i * w) / n, high(-w / 2 + (i * w) / n), z], 0.0095, 0.0095, 8);
+    for (let j = 1; j < m; j++) {
+      const q = ((j - 0.3) * h) / m;
+      if (q > high(-w / 2 + 0.03)) continue;
+      k.box(IRON, -w / 2 - 0.01, w / 2 + 0.01, q - 0.005, q + 0.005, z - 0.014, z + 0.014);
+      for (let i = 1; i < n; i++) k.ball(NODE, [-w / 2 + (i * w) / n, q, z], [0.0195, 0.0105, 0.0195], 8);
+    }
+    const edge = (b: number) => outline({ x: 0, y: 0, w, h, top: 'seg' }, b), ring = edge(0.09);
+    k.bars(TRIM, [{ p: ring.slice(1).concat([ring[0]]), w: 0.1, d: 0.06 }], 0, 0, 0.012);
+  }));
 }
 
 /** plain room at the foot of the walls: windows by wall length, cornice and roof */
@@ -347,15 +364,17 @@ function towerChapel(k: DomKit, p: V2[], h: number, outside: (x: number, z: numb
 /** three pointed portals between the buttresses of a tower, half width w; +z outward */
 function portal(k: DomKit, w: number, h: number) {
   const g = (w * 2) / 3;
-  k.hall(w, h * 0.66 + 0.2, () => oakLeaves(k, 0.86, 3.5));
+  k.hall(w, h * 0.66 + 0.2, () => k.again('oak 0.86 3.5', () => oakLeaves(k, 0.86, 3.5)));
   k.pierced(WALL, -w, w, 0.2, h, 0, [-1, 0, 1].map((i) => ({ x: i * g, y: 0.2, w: g * 0.62, h: h * 0.66, top: 'gothic' as const, fill: null, splay: 0.42, deep: 1.6, lights: 2, hood: true })));
   for (const i of [-1, 0, 1]) {
-    k.gable(i * g, h * 0.6, 0.3, g * 0.46, h * 0.3, { fill: 'none', step: 0.5, finial: 1 });
+    k.at(i * g, 0, 0, 0, () => k.again(`portal gable ${g.toFixed(2)} ${h.toFixed(2)}`, () => k.gable(0, h * 0.6, 0.3, g * 0.46, h * 0.3, { fill: 'none', step: 0.5, finial: 1 })));
   }
   for (const i of [-1.5, -0.5, 0.5, 1.5]) {
-    k.box(WALL, i * g - 0.32, i * g + 0.32, 0.2, h * 0.5, 0, 0.75);
-    k.saint(i * g, h * 0.36, 0.72, 1.7);
-    k.pinnacle(TRIM, i * g, h * 0.5, 0.4, h * 0.72, 0.62, 0, 5, 0.45);
+    k.at(i * g, 0, 0, 0, () => {
+      k.box(WALL, -0.32, 0.32, 0.2, h * 0.5, 0, 0.75);
+      k.saint(0, h * 0.36, 0.72, 1.7);
+      k.again(`portal pin ${h.toFixed(2)}`, () => k.pinnacle(TRIM, 0, h * 0.5, 0.4, h * 0.72, 0.62, 0, 5, 0.45));
+    });
   }
   k.at(0, 0, 0, 0, () => k.leafCornice(w * 2, h, 0, 0.4));
   k.parapet(-w, w, h + 0.15, 1.2, 0.1);
@@ -375,49 +394,53 @@ function adlertor(k: DomKit) {
   k.solidLathe('#7d7566', [[0, 4.35], [0.2, 4.55], [0.2, 4.65]], 0, -2.3, 6);
   for (const s of [-1, 1]) k.box('#46291f', s * 0.5 - 0.42, s * 0.5 + 0.42, 0.2, 3.5, -2.47, -2.4);
   for (const i of [-1, 0, 1]) {
-    const x = i * STEP;
-    // ogee hood: along the arch, then drawn up to a finial
-    const hw = HALFW + SPLAY;
-    const foot = APEX + SPLAY - hw * 1.732;
-    const on = (r: number, a: number): V2 => [-hw + r * Math.cos(a), foot + r * Math.sin(a)];
-    const inner = Array.from({ length: 9 }, (_, q) => on(2 * hw, (q / 8) * (Math.PI / 3)));
-    const outer = Array.from({ length: 6 }, (_, q) => on(2 * hw + 0.16, (q / 5) * 0.68));
-    const from = outer[5];
-    for (let q = 1; q <= 5; q++) {
-      const t = q / 5;
-      const [b, c]: V2[] = [[0.24, 9.86], [0.04, 10.45]];
-      outer.push([(1 - t) ** 2 * from[0] + 2 * t * (1 - t) * b[0] + t * t * c[0], (1 - t) ** 2 * from[1] + 2 * t * (1 - t) * b[1] + t * t * c[1]]);
-    }
-    for (const s of [-1, 1]) {
-      k.slab(SHAFT, [...outer, ...[...inner].reverse()].map(([u, v]): V2 => [x + s * u, v]), 0, 0.26);
-      for (const q of [3, 5, 7, 9]) k.ball(SHAFT, [x + s * (outer[q][0] + 0.07), outer[q][1] + 0.06, 0.18], 0.1, 6);
-    }
-    k.finial(SHAFT, x, 10.3, 0.16, 0.75);
-    for (const e of [-0.85, -0.42, 0.42, 0.85]) k.box(SHAFT, x + e - 0.03, x + e + 0.03, e ** 2 < 0.3 ? 10 : 9.5, 10.5, 0, 0.07);
-    // iron gate
-    for (let q = 0; q <= 10; q++) k.box(IRON, x - 1.02 + q * 0.204 - 0.016, x - 1.02 + q * 0.204 + 0.016, 0.25, 4.4, -0.72, -0.69);
-    for (const [y, h] of [[0.22, 0.5], [1.7, 0.05], [3.3, 0.06], [3.85, 0.06], [4.32, 0.07]]) k.box(IRON, x - 1.05, x + 1.05, y, y + h, -0.73, -0.68);
-    for (let q = 0; q < 5; q++)
-      for (const y of [0.75, 1.2, 3.92])
-        for (const e of [-1, 1]) k.limb(IRON, [x - 0.82 + q * 0.41 - e * 0.2, y, -0.7], [x - 0.82 + q * 0.41 + e * 0.2, y + 0.4, -0.7], 0.018, 0.018, 4);
+    k.at(i * STEP, 0, 0, 0, () => k.again('adlertor bay', () => {
+      // ogee hood: along the arch, then drawn up to a finial
+      const hw = HALFW + SPLAY;
+      const foot = APEX + SPLAY - hw * 1.732;
+      const on = (r: number, a: number): V2 => [-hw + r * Math.cos(a), foot + r * Math.sin(a)];
+      const inner = Array.from({ length: 9 }, (_, q) => on(2 * hw, (q / 8) * (Math.PI / 3)));
+      const outer = Array.from({ length: 6 }, (_, q) => on(2 * hw + 0.16, (q / 5) * 0.68));
+      const from = outer[5];
+      for (let q = 1; q <= 5; q++) {
+        const t = q / 5;
+        const [b, c]: V2[] = [[0.24, 9.86], [0.04, 10.45]];
+        outer.push([(1 - t) ** 2 * from[0] + 2 * t * (1 - t) * b[0] + t * t * c[0], (1 - t) ** 2 * from[1] + 2 * t * (1 - t) * b[1] + t * t * c[1]]);
+      }
+      for (const s of [-1, 1]) {
+        k.slab(SHAFT, [...outer, ...[...inner].reverse()].map(([u, v]): V2 => [s * u, v]), 0, 0.26);
+        for (const q of [3, 5, 7, 9]) k.ball(SHAFT, [s * (outer[q][0] + 0.07), outer[q][1] + 0.06, 0.18], 0.1, 6);
+      }
+      k.finial(SHAFT, 0, 10.3, 0.16, 0.75);
+      for (const e of [-0.85, -0.42, 0.42, 0.85]) k.box(SHAFT, e - 0.03, e + 0.03, e ** 2 < 0.3 ? 10 : 9.5, 10.5, 0, 0.07);
+      // iron gate
+      for (let q = 0; q <= 10; q++) k.box(IRON, -1.02 + q * 0.204 - 0.016, -1.02 + q * 0.204 + 0.016, 0.25, 4.4, -0.72, -0.69);
+      for (const [y, h] of [[0.22, 0.5], [1.7, 0.05], [3.3, 0.06], [3.85, 0.06], [4.32, 0.07]]) k.box(IRON, -1.05, 1.05, y, y + h, -0.73, -0.68);
+      for (let q = 0; q < 5; q++)
+        for (const y of [0.75, 1.2, 3.92])
+          for (const e of [-1, 1]) k.limb(IRON, [-0.82 + q * 0.41 - e * 0.2, y, -0.7], [-0.82 + q * 0.41 + e * 0.2, y + 0.4, -0.7], 0.018, 0.018, 4);
+    }));
   }
   for (const x of [-7.72, -4.58, -1.525, 1.525, 4.58, 7.72]) {
     const [inner, outer] = [Math.abs(x) < 2, Math.abs(x) > 7];
-    const t = inner ? DARKWALL : WALL;
-    const u = inner ? SHAFT : TRIM;
-    const z = inner ? 0.12 : 0.3;
-    const turn = Math.PI / 8;
-    k.solidLathe(BASE, [[0.92, 0.2], [0.92, 1.05], [0.78, 1.12], [0.62, 1.32]], x, z, 8, [1, 1], turn);
-    k.solidLathe(t, [[0.52, 1.3], [0.52, 5.6]], x, z, 8, [1, 1], turn);
-    k.solidLathe('#c2bcb1', [[0.52, 5.56], [0.64, 5.66], [0.64, 5.74], [0.35, 6.12]], x, z, 8, [1, 1], turn);
-    const y = outer ? 8.55 : 8.95;
-    k.solidLathe(t, [[0.35, 6], [0.35, y - 0.35]], x, z, 8, [1, 1], turn);
-    // saint in a tabernacle: bracket, two colonnettes, crocketed spire
-    k.solidLathe(u, [[0.36, y - 0.4], [0.44, y - 0.12], [0.44, y]], x, z + 0.02, 8, [1, 1], turn);
-    k.box(t, x - 0.3, x + 0.3, y, 10.5, z - 0.3, z - 0.08);
-    for (const s of [-1, 1]) k.limb(u, [x + s * 0.33, y, z + 0.22], [x + s * 0.33, 10.35, z + 0.22], 0.045, 0.045, 5);
-    k.solidLathe(u, [[0.3, 10.2], [0.44, 10.35], [0.44, 10.6], [0.3, 10.7]], x, z, 8, [1, 1], turn);
-    k.pinnacle(u, x, 10.4, z, inner ? 7.6 : 6.4, 0.58, 0, 7, 0.2);
+    const kind = inner ? 'in' : outer ? 'out' : 'mid';
+    k.at(x, 0, 0, 0, () => k.again(`adlertor pier ${kind}`, () => {
+      const t = inner ? DARKWALL : WALL;
+      const u = inner ? SHAFT : TRIM;
+      const z = inner ? 0.12 : 0.3;
+      const turn = Math.PI / 8;
+      k.solidLathe(BASE, [[0.92, 0.2], [0.92, 1.05], [0.78, 1.12], [0.62, 1.32]], 0, z, 8, [1, 1], turn);
+      k.solidLathe(t, [[0.52, 1.3], [0.52, 5.6]], 0, z, 8, [1, 1], turn);
+      k.solidLathe('#c2bcb1', [[0.52, 5.56], [0.64, 5.66], [0.64, 5.74], [0.35, 6.12]], 0, z, 8, [1, 1], turn);
+      const y = outer ? 8.55 : 8.95;
+      k.solidLathe(t, [[0.35, 6], [0.35, y - 0.35]], 0, z, 8, [1, 1], turn);
+      // saint in a tabernacle: bracket, two colonnettes, crocketed spire
+      k.solidLathe(u, [[0.36, y - 0.4], [0.44, y - 0.12], [0.44, y]], 0, z + 0.02, 8, [1, 1], turn);
+      k.box(t, -0.3, 0.3, y, 10.5, z - 0.3, z - 0.08);
+      for (const s of [-1, 1]) k.limb(u, [s * 0.33, y, z + 0.22], [s * 0.33, 10.35, z + 0.22], 0.045, 0.045, 5);
+      k.solidLathe(u, [[0.3, 10.2], [0.44, 10.35], [0.44, 10.6], [0.3, 10.7]], 0, z, 8, [1, 1], turn);
+      k.pinnacle(u, 0, 10.4, z, inner ? 7.6 : 6.4, 0.58, 0, 7, 0.2);
+    }));
   }
   k.leafCornice(8.4, 11, 0, 0.36);
   k.parapet(-4.4, 4.4, 11.15, 0.95, 0.12, SHAFT, 0.62);
@@ -473,7 +496,7 @@ function towerFoot(k: DomKit, p: V2[], h: number) {
 /** window in the roof slope at x, s metres below the ridge */
 function hatch(k: DomKit, side: number, x: number, s: number) {
   const d = s / Math.hypot(1, NAVE_FALL);
-  k.at(x, NAVE_RIDGE - d * NAVE_FALL, AXIS + side * d, side > 0 ? 0 : Math.PI, () => {
+  k.at(x, NAVE_RIDGE - d * NAVE_FALL, AXIS + side * d, side > 0 ? 0 : Math.PI, () => k.again('hatch', () => {
     // "Stephansdom Dach Detail", Commons: grey stone front with a sunk triangle, four panes, copper cheeks
     const STONE = '#c2bfb8';
     k.wall(STONE, -0.5, 0.5, -0.12, 1, 0.62, [{ x: 0, y: 0.1, w: 0.68, h: 0.74, fill: null, deep: 0.1 }], [[-0.5, -0.12], [0.5, -0.12], [0.5, 0.88], [0.62, 0.94], [0, 1.62], [-0.62, 0.94], [-0.5, 0.88]]);
@@ -487,7 +510,7 @@ function hatch(k: DomKit, side: number, x: number, s: number) {
       k.box(COPPER, e * 0.56 - 0.05, e * 0.56 + 0.05, -0.3, 0.9, 0.5, 0.62);
       k.roof('sheet:#93a297', [[e * 0.7, 0.92, 0.72], [0, 1.7, 0.72], [0, 1.7, -0.3], [e * 0.7, 0.92, -0.05]]);
     }
-  });
+  }));
 }
 
 /** rows of ridge tiles, dormers, rods and crosses on the glazed roofs */

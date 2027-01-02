@@ -281,7 +281,12 @@ export function northTower(k: DomKit, tiers: Array<{ p: V2[]; y0: number; y1: nu
         k.quad(WALL, [-l / 2, a, 0], [l / 2, a, 0], [l / 2, m, 0], [-l / 2, m, 0]);
         k.blind(-l / 2, l / 2, m, b, 0, Math.max(1, Math.round(l / 0.9)));
       });
-      k.edges(p, true, (l) => { if (l > 1.2 && b < 42) k.gable(0, b - 0.9, 0.12, Math.min(0.55, l * 0.32), 1.9, { fill: 'blind', thick: 0.14, step: 0.42, cope: 0.13, finial: 0.6, back: false }); });
+      k.edges(p, true, (l) => {
+        if (l > 1.2 && b < 42) {
+          const hw = Math.min(0.55, l * 0.32);
+          k.at(0, b - 0.9, 0.12, 0, () => k.again(`north gable ${hw.toFixed(4)} ${b - 0.9 > 16 ? 1 : 0}`, () => k.gable(0, 0, 0, hw, 1.9, { fill: 'blind', thick: 0.14, step: 0.42, cope: 0.13, finial: 0.6, back: false })));
+        }
+      });
       k.course(p, b, 0.45, 0.25);
       k.course(p, m, 0.22, 0.12);
       for (const [x, z, turn] of corners(p)) {
@@ -304,14 +309,14 @@ export function northTower(k: DomKit, tiers: Array<{ p: V2[]; y0: number; y1: nu
       k.at(off, 0, 0, 0, () => {
         k.leafCornice(4.8, 27, low + 0.05, 0.55);
         k.deck(DEEP, box2(2.4, 0, low), 27.1);
-        for (const s of [-1, 1]) k.wimperg(s * 1.2, 27.2, low + 0.1, 1.14, { rail: 1.2, spring: 2.2, eave: 2.5, h: 5.2, lights: 2, kind: 'one', finial: 1.4 });
-        k.wimperg(0, 30.4, z + 0.35, 2.35, { rail: 1, spring: 2.6, eave: 0, h: 8.4, lights: 3, kind: 'three', finial: 2.4, arch: 1 });
+        for (const s of [-1, 1]) k.at(s * 1.2, 27.2, low + 0.1, 0, () => k.again('north small wimperg', () => k.wimperg(0, 0, 0, 1.14, { rail: 1.2, spring: 2.2, eave: 2.5, h: 5.2, lights: 2, kind: 'one', finial: 1.4 })));
+        k.at(0, 30.4, z + 0.35, 0, () => k.again('north great wimperg', () => k.wimperg(0, 0, 0, 2.35, { rail: 1, spring: 2.6, eave: 0, h: 8.4, lights: 3, kind: 'three', finial: 2.4, arch: 1 })));
         k.pierced(WALL, -up, up, 29, top, z - 0.1, [{ x: 0, y: 34, w: 2, h: 8.6, top: 'flat', lights: 2, pane: 'louvre', splay: 0.2, hood: false }]);
-        for (const s of [-1, 1]) k.pinnacle(TRIM, s * 2.5, 27, z + 0.4, 9, 0.5, 0, 5, 0.6);
+        for (const s of [-1, 1]) k.at(s * 2.5, 27, z + 0.4, 0, () => k.again('north side pin', () => k.pinnacle(TRIM, 0, 0, 0, 9, 0.5, 0, 5, 0.6)));
       });
     });
   // ragged heads of the buttresses and the stair turrets
-  for (const [x, z, turn] of corners(tiers[tiers.length - 1].p)) k.at(x, 0, z, turn, () => k.pinnacle(DEEP, 0, top - 2.4, -0.5, 3.6, 0.8, 0, 1, 0.85));
+  for (const [x, z, turn] of corners(tiers[tiers.length - 1].p)) k.at(x, 0, z, turn, () => k.again('north ragged pin', () => k.pinnacle(DEEP, 0, top - 2.4, -0.5, 3.6, 0.8, 0, 1, 0.85)));
   const plug = (x: number, z: number, r: number, n: number, y: number) => {
     k.at(x, 0, z, 0, () => {
       k.lathe(WALL, [[r, 0.2], ...[21.4, 29, 36.4, 41].flatMap((c): V2[] => [[r, c - 0.3], [r + 0.16, c - 0.1], [r + 0.16, c], [r, c + 0.25]]), [r, y - 0.3], [r + 0.2, y - 0.2], [r + 0.2, y]], 0, 0, n, [1, 1], Math.PI / n);
@@ -326,9 +331,11 @@ export function northTower(k: DomKit, tiers: Array<{ p: V2[]; y0: number; y1: nu
     k.ring(8, 0, (i) => {
       const hw = (r * OCT) / 2;
       const open = i % 2 === 0;
-      k.pierced(WALL, -hw, hw, top - 0.2, 55.4, r, [{ x: 0, y: top + 1.4, w: open ? 1.9 : 1.6, h: open ? 5.6 : 5, top: 'gothic', lights: 1, pane: open ? 'louvre' : 'dark', splay: 0.2, deep: open ? 0.8 : 0.25, hood: false }]);
-      for (const s of [-1, 1]) k.box(TRIM, s * hw - 0.28, s * hw + 0.28, top, 54.8, r - 0.3, r + 0.12);
-      archFrieze(k, TRIM, hw * 2 - 0.6, 54.2, r, 0.6, true);
+      k.again(`north belfry ${open ? 1 : 0}`, () => {
+        k.pierced(WALL, -hw, hw, top - 0.2, 55.4, r, [{ x: 0, y: top + 1.4, w: open ? 1.9 : 1.6, h: open ? 5.6 : 5, top: 'gothic', lights: 1, pane: open ? 'louvre' : 'dark', splay: 0.2, deep: open ? 0.8 : 0.25, hood: false }]);
+        for (const s of [-1, 1]) k.box(TRIM, s * hw - 0.28, s * hw + 0.28, top, 54.8, r - 0.3, r + 0.12);
+        archFrieze(k, TRIM, hw * 2 - 0.6, 54.2, r, 0.6, true);
+      });
     });
     const ring = ngon(8, r);
     k.course(ring, 54.7, 0.5, 0.35);
@@ -336,7 +343,7 @@ export function northTower(k: DomKit, tiers: Array<{ p: V2[]; y0: number; y1: nu
     // bell of sheets with upright seams, a rib on every edge; "St. Stephen's Cathedral Tower roof - Vienna", Commons
     const bell: V2[] = [[5.8, 55.35], [5.4, 55.58], [5.1, 55.9], [4.9, 56.4], [4.75, 57.1], [4.6, 57.8], [4.35, 58.5], [4, 59.15], [3.5, 59.75], [2.85, 60.3], [2.15, 60.85], [1.55, 61.4], [1.1, 61.95], [0.78, 62.5], [0.6, 62.9], [0.52, 63.15]];
     const out = (i: number): V3 => { const [[r0, y0], [r1, y1]] = [bell[Math.max(0, i - 1)], bell[Math.min(bell.length - 1, i + 1)]]; return [0, r0 - r1, (y1 - y0) / EIGHTH]; };
-    k.ring(8, 0, () => {
+    k.ring(8, 0, () => k.again('north bell face', () => {
       let v = 0;
       for (let i = 1; i < bell.length; i++) {
         const [[r0, y0], [r1, y1]] = [bell[i - 1], bell[i]];
@@ -348,20 +355,20 @@ export function northTower(k: DomKit, tiers: Array<{ p: V2[]; y0: number; y1: nu
         k.tri(CAP, [-a, y0, z0], [b, y1, z1], [-b, y1, z1], 1, [uv(-a, v), uv(b, w), uv(-b, w)], [n0, n1, n1]);
         v = w;
       }
-    });
-    k.ring(8, 0, () => {
+    }));
+    k.ring(8, 0, () => k.again('north bell rib', () => {
       for (let i = 1; i < bell.length; i++) k.limb(CAP, [0, bell[i - 1][1], bell[i - 1][0]], [0, bell[i][1], bell[i][0]], 0.05, 0.05, 5);
-    }, Math.PI / 8);
+    }), Math.PI / 8);
     k.lathe(COPPER, [[0.52, 63.1], [0.74, 63.22], [0.74, 63.4], [0.5, 63.55], [0.4, 64.3], [0.58, 64.45], [0.58, 64.6], [0.28, 64.8], [0.24, 65.2]], 0, 0, 8);
     k.ball(COPPER, [0, 65.55, 0], 0.44, 14);
     k.lathe(COPPER, [[0.14, 65.9], [0.07, 66.3]], 0, 0, 8);
     eagle(k, '#8a7f55', 0, 66.1, 0, 1.3, false);
     // railing of the platform
-    for (const o of [6.6]) k.ring(8, 0, () => {
+    for (const o of [6.6]) k.ring(8, 0, () => k.again('north rail', () => {
       const w = (o * OCT) / 2;
       for (const y of [44, 44.5]) k.box('#6d7472', -w, w, y, y + 0.05, o, o + 0.05);
       for (let q = -2; q <= 2; q++) k.box('#6d7472', q * w * 0.5 - 0.03, q * w * 0.5 + 0.03, top, 44.5, o, o + 0.05);
-    });
+    }));
   });
 }
 

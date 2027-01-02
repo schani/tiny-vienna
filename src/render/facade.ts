@@ -12,6 +12,7 @@ import { Program } from './rawProgram';
 import { BLUR, GATHER, WHOLE_VERTEX } from './navePasses';
 import { DEPTH_FRAGMENT, SHAPE_VERTEX } from './naveShader';
 import { G } from './shading';
+import { STAMP_FRAGMENT, STAMP_VERTEX, Stamps } from './stamps';
 
 /**
  * Draws the outside of the cathedral for somebody in the street: every leaf and bar of it from clusters as fine as the screen can show
@@ -46,7 +47,8 @@ class Outside {
   readonly clusters: Clusters;
   readonly setups: Setup[] = [];
   private readonly gl: WebGL2RenderingContext;
-  private readonly programs: Record<'shape' | 'depth', Program>;
+  private readonly programs: Record<'shape' | 'depth' | 'instShape' | 'instDepth', Program>;
+  private stamps: Stamps | null = null;
   private readonly passes: Record<'light' | 'ao' | 'blur' | 'gather' | 'hand', THREE.RawShaderMaterial>;
   private readonly uniforms: U;
   private readonly shade: THREE.WebGLRenderTarget;
@@ -75,7 +77,12 @@ class Outside {
     this.inv = place.clone().invert();
     const gl = (this.gl = renderer.getContext() as WebGL2RenderingContext);
     this.clusters = new Clusters(gl, 3.2e6, 9.5e6);
-    this.programs = { shape: Program.acquire(gl, SHAPE_VERTEX, SHAPE_OUT), depth: Program.acquire(gl, SHAPE_VERTEX, DEPTH_FRAGMENT) };
+    this.programs = {
+      shape: Program.acquire(gl, SHAPE_VERTEX, SHAPE_OUT),
+      depth: Program.acquire(gl, SHAPE_VERTEX, DEPTH_FRAGMENT),
+      instShape: Program.acquire(gl, STAMP_VERTEX, STAMP_FRAGMENT),
+      instDepth: Program.acquire(gl, STAMP_VERTEX, DEPTH_FRAGMENT),
+    };
     this.shade = depthOnlyTarget(renderer, SHADE, SHADE, { type: THREE.UnsignedIntType, filter: THREE.LinearFilter, compare: THREE.LessEqualCompare });
     const depth = this.shade.depthTexture!;
     const u: U = (this.uniforms = {
@@ -121,8 +128,17 @@ class Outside {
   async furnish(base: string, saints: (niches: Part['niches']) => Array<{ scan: string; place: THREE.Matrix4; tint: THREE.Vector4 }>): Promise<void> {
     const parts = await Promise.all(PARTS.map(async (n) => need(`${base}dom-out/${n}.json`, (r) => r.json() as Promise<Part>, { priority: 'high' })));
     const pieces = parts.flatMap((p) => p.pieces);
-    const shapes = await Promise.all(pieces.map((p) => this.clusters.load(`${base}dom-out/${p.name}.twg`, 'high')));
-    pieces.forEach((p, i) => { for (const m of p.places) this.setups.push(setup(shapes[i], new THREE.Matrix4().fromArray(m))); });
+    const uniqueNames = [...new Set(pieces.map((p) => p.name))];
+    const [loadedShapes, stamps] = await Promise.all([
+      Promise.all(uniqueNames.map(async (n) => [n, await this.clusters.load(`${base}dom-out/${n}.twg`, 'high')] as const)),
+      Stamps.load(this.gl, `${base}dom-out/stamps.bin`, 'high'),
+    ]);
+    this.stamps = stamps;
+    const shapeByName = new Map(loadedShapes);
+    for (const p of pieces) {
+      const sh = shapeByName.get(p.name)!;
+      for (const m of p.places) this.setups.push(setup(sh, new THREE.Matrix4().fromArray(m)));
+    }
     const who = saints(parts.flatMap((p) => p.niches)), names = [...new Set(who.map((w) => w.scan))];
     const scans = new Map(await Promise.all(names.map(async (n) => [n, await this.clusters.load(`${base}scans/${n}.twg`, 'high')] as const)));
     for (const w of who) this.setups.push(setup(scans.get(w.scan)!, w.place, w.tint));
@@ -259,6 +275,7 @@ class Outside {
     gl.useProgram(p.program);
     p.matrix('uClip', clip);
     this.clusters.draw(this.other, (o) => p.matrix('uPlace', o.place));
+    this.stamps?.draw(look, this.programs.instDepth, clip, 1.5);
     gl.disable(gl.POLYGON_OFFSET_FILL);
     gl.colorMask(true, true, true, true);
     renderer.resetState();
@@ -292,10 +309,12 @@ class Outside {
       gl.enable(gl.POLYGON_OFFSET_FILL);
       gl.polygonOffset(1.3, 3);
       const eye = new THREE.Vector3(...FLOODS[i][0]);
-      this.clusters.select(this.other.clear(), this.setups, { clip, eye, pixels: TILE / 2 / Math.tan((FLOODS[i][2] * Math.PI) / 360), slack: 1.2 });
+      const floodLook: View = { clip, eye, pixels: TILE / 2 / Math.tan((FLOODS[i][2] * Math.PI) / 360), slack: 1.2 };
+      this.clusters.select(this.other.clear(), this.setups, floodLook);
       gl.useProgram(p.program);
       p.matrix('uClip', clip);
       this.clusters.draw(this.other, (o) => p.matrix('uPlace', o.place));
+      this.stamps?.draw(floodLook, this.programs.instDepth, clip, 1.5);
       gl.disable(gl.POLYGON_OFFSET_FILL);
       gl.disable(gl.SCISSOR_TEST);
       gl.colorMask(true, true, true, true);
@@ -330,7 +349,8 @@ class Outside {
         const x = p.x / p.w * 0.5 + 0.5, y = p.y / p.w * 0.5 + 0.5;
         [l, b, r, t] = [Math.min(l, x), Math.min(b, y), Math.max(r, x), Math.max(t, y)];
       }
-    return [Math.max(0, l), Math.max(0, b), Math.min(1, r), Math.min(1, t)];
+    const out: [number, number, number, number] = [Math.max(0, l), Math.max(0, b), Math.min(1, r), Math.min(1, t)];
+    return this.stamps ? this.stamps.expandSpread(clip, NEAR, out) : out;
   }
 
   /** Into `target`, in front of or behind what is there already by its depths. `behind`: the houses that hide it. */
@@ -354,7 +374,8 @@ class Outside {
     const eye = new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld).applyMatrix4(this.inv);
     const view = new THREE.Matrix4().multiplyMatrices(camera.matrixWorldInverse, this.place), p = camera.projectionMatrix.elements, lens = new THREE.Vector2(1 / p[0], 1 / p[5]);
     const straight = new THREE.Matrix4().set(p[0], 0, 0, 0, 0, p[5], 0, 0, 0, 0, -(FAR + NEAR) / (FAR - NEAR), (-2 * FAR * NEAR) / (FAR - NEAR), 0, 0, -1, 0).multiply(view);
-    clusters.select(this.list.clear(), this.unhidden(behind), { clip: straight, eye, pixels: h / 2 / lens.y, slack: 0.9, ask: true });
+    const mainView: View = { clip: straight, eye, pixels: h / 2 / lens.y, slack: 0.9, ask: true };
+    clusters.select(this.list.clear(), this.unhidden(behind), mainView);
     this.count.triangles = this.list.triangles;
     this.count.draws = this.list.n;
     if (!this.list.n) {
@@ -380,6 +401,8 @@ class Outside {
     gl.useProgram(s.program);
     s.matrix('uClip', clip);
     clusters.draw(this.list, (o) => { s.matrix('uPlace', o.place); gl.uniform4f(s.of('uTint'), o.tint.x, o.tint.y, o.tint.z, o.tint.w); });
+    const st = this.stamps?.draw(mainView, this.programs.instShape, clip, 1);
+    if (st) { this.count.triangles += st.triangles; this.count.draws += st.draws; }
     renderer.resetState();
     // the other passes go over that part of the picture only; `bare`: nothing may be left around it from before
     const within = (to: THREE.WebGLRenderTarget, bare = false) => {
@@ -449,6 +472,7 @@ class Outside {
     this.disposed = true;
     this.release();
     this.clusters.dispose();
+    this.stamps?.dispose();
     for (const p of Object.values(this.programs)) p.release();
     this.shade.dispose();
     this.lampShade?.dispose();
