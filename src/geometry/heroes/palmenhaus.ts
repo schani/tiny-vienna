@@ -409,6 +409,27 @@ function pavilion(p: Part, g: Glass, butterflies: boolean) {
     q.box(STONE, s * 1.62 - 0.14, s * 1.62 + 0.14, 9.9, 11.2, zf + 0.05, zf + 0.2);
   }
   q.box(STONE, -2.45, 2.45, 9.4, 11.35, zf - 0.6, zf + 0.05);
+  if (!butterflies) q.detail(0.08, () => {
+    for (let i = -10; i <= 10; i++) {
+      const x = i * 0.392;
+      q.box(ROUGH, x - 0.077, x + 0.077, 8.73, 8.99, zf + 0.12, zf + 0.44, true);
+      q.limb(STONE, [x - 0.088, 8.828, zf + 0.433], [x + 0.088, 8.828, zf + 0.433], 0.066, 0.066, 8);
+    }
+    for (const s of [-1, 1]) {
+      for (const i of range(8)) {
+        const u = i / 7;
+        const x = s * (1.42 + 0.62 * u), y = 10.95 - 1.29 * u, z = zf + 0.64 + 0.12 * Math.sin(u * Math.PI);
+        q.ball(ROUGH, [x, y, z], 0.104 + 0.021 * Math.sin(i * 33), 8);
+        carve(q, STONE, [leaf([[x, y, z], [x + s * 0.104, y - 0.012, z + 0.078],
+          [x + s * 0.163, y - 0.126, z + 0.036]], 0.069)]);
+      }
+    }
+    for (let i = -8; i <= 8; i++) {
+      const x = i * 0.16, h = 9.63 - 0.08 * x * x;
+      for (const t of [-1, 1]) carve(q, STONE, [leaf([[x, h, zf + 0.072], [x + t * 0.071, h + 0.069, zf + 0.159],
+        [x + t * 0.085, h + 0.136, zf + 0.115]], 0.045)]);
+    }
+  });
   // The bowed copper panel hangs between the garland figures (032).
   const plaque = butterflies ? 1.35 : 1.1;
   const edge = (x: number) => 0.16 * (1 - (x / plaque) ** 2);
@@ -1504,6 +1525,66 @@ function nicheBay(p: Part, x: number) {
   for (const s of [-1, 1]) p.on([x + s * 1.75, s > 0 ? 19.2 : 18.7], [x + s * 1.75, s > 0 ? 18.7 : 19.2], (q, l) => q.flat(SAND, 0, l, G, 0, 0));
 }
 
+/** Burggarten 028. Ashlar courses end against the white inclined string in
+ * horizontal steps. Work in a local frame with the garden on the +z side. */
+function fountainCheek(p: Part, len: number, left: number, right: number) {
+  const fromLeft = left > right, sign = fromLeft ? 1 : -1;
+  const x = (d: number) => fromLeft ? d : len - d;
+  const upper = Math.max(left, right), fall = Math.abs(left - right) / len;
+  const colors = ['#b69a77', '#b69e7b', '#baaa8d', '#a99375', '#b69e80', '#b5a186'];
+  const height = 0.243;
+  for (let j = 0; j < 10; j++) {
+    const y = G + 0.404 + j * height;
+    const stop = Math.min(len, (upper - 0.105 - y) / fall);
+    if (stop <= 0.085) break;
+    for (let a = 0, i = 0; a < stop; i++) {
+      const seed = (i * 31 + j * 23 + sign * 7) * 0.89;
+      const w = (i === 0 && j % 2 ? 0.45 : 0.97) + 0.118 * Math.sin(seed);
+      const b = a + w > stop - 0.25 ? stop : a + w;
+      const lo = Math.min(x(a), x(b)), hi = Math.max(x(a), x(b));
+      const z = 0.231 + 0.006 * Math.cos(seed);
+      p.box(colors[(i * 5 + j * 7 + Math.floor(2 + Math.sin(seed))) % colors.length],
+        lo + 0.005, hi - 0.005, y + 0.006, y + height - 0.005, 0.172, z, true);
+      a = b;
+    }
+  }
+  // A beaded sill and pairs of opposed volutes. Each scroll has a recessed
+  // eye, a growing roll and a tail following the rake of the coping.
+  const edge = (d: number, h: number, z: number): V3 => [x(d), upper - d * fall + h, z];
+  for (const h of [-0.085, 0.018, 0.79]) p.limb(STONE, edge(0, h, 0.238), edge(len, h, 0.238), 0.038, 0.038, 8);
+  const count = 4;
+  for (let j = 0; j < count; j++) {
+    const d = (j + 0.5) * len / count;
+    const coil = (t: number): V3 => {
+      const a = Math.PI * (0.55 + 2 * t), r = 0.05 + 0.226 * t;
+      return [x(d + r * Math.cos(a)), upper - fall * d + 1.12 + r * Math.sin(a), 0.218];
+    };
+    const end = coil(1);
+    const draw = (u: V3, v: V3, t: number) => {
+      const shift = (a: V3, z: number, dy = 0): V3 => [a[0], a[1] + dy, z];
+      p.quad(STONE, shift(u, -0.17), shift(v, -0.17), shift(v, 0.21), shift(u, 0.21));
+      const foot = (a: V3) => edge((a[0] - x(0)) * sign, 0.89, 0.21);
+      if (t > 1) {
+        if (sign < 0) p.quad(STONE, foot(u), foot(v), shift(v, 0.21), shift(u, 0.21));
+        else p.quad(STONE, foot(v), foot(u), shift(u, 0.21), shift(v, 0.21));
+      }
+      const r = 0.024 + Math.min(t, 1) * 0.024;
+      p.limb(STONE, u, v, r, r, 6);
+    };
+    p.arc(ROUGH, x(d), upper - fall * d + 1.12, 0, 0.239, -0.17, 0.208, 0, 2 * Math.PI, 26, true);
+    for (let k = 0; k < 32; k++) draw(coil(k / 32), coil((k + 1) / 32), k / 32);
+    let previous = end;
+    for (let k = 1; k <= 12; k++) {
+      const t = k / 12;
+      const q = edge(d + (end[0] - x(d)) * sign - 0.7 * t,
+        1.383 - 0.29 * t - 0.08 * Math.sin(t * Math.PI), 0.218);
+      draw(previous, q, 1 + t);
+      previous = q;
+    }
+    p.limb(STONE, previous, [previous[0], previous[1], -0.17], 0.099, 0.099, 12);
+  }
+}
+
 /** one of the two stairs beside the fountain: down along the wall, round the corner landing, on to the garden */
 function stair(p: Part, s: -1 | 1) {
   const S = STAIR;
@@ -1532,14 +1613,18 @@ function stair(p: Part, s: -1 | 1) {
     leaning(p, STONE, a, b, [Math.max(G, ya - 0.3), Math.max(G, yb - 0.3)], [ya + 0.82, yb + 0.82], 0.42);
     leaning(p, STONE, a, b, [ya + 0.82, yb + 0.82], [ya + 0.96, yb + 0.96], 0.56);
     if (ya === yb) return;
-    const down = ya > yb;
-    const [l, r] = b[0] - a[0] > 0.1 || b[1] - a[1] < -0.1 ? [a, b] : [b, a];
+    const horizontal = Math.abs(b[0] - a[0]) > 0.1;
+    const forward = horizontal ? b[0] > a[0] : a[0] > HALL;
+    const [l, r] = forward ? [a, b] : [b, a];
     p.on(l, r, (q, len) => {
-      for (const k of [0.12, 0.45, 0.78]) {
-        const t = (l === a) === down ? k : 1 - k;
-        const y = (l === a ? ya + (yb - ya) * t : yb + (ya - yb) * t) + 1.0;
-        q.arc(STONE, len * t, y, 0.08, 0.3, -0.24, 0.24, 0, 2 * Math.PI, 24);
-        q.prism(STONE, tail(len * t, y, down === (l === a) ? 1 : -1), -0.2, 0.2);
+      if (horizontal) fountainCheek(q, len, forward ? ya : yb, forward ? yb : ya);
+      else {
+        for (const k of [0.12, 0.45, 0.78]) {
+          const t = forward ? k : 1 - k;
+          const y = ya + (yb - ya) * k + 1.0;
+          q.arc(STONE, len * t, y, 0.08, 0.3, -0.24, 0.24, 0, 2 * Math.PI, 24);
+          q.prism(STONE, tail(len * t, y, forward ? 1 : -1), -0.2, 0.2);
+        }
       }
     });
   };
@@ -1623,7 +1708,47 @@ function base(p: Part) {
   p.run(back, [[0, -0.26], [0.12, -0.2], [0.12, 0], [0, 0.03]], STONE);
 }
 
+/** Burggarten 028. The projection of the four vermiculated courses is
+ * already in the surveyed fountain. The broken lower lips are thin enough
+ * to disappear in the scan, so give each one its own relief strip here. */
+function grotto(p: Part) {
+  const z = 21.8243;
+  const q = new Part();
+  for (const s of [-1, 1]) {
+    for (const y of [0.64, 1.22, 1.8, 2.38]) {
+      const w = 1.736;
+      const edge = (i: number): [V3, V3, V3] => {
+        const u = i / 64, x = s * (1.705 + u * w);
+        const grain = Math.sin(i * 95 + 73 * y + s);
+        const h = 0.088 + 0.057 * grain + 0.029 * Math.cos(i * 22.5);
+        const d = 0.098 + 0.025 * grain;
+        return [[x, y + 0.177, 0.052], [x, y + 0.115, d], [x, y + 0.08 - h, d - 0.011]];
+      };
+      let last = edge(0);
+      for (const i of range(64)) {
+        const next = edge(i + 1), [a, b] = s > 0 ? [last, next] : [next, last];
+        for (let j = 1; j <= 2; j++) q.quad(j === 1 ? '#bfa789' : '#ad9476', a[j], b[j], b[j - 1], a[j - 1], 0.91 + 0.09 * Math.sin(i * 8 + y));
+        last = next;
+      }
+    }
+    // Ribbed scallops radiate from the springing of the arch.
+    for (const i of range(3)) {
+      const a = 0.115 + i * 0.274;
+      const root: V3 = [s * 1.29 * Math.cos(a), 0.88 + 1.29 * Math.sin(a), 0.086];
+      for (let j = -3; j <= 3; j++) {
+        const t = a + j * 0.024, r = 1.55 - 0.007 * j * j;
+        q.limb('#cbb996', root, [s * r * Math.cos(t), 0.88 + r * Math.sin(t), 0.131], 0.008, 0.021, 6);
+      }
+    }
+  }
+  // Rolled inner lip of the pool, just above the water plane at 20 cm.
+  const edge = range(65).map((i): Pt2 => [2.69 * Math.cos(i * Math.PI / 64), 0.15 + 2.50 * Math.sin(i * Math.PI / 64)]);
+  q.run(edge, [[-0.073, 0.234], [-0.055, 0.263], [-0.025, 0.277], [0.035, 0.277], [0.067, 0.259], [0.087, 0.229]], '#bab8ac');
+  p.add(q, HALL, G, z, 0);
+}
+
 function terrace(p: Part) {
+  grotto(p);
   const S = STAIR;
   p.volume(LEVEL, G - 0.1, PAVING, FLAG, SAND);
   // the landing reaches the slab of the fountain's balcony
