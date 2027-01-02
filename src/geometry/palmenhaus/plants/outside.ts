@@ -53,14 +53,14 @@ async function frame(sites: Site[], checkpoint: () => Promise<void>) {
         palm ? h - 0.79 * radius : tree ? h * 0.36 : musa ? h * 0.46 : h * 0.8,
       );
       inner.rod(o, crown, musa ? h * 0.045 : palm ? 0.125 : h * 0.021, 0x857452);
-      if (tree) bud(offset(crown,0,0,h*.33), radius * 0.38, h * 0.182, 0x315f2c);
+      if (tree) bud(offset(crown, 0, 0, h * 0.33), radius * 0.38, h * 0.182, 0x315f2c);
       for (let j = 0; j < (tree ? 8 : palm ? 14 : 8); j++) {
         const a = j * 2.4 + pad(),
           t = j / (tree ? 8 : palm ? 14 : 8),
           d = tree ? 0.71 - 0.43 * t : 0.24 + 0.17 * rnd();
         const p = offset(crown, a, radius * d, tree ? h * (t * 0.376 + 0.145) : t * radius * 0.29);
         if (tree) {
-          leaves.rod(crown,p,h*.008,0x715f45);
+          leaves.rod(crown, p, h * 0.008, 0x715f45);
           bud(p, radius * 0.25, h * 0.093, 0x3d6634);
           for (let i = 0; i < 32; i++)
             leaflet(p, i * 2.4, rnd() * 1.68 - 0.56, radius * (0.34 + 0.29 * rnd()), radius * 0.074, 0x4c7838);
@@ -95,7 +95,14 @@ async function frame(sites: Site[], checkpoint: () => Promise<void>) {
       const spread = kind === 'fern' ? 0.62 : 0.32;
       bud(offset(o, 0, 0, h * 0.39), h * spread * 0.82, h * 0.45, 0x527935);
       for (let i = 0; i < 9; i++)
-        leaflet(offset(o, 0, 0, h * 0.23), i * 2.4, 0.17 + i * 0.14, Math.min(h * (spread + 0.29), (z+9.43)*.98), h * 0.095, 0x709443);
+        leaflet(
+          offset(o, 0, 0, h * 0.23),
+          i * 2.4,
+          0.17 + i * 0.14,
+          Math.min(h * (spread + 0.29), (z + 9.43) * 0.98),
+          h * 0.095,
+          0x709443,
+        );
     }
   }
   function pad() {
@@ -126,10 +133,13 @@ function presence(root: T.Group) {
       shader.uniforms.growth = scale;
       // The city supplies transmitted irradiance through G_LEAF. The
       // paler underside absorbs less of the warm incident light.
-      if(m.defines?.G_LEAF!==undefined){
-        shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      if (m.defines?.G_LEAF !== undefined) {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
           if (!gl_FrontFacing) diffuseColor.rgb *= vec3(1.52,1.19,.86);
-        `);
+        `,
+        );
       }
       shader.vertexShader =
         'uniform float growth;\n' +
@@ -157,7 +167,7 @@ export async function layers(root: T.Group, full: T.Group, sites: Site[], cafe: 
     // Both public thresholds are on the garden side. The wing partition
     // and the rear glazing have no public through route.
     const entrance = cafe ? Math.max(5.09 - z, Math.abs(x + 16.95) - 1.39) : Math.max(1.43 - z, Math.abs(x + 73.3) - 0.87);
-    const near = inside && cafe === (x >= -32.8) ? smooth(entrance, 0, 1.8) : 0;
+    const near = inside && cafe === x >= -32.8 ? smooth(entrance, 0, 1.8) : 0;
     real(smooth(near, 0, 0.75));
     const distant = 1 - smooth(near, 0.17, 1);
     core(distant * (1 - smooth(d, 100, 120)));

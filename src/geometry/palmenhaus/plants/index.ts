@@ -247,9 +247,9 @@ export function garden() {
   }
   for (let i = 0; i < 8; i++) {
     const x = -54.34 + i * 0.35;
-    sites.push({kind:'alocasia',x,y:.828,z:-4.57+.24*R(),h:.49+R()*.47});
-    if(i%2)sites.push({kind:'croton',x,y:.842,z:-4.21,h:1.49+R()*.44});
-    if(i%3)sites.push({kind:'orchid',x,y:.837,z:-5.13,yaw:pi-.4,h:.71+R()*.31});
+    sites.push({ kind: 'alocasia', x, y: 0.828, z: -4.57 + 0.24 * R(), h: 0.49 + R() * 0.47 });
+    if (i % 2) sites.push({ kind: 'croton', x, y: 0.842, z: -4.21, h: 1.49 + R() * 0.44 });
+    if (i % 3) sites.push({ kind: 'orchid', x, y: 0.837, z: -5.13, yaw: pi - 0.4, h: 0.71 + R() * 0.31 });
     sites.push({ kind: 'bromeliad', x, y: 1.36, z: -5.51, h: 0.25 + 0.23 * R() });
   }
   return sites;

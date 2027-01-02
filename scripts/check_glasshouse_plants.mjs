@@ -50,6 +50,82 @@ for (const [name, x, y, z] of [
   console.log(name, result);
   assert(result.triangles <= ({ outside: 60000, outside40: 15000, outside120: 0 }[name] ?? 600000));
 }
+// Test every instance (both inside and outside batches), even if hidden
+// at the current viewing position. Section coordinates are the steelwork
+// survey used by the exterior model, in metres along Z then Y.
+const wing = [
+  [2.6, 0.95],
+  [2.6, 2.3],
+  [2.6, 3.2],
+  [2.1639, 4.7913],
+  [1.7285, 5.8973],
+  [1.1534, 6.9376],
+  [0.4483, 7.8946],
+  [-0.3749, 8.7521],
+  [-1.3023, 9.4956],
+  [-2.3183, 10.1126],
+  [-3.4056, 10.5928],
+  [-4.5461, 10.9279],
+  [-6.0461, 10.9279],
+  [-9.45, 8.35],
+];
+const hall = [
+  [5.05, 8.2],
+  [4.9929, 9.0987],
+  [4.8225, 9.983],
+  [4.5415, 10.8386],
+  [4.1545, 11.6518],
+  [3.6676, 12.4094],
+  [3.0888, 13.0993],
+  [2.4273, 13.7103],
+  [1.6938, 14.2328],
+  [0.9, 14.6581],
+  [0.9, 15.1081],
+  [0.5048, 16.1331],
+  [-0.575, 16.8835],
+  [-2.05, 17.1581],
+  [-3.525, 16.8835],
+  [-4.6048, 16.1331],
+  [-5.0, 15.1081],
+  [-5.0, 14.6581],
+  [-5.7938, 14.2328],
+  [-6.5273, 13.7103],
+  [-7.1888, 13.0993],
+  [-7.7676, 12.4094],
+  [-8.2545, 11.6518],
+  [-8.6415, 10.8386],
+  [-8.9225, 9.983],
+  [-9.0929, 9.0987],
+  [-9.15, 8.2],
+];
+g.traverse((m) => {
+  if (!m.isInstancedMesh) return;
+  const v = m.geometry.attributes.position,
+    matrix = m.instanceMatrix.array;
+  for (let j = 0; j < m.count; j++) {
+    const k = 16 * j;
+    const roof = matrix[k + 12] < -32.8 ? wing : hall;
+    for (let i = 0; i < v.count; i++) {
+      const a = v.getX(i),
+        b = v.getY(i),
+        c = v.getZ(i);
+      const dot = (o) => a * matrix[k + o] + b * matrix[k + o + 4] + c * matrix[k + o + 8] + matrix[k + o + 12];
+      const x = dot(0),
+        y = dot(1),
+        z = dot(2);
+      let height = 0;
+      for (let n = 1; n < roof.length; n++) {
+        const [u, h] = roof[n - 1],
+          [w, t] = roof[n];
+        if (u > z && z >= w) {
+          height = t + ((h - t) * (z - w)) / (u - w);
+          break;
+        }
+      }
+      if (!(y <= height && x >= -69.15 && x <= -1.1)) assert.fail(m.name + ' outside glazing at ' + [x, y, z]);
+    }
+  }
+});
 let peak = 0,
   site = [];
 for (let x = -69; x <= -2; x++)

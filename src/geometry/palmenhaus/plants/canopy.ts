@@ -108,10 +108,20 @@ export function undergrowth(b: Batch, m: Surface, site: Site) {
     return;
   }
   if (kind === 'moss') {
-    for(let i=0;i<5;i++){
-      const p=offset(o,R()*tau,r*R()*.77,h*R()*.32);
-      b.put('moss',()=>new T.SphereGeometry(1,7,4),b.solid,p,new V(.63*r,h,.49*r),new T.Quaternion().setFromAxisAngle(new V(0,1,0),i),[0x596f2c,0x8b9341,0x687534][i%3],.74+.44*R());
-      for(let j=0;j<4;j++)leaf(b,m,'lance',0,offset(p,j,r*.18,h*.85),j,.6+R(),0,h*.37,h*.095,0x9da842);
+    for (let i = 0; i < 5; i++) {
+      const p = offset(o, R() * tau, r * R() * 0.77, h * R() * 0.32);
+      b.put(
+        'moss',
+        () => new T.SphereGeometry(1, 7, 4),
+        b.solid,
+        p,
+        new V(0.63 * r, h, 0.49 * r),
+        new T.Quaternion().setFromAxisAngle(new V(0, 1, 0), i),
+        [0x596f2c, 0x8b9341, 0x687534][i % 3],
+        0.74 + 0.44 * R(),
+      );
+      for (let j = 0; j < 4; j++)
+        leaf(b, m, 'lance', 0, offset(p, j, r * 0.18, h * 0.85), j, 0.6 + R(), 0, h * 0.37, h * 0.095, 0x9da842);
     }
     return;
   }

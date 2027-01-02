@@ -20,7 +20,9 @@ export type Site = {
     | 'papaya'
     | 'lettuce'
     | 'bromeliad'
-    | 'alocasia' | 'croton' | 'basket';
+    | 'alocasia'
+    | 'croton'
+    | 'basket';
   x: number;
   y: number;
   z: number;
@@ -100,22 +102,48 @@ export async function foliage(b: Batch, sites: Site[]) {
           0.72 + R() * 0.48,
         );
       }
-    } else if(kind==='alocasia'){
-      const m=await paint('alocasia');
-      for(let i=0;i<9;i++){
-        const a=2.4*i+R()*.51,t=i/9;
-        const tip=offset(o,a,(.15+.16*R())*(1-.47*t),h*(.49+.47*t));
-        b.rod(o,tip,.0067,0x738343);
-        const l=.30+.15*R();
-        leaf(b,m,'alocasia',i%4,tip,a,.72*t-.28-R()*.37,R()*1.19-.61,l,l*(.64+.22*R()),0x68964d,.75+R()*.52);
+    } else if (kind === 'alocasia') {
+      const m = await paint('alocasia');
+      for (let i = 0; i < 9; i++) {
+        const a = 2.4 * i + R() * 0.51,
+          t = i / 9;
+        const tip = offset(o, a, (0.15 + 0.16 * R()) * (1 - 0.47 * t), h * (0.49 + 0.47 * t));
+        b.rod(o, tip, 0.0067, 0x738343);
+        const l = 0.3 + 0.15 * R();
+        leaf(
+          b,
+          m,
+          'alocasia',
+          i % 4,
+          tip,
+          a,
+          0.72 * t - 0.28 - R() * 0.37,
+          R() * 1.19 - 0.61,
+          l,
+          l * (0.64 + 0.22 * R()),
+          0x68964d,
+          0.75 + R() * 0.52,
+        );
       }
-    }else if(kind==='croton'){
-      const m=await paint('oval');
-      const tip=offset(o,R()*6,.13,h*.91);
-      b.rod(o,tip,.014,0x674a2e);
-      for(let i=0;i<27;i++){
-       const t=i/27;
-       leaf(b,m,'lance',i%3,o.clone().lerp(tip,.28+t*.72),i*2.4+R()*.4,t*1.43-.31,.16+.38*R(),.26+R()*.18,.08+.04*R(),[0xcd642e,0xb79a33,0x938437,0xa74725][i%4]);
+    } else if (kind === 'croton') {
+      const m = await paint('oval');
+      const tip = offset(o, R() * 6, 0.13, h * 0.91);
+      b.rod(o, tip, 0.014, 0x674a2e);
+      for (let i = 0; i < 27; i++) {
+        const t = i / 27;
+        leaf(
+          b,
+          m,
+          'lance',
+          i % 3,
+          o.clone().lerp(tip, 0.28 + t * 0.72),
+          i * 2.4 + R() * 0.4,
+          t * 1.43 - 0.31,
+          0.16 + 0.38 * R(),
+          0.26 + R() * 0.18,
+          0.08 + 0.04 * R(),
+          [0xcd642e, 0xb79a33, 0x938437, 0xa74725][i % 4],
+        );
       }
     } else if (kind === 'pothos') {
       const m = await paint(kind),
@@ -126,7 +154,7 @@ export async function foliage(b: Batch, sites: Site[]) {
           d = yaw + Math.sin(t * 9) * 0.51,
           angle = d + (i % 2 ? 1 : -1) * (0.73 + 0.85 * R()),
           p = offset(o, d, y < 1.2 ? 0.047 - 0.205 * Math.min(1, (t * h) / 1.96) : 0.05, h * t);
-        const l = (r ?? .14)*(.31+.59*R()+.1*t),
+        const l = (r ?? 0.14) * (0.31 + 0.59 * R() + 0.1 * t),
           tip = offset(p, angle, l * 0.28, l * 0.19);
         b.rod(a, p, 0.009, 0x64763a);
         b.rod(p, tip, 0.004, 0x819947);
@@ -141,7 +169,7 @@ export async function foliage(b: Batch, sites: Site[]) {
           i % 4,
           tip,
           angle,
-          -.07-R()*.99,
+          -0.07 - R() * 0.99,
           (R() - 0.5) * 1.18,
           l,
           l * 0.84,

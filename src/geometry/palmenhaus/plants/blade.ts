@@ -13,7 +13,7 @@ export function blade(kind: Blade, variant: number) {
     rgb: number[] = [];
   const banana = kind === 'banana',
     fern = kind === 'fern',
-    heart = kind === 'pothos'||kind==='alocasia',
+    heart = kind === 'pothos' || kind === 'alocasia',
     long = kind === 'palm';
   const n = banana ? 52 : fern ? 34 : heart ? 15 : long ? 5 : 4,
     w = banana ? 5 : fern ? 4 : heart ? 4 : 1;
@@ -64,7 +64,7 @@ export function blade(kind: Blade, variant: number) {
             edge * (fern ? 0.015 : 0.006) * wave -
             drop * f * f * width;
           pos.push(x + skew * 0.14 * t * t, y, z);
-          uv.push((1 + u) / 2, kind==='pothos' ? 0.58 * t + variant * 0.133 : t);
+          uv.push((1 + u) / 2, kind === 'pothos' ? 0.58 * t + variant * 0.133 : t);
           const light = (0.63 + 0.37 * Math.sin(t * 2.1)) * (j === 0 ? 1.14 : 1);
           if (dry) rgb.push(1.34, 0.61, 0.18);
           else rgb.push(light, light, light);
