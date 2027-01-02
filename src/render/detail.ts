@@ -1,4 +1,4 @@
-import { coarsePiece, kerbBand, type StreetEye } from './streetView';
+import { boxEdge, coarsePiece, kerbBand, type StreetEye } from './streetView';
 import * as THREE from 'three';
 import type { Lod } from '../geometry/mergeStatic';
 import { breath, due } from './breath';
@@ -78,7 +78,7 @@ export interface Detail {
   ready: Promise<void>;
 }
 
-interface Building { box: THREE.Box3; sum: number; area: number; error: number; coarse: boolean; eye?: StreetEye }
+interface Building { box: THREE.Box3; sum: number; area: number; error: number; coarse: boolean; edge: number; eye?: StreetEye }
 interface KerbStep { box: THREE.Box3; far: boolean; gone: boolean; eye?: StreetEye }
 interface Split {
   mesh: THREE.Mesh;
@@ -504,7 +504,7 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
           const own = pieces.get(piece[0]) ?? [];
           own[piece[1]] = s;
           if (shape.area && shape.coarse) {
-            const building = buildings.get(piece[0]) ?? { box: new THREE.Box3(), area: 0, sum: 0, error: 0, coarse: false };
+            const building = buildings.get(piece[0]) ?? { box: new THREE.Box3(), area: 0, sum: 0, error: 0, coarse: false, edge: 0 };
             buildings.set(piece[0], building);
             s.building = building;
             const scale = mesh.matrixWorld.getMaxScaleOnAxis(), area = shape.area * scale ** 2;
@@ -656,9 +656,10 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
         }
         for (const s of splits) {
           const b = s.building;
-          if (b && v.walk && s.near.length && b.eye !== v.walk) {
+          if (b && v.walk && b.eye !== v.walk) {
             b.eye = v.walk;
-            b.coarse = coarsePiece(b.box, b.error, b.coarse, v.walk);
+            b.edge = boxEdge(b.box, v.walk);
+            if (s.near.length) b.coarse = coarsePiece(b.box, b.error, b.coarse, v.walk);
           }
           const k = s.kerb;
           let stepWidth = width;
@@ -673,7 +674,8 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
           // Both sides of the street depth split must use the same
           // triangles, including the fine pieces of window frames.
           const coarse = v.walk && b ? b.coarse : isFar;
-          const fine = (k && v.walk && !k.box.isEmpty() ? !!s.mesh.userData.fine && k.gone : s.mesh.userData.fine * (v.walk && b ? (coarse ? 9 : 60) : v.sharpness) < 1) || (!!s.lod && (pixel <= s.lod.over || pixel > (s.lod.upTo ?? Infinity)));
+          const bSharp = v.walk && b ? Math.min(coarse || !s.near.length ? 9 : 60, v.walk.focal / Math.max(1, b.edge)) : v.sharpness;
+          const fine = (k && v.walk && !k.box.isEmpty() ? !!s.mesh.userData.fine && k.gone : s.mesh.userData.fine * bSharp < 1) || (!!s.lod && (pixel <= s.lod.over || pixel > (s.lod.upTo ?? Infinity)));
           const { off } = s.mesh.userData;
           // Adopted scans keep their own mesh. Their empty near list would
           // otherwise select the second reduction even in the close camera.
