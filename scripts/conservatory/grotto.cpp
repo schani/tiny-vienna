@@ -106,17 +106,27 @@ Sample nursery(P p, bool base) {
   F cap = 5.54f + .36f * noise(x * 5, 1, z * 5);
   d = max({d, .67f - y, y - cap});
   if (base) return {d};
-  F split = sq(sat(1.5f * (cosf(36 * a + 3.8f * wave + sinf(a * 8 + y)) - .33f)));
-  F fork = sat(cosf(58 * a + 4 * wave + y) - .24f);
+  // Broad plates divide as they follow the grain. The primary crack
+  // changes direction at a knot and rejoins the shallower lateral cut.
+  F drift = noise(6 * x, y * 1.23f, 6 * z);
+  F phase = 37 * a + 3.7f * wave + 1.2f * drift + sinf(a * 9 + y);
+  F split = sat((cosf(phase) - .52f) * 2.1f);
+  F fork = sat((cosf(phase + 3.7f * drift + .65f) - .64f) * 2.78f);
+  F groove = max(split, .74f * fork);
   F grain = scan(p, {x, 0, z}, 1);
-  F edge = 2.78f + .19f * noise(x * 7, z * 7, 1) + .09f * noise(25 * x, 25 * z, 1);
-  F exposed = sat((edge - y) * 22) * sat((.49f - fabsf(lateral)) * 14) *
+  F fibres = noise(34 * lateral, 0, 1);
+  F edge = 2.84f + .19f * noise(x * 7, z * 7, 1) + .105f * fibres;
+  F exposed = sat((edge - y) * 32) * sat((.49f - fabsf(lateral)) * 14) *
               sat((-.63f * x - .78f * z) * 9);
-  F core = sat((edge - .46f - y + .093f * noise(x * 19, 0, z * 19)) * 17);
-  F gouge = .11f + .15f * core + .066f * noise(x * 17, y * 2, z * 17);
-  d += mix(.034f * split + .018f * fork, gouge, exposed) - .052f * grain;
+  // Leave narrow hanging splinters under the torn lip. Open the rot
+  // pocket into a deeper cavity below the band of sound heartwood.
+  F ends = edge - .38f + .15f * fibres + .074f * noise(56 * lateral, 0, 0);
+  F core = sat((ends - y) * 38);
+  F gouge = .107f + .19f * core + .038f * fibres + .035f * noise(x * 17, y * 2, z * 17);
+  d += mix(.042f * groove, gouge, exposed) - .042f * grain;
   d = max(d, .67f - y);
-  return {d, 1, .51f * split + .71f * exposed * core, grain, foot * .42f, exposed * (1 - .78f * core)};
+  F shadow = exposed * (.36f * sat(-fibres) + 1.39f * core);
+  return {d, 1, max(1.41f * groove, shadow), grain, foot * .32f, exposed * (1 - .86f * core)};
 }
 Sample field(P p, bool base = false) {
   if (p.x > 7) return nursery(p, base);
@@ -348,6 +358,11 @@ int vertex(P p) {
            sat(3.33f - p.y);
   F light = (1 - .66f * h.wet) * (1 - .51f * h.seam) * (1 - .72f * dark) *
             (.96f + .18f * h.grain + .14f * noise(3 * p.x, 2 * p.y, 3 * p.z));
+  if (p.x > 7) {
+    // The outer plates face the glass. The bottom of each narrow
+    // fissure receives little of the diffuse sky above the nursery.
+    light *= 1.08f + .21f * h.grain - .47f * sat(h.seam);
+  }
   // Sample the scans in the same frames as the displacement. Retain
   // the measured channel ratios. Fine contrast is added in the shader.
   auto gradient = [&](P d) {
