@@ -80,3 +80,5 @@ try {
   await stop();
   rmSync(dir, { recursive: true, force: true });
 }
+// As in check_edges, the render modules keep handles after the last draw.
+process.stdout.write('', () => process.exit(process.exitCode ?? 0));
