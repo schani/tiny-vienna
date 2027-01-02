@@ -216,10 +216,11 @@ export const FOUNTAINS: Record<string, Fountain> = {
     ],
   },
   'palmenhaus-brunnen': {
-    water: [['#5d6a5b', '#46534a'], ['#5d6a5b', '#2f3a32']],
+    water: [['#536038', '#384423'], ['#46532d', '#2c3817']],
+    lively: 0.48,
     jets: Array.from({ length: 75 }, (_, i) => {
       const a = Math.PI * ((i + 1.5) / 77), odd = Math.sin(i * 5.7);
-      return { from: [Math.cos(a) * 1.6, 0.86, 0.2 + Math.sin(a) * 1.03] as V3, v: [Math.cos(a) * 0.12, 0, Math.sin(a) * 0.12] as V3, r: 0.018 + 0.009 * odd, breaks: 0.72 + 0.21 * odd, white: 0.44, spray: 1 };
+      return { from: [Math.cos(a) * 1.6, 0.86, 0.2 + Math.sin(a) * 1.03] as V3, v: [Math.cos(a) * 0.12, 0, Math.sin(a) * 0.12] as V3, r: 0.005 + 0.0031 * odd, breaks: 0.65 + 0.3 * odd, white: 0.28, spray: 1, rings: 0.13 };
     }),
   },
   'delphin-links': { water: BOWLS, jets: [...curtain(2, [-1.13, 3.08, 0.35], [-1.13, 3.08, 0.5], [-0.12, 0, 0.05], { r: 0.005 }), { from: [0.35, 3.08, 0.78], v: [0, 0, 0.12], r: 0.005, breaks: 0.2, spray: 8 }], lively: 0.7 },

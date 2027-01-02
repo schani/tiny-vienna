@@ -1774,6 +1774,14 @@ function grotto(p: Part) {
       }
     }
   }
+  // Angular river stones heaped behind the spillway, leaving the lip clear.
+  for (let i = 0; i < 39; i++) {
+    const a = Math.sin(i * 43.27), b = Math.cos(i * 9.81), k = Math.sin(i * 7.14);
+    const x = a * 1.05, y = 1.112 + 0.088 * (1 - a * a) + 0.027 * k;
+    const r = 0.06 + 0.036 * b;
+    q.limb(['#776757', '#9c8a6d', '#b3a99e', '#837464'][i % 4], [x, y - 0.073, 0.31 + 0.26 * b],
+      [x + 0.047 * k, y + 0.039, 0.33 + 0.26 * b], r * 1.28, r * 0.73, 6);
+  }
   // Rolled inner lip of the pool, just above the water plane at 20 cm.
   const edge = range(65).map((i): Pt2 => [2.69 * Math.cos(i * Math.PI / 64), 0.15 + 2.50 * Math.sin(i * Math.PI / 64)]);
   q.run(edge, [[-0.073, 0.234], [-0.055, 0.263], [-0.025, 0.277], [0.035, 0.277], [0.067, 0.259], [0.087, 0.229]], '#bab8ac');

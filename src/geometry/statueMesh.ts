@@ -217,6 +217,16 @@ export function statueMesh(bin: ArrayBuffer, l: StatueLod, sink = 0.08, finish: 
         lin[i] = Math.min(65535, lin[i] * 1.31 * k);
         lin[i + 1] *= 1.01 * k;
         lin[i + 2] *= 0.72 * k;
+      } else if (z < -0.022 && y > 1.02 && y < 2.04 && x < 1.32) {
+        // The niche is lined with coloured fragments. Group the scan
+        // samples in radial courses on the quarter-sphere of the vault.
+        const angle = Math.atan2(y - 1.02, l.c[0] + pos[i] * l.s);
+        const row = Math.floor(Math.hypot(x, y - 1.02) * 5);
+        const sector = Math.floor((angle + row * 0.16) * (row + 1.7));
+        const k = 0.5 + 0.5 * Math.sin(22 * sector + row * 45);
+        lin[i] *= 0.76 + 0.61 * k;
+        lin[i + 1] *= 1.17 - 0.1 * k;
+        lin[i + 2] *= 0.63;
       } else if (x < 1.61 && y < 0.96) {
         const moss = Math.max(0, 1 - Math.abs(y - 0.217) / 0.082);
         lin[i] *= 0.53 - 0.22 * moss;
