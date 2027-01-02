@@ -1,0 +1,82 @@
+// node scripts/check_passage_parcels.mjs
+// Use the worker's material registry in the same bundle as the geometry.
+// A direct render cannot detect a shader hook that cannot cross to the page.
+import './drawn_models.mjs'; // headless canvas for the kit
+import { build, stop } from 'esbuild';
+import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { groundFiles } from './relief.mjs';
+import assert from 'node:assert/strict';
+
+const rows = JSON.parse(readFileSync('src/geometry/throughWays.json', 'utf8'));
+const dir = mkdtempSync(join(tmpdir(), 'passage-parcels-'));
+try {
+  await build({
+    stdin: {
+      resolveDir: join(process.cwd(), 'src/geometry'),
+      contents: `
+        export { Group } from 'three';
+        export { ways } from './throughWays';
+        export { throughHall } from './throughHalls';
+        export { frontMeshes } from './fronts/build';
+        export { pack, unpack } from './parcel';
+        export { courtIvy } from './orderCourt';
+        export { lanePlants, blutEntry } from './blutEntry';
+        export { museumFront } from './museumPassage';
+      `,
+    },
+    bundle: true,
+    format: 'esm',
+    platform: 'node',
+    outfile: join(dir, 'test.mjs'),
+    plugins: [
+      await groundFiles(process.cwd()),
+      {
+        name: 'all-passages',
+        setup(b) {
+          // No edits to the approval ledger, even on failure.
+          b.onLoad({ filter: /\/throughWays\.json$/ }, () => ({
+            loader: 'json',
+            contents: JSON.stringify(rows.map((w) => ({ ...w, approved: true }))),
+          }));
+        },
+      },
+    ],
+  });
+  const M = await import(join(dir, 'test.mjs'));
+  assert.equal(M.ways.length, rows.length);
+  let materials = 0, meshes = 0;
+  const seen = new Set();
+  for (const [i, way] of M.ways.entries()) {
+    try {
+      const group = new M.Group(), part = M.throughHall(way);
+      if (way.finish === 'orderCourt') group.add(...M.courtIvy(part, 0, way));
+      if (way.osm === M.blutEntry) group.add(...M.lanePlants(0, way));
+      if (way.finish === 'zwettl') assert(M.museumFront(part, 0, 6.99, 5.62));
+      const { list, lit } = M.frontMeshes([{ part, index: 0 }]);
+      assert(list.length, 'empty passage');
+      group.add(...list);
+      const { parcel } = M.pack(group, lit, false);
+      meshes += parcel.meshes.length;
+      materials += parcel.materials.length;
+      // Round-trip the two texture-free materials that first failed the
+      // bake. Unrelated stock textures stay in the worker in this test.
+      const tea = parcel.materials.filter((m) => m.recipes.some(([name]) => name === 'teaLight'));
+      if (tea.length) {
+        const { materials: restored } = M.unpack({ ...parcel, materials: tea, geometries: [], meshes: [], textures: [] });
+        for (const m of restored) {
+          assert(m.customProgramCacheKey(), 'lost shader when unpacking');
+          seen.add('TEA_VAULT' in m.defines ? 'vault' : 'floor');
+        }
+      }
+    } catch (cause) {
+      throw new Error('Cannot pack row ' + i + ', OSM ' + way.osm + ' (' + way.houses.join(', ') + ')', { cause });
+    }
+  }
+  assert.deepEqual([...seen].sort(), ['floor', 'vault']);
+  console.log(rows.length, 'passages,', meshes, 'meshes,', materials, 'packed materials, both tea lighting recipes');
+} finally {
+  await stop();
+  rmSync(dir, { recursive: true, force: true });
+}
