@@ -8,7 +8,7 @@ import { readdir, readFile, unlink } from 'node:fs/promises';
 import { build, stop } from 'esbuild';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { stepSurvey } from './step_survey.mjs';
+import { stepSurvey, surveyFloors } from './step_survey.mjs';
 import { landmarkWalks } from './walks.mjs';
 import { GROUND, groundFiles, layGround } from './relief.mjs';
 import { openModels, grow, mockCanvas } from './walk_models.mjs';
@@ -407,13 +407,14 @@ const osm = JSON.parse(
       '-c',
       `
 import math,json,xml.etree.ElementTree as ET
-nodes,gates,ways={},{},[]
+nodes,gates,ways,doors={},{},[],set()
 for _,e in ET.iterparse('scripts/raw_osm_wide.xml'):
  if e.tag not in ('node','way'): continue
  t={a.get('k'):a.get('v') for a in e.findall('tag')}
  i=e.get('id')
  if e.tag=='node':
   nodes[i]=[round((float(e.get('lon'))-16.37)*111195*math.cos(math.radians(48.2061)),2),round((48.2061-float(e.get('lat')))*111195,2)]
+  if t.get('entrance') and t['entrance'] not in ('no','service','emergency','exit') and t.get('access') not in ('no','private'): doors.add(i)
   if t.get('barrier') in ('gate','entrance') or t.get('entrance')=='yes': gates[i]=t.get('barrier','entrance')
  elif t.get('highway') in ('footway','pedestrian','steps','path','living_street') or t.get('tunnel')=='building_passage':
   if t.get('foot')!='no' and t.get('access') not in ('private','no') and t.get('area')!='yes' and not t.get('layer','0').startswith('-'):
@@ -421,7 +422,7 @@ for _,e in ET.iterparse('scripts/raw_osm_wide.xml'):
    for a,b in zip(ids,ids[1:]):
     if a in nodes and b in nodes:
      k=a if a in gates else b
-     ways.append([gates.get(k,t.get('tunnel',t.get('highway'))),i+'/'+k,[nodes[a],nodes[b]],t.get('indoor')=='yes'])
+     ways.append([gates.get(k,t.get('tunnel',t.get('highway'))),i+'/'+k,[nodes[a],nodes[b]],t.get('indoor')=='yes',t.get('highway')=='steps',a in doors,b in doors])
  e.clear()
 print(json.dumps(ways))
 `,
@@ -429,7 +430,11 @@ print(json.dumps(ways))
     { maxBuffer: 32 << 20 },
   ),
 );
-if (stepSurvey(osm.filter(([kind]) => kind === 'steps').map(e => e.slice(1)), ss, M, trace, list, ground)) process.exitCode = 1;
+// A gate or entrance tag can hide a steps way in the route statistics.
+const flights = osm.filter((e) => e[4]);
+if (stepSurvey(flights.map((e) => e.slice(1)), ss, M, trace, list, ground)) process.exitCode = 1;
+
+if (surveyFloors(osm, M, grid, ground, stops, list)) process.exitCode = 1;
 for (const kind of new Set(osm.map((e) => e[0])))
   survey(
     kind,

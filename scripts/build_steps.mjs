@@ -149,7 +149,31 @@ for (const key of keys) {
   }
   // where there is room for a body, and parts of some size
   const near = (m, r) => { const d = far(m, w, h); return m.map((_, k) => (d[k] <= r / RES ? 1 : 0)); };
-  const high = Uint8Array.from(at, (y, k) => (y > street(k) + OVER ? 1 : 0)), core = near(near(high.map((v, k) => (v || at[k] === at[k] ? 0 : 1)), 0.3).map((v, k) => (v || !high[k] ? 0 : 1)), 0.45);
+  const high = Uint8Array.from(at, (y, k) => (y > street(k) + OVER ? 1 : 0));
+  // The terrain survey sometimes includes the landing itself. Classifying
+  // by clearance alone punches a street-shaped hole through a single slab
+  // (Justizpalast, OSM 337691245). Follow the model's horizontal surface
+  // from its exposed edge across the flush part. Require both floods:
+  // the actual relief must still admit a body and the flat-datum pass must
+  // see the same floor. Never bridge a wall, a missing slab or a riser.
+  const flush = [];
+  const connect = (k, y) => {
+    if (high[k] || !(Math.abs(at[k] - y) <= OVER && Math.abs(level[k] - y) < 0.005)) return;
+    high[k] = 1;
+    flush.push(k);
+  };
+  const spread = (k) => {
+    const y = level[k], i = k % w;
+    if (!(y > 0.2 + OVER)) return;
+    if (i) connect(k - 1, y);
+    if (i < w - 1) connect(k + 1, y);
+    if (k >= w) connect(k - w, y);
+    if (k + w < high.length) connect(k + w, y);
+  };
+  for (let k = 0; k < high.length; k++) if (high[k] && Math.abs(at[k] - level[k]) < 0.005) spread(k);
+  for (let n = 0; n < flush.length; n++) spread(flush[n]);
+  if (flush.length) console.log(key, flush.length, 'flush landing samples');
+  const core = near(near(high.map((v, k) => (v || at[k] === at[k] ? 0 : 1)), 0.3).map((v, k) => (v || !high[k] ? 0 : 1)), 0.45);
   const raised = high.map((v, k) => v & core[k]);
   let area = 0, most = 0;
   for (const cells of parts(raised, w, h)) {

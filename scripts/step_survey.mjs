@@ -48,7 +48,13 @@ export function stepSurvey(ways, ss, M, trace, list, ground) {
   // surveyed approaches in check_flights.mjs and test the vertical change.
   const burg = (x, z) => [-379.86 + x * 0.74571 + z * 0.66628, 72.92 - x * 0.66628 + z * 0.74571];
   const rathaus = (x, z) => [-871 + x * 0.19219 + z * 0.98136, -514 - x * 0.98136 + z * 0.19219];
+  // Schmerlingplatz, photo reference/landmarks/justizpalast/b7bc1851.jpg.
+  // The square is 0.85 m below datum; eleven 15 cm rises lead to the
+  // 0.80 m platform and the three five-riser flights start there.
+  const angle = 2.296178844979287, c = Math.cos(angle), s = Math.sin(angle);
+  const justice = (x, z) => [-916.16 + x * c + z * s, -65.805 - x * s + z * c];
   const paths = [
+    ...[-4.02, 0, 4.02].map((x) => ['Justizpalast portico ' + x, 0.71, [justice(x, 8.1), justice(x, 3.34)]]),
     // Between the handrail and the quay wall. The OSM line itself hits
     // the wall where the last treads turn onto the landing.
     ['Marienbrücke (133677637)', 5.8, [[521.8538, -680.4155], [507.3038, -688.5555]]],
@@ -148,4 +154,61 @@ export function stepSurvey(ways, ss, M, trace, list, ground) {
   }
   console.log(paths.length * 2, 'stair walks,', failures, 'failures');
   return failures;
+}
+
+// These OSM way/node pairs meet the baked landmark stairs. Keep the
+// identities so a vanished flight cannot be masked by a new one elsewhere.
+const bakedApproaches = [
+  '28928257/318007277', '28928258/318007278', '28928259/318007280', '28928260/318007281',
+  '28928261/318007283', '29065324/319712307', '91858420/8524702057', '91858420/3555399699',
+  '96144851/1114044095', '107740161/1114044138', '107740163/1237716052', '256823928/2624554944',
+  '353060498/3588407420', '353060500/3443557034', '564399594/5437938528', '564399596/5437938537',
+  '1583639926/3520224256', '9331882/5316582341', '9331892/5316582198', '550448239/5316582205',
+  '550448253/5316582362', '1578510187/10847124925', '1578510189/10847124923', '337691243/3447567452',
+  '337691245/3447567449', '810158079/7574517261', '810158079/7574517263', '810158079/7574517264',
+  '810158079/7574517265', '810158079/7574517266', '810158079/7574517267', '810158079/7574517268',
+  '810158079/7574517269', '810158079/7574517270', '810158079/7574517271', '810158079/7574517272',
+  '1037407855/9556610688', '1037407856/9556610712', '1037407856/9556610688',
+];
+
+// Check the actual floor under public flights and the last two metres
+// before doors, at the resolution of steps.bin. An OPEN apron in the
+// bake supports street level even where the building footprint is solid.
+export function surveyFloors(osm, M, grid, ground, stops, list) {
+  const expected = new Set(bakedApproaches);
+  let surveyed = 0, approaches = 0, supported = 0, detours = 0, missing = 0;
+  for (const [, id, [a, b], , stairs, start, end] of osm) {
+    if ((!stairs && !start && !end) || M.edgeDepth(...a) < 0 || M.edgeDepth(...b) < 0) continue;
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (stairs) surveyed++;
+    if (start || end) approaches++;
+    let baked = false, wall = false, gap;
+    for (let j = 0, n = Math.max(1, Math.ceil(length / 0.125)); j <= n; j++) {
+      const t = j / n;
+      if (!stairs && !(start && t * length <= 2) && !(end && (1 - t) * length <= 2)) continue;
+      const x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t;
+      const floor = M.belowAt(x, z);
+      if (floor?.kind === 'steps') baked = true;
+      if (floor?.kind === 'wall') wall = true;
+      if (!floor && !(M.belowFree(x, z, ground(x, z)) ?? grid.canWalk(x, z))) gap ??= [x, z];
+    }
+    // Other ways use street level or a separate model (e.g. station
+    // stairs), tested by stepSurvey and the bidirectional route checks.
+    if (!baked) continue;
+    expected.delete(id);
+    supported++;
+    if (list) console.log('Baked approach', id, stairs ? 'flight' : 'door');
+    if (!gap) continue;
+    // A mapped centreline can run through a rail or escalator. Require
+    // both a real wall in the model and a separately documented route.
+    if (wall && stops[id]) {
+      detours++;
+      continue;
+    }
+    console.error('Missing baked landing', id, gap);
+    missing++;
+  }
+  console.log('Floor survey', surveyed, 'step segments,', approaches, 'door approaches,', supported, 'on baked stairs,', detours, 'documented detours,', missing, 'gaps');
+  if (expected.size) console.error('Lost baked approaches', [...expected]);
+  return missing + expected.size;
 }
