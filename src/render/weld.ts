@@ -501,7 +501,17 @@ export function shape({ id, index, parts: [first, ...rest], near, coarse }: Task
   ];
   const result: Result = { id, layout, constants, near: null, coarse: null };
   if (near) result.near = weld(position, buffers, index, near.tile);
-  if (coarse) {
+  if (coarse?.walls && parts.some(p => p.name === 'aShop')) {
+    // Glazing consists of individual sheets with independent room
+    // coordinates. Clustering across their borders trades a pair of
+    // rectangles for a triangle. Keep the borders for meshoptimizer:
+    // coplanar interiors then reduce further than after grid snapping.
+    let area = 0;
+    for (let i = 0; i < position.length; i += 9) area += Math.sqrt(areaSquared(position, i));
+    result.area = area;
+    result.error = 0;
+    result.coarse = weld(position, buffers, index, coarse.tile);
+  } else if (coarse) {
     const paint = coarse.walls && !index && parts.find(p => p.name === 'color' && p.stride === 4 && !p.offset);
     const colour = paint && paint.array instanceof Uint16Array ? paint.array : undefined;
     const { pos, source, error, area } = coarsen(position, coarse.cell, !!coarse.walls, colour);

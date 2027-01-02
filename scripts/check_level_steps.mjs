@@ -6,6 +6,8 @@
  * Add --masonry to levels.mjs for a fast 64-case grid alignment test.
  * Use a separate cache for each capture. With an existing capture omit URL. ORIGINAL=1 uses the captured coarse
  * geometry. RAW=1 omits meshoptimizer and quantisation.
+ * SHOPS=1 splits timber and glazing by building and piece, keeping the
+ * parent piece's actual transition distance. The number after # is aBld.
  * Capture requires Playwright (or LEVEL_BROWSER,
  * a module exporting launch()); run under the same lock as other browser checks.
  * The second pass reads only one part at a time. No textures, shadow maps or moving
@@ -205,12 +207,59 @@ function rebuild({ layout }, fine, scale) {
     coarse: { cell: 0.55/scale, tile: 256, walls: true } });
 }
 
+// Shop material batches span several streets. Split by building number
+// before projecting so a neighbouring shop cannot hide a change.
+function shopsOf(meshes) {
+  const shops = new Map();
+  for (const m of meshes) {
+    const { layout } = m.userData.shape;
+    const glass = layout.some(a => a.name === 'aShop');
+    if (!glass && m.mat.defines?.G_TIMBER === undefined) continue;
+    const tag = layout.find(a => a.name === 'aBld');
+    if (!tag) continue;
+    function split(g) {
+      const groups = new Map();
+      if (!g) return groups;
+      const a = g.arrays[tag.at];
+      for (const { from, count, corner } of g.chunks) for (let j=from; j<from+count; j+=3) {
+        const id = a[(corner+g.index[j])*tag.stride+tag.offset];
+        if (!id) continue;
+        let corners = groups.get(id);
+        if (!corners) groups.set(id,corners=[]);
+        corners.push(corner+g.index[j],corner+g.index[j+1],corner+g.index[j+2]);
+      }
+      return groups;
+    }
+    const subset = (g, corners) => {
+      if (!corners) return null;
+      const arrays = g.arrays.map((a,i) => {
+        const stride = layout.find(l=>l.at===i).stride;
+        const copy = new a.constructor(corners.length*stride);
+        for (let j=0;j<corners.length;j++) for (let k=0;k<stride;k++) copy[j*stride+k] = a[corners[j]*stride+k];
+        return copy;
+      });
+      const box = [Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity];
+      for (let i=0;i<arrays[0].length;i++) {
+        box[i%3] = Math.min(box[i%3],arrays[0][i]);
+        box[3+i%3] = Math.max(box[3+i%3],arrays[0][i]);
+      }
+      return { arrays, index:Uint32Array.from(corners,(_,i)=>i), chunks:[{from:0,count:corners.length,corner:0,box}] };
+    };
+    const far = split(m.far);
+    for (const [id,corners] of split(m.fine)) {
+      if (!shops.has(id)) shops.set(id,[]);
+      shops.get(id).push({...m,glass,fine:subset(m.fine,corners),far:subset(m.far,far.get(id))});
+    }
+  }
+  return shops;
+}
+
 const scores = [], top = [], totals = { parts: 0, triangles: 0, bytes: 0 };
 const focal = 900 / Math.tan(Math.PI*31/180); // 900 CSS pixels at DPR 2
 const filter = new RegExp(process.env.FILTER ?? '');
 async function audit(name) {
   const { id, kind } = JSON.parse(read(name));
-  if (!filter.test(id)) return;
+  if (!filter.test(id) || (process.env.SHOPS && kind !== 'shops' && kind !== 'houses' && kind !== 'landmark')) return;
   const num = name.slice(0,-5), built = await drawer(num), { pieces, parcel } = built;
   const walls = kind === 'houses' || kind === 'landmark';
   totals.parts++;
@@ -261,7 +310,7 @@ async function audit(name) {
       m.far = m.fine ?? m.userData.shape?.near;
     }
     for (const m of ms) m.far = manual || m.userData.fine*9 < 1 ? null : m.userData.shape.coarse;
-    const [a,b,c,d] = piece.box, span = Math.hypot(c-a,d-b);
+
     let low = Infinity, high = -Infinity;
     for (const m of ms) for (const { box } of m.fine.chunks) {
       low = Math.min(low,box[1]*m.matrix[5]+m.matrix[13]);
@@ -276,25 +325,43 @@ async function audit(name) {
       sum += r.area*scale**2 * (r.error*scale)**2;
     }
     const distance = manual ? focal*piece.upTo : area ? switchDistance(Math.sqrt(sum/area),focal) : NEAR;
-    const scale = Math.min(focal/distance, 3000/Math.max(span,high-low));
-    const wide = n => 8*Math.ceil(n*scale/8)+40;
-    const view = { w: wide(span), h: wide(high-low), scale, x0:(a+c)/2, z0:(b+d)/2, y0:(low+high)/2 };
-    const angles = piece.angles?.length ? [...new Set(piece.angles.map(a => Math.round(a*72/Math.PI)*Math.PI/72))] : [direction(ms)];
-    let worst;
-    for (const angle of angles) for (const sign of piece.angles?.length ? [1] : [1,-1]) {
-      Object.assign(view,{s: sign*Math.sin(angle), c: sign*Math.cos(angle)});
-      const near = render(ms,view,true,base), far = render(manual ? others : ms,view,false,base);
-      const r = compare(near,far,view);
-      if (!worst || r.peak > worst.peak) worst = { ...r, key:piece.key, angle, sign, distance, scale,
-        crops:[crop(near,view,r),crop(far,view,r)] };
-    }
-    const { crops, ...row } = worst;
-    scores.push(row);
-    top.push(worst);
-    top.sort((a,b) => b.peak-a.peak);
-    top.length = Math.min(top.length,30);
+    if (process.env.SHOPS) {
+      for (const [id,group] of shopsOf(ms)) {
+        let x=Infinity,z=Infinity,X=-Infinity,Z=-Infinity,lo=Infinity,hi=-Infinity;
+        for (const {matrix:e,fine} of group) {
+          const p = fine.arrays[0];
+          for (let i=0; i<p.length;i+=3) {
+            const a=p[i]*e[0]+p[i+1]*e[4]+p[i+2]*e[8]+e[12], b=p[i]*e[2]+p[i+1]*e[6]+p[i+2]*e[10]+e[14], y=p[i+1]*e[5]+e[13];
+            x=Math.min(x,a); X=Math.max(X,a); z=Math.min(z,b); Z=Math.max(Z,b);
+            lo=Math.min(lo,y); hi=Math.max(hi,y);
+          }
+        }
+        measure({ key:piece.key+' #'+id,box:[x,z,X,Z] },group,[],[],false,distance,lo,hi);
+      }
+    } else measure(piece,ms,base,others,manual,distance,low,high);
   }
   console.log(id, pieces.length, scores.length);
+}
+
+function measure(piece, ms, base, others, manual, distance, low, high) {
+  const [a,b,c,d] = piece.box, span = Math.hypot(c-a,d-b);
+  const scale = Math.min(focal/distance, 3000/Math.max(span,high-low));
+  const wide = n => 8*Math.ceil(n*scale/8)+40;
+  const view = { w: wide(span), h: wide(high-low), scale, x0:(a+c)/2, z0:(b+d)/2, y0:(low+high)/2 };
+  const angles = piece.angles?.length ? [...new Set(piece.angles.map(a => Math.round(a*72/Math.PI)*Math.PI/72))] : [direction(ms)];
+  let worst;
+  for (const angle of angles) for (const sign of piece.angles?.length ? [1] : [1,-1]) {
+    Object.assign(view,{s: sign*Math.sin(angle), c: sign*Math.cos(angle)});
+    const near = render(ms,view,true,base), far = render(manual ? others : ms,view,false,base);
+    const r = compare(near,far,view);
+    if (!worst || r.peak > worst.peak) worst = { ...r, key:piece.key, angle, sign, distance, scale,
+      crops:[crop(near,view,r),crop(far,view,r)] };
+  }
+  const { crops, ...row } = worst;
+  scores.push(row);
+  top.push(worst);
+  top.sort((a,b) => b.peak-a.peak);
+  top.length = Math.min(top.length,30);
 }
 for (const name of fs.readdirSync(cache).filter(n => /^\d+\.json$/.test(n)).sort()) await audit(name);
 if (!scores.length) throw Error('No pieces');
