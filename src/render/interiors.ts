@@ -77,7 +77,7 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
       // for worker startup puts them behind hundreds of street requests.
       worker = Promise.all([
         need(base + 'basis/basis_transcoder.js', (r) => r.text(), { priority: 'high' }),
-        need(base + 'basis/basis_transcoder.wasm', (r) => r.arrayBuffer(), { priority: 'high' }),
+        need(base + 'basis/basis_transcoder.wasm', (r) => r.arrayBuffer().then(maybeGunzip), { priority: 'high' }),
       ]).then(([code, wasmBinary]) => {
         w.postMessage({ base, code, wasmBinary }, [wasmBinary]);
         return w;

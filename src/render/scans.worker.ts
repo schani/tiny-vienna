@@ -1,12 +1,15 @@
 /** Unpacks the pictures of scanned surfaces into the format of the graphics card, see scans.ts. */
-import { need } from '../need';
+import { maybeGunzip, need } from '../need';
 
 interface File { startTranscoding(): boolean; getLevels(): number; getImageTranscodedSizeInBytes(level: number, layer: number, face: number, format: number): number; transcodeImage(to: Uint8Array, level: number, layer: number, face: number, format: number, alpha: number, c0: number, c1: number): number; close(): void; delete(): void }
 interface Basis { initializeBasis(): void; KTX2File: new (bytes: Uint8Array) => File }
 
 let basis: Promise<Basis> | undefined;
 const load = async (base: string, code?: string, wasmBinary?: ArrayBuffer): Promise<Basis> => {
-  code ??= await need(`${base}basis/basis_transcoder.js`, (r) => r.text());
+  [code, wasmBinary] = await Promise.all([
+    code ?? need(`${base}basis/basis_transcoder.js`, (r) => r.text()),
+    wasmBinary ?? need(`${base}basis/basis_transcoder.wasm`, (r) => r.arrayBuffer().then(maybeGunzip)),
+  ]);
   const make = new Function(`${code};return BASIS;`)() as (o: object) => Promise<Basis>;
   const b = await make({ wasmBinary, locateFile: (f: string) => `${base}basis/${f}` });
   b.initializeBasis();
