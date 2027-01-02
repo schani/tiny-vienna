@@ -45,7 +45,8 @@ try {
       return got;
     }, [x, z, azimuth, walk, hour, weather]);
     const shops = name.startsWith('graben');
-    if (looks || (shops && still < frames * 0.8)) bad++;
+    // some eight frames pass before the rooms rest; on a busy computer these are a fifth of all (23 of 29, 1 Jan 2027)
+    if (looks || (shops && still < frames * 0.8 && frames - still > 9)) bad++;
     console.log(name.padEnd(16), `${looks} changes of light in ${frames} frames`, shops ? `rooms at rest in ${still}` : '', 'running:', names.join(' '));
   }
   // Awnings, parasols and hanging lamps are drawn live over the finished map. While the far picture of the whole city
