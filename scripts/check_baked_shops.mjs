@@ -16,6 +16,18 @@ async function checkData(file, length) {
   const gzip = readFileSync(file);
   const plain = gunzipSync(gzip);
   assert.equal(plain.length, length, file);
+  if (file.endsWith('/signs.gz')) {
+    // Four manually interpolated neighbours must stay inside 4 x 94 rows.
+    // Neither the camera guard rows nor a previous resident may supply ink.
+    const planes = new Float32Array(plain.buffer, plain.byteOffset, 288);
+    assert(planes.every(Number.isFinite) && planes[7] > 0, file);
+    for (let k = 0; k < 288 && planes[k + 7] > 0; k += 24) {
+      const x = planes[k + 3], y = planes[k + 12], w = planes[k + 13], h = planes[k + 14];
+      assert([x, y, w, h].every(Number.isInteger), file);
+      assert(x >= 1 && y >= 1 && w > 0 && h > 0 && x + w < 1920 && y + h < 4 * 94, file);
+      assert(planes[k + 11] > 0 && planes[k + 19] > 0 && planes[k + 23] > 0, file);
+    }
+  }
   for (const body of [gzip, plain]) {
     const bytes = await roomData(new Response(body), length);
     assert(plain.equals(bytes), file);
@@ -54,6 +66,7 @@ for (const room of rooms) {
   assert(Math.abs(Math.hypot(nx, nz) - 1) < 1e-6, slug);
   assert(Math.abs(projection[0] / w - projection[1] / h) < 1e-6, slug);
   assert(fine && room.close, slug + ' missing near capture');
+  assert(!(room.signs && room.cards), slug);
   const root = base + slug + '/';
   for (const dir of ['', 'detail/']) {
     if (room.depthWebp) {
@@ -66,6 +79,7 @@ for (const room of rooms) {
       assert(existsSync(root + dir + 'range.gz'), root + dir + 'range.gz missing');
       await checkData(root + dir + 'range.gz', 1920 * (dir ? 4800 : 1296));
     }
+    if (dir && room.signs) await checkData(root + dir + 'signs.gz', 1920 * 94 * 4 + 1152);
     if (dir && room.cards) await checkData(root + dir + 'cards.gz', 1920 * 96 + 1152);
     for (const light of ['day', 'lamp']) {
       for (const tile of dir ? [0, 1, 2, 3] : ['']) {

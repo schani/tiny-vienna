@@ -222,7 +222,12 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
             ? Promise.all([0, 1, 2, 3].map((n) => need(dir + 'range' + n + '.webp', completeWebp, { priority: 'high' })))
             : read('range.gz', width * height * 4)
           : undefined;
-      const tags = () => replace && wanted === id && list[id].cards ? read('cards.gz', width * 96 + 1152) : undefined;
+      const signs = list[id].signs;
+      const tags = () => {
+        if (!replace || wanted !== id) return;
+        if (signs) return read('signs.gz', width * 94 * 4 + 1152);
+        if (list[id].cards) return read('cards.gz', width * 96 + 1152);
+      };
       // At the pane, enqueue the complete current view in one turn. Waiting
       // for a decode between requests puts each behind more street traffic.
       const [tiles, depthData, cards] = looking
@@ -246,7 +251,6 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
               gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
               gl.texSubImage3D(target, 0, 0, 0, slot, width, height, 1, gl.RED, gl.UNSIGNED_BYTE,
                 depthData.subarray(i * width * height, (i + 1) * width * height));
-              if (!i && cards) gl.texSubImage3D(target, 0, 0, height, slot, width, 96, 1, gl.RED, gl.UNSIGNED_BYTE, cards.subarray(1152));
               renderer.state.unbindTexture();
             } else {
               const slice = await createImageBitmap(depthData[i], bitmapOpts);
@@ -259,11 +263,17 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
                 gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
                 gl.texSubImage3D(target, 0, 0, 0, slot, width, height, 1, gl.RED, gl.UNSIGNED_BYTE, slice);
                 gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.BROWSER_DEFAULT_WEBGL);
-                if (!i && cards) gl.texSubImage3D(target, 0, 0, height, slot, width, 96, 1, gl.RED, gl.UNSIGNED_BYTE, cards.subarray(1152));
                 renderer.state.unbindTexture();
               } finally {
                 slice.close();
               }
+            }
+            if (cards && (signs || !i)) {
+              gl.bindTexture(target, depth);
+              const rows = signs ? 94 : 96, offset = 1152 + i * width * rows;
+              gl.texSubImage3D(target, 0, 0, height + Number(!!signs), slot, width, rows, 1, gl.RED, gl.UNSIGNED_BYTE,
+                cards.subarray(offset, offset + width * rows));
+              renderer.state.unbindTexture();
             }
           }
           await next();
@@ -276,7 +286,9 @@ export function interiors(renderer: THREE.WebGLRenderer, pavement: (x: number, z
           residents[start] = id;
           u.iNear.value.set(id + 1, start, 0, list[id].slug === 'heindl' ? 1 : 0);
           u.iDetail.value = id + 1;
-          u.iPrint.value = Number(!!cards);
+          let count = 0;
+          if (cards && signs) while (count < 12 && u.iCards.value[count * 24 + 7] > 0) count++;
+          u.iPrint.value = count ? -count : Number(!!cards);
         }
         refreshInterior();
       });

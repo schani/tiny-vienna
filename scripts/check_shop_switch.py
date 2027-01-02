@@ -81,26 +81,34 @@ def captures(folder, room, light):
     path=root/'public/data/interiors'/room['slug']
     detail=path/'detail'
     cards=gzip.decompress((detail/'cards.gz').read_bytes()) if room.get('cards',False) else bytes(1152+1920*96)
+    prints = int(room.get('cards',False))
+    if room.get('signs'):
+        cards=gzip.decompress((detail/'signs.gz').read_bytes())
+        prints = -int((np.frombuffer(cards[:1152],'<f4').reshape(-1,24)[:,7]>0).sum())
     inputs=folder/'captures'
     with inputs.open('wb') as f:
         if (path/'range.webp').exists():
             f.write(np.asarray(Image.open(path/'range.webp').convert('L'), dtype=np.uint8).tobytes())
         else:
             f.write(gzip.decompress((path/'range.gz').read_bytes()))
-        if (detail/'range0.webp').exists():
-            for k in range(4):
-                f.write(np.asarray(Image.open(detail/f'range{k}.webp').convert('L'), dtype=np.uint8).tobytes())
-                f.write(cards[1152:] if k==0 else bytes(1920*96))
-        else:
+        webp=(detail/'range0.webp').exists()
+        if not webp:
             data=gzip.decompress((detail/'range.gz').read_bytes())
-            tile=1920*1200
-            for k in range(4):
+        tile=1920*1200
+        for k in range(4):
+            if webp:
+                f.write(Image.open(detail/f'range{k}.webp').convert('L').tobytes())
+            else:
                 f.write(data[k*tile:(k+1)*tile])
+            if prints<0:
+                off=1152+k*1920*94
+                f.write(bytes(1920)+cards[off:off+1920*94]+bytes(1920))
+            else:
                 f.write(cards[1152:] if k==0 else bytes(1920*96))
         f.write(unpack(path/(light+'.ktx2')).tobytes())
         for k in range(4):
             f.write(unpack(detail/f'{light}{k}.ktx2').tobytes())
-        f.write(np.array([w,h,room['d'],(1.68-sill)/h,*room['bounds'],1,int(room.get('cards',False)),sill,room['top']-sill],dtype='f4').tobytes())
+        f.write(np.array([w,h,room['d'],(1.68-sill)/h,*room['bounds'],1,prints,sill,room['top']-sill],dtype='f4').tobytes())
         f.write(cards[:1152])
     return inputs
 

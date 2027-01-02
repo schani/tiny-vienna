@@ -390,6 +390,47 @@ vec4 iClose(int slot,vec2 uv,vec2 slope,vec4 room,float night,float distance,out
 // image. Intersect their original printed planes at the walking eye instead.
 uniform vec4 iCards[72];
 uniform float iPrint, iSlats;
+// Four 94-row strips in the close depth bank, guarded by unused rows
+// 1200 and 1295. The city depth lookup uses only integer texelFetch.
+float iSignSample(ivec2 p){
+  return texelFetch(iDepth,ivec3(p.x,1201+p.y%94,int(iNear.y)+p.y/94),0).r;
+}
+// Each monochrome print keeps its actual plane, including yaw and pitch.
+// Replace the entire printed face, so the low-frequency ink in the distant
+// views cannot double up with these letters during reprojection.
+vec3 iSignsAt(vec3 c,vec2 origin,vec2 slope,float hit,float night){
+  vec3 ray=vec3(slope,1.),at=vec3(origin,0.);
+  vec2 px=abs(dFdx(origin))+abs(dFdy(origin))+hit*(abs(dFdx(slope))+abs(dFdy(slope)));
+  for(int i=0;i<12;i++){
+    if(float(i)>=-iPrint)break;
+    int k=i*6;
+    vec4 mid=iCards[k],r=iCards[k+1],u=iCards[k+2];
+    vec3 n=cross(r.xyz,u.xyz);
+    float facing=dot(n,ray);
+    if(abs(facing)<.03)continue;
+    float z=dot(n,mid.xyz-at)/facing;
+    if(z<0.||abs(hit-z)>.052+.024*z)continue;
+    vec3 delta=at+ray*z-mid.xyz;
+    vec2 uv=vec2(dot(delta,r.xyz)/r.w,dot(delta,u.xyz)/u.w)+.5;
+    if(any(lessThan(uv,vec2(0.)))||any(greaterThan(uv,vec2(1.))))continue;
+    vec4 rect=iCards[k+3];
+    if(rect.w>.5)uv=vec2(1.-uv.y,1.-uv.x);
+    vec2 p=vec2(mid.w,rect.x)+uv*rect.yz-.5;
+    ivec2 a=ivec2(floor(p));
+    vec2 f=fract(p);
+    float sd=mix(mix(iSignSample(a),iSignSample(a+ivec2(1,0)),f.x),
+                 mix(iSignSample(a+ivec2(0,1)),iSignSample(a+ivec2(1)),f.x),f.y);
+    vec2 scale=(rect.w>.5?rect.zy:rect.yz)/vec2(r.w,u.w);
+    vec2 dx=px*abs(r.xy-n.xy*dot(ray,r.xyz)/facing);
+    vec2 dy=px*abs(u.xy-n.xy*dot(ray,u.xyz)/facing);
+    float footprint=max(length(dx)*scale.x,length(dy)*scale.y);
+    float ink=clamp(.5+(sd*255.-128.)/(24.*max(.85,footprint)),0.,1.);
+    vec4 paper=iCards[k+4],type=iCards[k+5];
+    vec3 light=mix(vec3(paper.w),vec3(1.1,.97,.78)*type.w,night);
+    return mix(paper.rgb,type.rgb,ink)*light;
+  }
+  return c;
+}
 vec3 iPrintAt(vec3 c,vec2 origin,vec2 slope,float hit){
   vec2 xy=origin+slope*hit;
   ivec2 cell=ivec2(floor((xy+vec2(1.,0.))*vec2(64.,32.)));
@@ -497,6 +538,7 @@ vec3 iWindow(int slot,vec2 pos,vec2 slope,float night,float lod,float distance,o
     float detail=(1.-smoothstep(.08,.49,angle))*(1.-smoothstep(.85,2.4,z));
     fade*=local.a*mix(1.,detail,smoothstep(1.,1.8,distance));
     colour=local.rgb;
+    if(iFine&&iPrint<0.)colour=iSignsAt(colour,pos*iSize[slot].xy+vec2(0.,sill),slope,z,iMode[int(iNear.y)]==2.?night:iMode[int(iNear.y)]);
     if(iFine&&iPrint>0.)colour=iPrintAt(colour,pos*iSize[slot].xy+vec2(0.,sill),slope,z);
   }
   hit=z;

@@ -98,6 +98,7 @@ for (const dir of readdirSync(base).sort()) {
     fine,
     cards,
     ...(depthWebp ? { depthWebp: true } : {}),
+    ...(existsSync(base + dir + '/detail/signs.gz') ? { signs: true } : {}),
     nx,
     nz,
     x: x0 + (x1 - x0) * at - nx * recess + nz * (along[slug] ?? 0),
