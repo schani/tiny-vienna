@@ -1,3 +1,4 @@
+import { copyMaterial } from '../../render/copyMaterial';
 import { rock } from '../wallStone';
 import { plainGlass, UNMAPPED } from '../windowAddress';
 import { handCorner, fitHands } from '../clockHands';
@@ -1506,7 +1507,7 @@ export function partMaterials() {
   mark(glass, 'G_PANES', 'G_PANE');
   const tile = laidByHand(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, map: roofTiles() }), 16, 18);
   const seam = laidByHand(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, map: roofSeams() }), 0, 0, 0.6);
-  const limestone = stone.clone();
+  const limestone = copyMaterial(stone);
   limestone.defines = { ...stone.defines, G_MINERAL: rock.limestone };
   return { stone, gold, glass, tile, seam, limestone };
 }

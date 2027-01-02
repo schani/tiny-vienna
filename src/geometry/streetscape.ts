@@ -1,3 +1,4 @@
+import { copyMaterial } from '../render/copyMaterial';
 import { joined } from './joined';
 import { blueLines, blueRows, blueVariant, castLines, historic, plateHistory, plateShape } from './streetPlate';
 import { lettering, type Written } from './heroes/epitaphs';
@@ -382,7 +383,7 @@ function buildLamps(
     .turn([[0.44, 0.15], [0.49, 0.13]], C.lampGrey)
     .ring(0.04, 0.02, C.cable, 0, 0.64, 0);
   const cableGlow = new Kit().turn([[0.001, -0.02], [0.2, 0], [0.36, 0.06], [0.43, 0.15]], '#ffffff');
-  const hat = bodyMat.clone(), bowl = glow.clone();
+  const hat = copyMaterial(bodyMat), bowl = copyMaterial(glow);
   mark(hat, 'G_HUNG');
   mark(bowl, 'G_HUNG');
   function suspended(at: Xf[], name: string) {
@@ -1204,7 +1205,7 @@ function buildEntrance(group: THREE.Group, data: StreetscapeData, s: Entrance, p
 }
 
 function finishStairs(group: THREE.Group, { solid, glass, polished, steel, lit, letters, display }: ReturnType<typeof stairKits>) {
-  const stone = bodyMat.clone();
+  const stone = copyMaterial(bodyMat);
   mark(stone,'G_STAIR');
   still(group, solid, stone);
   const windowGlass = new THREE.MeshStandardMaterial({color:0xa7babf,roughness:.14,transparent:true});

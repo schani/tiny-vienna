@@ -90,6 +90,22 @@ for (let i = insects.count - 8; i < insects.count; i++) {
   assert(roost.every((q) => q.distanceTo(p) > 0.09), 'overlapping butterflies at rest');
   roost.push(p);
 }
+// Near blades use a cloned material. Losing the shader flags there
+// turns off transmission and relief just as the visitor approaches.
+let pairs = 0;
+const blades = new Set();
+g.traverse((m) => {
+  if (!m.isInstancedMesh || !m.geometry.userData.far) return;
+  const far = m.parent.children.find((o) => o.geometry === m.geometry.userData.far);
+  assert(far, m.name + ' has no distant mesh');
+  assert.deepEqual(m.material.defines, far.material.defines, m.name + ' changes lighting with distance');
+  blades.add(m.parent.name + '/' + m.name.replace(/\d+$/, '') + ': ' +
+    Object.keys(m.material.defines).filter((f) => f.startsWith('G_')).join(','));
+  pairs++;
+});
+assert(pairs > 0);
+console.log(pairs, 'matching near and distant blade materials', [...blades]);
+
 // Check shoot geometry in local space. A triangle spanning two leaf
 // bases turns the inside of a shrub into a fan of long, solid sheets.
 const inspected = new Set();

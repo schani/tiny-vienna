@@ -1,3 +1,4 @@
+import { materialHooks as hooks } from './copyMaterial';
 import { cafeDatum, cafeFloor } from '../geometry/palmenhaus/lamps';
 import { greenhouse } from './greenhouse';
 import { rock } from '../geometry/wallStone';
@@ -2356,7 +2357,7 @@ swap('fog_fragment', 'gl_FragColor.rgb = mix(', 'fogFactor = max( fogFactor, gHa
 
 // every material gets the shared uniforms, also those with a shader hook of their own
 type Hook = THREE.Material['onBeforeCompile'];
-const hooks = new WeakMap<THREE.Material, Hook>();
+
 // Hooks often call their predecessor (e.g. cutaway). Decode exactly once,
 // after the outer hook has added the building attribute and the depth pass.
 let nesting = 0;

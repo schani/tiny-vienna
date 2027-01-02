@@ -1,3 +1,4 @@
+import { copyMaterial } from '../render/copyMaterial';
 import * as THREE from 'three';
 
 type Point = [number, number, number];
@@ -50,8 +51,8 @@ export function fitHands(buf: object, g: THREE.BufferGeometry, material: THREE.M
     }
   }
   g.setAttribute('aHand', new THREE.BufferAttribute(offsets, 2));
-  const m = material.clone();
-  m.defines = { ...material.defines, G_HANDS: '' };
+  const m = copyMaterial(material);
+  m.defines = { ...m.defines, G_HANDS: '' };
   return m;
 }
 

@@ -1,3 +1,4 @@
+import { copyMaterial } from '../../../render/copyMaterial';
 import * as THREE from 'three';
 import earcut from 'earcut';
 import { mark } from '../../../render/shading';
@@ -8,9 +9,9 @@ import { along } from './plan';
 const skin = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.16 });
 mark(skin, 'G_CLEAN', 'G_NO_SNOW', 'G_WATER', 'G_RIVER');
 
-const pond = skin.clone();
+const pond = copyMaterial(skin);
 pond.defines = { ...skin.defines, G_POND: '' };
-const stream = skin.clone();
+const stream = copyMaterial(skin);
 stream.defines = { ...skin.defines, G_STREAM: '' };
 
 /** dark strip under the water's edge: closes the hair cracks to the shore */

@@ -1,3 +1,4 @@
+import { copyMaterial } from '../render/copyMaterial';
 import { stoneScale, weatherEdges } from './statueWeather';
 import { dressPlinths } from './plinth';
 import * as THREE from 'three';
@@ -43,8 +44,7 @@ statueMaterial.onBeforeCompile = (shader) => {
 
 // The Freyung photographs show iron trails below four outlets, a green
 // waterline and a polished wet shoulder on the inside of the basin.
-export const freyungStone = statueMaterial.clone();
-mark(freyungStone, 'G_STATUE');
+export const freyungStone = copyMaterial(statueMaterial);
 freyungStone.onBeforeCompile = (shader, renderer) => {
   statueMaterial.onBeforeCompile(shader, renderer);
   shader.fragmentShader = shader.fragmentShader
@@ -69,8 +69,7 @@ freyungStone.onBeforeCompile = (shader, renderer) => {
 freyungStone.customProgramCacheKey = () => 'wet-freyung';
 
 /** The statue being shown: lit from over the viewer's left shoulder where the sun does not reach it. */
-export const shownStatueMaterial = statueMaterial.clone();
-mark(shownStatueMaterial, 'G_STATUE');
+export const shownStatueMaterial = copyMaterial(statueMaterial);
 shownStatueMaterial.onBeforeCompile = (shader, renderer) => {
   statueMaterial.onBeforeCompile(shader, renderer);
   shader.fragmentShader = shader.fragmentShader.replace(
@@ -103,8 +102,7 @@ vec3 flooded() {
 })();
 
 /** Figures on the walls of the cathedral as one sees them on foot: smoke has blackened what the rain does not reach. */
-export const sootyStatueMaterial = statueMaterial.clone();
-mark(sootyStatueMaterial, 'G_STATUE');
+export const sootyStatueMaterial = copyMaterial(statueMaterial);
 sootyStatueMaterial.onBeforeCompile = (shader, renderer) => {
   statueMaterial.onBeforeCompile(shader, renderer);
   shader.vertexShader = shader.vertexShader

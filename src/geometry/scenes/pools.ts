@@ -1,3 +1,4 @@
+import { copyMaterial } from '../../render/copyMaterial';
 import { rng } from '../life/kit';
 import type { CityData, Pt2 } from '../../types';
 import { area, meshes, Part } from '../heroes/iconicKit';
@@ -54,7 +55,7 @@ export function poolRims(data: CityData) {
   }
   return meshes(p, data, '', (kind, usual) => {
     if (kind !== 'spray') return usual();
-    const wet = usual().clone();
+    const wet = copyMaterial(usual());
     wet.color.setScalar(0.68);
     wet.roughness = 0.21;
     return wet;

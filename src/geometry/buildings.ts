@@ -1,3 +1,4 @@
+import { copyMaterial } from '../render/copyMaterial';
 import * as THREE from 'three';
 import earcut from 'earcut';
 import { fitBays, straightRuns } from './bays';
@@ -2719,7 +2720,7 @@ export function buildBuildings(
 
   const lines = addBatched(corniceMb, corniceMat);
   if (lines) lines.userData.span = 5;
-  const backMat = corniceMat.clone();
+  const backMat = copyMaterial(corniceMat);
   mark(backMat, 'G_PLASTER', 'G_BACK');
   const backs = addBatched(backMb, backMat);
   if (backs) backs.userData.buried = true;

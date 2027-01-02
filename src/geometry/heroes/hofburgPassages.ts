@@ -1,3 +1,4 @@
+import { copyMaterial } from '../../render/copyMaterial';
 import { apse, chain, pier, sidePortal, trophy } from './michaelerHall';
 import { cupola } from './michaelerkuppel';
 import * as THREE from 'three';
@@ -389,7 +390,7 @@ const setts = () => drawn(512, 512, (c) => {
 export function buildHofburgPassages(data: CityData, emissive: THREE.MeshStandardMaterial[], lamps: GridLamp[] = []): THREE.Group {
   const g = new THREE.Group(), mats = partMaterials(), floor = paving();
   g.name = 'hofburg-passages';
-  const plaster = mats.stone.clone();
+  const plaster = copyMaterial(mats.stone);
   plaster.side = THREE.DoubleSide;
   plaster.defines = { ...plaster.defines, G_CLEAN: '', G_CUPOLA: '' };
   emissive.push(mats.glass);

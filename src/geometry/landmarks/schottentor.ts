@@ -1,3 +1,4 @@
+import { copyMaterial } from '../../render/copyMaterial';
 import { rock } from '../wallStone';
 import * as THREE from 'three';
 import type { CityData } from '../../types';
@@ -41,7 +42,7 @@ export default (data: CityData): HeroModuleResult => {
     const s = m.material as THREE.MeshStandardMaterial;
     if (s.map || s.metalness || s.roughness !== 0.8) continue;
     if (s.defines?.G_MINERAL) {
-      aggregate ??= walls.clone();
+      aggregate ??= copyMaterial(walls);
       aggregate.defines = { ...walls.defines, G_MINERAL: rock.fineAggregate };
       m.material = aggregate;
     } else m.material = walls;
