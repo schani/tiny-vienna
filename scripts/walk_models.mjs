@@ -1,6 +1,6 @@
 // The models of the landmarks as somebody on foot meets them: walls between knee and head, floors, what has a roof, and what can be reached from
 // the street. For survey_walks.mjs and build_walks.mjs.
-import { existsSync } from 'node:fs';
+import { existsSync, rmSync } from 'node:fs';
 import { mkdtemp, readFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 import { tmpdir } from 'node:os';
@@ -30,6 +30,8 @@ export async function openModels(root, plugins = []) {
   const json = async (n) => JSON.parse(await readFile(join(root, 'public/data', n), 'utf8'));
   const [data, roads, meta] = await Promise.all(['innere-stadt.json', 'roads-detail.json', 'context-meta.json'].map(json));
   const tmp = await mkdtemp(join(tmpdir(), 'walks-'));
+  // 45 MB at each run: a day of checks left gigabytes behind
+  process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
   const load = async (name, contents) => {
     const outfile = join(tmp, `${name.replace(/\W+/g, '_')}.mjs`);
     await build({ plugins, stdin: { resolveDir: join(root, 'src/geometry'), contents }, bundle: true, format: 'esm', platform: 'node', outfile, logLevel: 'error' });
