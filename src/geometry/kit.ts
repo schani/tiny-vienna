@@ -264,7 +264,11 @@ export function instancedM(group: THREE.Group, what: Kit | THREE.BufferGeometry,
   const printed = what.printed();
   if (printed) hang(printed, printMat(), false);
   const im = hang(joined(what.shape()), mat, shadow);
-  setShapes(im, im.geometry, joined(what.far()), CLOSE);
+  const far = joined(what.far());
+  const tris = (g: THREE.BufferGeometry) => (g.index ? g.index.count : g.getAttribute('position').count) / 3;
+  // Switch dense street furniture (bentwood chairs, coffee tables with china,
+  // fluted lamps, steel drums) to its coarse twin beyond 50 m on foot.
+  setShapes(im, im.geometry, far, CLOSE, far, tris(far) < tris(im.geometry) * 0.7 ? far : undefined, 50);
   return im;
 }
 
