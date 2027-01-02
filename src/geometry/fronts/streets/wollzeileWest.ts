@@ -1,3 +1,4 @@
+import { archCourses } from '../archCourses';
 import interiors from '../../interiors.json';
 import type { FrontPlan, Pieces } from '../plan';
 import { type Mat, Part, type V3 } from '../../heroes/iconicKit';
@@ -96,7 +97,12 @@ pieces.wo9 = (p) => {
   for (const b of BAYS) for (const [y, r] of [[15.62, 0.0]]) { q.box(Y9, b - 1.72, b + 1.72, y + r, y + 0.1, 0, 0.09, true); for (const s of [-1, 0, 1]) { const x = b + s * 1.56; q.box(Y9, x - 0.14, x + 0.14, 11.8, 14.7, 0, 0.06, true); q.box(Y9, x - 0.18, x + 0.18, 14.7, 14.85, 0, 0.1, true); } q.detail(0.05, () => { for (const s of [-1, 1]) { leafage(q, Y9, b + s * 1.5, 15.05, 0.3, 5, 0.01); curl(q, Y9, b + s * 0.16, 15.3, 0.12, s, 0, 0.05); } }); }
   stone9(q, 0.15, 3.8, [0.12, 0.62]); stone9(q, 18.99, 23.29, [0.62, 0.62]); for (const x of [0.6, 3.35, 19.45, 22.83]) scroll9(q, x); iron9(q, 0.12, 3.68); iron9(q, 19.06, 23.22); for (const x of [0.42, 3.4, 19.36, 22.92]) cheek(q, Y9, [[0, 11.3], [0.45, 11.3], [0.6, 11.36], [0.86, 11.42], [0.86, 11.48], [0, 11.48]], x, 0.3);
   // low storey: joints that turn to the middle of every arch
-  { const F: Array<[number, number]> = CAFE.map(([x, w]) => [x, w / 2]); blocks(q, CUT, F.map(([x, r]): Pt => [x - r - 0.27, x + r + 0.27]), 13.3, L9, 3.52, 4.8, 0.43, 99); q.detail(0.03, () => { for (const [x, r] of F) for (const a of [0.12, 0.3, 0.42, 0.58, 0.7, 0.88]) { const t = a * Math.PI, c = 5.52 - r, R = r + 0.28, far = Math.min((6.02 - c) / Math.sin(t), a === 0.12 || a === 0.88 ? 1.32 : 9); if (x + Math.cos(t) * far > L9 - 0.02 || (Math.abs(x - 21.14) < 1 && (x - 21.14) * Math.cos(t) < 0 && Math.sin(t) < 0.7) || far < R + 0.05) continue; joint(q, CUT, x + Math.cos(t) * R, c + Math.sin(t) * R, x + Math.cos(t) * far, c + Math.sin(t) * far); } }); blocks(q, CUT, [[13.2, 22.8]], 13.2, L9, 0.5, 3.52, 0.43, 99); q.box('#a5a39c', 22.8, L9, -0.6, 0.5, 0, 0.05, true); }
+  // The paired windows share a narrow pier. Their lowest bed runs
+  // into the adjoining mouldings, the higher beds meet the fan.
+  const fans = CAFE.map(([x, w]) => ({ x, spring: 5.52 - w / 2, radius: w / 2 + 0.26, segments: 18 }));
+  archCourses(q, CUT, 13.18, 19, 0, fans.slice(0, 2), [[3.95], [4.38], [4.69], [5.4, 1.07], [6.02, 0.88, 0.35]]);
+  archCourses(q, CUT, 19, L9, 0, fans.slice(2), [[3.95], [4.38], [4.69], [5.4, 0.81], [6.02, 0.67, 0.26]]);
+  q.box('#a5a39c', 22.8, L9, -0.6, 0.5, 0, 0.05, true);
   CAFE.forEach(([x, w]) => stamp(q, `w9 fan ${w}`, x, 3.5, 0, fan(w))); heiner(q); { const g = new Part(); gate9(g); q.add(g, GATE, 0, 0); }
   for (const [x, w] of left) stamp(q, `w9 low ${w}`, x, 4.2, 0, (g) => { const h = 1.1, n = 8; g.pane({ x: 0, w, lo: 0, hi: h }, -0.2, 'sash#4b4742', 2, 1, 0.07, GLASS); for (const s of [-1, 1]) g.box(ST, s < 0 ? -w / 2 - 0.16 : w / 2, s < 0 ? -w / 2 : w / 2 + 0.16, -0.05, h, 0, 0.05, true); for (let i = 0; i < n; i++) { const e = w / 2 + 0.16, f = (k: number, o: number): Pt => { const u = (k / n) * 2 - 1; return [u * (e + o * 0.4), h - 0.06 + 0.16 * (1 - u * u) + o]; }; g.prism(ST, [f(i, 0), f(i + 1, 0), f(i + 1, 0.16), f(i, 0.16)], 0, 0.06); g.prism(ST, [f(i, 0.16), f(i + 1, 0.16), f(i + 1, 0.22), f(i, 0.22)], 0, 0.1); } g.box(ST, -w / 2 - 0.2, w / 2 + 0.2, -0.12, -0.04, 0, 0.1, true); });
   blocks(q, CUT, left.map(([x, w]): Pt => [x - w / 2 - 0.18, x + w / 2 + 0.18]), 0, 9.1, 4.2, 5.94, 0.43, 99);
@@ -144,8 +150,12 @@ pieces.wo7 = (p) => {
   const mid: Pt[] = [[0, 0], [4.16, 0], [4.16, 0.09], [14.94, 0.09], [14.94, 0], [L7, 0]]; for (const y of [9.24, 14.2, 17.36]) q.box(P7, 0, L7, y, y + 0.07, 0, 0.05, true);
   q.run(mid, [[0, 17.5], [0.05, 17.52], [0.07, 17.66], [0.12, 17.68], [0.14, 17.82], [0.3, 17.92], [0.34, 17.96], [0.34, 18.05], [0.44, 18.12], [0.58, 18.26], [0.68, 18.44], [0.72, 18.6], [0.82, 18.64], [0.86, 18.7], [0.86, 18.84], [0, 19.0]], P7); q.run(mid, [[0.84, 18.82], [0.9, 18.83], [0.9, 18.9], [0, 19.12]], LEADS);
   // ground floor: joints that turn round the arches, band of stone over it
-  const J: Pt[] = side.map((x): Pt => [x - 0.98, x + 0.98]), gate: Pt = [M7 - 2.32, M7 + 2.32]; blocks(q, CUT, [...J, gate], 0, L7, 0.6, 3.7, 0.52, 99); blocks(q, CUT, [...side.map((x): Pt => [x - 0.62, x + 0.62]), gate], 0, L7, 3.7, 4.74, 0.52, 99); q.box('#aeaba3', 0, M7 - 2.32, -0.6, 0.58, 0, 0.06, true); q.box('#aeaba3', M7 + 2.32, L7, -0.6, 0.58, 0, 0.06, true);
-  for (const x of side) stamp(q, 'w7 low', x, 0.75, 0, (g) => { const [r, h] = [0.75, 3.05], c = h - r, B: Mat = 'sash#4a4036'; g.pane({ x: 0, w: 1.5, lo: 0, hi: h, arch: true }, -0.45, B, 2, 1, 0.08, GLASS); g.box(B, -r, r, c - 0.05, c + 0.06, -0.45, -0.34, true); for (const [o, d] of [[0.22, 0.06], [0.1, 0.09]]) { g.arc('#a5a299', 0, c, r, r + o, 0, d, 0, Math.PI, 18); for (const s of [-1, 1]) g.box('#a5a299', s < 0 ? -r - o : r, s < 0 ? -r : r + o, 0, c, 0, d, true); } g.box('#a5a299', -r - 0.26, r + 0.26, -0.17, 0, -0.45, 0.12, true); g.detail(0.03, () => { for (const a of [-0.62, -0.3, 0.3, 0.62]) joint(g, CUT, Math.sin(a) * 1.0, c + Math.cos(a) * 1.0, Math.sin(a) * 1.62, c + Math.min(1.68, Math.cos(a) * 1.75)); }); });
+  for (const [left, right] of [[0, M7 - 2.32], [M7 + 2.32, L7]]) {
+    const spans = side.filter((x) => x > left && x < right).map((x) => ({ x, spring: 3.05, radius: 0.97, segments: 18 }));
+    archCourses(q, CUT, left, right, 0, spans, [[1.12], [1.64], [2.15], [2.67], [3.19, 1.24], [3.7, 1.12], [4.22, 0.79, 0.32], [4.74]]);
+    q.box('#aeaba3', left, right, -0.6, 0.58, 0, 0.06, true);
+  }
+  for (const x of side) stamp(q, 'w7 low', x, 0.75, 0, (g) => { const [r, h] = [0.75, 3.05], c = h - r, B: Mat = 'sash#4a4036'; g.pane({ x: 0, w: 1.5, lo: 0, hi: h, arch: true }, -0.45, B, 2, 1, 0.08, GLASS); g.box(B, -r, r, c - 0.05, c + 0.06, -0.45, -0.34, true); for (const [o, d] of [[0.22, 0.06], [0.1, 0.09]]) { g.arc('#a5a299', 0, c, r, r + o, 0, d, 0, Math.PI, 18); for (const s of [-1, 1]) g.box('#a5a299', s < 0 ? -r - o : r, s < 0 ? -r : r + o, 0, c, 0, d, true); } g.box('#a5a299', -r - 0.26, r + 0.26, -0.17, 0, -0.45, 0.12, true); });
   q.run([[0, 0], [L7, 0]], [[0, 4.72], [0.06, 4.74], [0.1, 4.8], [0.1, 5.08], [0, 5.12]], '#b3b0a7'); { const g = new Part(); portal7(g); q.add(g, M7, 0, 0); }
   p.add(settle(q, L7, [FALL7, FALL7]), 0, 0, 0);
 };

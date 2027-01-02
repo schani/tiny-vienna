@@ -1,3 +1,4 @@
+import { archCourses } from '../archCourses';
 import { ways } from '../../throughWays';
 import { museumFront } from '../../museumPassage';
 import interiors from '../../interiors.json';
@@ -801,7 +802,15 @@ export const arcade = (long: number, axes: number[], names: Record<number, strin
   const [a, b] = [axes[8] - 1.72, axes[9] + 1.72];
   // the wall in three stretches, the glass front between them
   p.wall(wall, 0, a, 0, top, wins.filter((w) => w.x < a), z, 0.12); p.wall(wall, b, long, 0, top, wins.filter((w) => w.x > b), z, 0.12); p.box(wall, a, b, 4.9, top, 0, z);
-  joints(p, '#a3a19a', 0, a, 0.62, top - 0.2, 0.56, wins.map((w) => ({ ...w, w: w.w + 0.5, hi: w.hi + 0.25 })), 1.9, z); joints(p, '#a3a19a', b, long, 0.62, top - 0.2, 0.56, wins.map((w) => ({ ...w, w: w.w + 0.5, hi: w.hi + 0.25 })), 1.9, z);
+  // Zwettlerhof Wien Stephansplatz 6.jpg (Bauer Alfons, 2024).
+  // Three beds turn into each arch, the two upper cuts reach the belt.
+  const radius = r + 0.12;
+  for (const [left, right] of [[0, axes[7] - 1.8], [axes[10] + 1.8, long]]) {
+    const span = shops.map((i) => axes[i]).filter((x) => x > left && x < right);
+    joints(p, '#a3a19a', left, right, 0.62, spring, 0.48, span.map((x) => ({ x, w: 2 * r, lo: 0, hi: spring })), 1.9, z);
+    archCourses(p, '#a3a19a', left, right, z, span.map((x) => ({ x, spring, radius, segments: 20 })),
+      [[3.98, 1.39], [4.46, 1.31], [4.94, 1.14], [5.42, 0.81, 0.29]]);
+  }
   for (const x of [0, long]) p.quad(wall, [x, 0, x ? z : 0], [x, 0, x ? 0 : z], [x, top, x ? 0 : z], [x, top, x ? z : 0]);
   p.run([[-0.02, 0], [long + 0.02, 0]], [[z, top - 0.16], [z + 0.08, top - 0.12], [z + 0.12, top], [z + 0.12, top + 0.05], [0.2, top + 0.3], [0, top + 0.32]], '#b8b6b0');
   // plinth between the openings
@@ -809,7 +818,7 @@ export const arcade = (long: number, axes: number[], names: Record<number, strin
   let from = 0; for (const [s, t] of [...cuts, [long, long] as [number, number]]) { if (s - from > 0.05) p.box('#a5a29b', from, s, 0, 0.6, z, z + 0.06); from = t; }
   shops.forEach((i) => {
     const x = axes[i], kirche = i > 10;
-    p.arc(wall, x, spring, r, r + 0.24, z, z + 0.045, 0, Math.PI, 20); p.box('#b8b6b0', x - 0.13, x + 0.13, spring + r - 0.02, spring + r + 0.34, z, z + 0.1);
+    p.arc(wall, x, spring, r, radius, z, z + 0.045, 0, Math.PI, 20); p.box('#b8b6b0', x - 0.13, x + 0.13, spring + r - 0.02, spring + r + 0.34, z, z + 0.1);
     for (const s of [-1, 1]) p.box('#b8b6b0', x + s * (r + 0.1) - 0.14, x + s * (r + 0.1) + 0.14, spring - 0.08, spring + 0.04, z, z + 0.07);
     // shop: two panes, or a door between two narrow ones
     const kind = kirche ? 'books' : (({ 3: 'jewelry', 4: 'men', 5: 'bar', 6: 'men' }) as const)[i as 3 | 4 | 5 | 6] ?? 'gift', o = { frame: dark, unit: [x - r, x + r] as [number, number], seed: chance(i, 2) }, pane = z - 0.1;
@@ -818,8 +827,6 @@ export const arcade = (long: number, axes: number[], names: Record<number, strin
     // fanlight over a board with the name, a door in every second shop
     const f = z - 0.09, back = z - 0.1;
     p.arc('sky#7d8583', x, spring, 0, r, back - 0.01, back, 0, Math.PI, 20); p.flat('sky#7d8583', x - r, x + r, 3.3, spring, back);
-    // joints between the wedges of the arch
-    p.detail(0.02, () => { for (let q = 1; q < 10; q++) { const t = (q * Math.PI) / 10, [c, e] = [Math.cos(t), Math.sin(t)], far = Math.min(r + 0.75, (top - 0.3 - spring) / Math.max(0.2, e)); p.quad('#a3a19a', [x + c * (r + 0.25) + e * 0.008, spring + e * (r + 0.25) - c * 0.008, z + 0.006], [x + c * far + e * 0.008, spring + e * far - c * 0.008, z + 0.006], [x + c * far - e * 0.008, spring + e * far + c * 0.008, z + 0.006], [x + c * (r + 0.25) - e * 0.008, spring + e * (r + 0.25) + c * 0.008, z + 0.006]); } });
     p.arc(dark, x, spring, r - 0.07, r, f - 0.02, f + 0.03, 0, Math.PI, 20);
     p.box(kirche ? '#24443a' : '#33302d', x - r, x + r, 2.86, 3.34, back - 0.02, z + (kirche ? 0.1 : -0.02));
     if (names[i]) p.text('sash#e6e1d2', names[i], x, 3.02, Math.min(0.18, 1.75 / (names[i].length * 0.75)), z + (kirche ? 0.1 : -0.02), 0.012, 6);

@@ -1,3 +1,4 @@
+import { archCourses } from '../archCourses';
 import earcut from 'earcut';
 import type { FrontPlan, Pieces } from '../plan';
 import { type Mat, Part, type Win } from '../../heroes/iconicKit';
@@ -91,7 +92,13 @@ const below = (W: Part, s: Pt, m: Pt, a: Pt, b: Pt, ends: [Pt, Pt]): void => {
 };
 const middle = (g: Part, x0: number, x1: number, xs: number[], seed: number, mids: number[]): void => { walls(g, x0, x1, xs, null, 'blind'); xs.forEach((x, i) => axis(g, x, seed + i * 9, 'blind')); posts(g, mids); fields(g, xs.map((x, i): Pt => [x + 0.84, i + 1 < xs.length || x < 30 ? x + 2.49 - 0.84 : FAR - 1.62])); diamonds(g, x0, x1); };
 /** row of low arches over the small shops with the joints that run into them */
-const lowArches = (g: Part, xs: number[], a: number, b: number, lo: number, hi: number, y1: number, m: string): void => { const w = 1.15; g.wall(m, a, b, lo - 0.02, y1, xs.map((x) => ({ x, w, lo, hi, arch: true })), 0, 0.35); xs.forEach((x, i) => { win(g, x, lo, w, hi - lo, -0.33, i + 3, { arch: true, cross: 0.3 }); const sp = hi - w / 2; for (let k = 0; k < 6; k++) { const t = -1.1 + k * 0.44, r = w / 2 + 0.02, q = (y1 - 0.12 - sp) / Math.max(0.5, Math.cos(t)), u: Pt = [x + Math.sin(t) * r, sp + Math.cos(t) * r], v: Pt = [x + Math.sin(t) * Math.min(q, 1.05), Math.min(y1 - 0.1, sp + Math.cos(t) * Math.min(q, 1.05))]; g.limb(JOINT, [...u, -0.006], [...v, -0.006], 0.012, 0.012, 4); } }); const c = [a, ...xs.flatMap((x) => [x - 0.75, x + 0.75]), b]; for (let i = 0; i < c.length; i += 2) if (c[i + 1] - c[i] > 0.1) for (const y of [lo + 0.42, lo + 0.84, lo + 1.26]) if (y < y1 - 0.1) g.box(JOINT, c[i], c[i + 1], y, y + 0.02, -0.01, 0.003); };
+const lowArches = (g: Part, xs: number[], a: number, b: number, lo: number, hi: number, y1: number, m: string): void => {
+  const w = 1.15;
+  g.wall(m, a, b, lo - 0.02, y1, xs.map((x) => ({ x, w, lo, hi, arch: true })), 0, 0.35);
+  xs.forEach((x, i) => win(g, x, lo, w, hi - lo, -0.33, i + 3, { arch: true, cross: 0.3 }));
+  archCourses(g, JOINT, a, b, 0, xs.map((x) => ({ x, spring: hi - w / 2, radius: w / 2 })),
+    [[lo + 0.42], [lo + 0.84, 0.82], [lo + 1.26, 0.55, 0.21], [y1 - 0.17]]);
+};
 const shopsOne = (g: Part): void => { // to the joint of the two houses
   middle(g, J1, J2, MX.slice(0, 5), 101, [0, 1, 2, 3, 4].map((i) => MX[i] + 1.245)); const f = 0.35;
   g.wall(GREY, J1, 11.4, 3.9, 5.7, [], 0, 0.3); g.wall(GREY, J1, 11.4, -3, 3.9, [{ x: 8.83, w: 4.56, lo: 1.15, hi: 3.85 }], 0, 0.2); dark(g, J1 - 0.02, 11.1, [8.35], 1.2, 0.6);

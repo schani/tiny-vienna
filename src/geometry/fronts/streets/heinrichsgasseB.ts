@@ -1,3 +1,4 @@
+import { archCourses } from '../archCourses';
 import type { Pt2 } from '../../../types';
 import { Part } from '../../heroes/iconicKit';
 import { frame as panel, scroll } from '../../heroes/palaceKit';
@@ -42,7 +43,9 @@ const LOW: [number, number, number] = [0.95, 4.0, 1.42];
 const lowBay = (t: Part, h: number, door: boolean): void => {
   const [lo, hi, w] = LOW, r = w / 2, sp = hi - r; if (door) { t.pane({ x: 0, w, lo: 2.75, hi, arch: true }, -0.36, M.wood, 2, 1, 0.07, M.glass); t.box(M.door, -r, r, -1.2, 2.75, -0.42, -0.36); for (const s of [-1, 1]) for (const [a, b] of [[0.2, 1.0], [1.12, 2.55]]) panel(t, '#51433a', s * 0.35 - 0.26, s * 0.35 + 0.26, a, b, -0.36, 0.05, 0.04); } else { sash(t, w, lo, hi, true, -0.36); t.run([[-r - 0.1, 0], [-r - 0.1, 0.02], [r + 0.1, 0.02], [r + 0.1, 0]], [[0, lo - 0.14], [0.12, lo - 0.1], [0.14, lo], [-0.3, lo + 0.03]], M.stone); }
   // joints run into the opening; the upper ones bend round the arch
-  for (let k = 0; k < 6; k++) { const y = 1.32 + k * 0.38; for (const s of [-1, 1]) { const a = r + 0.02, b = h; t.box(M.joint, s > 0 ? a : -b, s > 0 ? b : -a, y, y + 0.05, 0, 0.004); } } t.detail(0.06, () => { for (const a of [0.5, 0.95, 1.4]) for (const s of [-1, 1]) { const c = Math.cos(a), d = Math.sin(a), p = r + 0.04, o = r + 0.42; t.prism(M.joint, ([[s * c * p, sp + d * p], [s * c * o, sp + d * o], [s * c * o - 0.03, sp + d * o + 0.03], [s * c * p - 0.03, sp + d * p + 0.03]] as Pt2[]), 0, 0.004); } }); t.prism(M.light, [[-0.12, hi - 0.02], [0.12, hi - 0.02], [0.19, hi + 0.42], [-0.19, hi + 0.42]], 0, 0.12);
+  archCourses(t, M.joint, -h, h, 0, [{ x: 0, spring: sp, radius: r }],
+    [[1.34], [1.72], [2.1], [2.48], [2.86], [3.24], [3.62, 0.97], [4.01, 0.73, 0.31]]);
+  t.prism(M.light, [[-0.12, hi - 0.02], [0.12, hi - 0.02], [0.19, hi + 0.42], [-0.19, hi + 0.42]], 0, 0.12);
 };
 const side = (L: number, xs: number[], h: number) => (q: Part): void => {
   for (const [k, [lo, hi, w, arch]] of F.entries()) { q.wall(M.wall, 0, L, LEV[k], LEV[k + 1], xs.map((x) => H(x, w, lo, hi, arch)), 0, 0.34); for (const x of xs) stamp(q, `heinr sash ${k}`, x, 0, 0, (t) => sash(t, w, lo, hi, arch)); }

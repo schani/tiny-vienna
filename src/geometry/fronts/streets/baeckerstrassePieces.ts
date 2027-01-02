@@ -1,3 +1,4 @@
+import { archCourses } from '../archCourses';
 import { blackletter } from './blackletter';
 import { Part, type Mat, type V3, type Win } from '../../heroes/iconicKit';
 import { festoon, leaf, mask, palmette, shape } from '../../heroes/ringOrnament';
@@ -50,7 +51,12 @@ export const maidenGate = (m: Mat, wood: Mat, dark: Mat): Draw => (p, { x0: x })
   // wall of blocks round a flat arch
   for (const s of [-1, 1]) { const [a, b] = s > 0 ? [half, out] : [-out, -half]; for (let y = 0; y < spring; y += 0.53) p.box(m, x + a, x + b, y + 0.015, Math.min(spring, y + 0.515), 0, 0.12); }
   const n = 12, f = (t: number): number => spring + (hi - spring) * Math.sqrt(Math.max(0, 1 - t * t)); for (let k = 0; k < n; k++) { const [t, u] = [(k / n) * 2 - 1, ((k + 1) / n) * 2 - 1]; p.quad(m, [x + t * half, f(t), 0.12], [x + u * half, f(u), 0.12], [x + u * half, top, 0.12], [x + t * half, top, 0.12]); p.quad(m, [x + t * half, f(t), -0.3], [x + u * half, f(u), -0.3], [x + u * half, f(u), 0.12], [x + t * half, f(t), 0.12], 0.75); } for (const s of [-1, 1]) { const [a, b] = s > 0 ? [half, out] : [-out, -half]; p.flat(m, x + a, x + b, spring, top, 0.12); }
-  p.detail(0.05, () => { for (let k = -4; k <= 4; k++) { const a = Math.PI / 2 + k * 0.27, e: V3 = [x + Math.cos(a) * half * 1.02, f(Math.min(1, Math.abs(Math.cos(a)))) + 0.02, 0.122], g: V3 = [x + Math.cos(a) * half * 1.6, Math.min(top - 0.05, spring + Math.sin(a) * 1.7), 0.122]; p.limb(dark, e, g, 0.012, 0.012, 3); } });
+  const outline: [number, number][] = Array.from({ length: n + 1 }, (_, k) => {
+    const t = 1 - 2 * k / n;
+    return [t * half, f(t) - spring];
+  });
+  archCourses(p, dark, x - out, x + out, 0.12, [{ x, spring, radius: half, outline }],
+    [[3.18, 1.29], [3.71, 1.03], [top, 0.8, 0.34]]);
   p.box('#2b2c2b', x - 0.17, x + 0.17, 3.68, 3.95, 0.12, 0.17); p.text('#d9d6cd', '10', x, 3.74, 0.15, 0.17, 0.004);
   // piers with sunk fields, women, blocks over their heads
   for (const s of [-1, 1] as Array<1 | -1>) { const u = x + s * 1.72; p.box(m, u - 0.42, u + 0.42, 0, 0.45, 0, 0.72, true); p.box(m, u - 0.34, u + 0.34, 0.45, 1.75, 0, 0.62); p.detail(0.06, () => { p.box(dark, u - 0.22, u + 0.22, 0.65, 1.55, 0.62, 0.63); festoon(p, m, u - 0.2, u + 0.2, 1.4, 0.64, 0.3, 0.05); }); p.box(m, u - 0.42, u + 0.42, 1.75, 1.95, 0, 0.72, true); maiden(p, m, u, 1.95, 0.4, 2.3, s); p.box(m, u - 0.36, u + 0.36, 4.22, 4.4, 0, 0.7, true); bracket(p, m, u, 4.0, 4.6, 0, 0.5, 0.4); }
