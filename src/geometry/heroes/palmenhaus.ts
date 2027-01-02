@@ -5,6 +5,7 @@ import { BANK, BANK_FOOT, CORNER, EAST, GOETHE, LANDING, LEVEL, ORIGIN, PALMENHA
 import { archPane, archSurround, archWall } from './hofburgArches';
 import { carve, fruit, garland, leaf, letter, lion, scroll, swag } from './hofburgOrnament';
 import { meshes, Part, type Mat, type V3, type Win } from './iconicKit';
+import { lamps, masts, tables, tubs, umbrellas } from '../palmenhaus/exterior/layout';
 import { mark } from '../../render/shading';
 
 /**
@@ -932,40 +933,52 @@ function backside(p: Part) {
 }
 
 function cafe(p: Part) {
-  const table = (x: number, z: number, k: number, floor = 0) => {
-    const furniture = new Part();
-    const chair = ['#d9d4c2', '#b9bfc0', '#4f7395'][k % 3];
-    furniture.lathe('#e6e3da', [[0.46, 0.7], [0.46, 0.76], [0, 0.76]], x, z, 20);
-    furniture.lathe('#5f625f', [[0.09, 0.1], [0.05, 0.72]], x, z, 3);
-    for (const i of range(3 + (k % 2))) {
-      const a = (i / (3 + (k % 2))) * 2 * Math.PI + k;
+  const steel = 'metal#99978e';
+  const furniture = new Part();
+  for (const { x, z, k, chairs } of tables) {
+    const chair = ['#d9d4c2', '#b9b6a3', '#b3ad96'][k % 3];
+    furniture.lathe('#e6e3da', [[0, 0.71], [0.46, 0.71], [0.46, 0.75], [0.45, 0.76], [0, 0.76]], x, z, 16);
+    furniture.lathe(steel, [[0.28, 0], [0.28, 0.03], [0.055, 0.08], [0.044, 0.72]], x, z, 10);
+    for (const seat of chairs) {
       const q = new Part();
-      q.quad(chair, [-0.23, 0.46, 0.2], [0.23, 0.46, 0.2], [0.23, 0.46, -0.22], [-0.23, 0.46, -0.22]);
-      q.flat(chair, -0.23, 0.23, 0.5, 0.9, 0.2);
-      q.quad(chair, [0.23, 0.5, 0.2], [-0.23, 0.5, 0.2], [-0.23, 0.9, 0.2], [0.23, 0.9, 0.2]);
-      q.lathe('#6f726e', [[0.24, 0.1], [0.2, 0.42]], 0, 0, 4, Math.PI / 4, Math.PI * 2.25);
-      furniture.add(q, x + Math.sin(a) * 0.72, 0, z + Math.cos(a) * 0.72, a);
+      q.box(chair, -0.22, 0.22, 0.426, 0.46, -0.22, 0.2, true);
+      for (const s of [-1, 1]) {
+        const u = s * 0.222;
+        q.limb(steel, [u, 0, 0.25], [u, 0.45, 0.15], 0.018, 0.018, 5);
+        q.limb(steel, [u, 0, -0.24], [u, 0.65, -0.14], 0.018, 0.018, 5);
+        q.limb(steel, [u, 0.65, -0.15], [u, 0.65, 0.195], 0.018, 0.018, 5);
+        q.limb(steel, [u, 0.44, 0.15], [u, 0.88, 0.24], 0.018, 0.018, 5);
+      }
+      for (const y of [0.56, 0.67, 0.78]) {
+        const v = 0.15 + (y - 0.44) * 0.2;
+        q.box(chair, -0.22, 0.22, y, y + 0.095, v - 0.012, v + 0.012, true);
+      }
+      furniture.add(q, seat.x, 0, seat.z, seat.a);
     }
-    p.add(furniture, 0, floor, 0);
-  };
-  let k = 0;
-  for (let x = -45.5; x < 17; x += 2.55)
-    for (const z of [7.5, 9.7]) {
-      const u = x + (z > 8 ? 0.7 : 0);
-      if (Math.abs(u - HALL) < 2.6 || (z < 8 && Math.abs(u - HALL) < 3.6)) continue;
-      table(u, z, k++);
-    }
-
-  // square umbrellas beside the portico
-  for (const x of [-44.8, -41.3, 5, 8.5, 12, 15.5]) for (const z of [7.7, 11.2]) p.parasol(x, z, 0.1, 3.3, 3.3, 0, '#eeeae0');
-  // folded awnings on slanting masts before the columns
-  for (const i of range(6)) {
-    const x = HALL - 14.6 + i * 5.84;
-    p.limb('#8d918d', [x, 0.1, 7.1], [x + 0.35, 3.3, 7.1], 0.06, 0.05, 5);
-    p.limb('#8d918d', [x + 0.3, 3.1, 7.1], [x + 0.3, 2.7, 11.6], 0.05, 0.04, 5);
-    p.limb('#eeeae0', [x + 0.3, 3.2, 7.2], [x + 0.3, 2.85, 11.3], 0.13, 0.1, 6);
   }
-  for (const [i, x] of [-37.5, -31, HALL - 3.4, HALL + 3.4, -3.4, 2.4].entries()) tubPalm(p, x, 6.6 + (i === 2 || i === 3 ? 1 : 0), i * 1.9);
+  for (const { x, z } of umbrellas) {
+    furniture.parasol(x, z, 0, 4.9, 3.55, 0, '#eeeae0');
+    for (const s of [-1, 1]) for (const t of [-1, 1])
+      furniture.limb(steel, [x, 2.94, z], [x + 2.45 * s, 2.42, z + 1.775 * t], 0.023, 0.013, 4);
+  }
+  for (const { x, z } of masts) {
+    furniture.limb(steel, [x, 0, z], [x + 0.35, 3.3, z], 0.06, 0.05, 5);
+    furniture.limb(steel, [x + 0.3, 3.1, z], [x + 0.3, 2.7, 11.6], 0.05, 0.04, 5);
+    furniture.limb('#eeeae0', [x + 0.3, 3.2, 7.2], [x + 0.3, 2.85, 11.3], 0.13, 0.1, 6);
+  }
+  tubs.forEach(({ x, z }, i) => tubPalm(furniture, x, z, i * 1.9));
+  p.add(furniture, 0, PAVING, 0);
+
+  // Tapered, square lanterns on the balustrade side of the promenade.
+  for (const { x, z } of lamps) {
+    const black = 'metal#333434';
+    p.lathe(black, [[0.18, 0.145], [0.18, 0.23], [0.12, 0.28], [0.1, 0.79], [0.13, 0.83], [0.055, 0.92], [0.046, 2.94], [0.11, 3.04], [0.08, 3.15]], x, z, 10);
+    p.lathe('glow#e6dcbf', [[0.19, 3.15], [0.32, 3.95]], x, z, 4, Math.PI / 4, Math.PI * 2.25);
+    p.lathe(black, [[0.09, 3.1], [0.22, 3.13], [0.22, 3.17], [0, 3.17]], x, z, 4, Math.PI / 4, Math.PI * 2.25);
+    p.lathe(black, [[0, 3.93], [0.36, 3.93], [0.36, 3.98], [0.045, 4.1], [0, 4.22]], x, z, 4, Math.PI / 4, Math.PI * 2.25);
+    for (const s of [-1, 1]) for (const t of [-1, 1])
+      p.limb(black, [x + s * 0.13, 3.13, z + t * 0.13], [x + s * 0.25, 4.05, z + t * 0.25], 0.021, 0.018, 5);
+  }
 }
 
 // ---------------------------------------------------------------- the terrace
