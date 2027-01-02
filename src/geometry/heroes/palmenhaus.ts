@@ -20,7 +20,7 @@ export { PALMENHAUS_ID };
 
 const IRON = 'metal#54694c';
 const IRON_DARK = 'metal#344936';
-const STONE = 'limestone#f4f3ef';
+const STONE = 'limestone#eae9e5';
 const ROUGH = 'limestone#dddcd6';
 const PLASTER = 'plaster#f3f0e8';
 const COPPER = 'slab#8cc0a9';
@@ -1097,11 +1097,13 @@ function hall(p: Part, g: Glass) {
   const top = lanternTop(0);
   p.box(IRON_DARK, X(-HALL_END - 0.1), X(HALL_END + 0.1), top + 0.02, top + 0.14, ARCH_Z - 0.5, ARCH_Z + 0.5, true);
   for (const z of [ARCH_Z - 0.48, ARCH_Z + 0.48]) {
-    p.railing(IRON, X(-HALL_END + 0.6), X(HALL_END - 0.6), top + 0.14, 0.95, z, 0.95, 0.05);
+    p.railing(IRON_DARK, X(-HALL_END + 0.6), X(HALL_END - 0.6), top + 0.14, 0.95, z, 0.47, 0.065);
+    for (const h of [0.25, 0.64, 1.09]) p.box(IRON_DARK, X(-HALL_END + 0.6), X(HALL_END - 0.6),
+      top + h - 0.041, top + h + 0.041, z - 0.045, z + 0.045, true);
     for (const u of RIBS.slice(1, -1)) {
       const x = X(u);
       p.box(IRON, x - 0.2, x + 0.2, top + 0.14, top + 0.37, z - 0.08, z + 0.08, true);
-      wreath(p, IRON, x, top + 0.72, z, 0.313, 0.042);
+      wreath(p, IRON, x, top + 0.72, z, 0.313, 0.068);
       for (const s of [-1, 1]) {
         const post = x + s * 0.405;
         p.limb(IRON, [post, top + 0.12, z], [post, top + 1.42, z], 0.037, 0.021, 6);
@@ -1602,18 +1604,18 @@ function fountainCheek(p: Part, len: number, left: number, right: number) {
   const fromLeft = left > right, sign = fromLeft ? 1 : -1;
   const x = (d: number) => fromLeft ? d : len - d;
   const upper = Math.max(left, right), fall = Math.abs(left - right) / len;
-  const colors = ['#b29770', '#c8ac81', '#c4b698', '#8e785f', '#b29267', '#a09278'];
+  const colors = ['#978871', '#a4947f', '#a49b87', '#867760', '#967f6b', '#928674'];
   const height = 0.243;
   let previous = len;
   for (let j = 0; j < 13; j++) {
     const y = G + 0.404 + j * height;
-    const stop = Math.max(0, Math.min(len, (upper - 0.105 - y) / fall));
+    const stop = Math.max(0, Math.min(len, (upper - 0.335 - y) / fall));
     // Horizontal skewbacks carry the pitched string. The pale stepped
     // returns sit just behind the faces of the ochre blocks.
     if (previous - stop > 0.002) {
       const l = Math.min(x(stop), x(previous)), r = Math.max(x(stop), x(previous));
-      p.box(STONE, l, r, y, y + height * 1.53, 0.185, 0.223, true);
-      p.box('#938878', l, r, y - 0.011, y, 0.191, 0.225);
+      p.box(STONE, l, r, y, y + height * 2.3, 0.185, 0.234, true);
+      p.box('#938878', l, r, y - 0.015, y, 0.191, 0.239);
     }
     previous = stop;
     if (stop <= 0.085) break;
@@ -1623,7 +1625,7 @@ function fountainCheek(p: Part, len: number, left: number, right: number) {
       const b = a + w > stop - 0.25 ? stop : a + w;
       const lo = Math.min(x(a), x(b)), hi = Math.max(x(a), x(b));
       const z = 0.231 + 0.006 * Math.cos(seed);
-      const material = 'sandstone' + colors[(i * 5 + j * 7 + Math.floor(2 + Math.sin(seed))) % colors.length];
+      const material = 'limestone' + colors[(i * 5 + j * 7 + Math.floor(2 + Math.sin(seed))) % colors.length];
       const l = lo + 0.007, r = hi - 0.007;
       p.box('#6d6254', l, r, y + 0.006, y + height - 0.005, 0.172, z - 0.012, true);
       const point = (i: number, k: number): V3 => [l + (r - l) * i / 4,
@@ -1651,7 +1653,7 @@ function fountainCheek(p: Part, len: number, left: number, right: number) {
   // A beaded sill and pairs of opposed volutes. Each scroll has a recessed
   // eye, a growing roll and a tail following the rake of the coping.
   const edge = (d: number, h: number, z: number): V3 => [x(d), upper - d * fall + h, z];
-  for (const h of [-0.085, 0.018, 0.79]) p.limb(STONE, edge(0, h, 0.238), edge(len, h, 0.238), 0.038, 0.038, 8);
+  for (const h of [0.154, 0.79]) p.limb(STONE, edge(0, h, 0.238), edge(len, h, 0.238), 0.038, 0.038, 8);
   const count = 4;
   for (let j = 0; j < count; j++) {
     const d = (j + 0.5) * len / count;
@@ -1862,9 +1864,18 @@ function terrace(p: Part) {
   // the landing reaches the slab of the fountain's balcony
   p.volume([[STAIR_X(-1, S.start), S.front], [STAIR_X(-1, S.start), S.wall], [STAIR_X(-1, 3.09), S.wall], [STAIR_X(-1, 3.09), 20.97], [STAIR_X(1, 3.09), 20.97], [STAIR_X(1, 3.09), S.wall], [STAIR_X(1, S.start), S.wall], [STAIR_X(1, S.start), S.front]], G - 0.1, PAVING, FLAG, SAND);
   p.volume([[-62, 16.3], [-62, 18.6], [47.2, 18.6], [47.2, 16.3]], 0.12, 0.145, 'slab#c9c5b8', null);
-  // court round the pool
-  p.volume([[STAIR_X(-1, S.corner), S.wall], [STAIR_X(-1, S.corner), S.foot - 0.6], [STAIR_X(-1, S.outer), S.foot - 0.6], [STAIR_X(-1, S.outer), 31.4], [STAIR_X(1, S.outer), 31.4], [STAIR_X(1, S.outer), S.foot - 0.6], [STAIR_X(1, S.corner), S.foot - 0.6], [STAIR_X(1, S.corner), S.wall]], G - 0.1, G + 0.015, FLAG, null);
+  // Patched asphalt in the court round the pool.
+  p.volume([[STAIR_X(-1, S.corner), S.wall], [STAIR_X(-1, S.corner), S.foot - 0.6], [STAIR_X(-1, S.outer), S.foot - 0.6], [STAIR_X(-1, S.outer), 31.4], [STAIR_X(1, S.outer), 31.4], [STAIR_X(1, S.outer), S.foot - 0.6], [STAIR_X(1, S.corner), S.foot - 0.6], [STAIR_X(1, S.corner), S.wall]], G - 0.1, G + 0.015, '#868784', null);
 
+  for (let j = 0; j < 11; j++) {
+    const a = j * 0.263 + 0.16;
+    const x = HALL + 4.14 * Math.cos(a), z = 21.84 + 3.78 * Math.sin(a);
+    const patch = range(9).map((i): Pt2 => {
+      const theta = (-i * 2 * Math.PI) / 9, r = 0.38 + 0.093 * Math.cos(i * 11 + j * 19);
+      return [x + r * Math.cos(theta), z + 0.72 * r * Math.sin(theta)];
+    });
+    p.volume(patch, G + 0.014, G + 0.018, j % 2 ? '#7d7d79' : '#91908c', null);
+  }
   const [west, east] = [STAIR_X(-1, S.outer), STAIR_X(1, S.outer)];
   gardenWall(p, [-62, S.front], [-50.8, S.front], ['brick', 'windows']);
   gardenWall(p, [-50.8, S.front], [-35, S.front], ['windows', 'windows', 'windows']);

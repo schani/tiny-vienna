@@ -206,10 +206,10 @@ export function statueMesh(bin: ArrayBuffer, l: StatueLod, sink = 0.08, finish: 
       if (y >= 2.88) {
         // The balcony is cut from the same pale limestone as the parapets.
         // Retain the relief shading baked into each baluster.
-        const stone = Math.min(61440, 0.93 * lin[i + 1] + 25300);
+        const stone = Math.min(61440, 0.79 * lin[i + 1] + 32100);
         lin[i] = stone;
-        lin[i + 1] = stone * 0.984;
-        lin[i + 2] = stone * 0.954;
+        lin[i + 1] = stone * 0.956;
+        lin[i + 2] = stone * 0.893;
       } else if (y < 0.42 && z >= 0.14 && x * x + ((z - 0.15) / 0.93) ** 2 > 6.68) {
         if (y > 0.02) pos[i + 1] = Math.round((0.02 + (y - 0.02) * 0.626 - l.c[1]) / l.s);
       } else if (x > 1.58 && y > 0.46 && y < 2.86) {
