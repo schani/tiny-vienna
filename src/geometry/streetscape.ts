@@ -9,7 +9,7 @@ import { guideposts } from './guideposts';
 import { bins } from './litterBin';
 import { gardenTables, hash, kioskExtras, roundTable, underUmbrella } from './cafeLayout';
 import { buildFlights, stationAt } from './stairFlights';
-import { stairwell, type Entrance } from './stairwell';
+import { stairwell, warningFields, type Entrance } from './stairwell';
 import { rememberEntrances } from './entranceWalk';
 import * as THREE from 'three';
 import { breath, due } from '../render/breath';
@@ -1037,7 +1037,7 @@ export function buildStairwells(group: THREE.Group, data: StreetscapeData, glow:
     const start = group.children.length;
     const inside = stairKits(group);
     const { at } = stairwell(s, data.pavilions);
-    const G = gy(...at(-.12));
+    const G = Math.max(GROUND, gy(...at(-.12)));
     const plan = buildFlights(s, data.pavilions, G, inside.solid, inside.lit, inside.letters, inside.polished, inside.steel, inside.display);
     finishStairs(group, inside);
     const station = s.t === 'ubahn' ? stationAt(s) : s.t === 'loos' ? 'loos' : 'albertina';
@@ -1056,14 +1056,18 @@ function stairKits(group: THREE.Group) {
     display: { group, wares: new Kit(), panes: new Kit() } };
 }
 
-function buildEntrance(group: THREE.Group, data: StreetscapeData, s: Entrance, { opening, top, bottom }: ReturnType<typeof buildFlights>) {
+function buildEntrance(group: THREE.Group, data: StreetscapeData, s: Entrance, plan: ReturnType<typeof buildFlights>) {
+  const { opening, top, bottom } = plan;
   const kits = stairKits(group);
   const { solid, glass, polished, steel, lit, letters } = kits;
   solid.coordinates = polished.coordinates = () => [0, 5];
   const scrolls: THREE.Matrix4[] = [];
   {
     const { at: W, roofed, w } = stairwell(s, data.pavilions);
-    const G = gy(...W(-0.12));
+    const G = Math.max(GROUND, gy(...W(-0.12)));
+    // Fill the recess even before the underground piece is requested.
+    for (const {centre: [x,z], w, length} of warningFields(s,plan))
+      solid.box(w,.25,length,'#686764',x,G-.149,z,top.r);
     const loos = s.t === 'loos';
     const ladies = s.x > -60;
     // Aerial views look into the street cuts even with the rooms away.

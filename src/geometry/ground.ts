@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { breath, due } from '../render/breath';
 import earcut from 'earcut';
+import { cutDetails } from './cutDetails';
+import { approach } from './stairwell';
 import type { AreaRecord, BuildingRecord, CityData, Pt2, RoadRecord } from '../types';
 import { edgeDepth, OUTLINE, OUTLINE_BOX, outlineAt } from '../outline';
 import { setShapes } from '../render/detail';
@@ -377,6 +379,11 @@ export async function buildGround(data: CityData, detail: RoadsDetail | null = n
   const street = (x: number, _y: number, z: number) => groundHeight(x, z);
   const fives = (f: number[], n: number) => Array.from({ length: (f.length - 1) / n }, (_, i) => f.slice(1 + i * n, 1 + (i + 1) * n));
   const closed = <T>(ring: T[]): T[] => [...ring, ring[0]];
+  // At the district boundary the last bay can run underneath the ledge.
+  // Return the plinth around the back of the hall, with a lid under the
+  // ledge. Keep the surveyed outline at the street and close both jambs.
+  const entrances = getStreetscapeData();
+  const halls = entrances?.stairwells.map(s => approach(s, entrances.pavilions)) ?? [];
   for (const line of plate?.side ?? [[-1, ...closed(OUTLINE).flatMap(([x, z]) => [x, z, -0.02])]]) {
     const pos: number[] = [];
     const lift = lifts[line[0]];
@@ -384,7 +391,27 @@ export async function buildGround(data: CityData, detail: RoadsDetail | null = n
       if (!i) return;
       const [ax, az, ya] = all[i - 1];
       const [a, b] = lift ? [ya + lift(ax, ya, az), yb + lift(bx, yb, bz)] : [ya, yb];
-      pos.push(ax, FOOT, az, ax, a, az, bx, b, bz, ax, FOOT, az, bx, b, bz, bx, FOOT, bz);
+      const wall = ([x,z]: Pt2, [u,v]: Pt2, y = a, h = b) =>
+        pos.push(x, FOOT, z, x, y, z, u, h, v, x, FOOT, z, u, h, v, u, FOOT, v);
+      if (!lift) for (const {last, end} of halls) {
+        const [p, q] = last.local(ax, az), [r, s] = last.local(bx, bz);
+        const half = last.width / 2 + .16;
+        if (Math.max(p,r) < last.length || Math.min(p,r) > end + .3 || Math.abs(q-s) < 1e-6) continue;
+        const lo = Math.max(0, (Math.sign(q-s)*half-q)/(s-q));
+        const hi = Math.min(1, (-Math.sign(q-s)*half-q)/(s-q));
+        const along = (t: number) => p + (r-p)*t;
+        if (lo >= hi || Math.min(along(lo),along(hi)) < last.length || Math.max(along(lo),along(hi)) > end + .3) continue;
+        const left = q+(s-q)*lo, right = q+(s-q)*hi;
+        const A = last.point(along(lo),left), B = last.point(along(hi),right);
+        const C = last.point(end+.3,right), D = last.point(end+.3,left);
+        if (lo > 0) { wall([ax,az], A); wall(A,D); }
+        wall(D,C);
+        if (hi < 1) { wall(C,B); wall(B,[bx,bz]); }
+        const lid = ([x,z]: Pt2) => [x,a,z];
+        pos.push(...lid(A),...lid(B),...lid(C),...lid(A),...lid(C),...lid(D));
+        return;
+      }
+      wall([ax,az], [bx,bz]);
     });
     // drape() raises what goes with the streets
     solid(pos, sideMat, !!lift);
@@ -434,6 +461,7 @@ export async function buildGround(data: CityData, detail: RoadsDetail | null = n
   }
 
   if (due()) await breath();
+  const firstOverlay = group.children.length;
   // 2. Parks and lawns
   const lawn = shared(grassTex);
   const parkPos: number[] = [],
@@ -511,6 +539,10 @@ export async function buildGround(data: CityData, detail: RoadsDetail | null = n
   if (majorRoadPos.length) group.add(laid(majorRoadPos, majorRoadUv, 'asphalt'));
 
   if (due()) await breath();
+  // The surveyed streets already contain the cuts. The fallback ribbons
+  // and plazas are drawn separately and can still cross an open shaft.
+  if (plate) for (const mesh of group.children.slice(firstOverlay)) cutDetails(mesh);
+
   // 6. Steel Ringstraße tram rails + track bed
   const railBedPos: number[] = [],
     railBedUv: number[] = [];

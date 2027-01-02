@@ -388,6 +388,11 @@ class Pieces {
 let [whole, cut, rest, above] = [new Pieces(), new Pieces(), new Pieces(), new Pieces()];
 const crossing = new Float64Array(64);
 
+// Use the same tolerance when deciding whether to split and when clipping.
+// Otherwise one face can keep its edge while its neighbour gets a new
+// vertex up to 0.8 mm from the end, opening a crack after grid packing.
+const CUT_EPS = 1e-6;
+
 /** Splits the pieces along the lines where u, v or u - v is a whole number. */
 function slice(stride: number, axis: 0 | 1 | 2): void {
   const f = (v: Float64Array, o: number) => (axis === 2 ? v[o] - v[o + 1] : v[o + axis]);
@@ -400,7 +405,7 @@ function slice(stride: number, axis: 0 | 1 | 2): void {
       if (w < lo) lo = w;
       if (w > hi) hi = w;
     }
-    if (Math.floor(lo + 1e-4) + 1 >= hi - 1e-4) return;
+    if (Math.floor(lo + CUT_EPS) + 1 >= hi - CUT_EPS) return;
   }
   cut.clear();
   let start = 0;
@@ -412,8 +417,8 @@ function slice(stride: number, axis: 0 | 1 | 2): void {
       if (w < lo) lo = w;
       if (w > hi) hi = w;
     }
-    const first = Math.floor(lo + 1e-4) + 1;
-    if (first >= hi - 1e-4) {
+    const first = Math.floor(lo + CUT_EPS) + 1;
+    if (first >= hi - CUT_EPS) {
       for (let o = start; o < end; o += stride) cut.push(whole.corners, o, stride);
       cut.ends.push(cut.used);
       start = end;
@@ -422,7 +427,7 @@ function slice(stride: number, axis: 0 | 1 | 2): void {
     rest.clear();
     for (let o = start; o < end; o += stride) rest.push(whole.corners, o, stride);
     start = end;
-    for (let k = first; k < hi - 1e-4 && rest.used; k++) {
+    for (let k = first; k < hi - CUT_EPS && rest.used; k++) {
       above.clear();
       const below = cut.used;
       for (let a = 0; a < rest.used; a += stride) {
@@ -430,9 +435,9 @@ function slice(stride: number, axis: 0 | 1 | 2): void {
         const b = a + stride < rest.used ? a + stride : 0;
         const da = f(v, a) - k;
         const db = f(v, b) - k;
-        if (da <= 1e-6) cut.push(v, a, stride);
-        if (da >= -1e-6) above.push(v, a, stride);
-        if ((da < -1e-6 && db > 1e-6) || (da > 1e-6 && db < -1e-6)) {
+        if (da <= CUT_EPS) cut.push(v, a, stride);
+        if (da >= -CUT_EPS) above.push(v, a, stride);
+        if ((da < -CUT_EPS && db > CUT_EPS) || (da > CUT_EPS && db < -CUT_EPS)) {
           const t = da / (da - db);
           for (let n = 0; n < stride; n++) crossing[n] = v[a + n] + (v[b + n] - v[a + n]) * t;
           cut.push(crossing, 0, stride);
@@ -534,9 +539,9 @@ function raiseMesh(mesh: THREE.Mesh, lift: Lift, span: number, reach = Infinity,
     const ua = (pos[p] - x0) / step, ub = (pos[p + 3] - x0) / step, uc = (pos[p + 6] - x0) / step;
     const va = (pos[p + 2] - z0) / step, vb = (pos[p + 5] - z0) / step, vc = (pos[p + 8] - z0) / step;
     const lu = Math.min(ua, ub, uc), lv = Math.min(va, vb, vc), hu = Math.max(ua, ub, uc), hv = Math.max(va, vb, vc);
-    const i = Math.floor(lu + 1e-4), j = Math.floor(lv + 1e-4);
+    const i = Math.floor(lu + CUT_EPS), j = Math.floor(lv + CUT_EPS);
     const da = ua - va, db = ub - vb, dc = uc - vc;
-    const within = hu <= i + 1.0001 && hv <= j + 1.0001 && (Math.min(da, db, dc) >= i - j - 1e-4 || Math.max(da, db, dc) <= i - j + 1e-4);
+    const within = hu <= i + 1 + CUT_EPS && hv <= j + 1 + CUT_EPS && (Math.min(da, db, dc) >= i - j - CUT_EPS || Math.max(da, db, dc) <= i - j + CUT_EPS);
     if (tiled && b >= 0) slope(t);
     const bent = bend && b >= 0 && b !== terrace && !foot && Math.min(pos[p + 1], pos[p + 4], pos[p + 7]) < reach - 0.02 && Math.max(pos[p + 1], pos[p + 4], pos[p + 7]) > reach + 0.02;
     const small = within || Math.max(hu - lu, hv - lv) * step <= span;

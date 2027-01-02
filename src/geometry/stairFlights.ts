@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { operDisplay } from './operDisplay';
 import type { Kit, P3 } from './kit';
-import { approach, stopDividers, type Entrance } from './stairwell';
+import { approach, stopDividers, warningFields, type Entrance } from './stairwell';
 
 // The name at the OSM entrance node names the exit, not the station.
 export function stationAt(s: Entrance) {
@@ -147,22 +147,20 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
     }
     const [px,pz]=top.point(bristol ? -1.96 : -2.4,door);
     solid.box(.22,.38,bristol?2.9:2.15,'#393d40',px,G+2.91,pz,top.r);
-    const [tx,tz]=top.point(bristol ? -1.96 : -2.4,door+Math.sign(door)*.116);
+    const [tx,tz]=top.point(bristol ? -1.96 : -2.4,door+Math.sign(door)*.123);
     letters.print('karlsplatz',1.98,.285,tx,G+2.91,tz,top.r+Math.sign(door)*Math.PI/2);
   }
   // Ribbed warning fields before the stair nosing, metal comb plates on
   // escalators. Minoritenplatz has tactile_paving=no on both flights.
-  if (s.t === 'ubahn' && s.name !== 'Minoritenplatz') for (const l of lanes) {
-    const [x,z] = top.point(-.38, l.mid);
-    const w = l.width - .17;
-    if (l.moving) {
-      steel.box(w,.018,.69,'#828787',x,G-.004,z,top.r);
+  for (const {mid, moving, w, centre: [x,z], length} of warningFields(s,plan)) {
+    if (moving) {
+      steel.box(w,.029,length,'#828787',x,G-.0095,z,top.r);
       for (const edge of [0,top.length]) {
         const edgeY=G-(edge ? top.drop : 0), dir=edge ? 1 : -1;
-        const [mx,mz]=top.point(edge+dir*.13,l.mid);
+        const [mx,mz]=top.point(edge+dir*.13,mid);
         solid.box(w-.05,.024,.26,'#95958f',mx,edgeY+.015,mz,top.r);
         for (let j=0;j<42;j++) {
-          const [tx,tz]=top.point(edge+dir*.095,l.mid+(l.width-.225)*((j+.5)/42-.5));
+          const [tx,tz]=top.point(edge+dir*.095,mid+(w-.055)*((j+.5)/42-.5));
           steel.box(.012,.012,.21,'#afb2ae',tx,edgeY+.032,tz,top.r);
         }
       }
@@ -170,9 +168,9 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
       // Two rows of inset fluted stone. The channels expose the darker
       // base, with only 3 mm of relief above the surrounding paving.
       const n=Math.ceil(w/.42), span=w/n;
-      solid.box(w,.014,.64,'#666461',x,G-.005,z,top.r);
+      solid.box(w,.026,length,'#666461',x,G-.011,z,top.r);
       for (let j=0;j<n;j++) for (let k=0;k<12;k++) {
-        const [u,v]=top.point(-.7+(k+.5)*.64/12,l.mid+(j+.5-n/2)*span);
+        const [u,v]=top.point(-.7+(k+.5)*.64/12,mid+(j+.5-n/2)*span);
         const tone=['#999794','#a29f99','#97958f','#a09c97'][(j*3+(k<6?0:1))%4];
         solid.box(span-.004,.004,.045,tone,u,G+.003,v,top.r);
       }
@@ -185,7 +183,7 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
     const [u,v]=top.point(-.07,o);
     steel.cyl(.029,.034,1.9,'#766653',u,G+.95,v);
     solid.pad(.16,.54,.15,.022,'#af2231',u,G+1.72,v,top.r);
-    const [tx,tz]=top.point(-.148,o);
+    const [tx,tz]=top.point(-.158,o);
     letters.print('escalatorStop',.117,.36,tx,G+1.78,tz,top.r+Math.PI);
     for (const [depth,r,c] of [[.15,.052,'#e4ba51'],[.174,.035,'#d22422']] as const) {
       const [x,z]=top.point(-depth,o);
@@ -464,7 +462,7 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
       panel(-.489,1.12,.155,.037,'#ac9c7f',.15);
     }
     panel(0,2.18,1.16,.335,'#ffecc3',.08);
-    const [u,v]=last.point(end-.096);
+    const [u,v]=last.point(end-.105);
     letters.print(ladies?'damenDoor':'herrenDoor',1.12,.31,u,floor+2.18,v,last.r+Math.PI);
     for (let j=-1;j<=1;j++) for (let k=0;k<2;k++) {
       const [fx,fz]=last.point(a+(k-.5)*length/2,j*.62);
@@ -512,7 +510,7 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
       const [gx,gz]=at(0,0);
       operDisplay(display.group,cafe,display.wares,letters,gx,floor,gz,last.r-sign*Math.PI/2);
       block(solid,0,2.25,.105,4.39,.412,.134,cafe?'#71272d':'#eee5d0');
-      const [sx,sz]=at(0,.179);
+      const [sx,sz]=at(0,.186);
       letters.print(cafe?'operCafe':'operKangal',cafe?2.43:1.95,.325,sx,floor+2.25,sz,last.r-sign*Math.PI/2);
     }
   }
@@ -626,7 +624,9 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
     // Slim aluminium frames and push bars leave a sight line to the validators.
     const span = last.width - .27;
     const n = Math.max(2,2*Math.round(span/2.3)), leaf = span/n;
-    const high = ceiling - .4;
+    // Keep the complete sign below the suspended slats and central tube.
+    const head = ceiling - (dom ? .14 : 0);
+    const high = head - .4;
     for (let i=0;i<=n;i++) {
       const [px,pz] = last.point(end-.18, i*leaf-span/2);
       solid.box(.048,high,.073,'#858b8c',px,floor+high/2,pz,last.r);
@@ -650,9 +650,9 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
     }
     const signWidth = Math.min(span-.12, 2.25);
     const [gx1,gz1] = last.point(end-.25);
-    const [gx2,gz2] = last.point(end-.331);
-    solid.box(span, .41, .155, '#323639', gx1, floor + ceiling - .2, gz1, last.r);
-    letters.print(station,signWidth,signWidth/6.94,gx2,floor+ceiling-.2,gz2,last.r+Math.PI);
+    const [gx2,gz2] = last.point(end-.341);
+    solid.box(span, .41, .155, '#323639', gx1, floor + head - .2, gz1, last.r);
+    letters.print(station,signWidth,signWidth/6.94,gx2,floor+head-.2,gz2,last.r+Math.PI);
   }
   solid.box(last.width, ceiling + .15, .18, '#474947', ex, floor + ceiling / 2, ez, last.r);
   for (const side of [-1,1]) {
@@ -664,7 +664,7 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
       }
       if(chapel) continue;
       const [bx,bz]=last.point(a,side*(last.width/2+.27));
-      solid.box(.94,bottom-2.35,length/2,'#bca884',bx,floor+2.4+(bottom-2.35)/2,bz,last.r);
+      solid.box(.84,bottom-2.35,length/2,'#bca884',bx,floor+2.4+(bottom-2.35)/2,bz,last.r);
     } else solid.box(.12, bottom + .1, length, dom ? '#434347' : '#9a958c', wx, G - bottom / 2 - .05, wz, last.r);
   }
   if (last !== top) {
@@ -713,7 +713,7 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
       band(lit,radius,.49,0,'#fafaf8');
       for (const side of [-1,1]) band(steel,radius+.006,.06,side*.269,'#747168');
       const arc=Math.min(half*.9,2.07/radius);
-      letters.wrap('opernpassage',radius+.009,.49,y,facing-arc,facing+arc,...centre);
+      letters.wrap('opernpassage',radius+.023,.49,y,facing-arc,facing+arc,...centre);
       for (const side of [-1,1]) {
         const [u,v]=last.point(pos-.108,side*(span/2+.023));
         steel.box(.066,.61,.25,'#655f57',u,y,v,last.r);
@@ -723,7 +723,7 @@ export function buildFlights(s: Entrance, roofs: [string, number, number[]][] | 
       const h = width / (dom ? 8.06 : 6.94);
       const y = floor + ceiling + h/2 + .06;
       solid.box(width+.107,h+.092,.23,'#333638',sx,y,sz,last.r);
-      const [px,pz] = last.point(pos-.119);
+      const [px,pz] = last.point(pos-.129);
       letters.print(dom?'domBox':oper?'opernpassage':station,width,h,px,y,pz,last.r+Math.PI);
       if (dom) {
         const row=y+h/2+.163;

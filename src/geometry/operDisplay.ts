@@ -8,7 +8,7 @@ export function operDisplay(group:THREE.Group, cafe:boolean, display:Kit, letter
   const k=new Kit();
   const brass='#d4ac68', ivory='#f4e3bd', dark='#312530';
   function card(name:Print,u:number,h:number) {
-    k.box(.164,.065,.008,brass,u,h,.112);
+    k.box(.164,.065,.008,brass,u,h,.101);
     letters.print(name,.157,.058,x+u*Math.cos(yaw)+.117*Math.sin(yaw),y+h,z-u*Math.sin(yaw)+.117*Math.cos(yaw),yaw);
   }
   const levels=cafe?[.53,1.01,1.5]:[.52,1.32];

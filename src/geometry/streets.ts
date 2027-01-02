@@ -3,7 +3,8 @@ import { shrubs } from './landmarks/water/shrubs';
 import { michaelerplatzBeds } from './michaelerplatzBeds';
 import { bedAt, trunks } from './michaelerplatzPlan';
 import { bowlInsert, gardenBeds } from './elisabethPlan';
-import { cutDetails } from './cutDetails';
+import { cutDetails, cutter } from './cutDetails';
+import { approach, warningFields } from './stairwell';
 import places from './pavingPlaces.json';
 import { mark } from '../render/shading';
 import { bend } from './life/path';
@@ -468,6 +469,9 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
       b.tri(P(i0), P(i1), P(i2), [...U(i0), ...U(i1), ...U(i2)], tmpC);
     }
   }
+  const stations = getStreetscapeData();
+  const recess = cutter(stations?.stairwells.flatMap(s =>
+    warningFields(s, approach(s, stations.pavilions)).map(field => [field.outline])) ?? []);
   for (const [k, b] of buckets) {
     if (due()) await breath();
     const mat = isPaving(k)
@@ -482,6 +486,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
     const mesh = b.mesh(mat);
     if (mesh) {
       mesh.name = `surface-${k}`;
+      recess(mesh);
       group.add(mesh);
     }
   }
@@ -622,6 +627,7 @@ export async function buildStreets(detail: RoadsDetail, data: CityData, tile: Ti
       const cm = bucket.mesh(kerb);
       if (!cm) continue;
       cm.name = 'curbs';
+      recess(cm);
       if (backing) {
         const block = 'kerb ' + quarter;
         cm.userData.lod = bucket === close ? { block, over: 0, upTo: 0.02 } : { block, over: 0.02 };

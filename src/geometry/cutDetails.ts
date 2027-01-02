@@ -6,9 +6,10 @@ import rings from './streetCuts.json';
 // pavements, kerbs, road paint, ironwork, dirt strips and dropped objects.
 type Face = number[][];
 type Cut = { x0: number; z0: number; x1: number; z1: number; edges: number[][] };
-const cells = new Map<number, Cut[]>();
+type Cells = Map<number, Cut[]>;
+const cells: Cells = new Map();
 const cell = (x: number) => Math.floor(x / 16);
-function indexCuts() {
+function indexCuts(cells: Cells, rings: number[][][]) {
   for (const polygon of rings) {
     const points = polygon.flat();
     let offset = 0;
@@ -34,7 +35,7 @@ function indexCuts() {
   }
 }
 
-function overlaps(x0: number, z0: number, x1: number, z1: number) {
+function overlaps(cells: Cells, x0: number, z0: number, x1: number, z1: number) {
   let found: Cut[] | undefined;
   for (let x = cell(x0); x <= cell(x1); x++) for (let z = cell(z0); z <= cell(z1); z++) {
     const list = cells.get(x * 100003 + z);
@@ -75,8 +76,19 @@ function subtract(face: Face, cut: Cut): Face[] {
 }
 
 export function cutDetails(obj: THREE.Object3D) {
-  if (!(obj instanceof THREE.Mesh)) return;
-  if (!cells.size) indexCuts();
+  if (!cells.size) indexCuts(cells, rings);
+  cutMesh(obj, cells);
+}
+
+/** Use the same triangle clipping and interpolation for inset warning fields. */
+export function cutter(polygons: number[][][]) {
+  const index: Cells = new Map();
+  indexCuts(index, polygons);
+  return (obj: THREE.Object3D) => cutMesh(obj, index);
+}
+
+function cutMesh(obj: THREE.Object3D, cells: Cells) {
+  if (!(obj instanceof THREE.Mesh) || !cells.size) return;
   const g = obj.geometry as THREE.BufferGeometry;
   if (obj instanceof THREE.InstancedMesh) {
     g.computeBoundingSphere();
@@ -86,7 +98,7 @@ export function cutDetails(obj: THREE.Object3D) {
       obj.getMatrixAt(i, m);
       sphere.copy(g.boundingSphere!).applyMatrix4(m);
       const { center: { x,z }, radius: r } = sphere;
-      if (overlaps(x-r,z-r,x+r,z+r)?.some(t => t.edges.every(([a,b,u,v]) => u*(z-b)-v*(x-a) >= -r*Math.hypot(u,v)))) continue;
+      if (overlaps(cells,x-r,z-r,x+r,z+r)?.some(t => t.edges.every(([a,b,u,v]) => u*(z-b)-v*(x-a) >= -r*Math.hypot(u,v)))) continue;
       obj.setMatrixAt(count++, m);
     }
     obj.count = count;
@@ -99,7 +111,7 @@ export function cutDetails(obj: THREE.Object3D) {
   const pieces = new Map<number, Face>();
   let count = p.length / 3;
   for (let i = 0; i < p.length; i += 9) {
-    const cuts = overlaps(Math.min(p[i],p[i+3],p[i+6]), Math.min(p[i+2],p[i+5],p[i+8]),
+    const cuts = overlaps(cells, Math.min(p[i],p[i+3],p[i+6]), Math.min(p[i+2],p[i+5],p[i+8]),
       Math.max(p[i],p[i+3],p[i+6]), Math.max(p[i+2],p[i+5],p[i+8]));
     if (!cuts) continue;
     const start = i / 3;

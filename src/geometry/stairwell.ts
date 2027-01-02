@@ -54,7 +54,8 @@ export function approach(s: Entrance, roofs?: Roof[]) {
   const last = flights[flights.length - 1];
   const end = last.length + (s.t === 'ubahn' ? 9 : 1.4);
   const bottom = last.start + last.drop;
-  const coveredFrom = s.pit ? Math.max(...opening.map(p => last.local(...p)[0])) : last === top ? len + .8 : .8;
+  // Survey cuts are inset under the stone coping (scripts/ramps.py).
+  const coveredFrom = s.pit ? Math.max(...opening.map(p => last.local(...p)[0])) - .06 : last === top ? len + .78 : .78;
   return { at, opening, roofed, len, w, count, depth, lanes, flights, top, last, end, bottom, coveredFrom };
 }
 
@@ -63,4 +64,18 @@ export function approach(s: Entrance, roofs?: Roof[]) {
 export function stopDividers(s: Entrance, lanes: ReturnType<typeof approach>['lanes']) {
   if (s.t!=='ubahn' || (s.name!=='Graben' && s.name!=='Stephansplatz')) return [];
   return lanes.slice(1).map(l=>l.mid-l.width/2);
+}
+
+
+/** Warning tiles and escalator combs are set into the paving. Use one
+ * outline for the recess, the bed visible from afar and the fine relief. */
+export function warningFields(s: Entrance, plan: ReturnType<typeof approach>) {
+  if (s.t !== 'ubahn' || s.name === 'Minoritenplatz') return [];
+  return plan.lanes.map(({ mid, width, moving }) => {
+    const w = width - .17, length = moving ? .69 : .64;
+    const centre = plan.top.point(-.38, mid);
+    const outline = [[-1,-1], [1,-1], [1,1], [-1,1]].flatMap(([a,o]) =>
+      plan.top.point(-.38 + a * (length / 2 - .001), mid + o * (w / 2 - .001)));
+    return { mid, moving, w, length, centre, outline };
+  });
 }

@@ -213,7 +213,9 @@ export function createCutaway(
     return t;
   };
   buildings.forEach((b, i) => texels.set([b.h + buildingBase(i), crooked(i)], (n + i + 1) * 4));
-  texels[n * 4 + 1] = 1;
+  // Slot zero is the street, not a house. Leave its bend weight at zero.
+  // The walk surface, laid paving, stair ink and hall pictures all use
+  // the draped coordinates directly, including well above datum level.
   const tex = texture(texels);
   const shown = { live: tex, held: texture(texels.slice()), whole: texture(texels.slice()) };
   let heldNow = true;
