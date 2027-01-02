@@ -1,6 +1,7 @@
+import * as THREE from 'three';
 import { DomKit, type Glazed, type Level } from '../heroes/domKit';
 import { AXIS } from '../heroes/domRoof';
-import { Kit, outline, type Tint, type V2, type V3 } from '../heroes/churchKit';
+import { blank, Kit, outline, type Raw, type Tint, type V2, type V3 } from '../heroes/churchKit';
 import { lightFoot, windowHead } from '../heroes/domTracery';
 import { SHEET, type Sheet } from './sheet';
 
@@ -41,6 +42,48 @@ export type Solid = V2[];
 
 /** a burning candle */
 export interface Flame { at: V3; h: number }
+export type InParts = Array<Raw & { finish: string }>;
+export interface InPiece { key: string; parts: InParts; places: THREE.Matrix4[] }
+
+function isRigidOrMirror(m: THREE.Matrix4): boolean {
+  const e = m.elements;
+  const lx = e[0] * e[0] + e[1] * e[1] + e[2] * e[2];
+  const ly = e[4] * e[4] + e[5] * e[5] + e[6] * e[6];
+  const lz = e[8] * e[8] + e[9] * e[9] + e[10] * e[10];
+  if (Math.abs(lx - 1) > 1e-4 || Math.abs(ly - 1) > 1e-4 || Math.abs(lz - 1) > 1e-4) return false;
+  const d01 = e[0] * e[4] + e[1] * e[5] + e[2] * e[6];
+  const d02 = e[0] * e[8] + e[1] * e[9] + e[2] * e[10];
+  const d12 = e[4] * e[8] + e[5] * e[9] + e[6] * e[10];
+  return Math.abs(d01) < 1e-4 && Math.abs(d02) < 1e-4 && Math.abs(d12) < 1e-4;
+}
+
+export function transformParts(parts: InParts, m: THREE.Matrix4): InParts {
+  const e = m.elements, flip = m.determinant() < 0;
+  return parts.map((p) => {
+    const n = p.pos.length;
+    const pos = new Float32Array(n), nor = new Float32Array(n), col = new Float32Array(n), uv = new Float32Array(p.uv.length);
+    const ord = flip ? [0, 2, 1] : [0, 1, 2];
+    for (let t = 0; t < n; t += 9) {
+      for (let c = 0; c < 3; c++) {
+        const s = t + ord[c] * 3, d = t + c * 3;
+        const x = p.pos[s], y = p.pos[s + 1], z = p.pos[s + 2];
+        pos[d] = e[0] * x + e[4] * y + e[8] * z + e[12];
+        pos[d + 1] = e[1] * x + e[5] * y + e[9] * z + e[13];
+        pos[d + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+        const nx = p.nor[s], ny = p.nor[s + 1], nz = p.nor[s + 2];
+        nor[d] = e[0] * nx + e[4] * ny + e[8] * nz;
+        nor[d + 1] = e[1] * nx + e[5] * ny + e[9] * nz;
+        nor[d + 2] = e[2] * nx + e[6] * ny + e[10] * nz;
+        col[d] = p.col[s]; col[d + 1] = p.col[s + 1]; col[d + 2] = p.col[s + 2];
+        const su = (s / 3) * 2, du = (d / 3) * 2;
+        uv[du] = p.uv[su]; uv[du + 1] = p.uv[su + 1];
+      }
+    }
+    return { finish: p.finish, pos, nor, col, uv };
+  });
+}
+
+const NON_PIECE_FINISH = new Set(['block', 'plaster', 'glass', 'paint', 'script', 'stained', 'fresco']);
 
 export class InKit extends DomKit {
   readonly lights: Light[] = [];
@@ -53,6 +96,78 @@ export class InKit extends DomKit {
   heed: ((thing: string, a: V3, b: V3, c: V3, tint: Tint) => void) | null = null;
   private thing = '';
   private things = 0;
+  private _pieces: Map<string, InPiece> | null = null;
+  private _allowPlaster = false;
+  private _within: Array<[string, THREE.Matrix4]> = [];
+  private _kids = new Map<string, Array<[string, THREE.Matrix4]>>();
+  private _now: string | null = null;
+
+  /** Opt in to deduplicating repeated geometry via `again()` at bake time. */
+  enablePieces(allowPlaster = false): void {
+    this._pieces = new Map();
+    this._allowPlaster = allowPlaster;
+    this._within = [];
+    this._kids.clear();
+    this._now = null;
+  }
+  /** Subclasses (e.g. HallKit.bent) override when triangles are warped non-linearly. */
+  protected get inBend(): boolean { return false; }
+
+  again(key: string, draw: () => void) {
+    if (!this._pieces || this.inBend || !isRigidOrMirror(this.m)) return draw();
+    const m = this.m, flip = this.flip;
+    if (!this._pieces.has(key)) {
+      const buf = this.buf, was = this._now;
+      const nL = this.lights.length, nFl = this.flames.length, nFg = this.figures.length, nSo = this.solids.length, nW = this.windows;
+      this.buf = blank();
+      this.m = new THREE.Matrix4();
+      this.flip = false;
+      this._now = key;
+      const piece: InPiece = { key, parts: [], places: [] };
+      this._pieces.set(key, piece);
+      this._kids.set(key, []);
+      draw();
+      if (this.lights.length !== nL || this.flames.length !== nFl || this.figures.length !== nFg || this.solids.length !== nSo || this.windows !== nW) {
+        throw new Error(`InKit.again("${key}") must not emit lights/flames/figures/solids/windows`);
+      }
+      piece.parts = this.raw();
+      for (const p of piece.parts) {
+        if (NON_PIECE_FINISH.has(p.finish) && !(this._allowPlaster && p.finish === 'plaster')) {
+          throw new Error(`InKit.again("${key}") emitted non-stone finish "${p.finish}"`);
+        }
+      }
+      this.buf = buf;
+      this.m = m;
+      this.flip = flip;
+      this._now = was;
+    }
+    if (this._now) this._kids.get(this._now)!.push([key, m.clone()]);
+    else this._within.push([key, m.clone()]);
+  }
+
+  /** Returns un-instanced geometry (`rest`) plus deduplicated repeated pieces with world `places`.
+   *  Pieces with < 2 places, fewer than `minTrisPerInstance` tris, or fewer than `minSavedTris` saved tris fold back into `rest`. */
+  takePieces(minSavedTris = 1500, minTrisPerInstance = 400): { rest: InParts; pieces: InPiece[] } {
+    const rest: InParts = this.raw();
+    if (!this._pieces) return { rest, pieces: [] };
+    for (const p of this._pieces.values()) p.places = [];
+    const put = (key: string, m: THREE.Matrix4) => {
+      this._pieces!.get(key)!.places.push(m);
+      for (const [k, q] of this._kids.get(key)!) put(k, m.clone().multiply(q));
+    };
+    for (const [key, m] of this._within) put(key, m);
+    const kept: InPiece[] = [];
+    for (const pc of this._pieces.values()) {
+      const tris = pc.parts.reduce((s, p) => s + p.pos.length / 9, 0);
+      if (tris === 0 || pc.places.length === 0) continue;
+      if (pc.places.length < 2 || tris < minTrisPerInstance || tris * (pc.places.length - 1) < minSavedTris) {
+        for (const pl of pc.places) rest.push(...transformParts(pc.parts, pl));
+      } else {
+        kept.push(pc);
+      }
+    }
+    return { rest, pieces: kept };
+  }
 
   /** the stone in here has another colour than the drawings, which come from outside, say */
   protected tinted(t: Tint): Tint {

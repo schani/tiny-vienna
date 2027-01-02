@@ -31,21 +31,23 @@ export function westChapels(k: InKit) {
         for (const z of [0.78, 5.1, 10.1])
           k.at(a * 3.54, 0, z, (-a * Math.PI) / 2, () =>
             k.one('shafts', () => {
-              for (const i of [-1, 0, 1])
-                k.lathe(
-                  STONE,
-                  [
-                    [0.113, 0.5],
-                    [0.113, 0.67],
-                    [0.082, 0.73],
-                    [0.078, 7.12],
-                    [0.122, 7.23],
-                    [0.122, 7.37],
-                  ],
-                  0.16 * i,
-                  i ? 0.13 : 0.22,
-                  8,
-                );
+              k.again('chapel shaft', () => {
+                for (const i of [-1, 0, 1])
+                  k.lathe(
+                    STONE,
+                    [
+                      [0.113, 0.5],
+                      [0.113, 0.67],
+                      [0.082, 0.73],
+                      [0.078, 7.12],
+                      [0.122, 7.23],
+                      [0.122, 7.37],
+                    ],
+                    0.16 * i,
+                    i ? 0.13 : 0.22,
+                    8,
+                  );
+              });
               if (z > 9) return;
               const madonna = !north && a > 0 && z > 4;
               const y = madonna ? 1.65 : 3.49,
@@ -60,7 +62,7 @@ export function westChapels(k: InKit) {
         // Simple benches and prayer desks. Leave the crypt slab uncovered.
         for (let i = 0; i < (north ? 4 : 6); i++)
           k.at(a * 1.84, 0, (north ? 5.6 : 4) + i * 1.04, 0, () =>
-            k.one('pew', () => {
+            k.one('pew', () => k.again('chapel pew', () => {
               for (const j of sides) {
                 const x = j * 0.86;
                 k.box(oak, x - 0.033, x + 0.033, 0, 0.84, -0.19, 0.2);
@@ -70,7 +72,7 @@ export function westChapels(k: InKit) {
               k.box(oak, -0.86, 0.86, 0.54, 0.84, 0.14, 0.19);
               k.box(oak, -0.91, 0.91, 0.84, 0.89, 0.12, 0.31);
               k.box(oak, -0.87, 0.87, 0.06, 0.11, 0.42, 0.64);
-            }),
+            })),
           );
       }
     });
@@ -160,7 +162,7 @@ function golgotha(k: InKit) {
 function communionRail(k: InKit) {
   k.one('communion rail', () => {
     for (const a of sides)
-      k.at(1.86 * a, 0, 3.53, a * 0.096, () => {
+      k.at(1.86 * a, 0, 3.53, a * 0.096, () => k.again('communion half', () => {
         for (const y of [0, 0.74]) k.box(WHITE, -1.19, 1.19, y, y + 0.13, -0.145, 0.145);
         for (const j of sides) k.box(WHITE, j * 1.065 - 0.111, j * 1.065 + 0.111, 0.13, 0.74, -0.125, 0.125);
         for (let i = -4; i <= 4; i++)
@@ -183,7 +185,7 @@ function communionRail(k: InKit) {
             0,
             8,
           );
-      });
+      }));
     for (let i = -5; i <= 5; i++) k.box(iron, i * 0.125 - 0.013, i * 0.125 + 0.013, 0.04, 0.85, 3.62, 3.65);
     for (const y of [0.06, 0.46, 0.82]) k.box(iron, -0.7, 0.7, y, y + 0.031, 3.605, 3.665);
     for (const a of sides) for (const y of [0.26, 0.65]) k.volute(iron, a * 0.33, y, 0.17, 3.66, 3.686, a, 1.25);

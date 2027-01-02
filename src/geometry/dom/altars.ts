@@ -25,13 +25,15 @@ export function candle(k: InKit, x: number, y: number, z: number, h: number, r =
 export function candlestick(k: InKit, x: number, y: number, z: number, h: number, t: Tint = SILVER, wax = 0.5) {
   k.one('candlestick', () => {
     k.at(x, y, z, 0, () => {
-      k.either(() => {
-        // a small one is slender too
-        const q = Math.min(1, 0.42 + h * 0.62), L = (p: V2[], seg = 20) => k.lathe(t, p.map(([r, v]): V2 => [r * q, v * h]), 0, 0, seg);
-        L([[0.105, 0.012], [0.108, 0.022], [0.1, 0.034], [0.092, 0.04], [0.094, 0.05], [0.07, 0.072], [0.04, 0.105], [0.026, 0.14], [0.02, 0.17], [0.03, 0.182], [0.032, 0.192], [0.02, 0.204], [0.018, 0.23], [0.026, 0.27], [0.037, 0.315], [0.038, 0.345], [0.03, 0.385], [0.017, 0.42], [0.024, 0.432], [0.024, 0.442], [0.0145, 0.455], [0.016, 0.52], [0.019, 0.62], [0.0155, 0.7], [0.014, 0.735], [0.026, 0.75], [0.027, 0.762], [0.015, 0.776], [0.016, 0.8], [0.029, 0.84], [0.032, 0.865], [0.022, 0.895], [0.015, 0.91], [0.02, 0.925], [0.05, 0.945], [0.062, 0.957], [0.064, 0.966], [0.06, 0.972], [0.022, 0.968], [0.021, 0.972], [0.021, 1.0], [0.017, 1.002], [0.001, 0.99]]);
-        k.ring(3, 0.095 * q, () => { k.ball(t, [0, 0.011, 0], [0.02 * q, 0.011, 0.022 * q], 9); k.volute(t, 0, h * 0.055, 0.022 * q, -0.008, 0.008, 1, 1.4); });
-        k.fine(() => { k.ring(6, 0.033 * q, () => leaf(k, t, 0, h * 0.285, 0, 0.032 * q, h * 0.1, 0.012)); k.ring(6, 0.024 * q, () => leaf(k, t, 0, h * 0.81, 0, 0.026 * q, h * 0.075, 0.014), 0.3); });
-      }, () => k.lathe(t, [[0.12, 0], [0.03, 0.17], [0.03, h * 0.9], [0.07, h]], 0, 0, 6));
+      k.again(`candlestick ${h.toFixed(3)} ${t}`, () => {
+        k.either(() => {
+          // a small one is slender too
+          const q = Math.min(1, 0.42 + h * 0.62), L = (p: V2[], seg = 20) => k.lathe(t, p.map(([r, v]): V2 => [r * q, v * h]), 0, 0, seg);
+          L([[0.105, 0.012], [0.108, 0.022], [0.1, 0.034], [0.092, 0.04], [0.094, 0.05], [0.07, 0.072], [0.04, 0.105], [0.026, 0.14], [0.02, 0.17], [0.03, 0.182], [0.032, 0.192], [0.02, 0.204], [0.018, 0.23], [0.026, 0.27], [0.037, 0.315], [0.038, 0.345], [0.03, 0.385], [0.017, 0.42], [0.024, 0.432], [0.024, 0.442], [0.0145, 0.455], [0.016, 0.52], [0.019, 0.62], [0.0155, 0.7], [0.014, 0.735], [0.026, 0.75], [0.027, 0.762], [0.015, 0.776], [0.016, 0.8], [0.029, 0.84], [0.032, 0.865], [0.022, 0.895], [0.015, 0.91], [0.02, 0.925], [0.05, 0.945], [0.062, 0.957], [0.064, 0.966], [0.06, 0.972], [0.022, 0.968], [0.021, 0.972], [0.021, 1.0], [0.017, 1.002], [0.001, 0.99]]);
+          k.ring(3, 0.095 * q, () => { k.ball(t, [0, 0.011, 0], [0.02 * q, 0.011, 0.022 * q], 9); k.volute(t, 0, h * 0.055, 0.022 * q, -0.008, 0.008, 1, 1.4); });
+          k.fine(() => { k.ring(6, 0.033 * q, () => leaf(k, t, 0, h * 0.285, 0, 0.032 * q, h * 0.1, 0.012)); k.ring(6, 0.024 * q, () => leaf(k, t, 0, h * 0.81, 0, 0.026 * q, h * 0.075, 0.014), 0.3); });
+        }, () => k.lathe(t, [[0.12, 0], [0.03, 0.17], [0.03, h * 0.9], [0.07, h]], 0, 0, 6));
+      });
       candle(k, 0, h, 0, wax);
     });
   });
@@ -144,29 +146,32 @@ export function flowers(k: InKit, x: number, y: number, z: number, h: number, bl
 export function crucifix(k: InKit, x: number, y: number, z: number, h: number, t: Tint = BRASS) {
   k.one('crucifix', () => {
     k.at(x, y, z, 0, () => {
-      const L = (p: V2[]) => k.lathe(t, p.map(([r, v]): V2 => [r * h, v * h]), 0, 0, 20);
-      L([[0.125, 0.018], [0.128, 0.026], [0.118, 0.036], [0.108, 0.04], [0.11, 0.05], [0.085, 0.066], [0.05, 0.09], [0.032, 0.12], [0.022, 0.15], [0.034, 0.158], [0.036, 0.166], [0.022, 0.176], [0.02, 0.19], [0.034, 0.208], [0.041, 0.226], [0.036, 0.246], [0.02, 0.262], [0.026, 0.27], [0.024, 0.28], [0.01, 0.29]]);
-      k.ring(3, h * 0.11, () => { k.ball(t, [0, h * 0.012, 0], [h * 0.022, h * 0.012, h * 0.026], 9); k.volute(t, 0, h * 0.05, h * 0.026, -0.01, 0.01, 1, 1.5); });
-      const foot = 0.28 * h, H = h - foot, bar = foot + H * 0.845, reach = H * 0.36, w = H * 0.052;
-      // the cross itself: a board with a raised rim, budding at its ends
-      const arms: V2[] = [[-w, foot], [w, foot], [w, bar - w], [reach, bar - w], [reach, bar + w], [w, bar + w], [w, h], [-w, h], [-w, bar + w], [-reach, bar + w], [-reach, bar - w], [-w, bar - w]];
-      k.slab(t, arms, -0.008, 0.004, true);
-      k.bars(t, [{ p: [...arms, arms[0]], w: w * 0.32, d: 0.007 }], 0, 0, 0.003);
-      for (const [a, b, turn] of [[0, h, 0], [-reach, bar, Math.PI / 2], [reach, bar, -Math.PI / 2]]) {
-        const at = (u: number, v: number): V3 => [a + u * Math.cos(turn) - v * Math.sin(turn), b + u * Math.sin(turn) + v * Math.cos(turn), 0];
-        for (const [u, v, r] of [[0, 0.075, 0.036], [-0.05, 0.02, 0.031], [0.05, 0.02, 0.031]]) {
-          const c = at(u * H, v * H), R = r * H;
-          k.tube(t, Array.from({ length: 21 }, (_, i): V3 => [c[0] + Math.cos((i / 20) * Math.PI * 2) * R, c[1] + Math.sin((i / 20) * Math.PI * 2) * R, 0]), R * 0.24, 8);
-          k.ball(t, c, [R * 0.8, R * 0.8, R * 0.42], 9);
+      const foot = 0.28 * h, H = h - foot;
+      k.again(`crucifix ${h.toFixed(3)} ${t}`, () => {
+        const L = (p: V2[]) => k.lathe(t, p.map(([r, v]): V2 => [r * h, v * h]), 0, 0, 20);
+        L([[0.125, 0.018], [0.128, 0.026], [0.118, 0.036], [0.108, 0.04], [0.11, 0.05], [0.085, 0.066], [0.05, 0.09], [0.032, 0.12], [0.022, 0.15], [0.034, 0.158], [0.036, 0.166], [0.022, 0.176], [0.02, 0.19], [0.034, 0.208], [0.041, 0.226], [0.036, 0.246], [0.02, 0.262], [0.026, 0.27], [0.024, 0.28], [0.01, 0.29]]);
+        k.ring(3, h * 0.11, () => { k.ball(t, [0, h * 0.012, 0], [h * 0.022, h * 0.012, h * 0.026], 9); k.volute(t, 0, h * 0.05, h * 0.026, -0.01, 0.01, 1, 1.5); });
+        const bar = foot + H * 0.845, reach = H * 0.36, w = H * 0.052;
+        // the cross itself: a board with a raised rim, budding at its ends
+        const arms: V2[] = [[-w, foot], [w, foot], [w, bar - w], [reach, bar - w], [reach, bar + w], [w, bar + w], [w, h], [-w, h], [-w, bar + w], [-reach, bar + w], [-reach, bar - w], [-w, bar - w]];
+        k.slab(t, arms, -0.008, 0.004, true);
+        k.bars(t, [{ p: [...arms, arms[0]], w: w * 0.32, d: 0.007 }], 0, 0, 0.003);
+        for (const [a, b, turn] of [[0, h, 0], [-reach, bar, Math.PI / 2], [reach, bar, -Math.PI / 2]]) {
+          const at = (u: number, v: number): V3 => [a + u * Math.cos(turn) - v * Math.sin(turn), b + u * Math.sin(turn) + v * Math.cos(turn), 0];
+          for (const [u, v, r] of [[0, 0.075, 0.036], [-0.05, 0.02, 0.031], [0.05, 0.02, 0.031]]) {
+            const c = at(u * H, v * H), R = r * H;
+            k.tube(t, Array.from({ length: 21 }, (_, i): V3 => [c[0] + Math.cos((i / 20) * Math.PI * 2) * R, c[1] + Math.sin((i / 20) * Math.PI * 2) * R, 0]), R * 0.24, 8);
+            k.ball(t, c, [R * 0.8, R * 0.8, R * 0.42], 9);
+          }
+          const tip = at(0, 0.125 * H);
+          k.ball(t, tip, H * 0.012, 8);
         }
-        const tip = at(0, 0.125 * H);
-        k.ball(t, tip, H * 0.012, 8);
-      }
-      k.fine(() => {
-        // rays in the four angles
-        for (let q = 0; q < 4; q++) for (let i = -2; i <= 2; i++) { const a = ((q + 0.5) * Math.PI) / 2 + i * 0.2, l = H * (0.2 - 0.028 * Math.abs(i) + 0.02 * (i & 1)); k.limb(GOLD, [Math.cos(a) * w, bar + Math.sin(a) * w, -0.002], [Math.cos(a) * l, bar + Math.sin(a) * l, -0.002], H * 0.009, H * 0.0015, 5); }
-        // the scroll over his head
-        k.net(SILVER, 8, 3, (i, j) => [(-0.5 + i / 8) * H * 0.13, bar + H * (0.062 + j * 0.013), 0.012 + H * 0.007 * Math.sin((i / 8) * Math.PI * 2)]);
+        k.fine(() => {
+          // rays in the four angles
+          for (let q = 0; q < 4; q++) for (let i = -2; i <= 2; i++) { const a = ((q + 0.5) * Math.PI) / 2 + i * 0.2, l = H * (0.2 - 0.028 * Math.abs(i) + 0.02 * (i & 1)); k.limb(GOLD, [Math.cos(a) * w, bar + Math.sin(a) * w, -0.002], [Math.cos(a) * l, bar + Math.sin(a) * l, -0.002], H * 0.009, H * 0.0015, 5); }
+          // the scroll over his head
+          k.net(SILVER, 8, 3, (i, j) => [(-0.5 + i / 8) * H * 0.13, bar + H * (0.062 + j * 0.013), 0.012 + H * 0.007 * Math.sin((i / 8) * Math.PI * 2)]);
+        });
       });
       k.stand('crucified', 0, foot + H * 0.02, 0, H * 0.96, 0, t === SILVER ? 'gilt:#cf9a45' : SILVER, 0, { back: -0.024 });
     });
@@ -205,43 +210,46 @@ function behind(k: InKit, t: Tint, field: Tint, x0: number, x1: number, y0: numb
 }
 /** white cloth over a table, its top at y: it bends over the edge, hangs in soft waves down three sides and ends in lace */
 export function linen(k: InKit, hw: number, y: number, z0: number, z1: number, drop = 0.2) {
-  k.box(LINEN, -hw + 0.012, hw - 0.012, y, y + 0.008, z0, z1 - 0.012);
-  // the edge of the table from behind on the left round the front to behind on the right: place and direction outward
-  const R = 0.035, edge: { p: V2; o: V2; s: number }[] = [];
-  const side = z1 - R - z0, front = 2 * (hw - R), turn = (Math.PI / 2) * R, a = Math.round(side / 0.03), b = Math.round(front / 0.03);
-  for (let i = 0; i < a; i++) edge.push({ p: [-hw, z0 + (side * i) / a], o: [-1, 0], s: (side * i) / a });
-  for (let i = 0; i < 6; i++) { const t = (i / 6) * (Math.PI / 2), o: V2 = [-Math.cos(t), Math.sin(t)]; edge.push({ p: [-hw + R + o[0] * R, z1 - R + o[1] * R], o, s: side + (turn * i) / 6 }); }
-  for (let i = 0; i < b; i++) edge.push({ p: [-hw + R + (front * i) / b, z1], o: [0, 1], s: side + turn + (front * i) / b });
-  for (let i = 0; i < 6; i++) { const t = (i / 6) * (Math.PI / 2), o: V2 = [Math.sin(t), Math.cos(t)]; edge.push({ p: [hw - R + o[0] * R, z1 - R + o[1] * R], o, s: side + turn + front + (turn * i) / 6 }); }
-  for (let i = 0; i <= a; i++) edge.push({ p: [hw, z1 - R - (side * i) / a], o: [1, 0], s: side + 2 * turn + front + (side * i) / a });
-  const all = edge[edge.length - 1].s, corners = [side + turn / 2, side + turn * 1.5 + front];
-  /** point of the hanging cloth: u along the edge, v from the edge (0) to the hem (1) */
-  const at = (u: number, v: number): V3 => {
-    const f = Math.min(Math.max(u, 0), 1) * (edge.length - 1), i = Math.min(Math.floor(f), edge.length - 2), t = f - i, [e, g] = [edge[i], edge[i + 1]];
-    const mix = (p: number, q: number) => p + (q - p) * t, s = mix(e.s, g.s);
-    // most cloth hangs loose at the corners
-    const loose = Math.max(...corners.map((c) => Math.exp(-(((s - c) / 0.09) ** 2))));
-    const out = v * (0.004 + 0.0035 * (1 + Math.sin(s * 17 + 2 * Math.sin(s * 3.1))) + 0.03 * loose);
-    const bend = Math.min(v * drop, 0.012) / 0.012;
-    const lie = -0.012 * (1 - Math.sin((bend * Math.PI) / 2)) + out;
-    return [mix(e.p[0], g.p[0]) + mix(e.o[0], g.o[0]) * lie, y + 0.008 - 0.012 * (1 - Math.cos((bend * Math.PI) / 2)) - Math.max(0, v * drop - 0.012), mix(e.p[1], g.p[1]) + mix(e.o[1], g.o[1]) * lie];
-  };
-  const rows = [0, 0.02, 0.04, 0.06, 0.2, 0.4, 0.6, 0.8];
-  const hang = (n: number, v: number[]) => k.net(LINEN, n, v.length - 1, (i, j) => at(i / n, v[j]), true);
-  k.either(() => {
-    hang(edge.length - 1, rows);
-    // lace: a row of small rings and a row of bows with a knot at each tip
-    const n = Math.round(all / 0.05), h = 0.2;
-    for (let i = 0; i < n; i++) {
-      const bow = (from: number, w: number, top: number, deep: number, seg: number) => k.tube(LINEN, Array.from({ length: seg + 1 }, (_, j): V3 => at((i + from + (w * j) / seg) / n, top + deep * Math.sin((j / seg) * Math.PI))), 0.0016, 4);
-      bow(0, 0.5, 0.8, h * 0.42, 5);
-      bow(0.5, 0.5, 0.8, h * 0.42, 5);
-      bow(0.25, 0.5, 0.8 + h * 0.4, h * 0.2, 4);
-      bow(0, 1, 0.8 + h * 0.1, h * 0.82, 8);
-      for (const u of [0.18, 0.5, 0.82]) k.limb(LINEN, at((i + u) / n, 0.8 + h * (u === 0.5 ? 0.6 : 0.3)), at((i + u) / n, 0.8 + h * (0.1 + 0.82 * Math.sin(u * Math.PI))), 0.0013, 0.0013, 4);
-      k.ball(LINEN, at((i + 0.5) / n, 0.8 + h * 0.95), 0.0032, 5);
-    }
-  }, () => hang(Math.round(edge.length / 4), [0, 0.06, 0.95]));
+  const dz = z1 - z0;
+  k.at(0, y, z0, 0, () => k.again(`linen ${hw.toFixed(3)} ${dz.toFixed(3)} ${drop.toFixed(3)}`, () => {
+    k.box(LINEN, -hw + 0.012, hw - 0.012, 0, 0.008, 0, dz - 0.012);
+    // the edge of the table from behind on the left round the front to behind on the right: place and direction outward
+    const R = 0.035, edge: { p: V2; o: V2; s: number }[] = [];
+    const side = dz - R, front = 2 * (hw - R), turn = (Math.PI / 2) * R, a = Math.round(side / 0.03), b = Math.round(front / 0.03);
+    for (let i = 0; i < a; i++) edge.push({ p: [-hw, (side * i) / a], o: [-1, 0], s: (side * i) / a });
+    for (let i = 0; i < 6; i++) { const t = (i / 6) * (Math.PI / 2), o: V2 = [-Math.cos(t), Math.sin(t)]; edge.push({ p: [-hw + R + o[0] * R, dz - R + o[1] * R], o, s: side + (turn * i) / 6 }); }
+    for (let i = 0; i < b; i++) edge.push({ p: [-hw + R + (front * i) / b, dz], o: [0, 1], s: side + turn + (front * i) / b });
+    for (let i = 0; i < 6; i++) { const t = (i / 6) * (Math.PI / 2), o: V2 = [Math.sin(t), Math.cos(t)]; edge.push({ p: [hw - R + o[0] * R, dz - R + o[1] * R], o, s: side + turn + front + (turn * i) / 6 }); }
+    for (let i = 0; i <= a; i++) edge.push({ p: [hw, dz - R - (side * i) / a], o: [1, 0], s: side + 2 * turn + front + (side * i) / a });
+    const all = edge[edge.length - 1].s, corners = [side + turn / 2, side + turn * 1.5 + front];
+    /** point of the hanging cloth: u along the edge, v from the edge (0) to the hem (1) */
+    const at = (u: number, v: number): V3 => {
+      const f = Math.min(Math.max(u, 0), 1) * (edge.length - 1), i = Math.min(Math.floor(f), edge.length - 2), t = f - i, [e, g] = [edge[i], edge[i + 1]];
+      const mix = (p: number, q: number) => p + (q - p) * t, s = mix(e.s, g.s);
+      // most cloth hangs loose at the corners
+      const loose = Math.max(...corners.map((c) => Math.exp(-(((s - c) / 0.09) ** 2))));
+      const out = v * (0.004 + 0.0035 * (1 + Math.sin(s * 17 + 2 * Math.sin(s * 3.1))) + 0.03 * loose);
+      const bend = Math.min(v * drop, 0.012) / 0.012;
+      const lie = -0.012 * (1 - Math.sin((bend * Math.PI) / 2)) + out;
+      return [mix(e.p[0], g.p[0]) + mix(e.o[0], g.o[0]) * lie, 0.008 - 0.012 * (1 - Math.cos((bend * Math.PI) / 2)) - Math.max(0, v * drop - 0.012), mix(e.p[1], g.p[1]) + mix(e.o[1], g.o[1]) * lie];
+    };
+    const rows = [0, 0.02, 0.04, 0.06, 0.2, 0.4, 0.6, 0.8];
+    const hang = (n: number, v: number[]) => k.net(LINEN, n, v.length - 1, (i, j) => at(i / n, v[j]), true);
+    k.either(() => {
+      hang(edge.length - 1, rows);
+      // lace: a row of small rings and a row of bows with a knot at each tip
+      const n = Math.round(all / 0.05), h = 0.2;
+      for (let i = 0; i < n; i++) {
+        const bow = (from: number, w: number, top: number, deep: number, seg: number) => k.tube(LINEN, Array.from({ length: seg + 1 }, (_, j): V3 => at((i + from + (w * j) / seg) / n, top + deep * Math.sin((j / seg) * Math.PI))), 0.0016, 4);
+        bow(0, 0.5, 0.8, h * 0.42, 5);
+        bow(0.5, 0.5, 0.8, h * 0.42, 5);
+        bow(0.25, 0.5, 0.8 + h * 0.4, h * 0.2, 4);
+        bow(0, 1, 0.8 + h * 0.1, h * 0.82, 8);
+        for (const u of [0.18, 0.5, 0.82]) k.limb(LINEN, at((i + u) / n, 0.8 + h * (u === 0.5 ? 0.6 : 0.3)), at((i + u) / n, 0.8 + h * (0.1 + 0.82 * Math.sin(u * Math.PI))), 0.0013, 0.0013, 4);
+        k.ball(LINEN, at((i + 0.5) / n, 0.8 + h * 0.95), 0.0032, 5);
+      }
+    }, () => hang(Math.round(edge.length / 4), [0, 0.06, 0.95]));
+  }));
 }
 /** table with an inlaid front */
 export function mensa(k: InKit, hw: number, z0: number, z1: number, o: { t: Tint; field: Tint; inlay: Tint; star?: boolean; y?: number; h?: number }) {
@@ -291,15 +299,18 @@ export function mensa(k: InKit, hw: number, z0: number, z1: number, o: { t: Tint
 export function glory(k: InKit, x: number, y: number, z: number, r: number, wreath = true) {
   k.one('glory', () => k.at(x, y, z, 0, () => {
     const seed = Math.round(Math.abs(x * 7 + y * 13 + r * 31));
-    rays(k, GOLD, r, r * (wreath ? 0.3 : 0.16), wreath ? 13 : 15, seed);
-    k.at(0, 0, -0.012, 0.0, () => rays(k, 'gilt:#c98f33', r * 0.8, r * 0.3, 13, seed + 1, 0.24, Math.PI * 2 + 0.24));
+    k.again(`glory ${r.toFixed(3)} ${wreath ? 1 : 0} ${seed}`, () => {
+      rays(k, GOLD, r, r * (wreath ? 0.3 : 0.16), wreath ? 13 : 15, seed);
+      k.at(0, 0, -0.012, 0.0, () => rays(k, 'gilt:#c98f33', r * 0.8, r * 0.3, 13, seed + 1, 0.24, Math.PI * 2 + 0.24));
+      if (!wreath) return;
+      const ring = (from: number, to: number, R: number) => (u: number): V3 => { const a = from + (to - from) * u; return [Math.cos(a) * R, Math.sin(a) * R * 0.92, 0.06]; };
+      clouds(k, WHITE, ring(-2.95, -0.2, r * 0.4), (u) => r * (0.11 + 0.04 * Math.sin(u * 9)), r * 1.15, seed);
+      clouds(k, WHITE, ring(0.35, 1.25, r * 0.4), () => r * 0.075, r * 0.42, seed + 3);
+      clouds(k, WHITE, ring(1.9, 2.75, r * 0.4), () => r * 0.08, r * 0.42, seed + 5);
+      // the name of God in the middle, as light
+      k.net('skin:#f0cf86', 32, 6, (a, b) => { const e = (a / 32) * Math.PI * 2, q = (b / 6) * r * 0.24; return [Math.cos(e) * q, Math.sin(e) * q, 0.04 + 0.03 * Math.sqrt(1 - (b / 6) ** 2)]; }, true);
+    });
     if (!wreath) return;
-    const ring = (from: number, to: number, R: number) => (u: number): V3 => { const a = from + (to - from) * u; return [Math.cos(a) * R, Math.sin(a) * R * 0.92, 0.06]; };
-    clouds(k, WHITE, ring(-2.95, -0.2, r * 0.4), (u) => r * (0.11 + 0.04 * Math.sin(u * 9)), r * 1.15, seed);
-    clouds(k, WHITE, ring(0.35, 1.25, r * 0.4), () => r * 0.075, r * 0.42, seed + 3);
-    clouds(k, WHITE, ring(1.9, 2.75, r * 0.4), () => r * 0.08, r * 0.42, seed + 5);
-    // the name of God in the middle, as light
-    k.net('skin:#f0cf86', 32, 6, (a, b) => { const e = (a / 32) * Math.PI * 2, q = (b / 6) * r * 0.24; return [Math.cos(e) * q, Math.sin(e) * q, 0.04 + 0.03 * Math.sqrt(1 - (b / 6) ** 2)]; }, true);
     k.stand('cherub', r * 0.02, -r * 0.62, 0.14, r * 0.46, 0, WHITE);
     k.stand('cherub', -r * 0.46, r * 0.06, 0.1, r * 0.32, 0.25, WHITE);
     k.stand('cherub', r * 0.46, r * 0.02, 0.1, r * 0.34, -0.25, WHITE);
@@ -388,7 +399,7 @@ export function altar(k: InKit, a: Altar) {
       k.mould(a.t, [[s * x - 0.27, 0.2], [s * x - 0.27, z + 0.27], [s * x + 0.27, z + 0.27], [s * x + 0.27, 0.2]], [[0, foot - 0.24], [0.05, foot - 0.18], [0.07, foot - 0.12], [0.07, foot - 0.02], [0, foot]]);
       k.mould(a.t, [[s * x - 0.27, 0.2], [s * x - 0.27, z + 0.27], [s * x + 0.27, z + 0.27], [s * x + 0.27, 0.2]], [[0.06, Y], [0.06, Y + 0.14], [0.02, Y + 0.2], [0, Y + 0.22]]);
       k.fine(() => k.sheet(a.t, [[s * x - 0.18, Y + 0.36], [s * x + 0.18, Y + 0.36], [s * x + 0.18, foot - 0.36], [s * x - 0.18, foot - 0.36]], [], z + 0.274));
-      k.column(a.shafts, s * x, z, foot - 0.02, cap, 0.165, 'corinth', 20, WHITE);
+      k.at(s * x, 0, z, 0, () => k.again(`altar col ${a.shafts} ${foot.toFixed(3)} ${cap.toFixed(3)}`, () => k.column(a.shafts, 0, 0, foot - 0.02, cap, 0.165, 'corinth', 20, WHITE)));
     }
     // back wall
     k.slab(a.body, [[-B, foot - 0.12], [B, foot - 0.12], [B, cap + 0.1], [-B, cap + 0.1]], -0.3, 0.3);
@@ -469,12 +480,14 @@ export function altar(k: InKit, a: Altar) {
 /** gilt candlestick of the high altar with leaves round its foot and knots, y its foot */
 function grand(k: InKit, x: number, y: number, z: number, h: number) {
   k.one('candlestick', () => k.at(x, y, z, 0, () => {
-    k.lathe(GOLD, [[0.1, 0.03], [0.1, 0.05], [0.085, 0.08], [0.05, 0.14], [0.03, 0.2], [0.024, 0.24], [0.045, 0.27], [0.052, 0.3], [0.04, 0.33], [0.02, 0.36], [0.024, 0.4], [0.05, 0.48], [0.056, 0.54], [0.04, 0.6], [0.02, 0.66], [0.018, 0.74], [0.034, 0.77], [0.036, 0.8], [0.02, 0.83], [0.03, 0.88], [0.072, 0.93], [0.08, 0.95], [0.078, 0.965], [0.02, 0.97]].map(([r, v]): V2 => [r, v * h]), 0, 0, 20);
-    k.fine(() => {
-      k.ring(3, 0.1, () => { k.ball(GOLD, [0, 0.022, 0], [0.026, 0.022, 0.03], 9); k.volute(GOLD, 0, 0.05, 0.03, -0.012, 0.012, 1, 1.4); });
-      k.ring(6, 0.04, () => leaf(k, GOLD, 0, h * 0.4, 0, 0.05, h * 0.13, 0.035));
-      k.ring(6, 0.03, () => leaf(k, GOLD, 0, h * 0.84, 0, 0.045, h * 0.09, 0.04), 0.3);
-      k.ring(6, 0.07, () => leaf(k, GOLD, 0, h * 0.06, 0, 0.05, h * 0.1, -0.02), 0.2);
+    k.again(`grand ${h.toFixed(3)}`, () => {
+      k.lathe(GOLD, [[0.1, 0.03], [0.1, 0.05], [0.085, 0.08], [0.05, 0.14], [0.03, 0.2], [0.024, 0.24], [0.045, 0.27], [0.052, 0.3], [0.04, 0.33], [0.02, 0.36], [0.024, 0.4], [0.05, 0.48], [0.056, 0.54], [0.04, 0.6], [0.02, 0.66], [0.018, 0.74], [0.034, 0.77], [0.036, 0.8], [0.02, 0.83], [0.03, 0.88], [0.072, 0.93], [0.08, 0.95], [0.078, 0.965], [0.02, 0.97]].map(([r, v]): V2 => [r, v * h]), 0, 0, 20);
+      k.fine(() => {
+        k.ring(3, 0.1, () => { k.ball(GOLD, [0, 0.022, 0], [0.026, 0.022, 0.03], 9); k.volute(GOLD, 0, 0.05, 0.03, -0.012, 0.012, 1, 1.4); });
+        k.ring(6, 0.04, () => leaf(k, GOLD, 0, h * 0.4, 0, 0.05, h * 0.13, 0.035));
+        k.ring(6, 0.03, () => leaf(k, GOLD, 0, h * 0.84, 0, 0.045, h * 0.09, 0.04), 0.3);
+        k.ring(6, 0.07, () => leaf(k, GOLD, 0, h * 0.06, 0, 0.05, h * 0.1, -0.02), 0.2);
+      });
     });
     candle(k, 0, h * 0.965, 0, 0.5, 0.02);
   }));

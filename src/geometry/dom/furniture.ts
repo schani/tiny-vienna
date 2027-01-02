@@ -172,83 +172,89 @@ function pulpit(k: InKit, x: number, d: number) {
             }
             if (father) {
               k.stand(father, 0, y + 0.015, -0.09, 1.25, 0, CARVED, 0, { back: 0 });
-              // Three projecting gables over each reader. Behind their cusps the stone is cut right through.
-              k.fine(() => {
-                // Tie the outer canopy back to the hanging bosses on the inner arch.
-                for (const q of [-1, 1]) {
-                  const boss: V3 = [q * 0.254, y + 1.028, 0.058];
-                  k.rib(CARVED, [[0.254, 1.028], [0.244, 1.10], [0.20, 1.149], [0.165, 1.18]], (u, v, z) => [q * u, y + v, 0.058 + z + (v - 1.028) * 0.48], 0.042, 0.042);
-                  for (let j = 0; j < 6; j++) crocket(k, boss, j * TAU / 6, 0.056);
-                }
-                for (const bay of [-1, 0, 1]) {
-                  const cx = bay * 0.33, rise = bay ? 0.265 : 0.385;
-                  const arch = (u: number, v: number, out: number): V3 => [cx + u, y + T - 0.09 + v * rise, 0.22 + out - Math.abs(u) * 0.43 - Math.abs(cx + u) * 0.15];
+              k.again('pulpit father canopy', () => {
+                // Three projecting gables over each reader. Behind their cusps the stone is cut right through.
+                k.fine(() => {
+                  // Tie the outer canopy back to the hanging bosses on the inner arch.
                   for (const q of [-1, 1]) {
-                    const path: V2[] = [[0.165, 0], [0.16, 0.21], [0.146, 0.39], [0.118, 0.53], [0.072, 0.68], [0.025, 0.85], [0, 1]];
-                    const side = (p: V2[]): V2[] => p.map(([u, v]) => [u * q, v]);
-                    k.rib(CARVED, side(path), arch, 0.034, 0.037);
-                    k.rib(CARVED, side(path.map(([u, v]): V2 => [u * 0.84, v * 0.84])), arch, 0.015, 0.022);
-                    k.rib(CARVED, side([[0.164, 0], [0.121, 0.15], [0.065, 0.19], [0.035, 0.26], [0, 0.43]]), arch, 0.021, 0.024);
-                    k.rib(CARVED, side([[0.135, 0.32], [0.113, 0.26], [0.081, 0.24], [0.049, 0.31], [0.043, 0.49], [0, 0.63]]), arch, 0.013, 0.016);
-                    for (const [u, v] of path.slice(2, 6)) crocket(k, arch(q * u, v, 0.013), q * 0.97, 0.069);
-                    const spring = arch(q * 0.165, 0, 0);
-                    k.tube(CARVED, [spring, arch(q * 0.165, 0.05, -0.15)], 0.024, 8);
-                    if (q > 0 || bay === -1) k.ball(CARVED, spring, 0.033, 8);
+                    const boss: V3 = [q * 0.254, y + 1.028, 0.058];
+                    k.rib(CARVED, [[0.254, 1.028], [0.244, 1.10], [0.20, 1.149], [0.165, 1.18]], (u, v, z) => [q * u, y + v, 0.058 + z + (v - 1.028) * 0.48], 0.042, 0.042);
+                    for (let j = 0; j < 6; j++) crocket(k, boss, j * TAU / 6, 0.056);
                   }
-                  k.rib(CARVED, [[0, 0.28], [0, 1.17]], arch, 0.023, 0.031);
-                  k.bud(CARVED, ...arch(0, 1.1, 0), 0.083);
-                }
+                  for (const bay of [-1, 0, 1]) {
+                    const cx = bay * 0.33, rise = bay ? 0.265 : 0.385;
+                    const arch = (u: number, v: number, out: number): V3 => [cx + u, y + T - 0.09 + v * rise, 0.22 + out - Math.abs(u) * 0.43 - Math.abs(cx + u) * 0.15];
+                    for (const q of [-1, 1]) {
+                      const path: V2[] = [[0.165, 0], [0.16, 0.21], [0.146, 0.39], [0.118, 0.53], [0.072, 0.68], [0.025, 0.85], [0, 1]];
+                      const side = (p: V2[]): V2[] => p.map(([u, v]) => [u * q, v]);
+                      k.rib(CARVED, side(path), arch, 0.034, 0.037);
+                      k.rib(CARVED, side(path.map(([u, v]): V2 => [u * 0.84, v * 0.84])), arch, 0.015, 0.022);
+                      k.rib(CARVED, side([[0.164, 0], [0.121, 0.15], [0.065, 0.19], [0.035, 0.26], [0, 0.43]]), arch, 0.021, 0.024);
+                      k.rib(CARVED, side([[0.135, 0.32], [0.113, 0.26], [0.081, 0.24], [0.049, 0.31], [0.043, 0.49], [0, 0.63]]), arch, 0.013, 0.016);
+                      for (const [u, v] of path.slice(2, 6)) crocket(k, arch(q * u, v, 0.013), q * 0.97, 0.069);
+                      const spring = arch(q * 0.165, 0, 0);
+                      k.tube(CARVED, [spring, arch(q * 0.165, 0.05, -0.15)], 0.024, 8);
+                      if (q > 0 || bay === -1) k.ball(CARVED, spring, 0.033, 8);
+                    }
+                    k.rib(CARVED, [[0, 0.28], [0, 1.17]], arch, 0.023, 0.031);
+                    k.bud(CARVED, ...arch(0, 1.1, 0), 0.083);
+                  }
+                });
+                const ledge: V2[] = [[-w - 0.03, 0.03], [-0.05, 0.36], [0.05, 0.36], [w + 0.03, 0.03]];
+                k.mould(CARVED, ledge, [[-0.42, y - 0.34], [-0.2, y - 0.3], [-0.15, y - 0.27], [-0.14, y - 0.24], [-0.2, y - 0.2], [-0.11, y - 0.155], [-0.07, y - 0.13], [-0.06, y - 0.1], [-0.12, y - 0.065], [-0.02, y - 0.025], [0.015, y], [0.02, y + 0.03], [-0.03, y + 0.05]]);
+                k.deck(CARVED, ledge, y + 0.045);
               });
-              const ledge: V2[] = [[-w - 0.03, 0.03], [-0.05, 0.36], [0.05, 0.36], [w + 0.03, 0.03]];
-              k.mould(CARVED, ledge, [[-0.42, y - 0.34], [-0.2, y - 0.3], [-0.15, y - 0.27], [-0.14, y - 0.24], [-0.2, y - 0.2], [-0.11, y - 0.155], [-0.07, y - 0.13], [-0.06, y - 0.1], [-0.12, y - 0.065], [-0.02, y - 0.025], [0.015, y], [0.02, y + 0.03], [-0.03, y + 0.05]]);
-              k.deck(CARVED, ledge, y + 0.045);
             } else k.mould(CARVED, [[-w - 0.03, 0.02], [w + 0.03, 0.02]], [[-0.2, y - 0.3], [-0.04, y - 0.2], [-0.08, y - 0.14], [0.02, y - 0.05], [0.04, y], [0.03, y + 0.04], [-0.1, y + 0.05]]);
             if (i === 5) k.bars(CARVED, [{ p: outline({ x: 0, y: y + 0.12, w: w * 1.5, h: 1.0, top: 'gothic' }), w: 0.06, d: 0.06 }], 0, 0, -0.07);
             // under it hangs openwork: an ogee between two corners, fish bladders in it, leaves curling off its back
-            const S = (u: number, v: number, out: number): V3 => { const r = foot(v, ap); return [(u * r) / ap, y - 0.2 - v * 0.98, r - ap + out]; };
-            const ogee: V2[] = [[1, 0.8], [0.86, 0.735], [0.7, 0.65], [0.55, 0.54], [0.42, 0.42], [0.3, 0.32], [0.18, 0.225], [0.09, 0.14], [0.03, 0.06], [0, -0.02]].map(([u, v]): V2 => [u * w, v]);
-            const loop = (x: number, v: number, r: number, turn: number, bend = 0.5): V2[] => Array.from({ length: 27 }, (_, q): V2 => {
-              // a bladder: round at one end, drawn out to a bent tip at the other
-              const g = (q / 26) * TAU, e = Math.max(0, -Math.cos(g)), [p, o] = [Math.cos(g) * r * (1 + 1.15 * e * e), Math.sin(g) * r * (0.78 - 0.5 * e) + bend * r * e * e];
-              return [x + p * Math.cos(turn) - o * Math.sin(turn), v + p * Math.sin(turn) + o * Math.cos(turn)];
-            });
-            const mirror = (l: V2[], q: number): V2[] => l.map(([u, v]) => [u * q, v]);
-            for (const q of [-1, 1]) {
-              k.rib(CARVED, mirror(ogee, q), S, 0.07, 0.075);
-              k.rib(CARVED, mirror(ogee, q).map(([u, v]): V2 => [u * 0.84, v * 0.9 + 0.11]), S, 0.03, 0.05);
-              k.rib(CARVED, mirror(loop(w * 0.235, 0.56, 0.085, -1.2), q), S, 0.034, 0.045);
-              k.rib(CARVED, mirror(loop(w * 0.6, 0.8, 0.07, 0.35), q), S, 0.03, 0.042);
-              k.rib(CARVED, mirror(loop(w * 0.66, 0.36, 0.088, 0.9), q), S, 0.034, 0.045);
-              k.rib(CARVED, mirror(loop(w * 0.34, 0.13, 0.06, 0.2), q), S, 0.028, 0.04);
-              k.rib(CARVED, mirror(loop(w * 0.84, 0.12, 0.06, 1.9, -0.5), q), S, 0.028, 0.04);
-              k.rib(CARVED, mirror([[1, 0.8], [0.82, 0.87], [0.62, 0.95], [0.4, 0.95], [0.2, 0.88], [0, 0.78]].map(([u, v]): V2 => [u * w, v]), q), S, 0.05, 0.055);
-              // the arch crosses its neighbour and goes on a little
-              k.rib(CARVED, mirror([[1, 0], [0.99, 0.3], [1, 0.6], [1, 0.98]].map(([u, v]): V2 => [u * w, v]), q), S, 0.055, 0.075);
-              k.fine(() => {
-                // A branch twists out from behind the moulding and splits into two sprays.
-                const branch = (u: number, v: number, out: number) => S(u * q, v, out);
-                k.tube(CARVED, ogee.map(([u, v], j) => branch(u, v, 0.047 + 0.018 * Math.sin(j * 1.6))), 0.016, 7);
-                for (const [u, v] of [ogee[1], ogee[3], ogee[5], ogee[7]]) {
-                  const root = branch(u, v, 0.05), fork = branch(u + 0.05, v - 0.043, 0.089);
-                  k.tube(CARVED, [root, fork, branch(u + 0.09, v - 0.1, 0.093)], 0.013, 7);
-                  crocket(k, root, q * 0.82, 0.09);
-                  crocket(k, fork, q * 1.55, 0.076);
-                  crocket(k, fork, -q * 0.17, 0.079);
-                }
+            k.again('pulpit underside', () => {
+              const S = (u: number, v: number, out: number): V3 => { const r = foot(v, ap); return [(u * r) / ap, y - 0.2 - v * 0.98, r - ap + out]; };
+              const ogee: V2[] = [[1, 0.8], [0.86, 0.735], [0.7, 0.65], [0.55, 0.54], [0.42, 0.42], [0.3, 0.32], [0.18, 0.225], [0.09, 0.14], [0.03, 0.06], [0, -0.02]].map(([u, v]): V2 => [u * w, v]);
+              const loop = (x: number, v: number, r: number, turn: number, bend = 0.5): V2[] => Array.from({ length: 27 }, (_, q): V2 => {
+                // a bladder: round at one end, drawn out to a bent tip at the other
+                const g = (q / 26) * TAU, e = Math.max(0, -Math.cos(g)), [p, o] = [Math.cos(g) * r * (1 + 1.15 * e * e), Math.sin(g) * r * (0.78 - 0.5 * e) + bend * r * e * e];
+                return [x + p * Math.cos(turn) - o * Math.sin(turn), v + p * Math.sin(turn) + o * Math.cos(turn)];
               });
-            }
-            blossom(k, CARVED, S(0, -0.02, 0.11), 0.085);
-            blossom(k, CARVED, S(0, 0.79, 0.06), 0.055);
+              const mirror = (l: V2[], q: number): V2[] => l.map(([u, v]) => [u * q, v]);
+              for (const q of [-1, 1]) {
+                k.rib(CARVED, mirror(ogee, q), S, 0.07, 0.075);
+                k.rib(CARVED, mirror(ogee, q).map(([u, v]): V2 => [u * 0.84, v * 0.9 + 0.11]), S, 0.03, 0.05);
+                k.rib(CARVED, mirror(loop(w * 0.235, 0.56, 0.085, -1.2), q), S, 0.034, 0.045);
+                k.rib(CARVED, mirror(loop(w * 0.6, 0.8, 0.07, 0.35), q), S, 0.03, 0.042);
+                k.rib(CARVED, mirror(loop(w * 0.66, 0.36, 0.088, 0.9), q), S, 0.034, 0.045);
+                k.rib(CARVED, mirror(loop(w * 0.34, 0.13, 0.06, 0.2), q), S, 0.028, 0.04);
+                k.rib(CARVED, mirror(loop(w * 0.84, 0.12, 0.06, 1.9, -0.5), q), S, 0.028, 0.04);
+                k.rib(CARVED, mirror([[1, 0.8], [0.82, 0.87], [0.62, 0.95], [0.4, 0.95], [0.2, 0.88], [0, 0.78]].map(([u, v]): V2 => [u * w, v]), q), S, 0.05, 0.055);
+                // the arch crosses its neighbour and goes on a little
+                k.rib(CARVED, mirror([[1, 0], [0.99, 0.3], [1, 0.6], [1, 0.98]].map(([u, v]): V2 => [u * w, v]), q), S, 0.055, 0.075);
+                k.fine(() => {
+                  // A branch twists out from behind the moulding and splits into two sprays.
+                  const branch = (u: number, v: number, out: number) => S(u * q, v, out);
+                  k.tube(CARVED, ogee.map(([u, v], j) => branch(u, v, 0.047 + 0.018 * Math.sin(j * 1.6))), 0.016, 7);
+                  for (const [u, v] of [ogee[1], ogee[3], ogee[5], ogee[7]]) {
+                    const root = branch(u, v, 0.05), fork = branch(u + 0.05, v - 0.043, 0.089);
+                    k.tube(CARVED, [root, fork, branch(u + 0.09, v - 0.1, 0.093)], 0.013, 7);
+                    crocket(k, root, q * 0.82, 0.09);
+                    crocket(k, fork, q * 1.55, 0.076);
+                    crocket(k, fork, -q * 0.17, 0.079);
+                  }
+                });
+              }
+              blossom(k, CARVED, S(0, -0.02, 0.11), 0.085);
+              blossom(k, CARVED, S(0, 0.79, 0.06), 0.055);
+            });
           });
           const e = a + TAU / 12, R = ap / Math.cos(Math.PI / 6);
           k.at(Math.cos(e) * R, 0, Math.sin(e) * R, Math.PI / 2 - e, () => {
             // a corner: slim shafts one before the other, a saint half-way up under a spire
-            k.lathe(CARVED, [[0.03, y - 0.42], [0.05, y - 0.36], [0.045, y - 0.3], [0.09, y - 0.2], [0.1, y - 0.14], [0.07, y - 0.08], [0.055, y + 0.02], [0.05, y + 0.3], [0.04, y + 0.34], [0.036, y + T], [0.075, y + T + 0.04], [0.05, y + T + 0.13]], 0, 0.02, 9);
-            for (const q of [-1, 1]) k.lathe(CARVED, [[0.03, y], [0.03, y + 0.06], [0.02, y + 0.1], [0.018, y + T - 0.1], [0.03, y + T - 0.04]], q * 0.075, 0.015, 8);
-            blossom(k, CARVED, [0, y - 0.13, 0.06], 0.1);
-            k.lathe(CARVED, [[0.01, y + 0.24], [0.04, y + 0.28], [0.035, y + 0.32], [0.065, y + 0.37], [0.065, y + 0.4]], 0, 0.1, 8);
+            k.again('pulpit corner', () => {
+              k.lathe(CARVED, [[0.03, y - 0.42], [0.05, y - 0.36], [0.045, y - 0.3], [0.09, y - 0.2], [0.1, y - 0.14], [0.07, y - 0.08], [0.055, y + 0.02], [0.05, y + 0.3], [0.04, y + 0.34], [0.036, y + T], [0.075, y + T + 0.04], [0.05, y + T + 0.13]], 0, 0.02, 9);
+              for (const q of [-1, 1]) k.lathe(CARVED, [[0.03, y], [0.03, y + 0.06], [0.02, y + 0.1], [0.018, y + T - 0.1], [0.03, y + T - 0.04]], q * 0.075, 0.015, 8);
+              blossom(k, CARVED, [0, y - 0.13, 0.06], 0.1);
+              k.lathe(CARVED, [[0.01, y + 0.24], [0.04, y + 0.28], [0.035, y + 0.32], [0.065, y + 0.37], [0.065, y + 0.4]], 0, 0.1, 8);
+              k.fine(() => { for (const q of [-1, 1]) k.limb(CARVED, [q * 0.075, y + 0.4, 0.14], [q * 0.075, y + 0.86, 0.14], 0.007, 0.007, 6); k.pinnacle(CARVED, 0, y + 0.85, 0.1, 0.5, 0.15, 0, 6, 0.16); });
+            });
             k.stand(i % 2 ? 'dom-heilige-buch' : 'dom-heilige-schwert', 0, y + 0.4, 0.1, 0.42, 0, CARVED, 0, { back: 0.045 });
-            k.fine(() => { for (const q of [-1, 1]) k.limb(CARVED, [q * 0.075, y + 0.4, 0.14], [q * 0.075, y + 0.86, 0.14], 0.007, 0.007, 6); k.pinnacle(CARVED, 0, y + 0.85, 0.1, 0.5, 0.15, 0, 6, 0.16); });
           });
         }
         // foot: six bundles of slim shafts on pedestals round a core, a saint before each under a canopy with a spire
@@ -256,14 +262,16 @@ function pulpit(k: InKit, x: number, d: number) {
         for (let i = 0; i < 6; i++) {
           const e = a0 + ((i + 0.5) * TAU) / 6;
           k.at(Math.cos(e) * 0.4, 0, Math.sin(e) * 0.4, Math.PI / 2 - e, () => {
-            k.lathe(CARVED, [[0.17, 0.12], [0.17, 0.22], [0.14, 0.26], [0.13, 0.3], [0.13, 0.62], [0.16, 0.66], [0.16, 0.69], [0.1, 0.76]], 0, 0, 8);
-            for (const [x, z, r] of [[0, 0, 0.05], [-0.07, 0.03, 0.026], [0.07, 0.03, 0.026], [-0.05, -0.06, 0.024], [0.05, -0.06, 0.024]]) k.lathe(CARVED, [[r * 1.7, 0.72], [r * 1.7, 0.78], [r * 1.15, 0.83], [r, 0.87], [r, 1.5], [r * 1.5, 1.56], [r * 1.6, 1.66]], x, z, 9);
-            blossom(k, CARVED, [0, 1.6, 0.02], 0.12);
-            k.lathe(CARVED, [[0.01, 0.78], [0.05, 0.84], [0.045, 0.88], [0.085, 0.94], [0.085, 0.97]], 0, 0.11, 8);
+            k.again('pulpit foot bundle', () => {
+              k.lathe(CARVED, [[0.17, 0.12], [0.17, 0.22], [0.14, 0.26], [0.13, 0.3], [0.13, 0.62], [0.16, 0.66], [0.16, 0.69], [0.1, 0.76]], 0, 0, 8);
+              for (const [x, z, r] of [[0, 0, 0.05], [-0.07, 0.03, 0.026], [0.07, 0.03, 0.026], [-0.05, -0.06, 0.024], [0.05, -0.06, 0.024]]) k.lathe(CARVED, [[r * 1.7, 0.72], [r * 1.7, 0.78], [r * 1.15, 0.83], [r, 0.87], [r, 1.5], [r * 1.5, 1.56], [r * 1.6, 1.66]], x, z, 9);
+              blossom(k, CARVED, [0, 1.6, 0.02], 0.12);
+              k.lathe(CARVED, [[0.01, 0.78], [0.05, 0.84], [0.045, 0.88], [0.085, 0.94], [0.085, 0.97]], 0, 0.11, 8);
+              k.fine(() => { for (const q of [-1, 1]) k.limb(CARVED, [q * 0.085, 0.95, 0.17], [q * 0.085, 1.48, 0.17], 0.008, 0.008, 6); k.pinnacle(CARVED, 0, 1.46, 0.12, 0.62, 0.17, 0, 7, 0.14); });
+            });
             k.stand(['dom-heilige-buch', 'dom-heilige-heilige', 'dom-heilige-koenig'][i % 3], 0, 0.97, 0.12, 0.46, 0, CARVED, 0, { back: 0.05 });
-            k.fine(() => { for (const q of [-1, 1]) k.limb(CARVED, [q * 0.085, 0.95, 0.17], [q * 0.085, 1.48, 0.17], 0.008, 0.008, 6); k.pinnacle(CARVED, 0, 1.46, 0.12, 0.62, 0.17, 0, 7, 0.14); });
           });
-          k.at(Math.cos(e + TAU / 12) * 0.36, 0, Math.sin(e + TAU / 12) * 0.36, Math.PI / 2 - e - TAU / 12, () => k.fine(() => { k.bars(CARVED, [{ p: [[-0.17, 1.1], [-0.12, 1.24], [0, 1.4], [0.12, 1.24], [0.17, 1.1]], w: 0.035, d: 0.05 }], 0, 0, 0); k.bud(CARVED, 0, 1.43, 0.03, 0.08); }));
+          k.at(Math.cos(e + TAU / 12) * 0.36, 0, Math.sin(e + TAU / 12) * 0.36, Math.PI / 2 - e - TAU / 12, () => k.again('pulpit foot gablet', () => k.fine(() => { k.bars(CARVED, [{ p: [[-0.17, 1.1], [-0.12, 1.24], [0, 1.4], [0.12, 1.24], [0.17, 1.1]], w: 0.035, d: 0.05 }], 0, 0, 0); k.bud(CARVED, 0, 1.43, 0.03, 0.08); })));
         }
       });
       k.light([c[0] + 1.6, 6.6, c[2] + 4.4], [1, 0.86, 0.68], 90, [c[0], 2.7, c[2]], 0.93);
@@ -287,10 +295,12 @@ function rail(k: InKit, a: V2, b: V2, h: number, spikes = false) {
         for (let i = 0; i < n; i++) {
           const c = -l / 2 + (i + 0.5) * w;
           if (i) k.box(IRON, c - w / 2 - 0.007, c - w / 2 + 0.007, 0.12, h, -0.007, 0.007);
-          for (const s of [-1, 1]) for (const v of [-1, 1]) k.tube(IRON, Array.from({ length: 15 }, (_, q): V3 => { const t = (q / 14) * 4.4, r = w * 0.24 * (1 - 0.62 * (q / 14)); return [c + s * (w * 0.23 - Math.cos(t) * r * 0.9), h * 0.47 + v * (0.07 + w * 0.3 + Math.sin(t) * r * 1.1) , 0]; }), 0.0065, 4);
-          k.tube(IRON, circle(20, (t) => [c + Math.cos(t) * w * 0.17, h * 0.47 + Math.sin(t) * w * 0.17, 0]), 0.006, 4);
-          for (const s of [-1, 1]) k.tube(IRON, circle(8, (t) => [c + s * w * 0.25 + Math.cos(t) * 0.05, h * 0.9 + Math.sin(t) * 0.05, 0]), 0.005, 4);
-          if (spikes) k.lathe(IRON, [[0.012, h], [0.018, h + 0.06], [0.0, h + 0.18]], c, 0, 5);
+          k.at(c, 0, 0, 0, () => k.again(`rail bay ${w.toFixed(3)} ${h.toFixed(2)} ${spikes ? 1 : 0}`, () => {
+            for (const s of [-1, 1]) for (const v of [-1, 1]) k.tube(IRON, Array.from({ length: 15 }, (_, q): V3 => { const t = (q / 14) * 4.4, r = w * 0.24 * (1 - 0.62 * (q / 14)); return [s * (w * 0.23 - Math.cos(t) * r * 0.9), h * 0.47 + v * (0.07 + w * 0.3 + Math.sin(t) * r * 1.1), 0]; }), 0.0065, 4);
+            k.tube(IRON, circle(20, (t) => [Math.cos(t) * w * 0.17, h * 0.47 + Math.sin(t) * w * 0.17, 0]), 0.006, 4);
+            for (const s of [-1, 1]) k.tube(IRON, circle(8, (t) => [s * w * 0.25 + Math.cos(t) * 0.05, h * 0.9 + Math.sin(t) * 0.05, 0]), 0.005, 4);
+            if (spikes) k.lathe(IRON, [[0.012, h], [0.018, h + 0.06], [0.0, h + 0.18]], 0, 0, 5);
+          }));
         }
       }, () => { if (k.which === 'mid') for (let i = 0; i < n; i++) k.quad(IRON, [-l / 2 + (i + 0.4) * w, 0.12, 0], [-l / 2 + (i + 0.6) * w, 0.12, 0], [-l / 2 + (i + 0.6) * w, h, 0], [-l / 2 + (i + 0.4) * w, h, 0]); });
     });
@@ -309,11 +319,13 @@ function grille(k: InKit, a: V2, b: V2, h: number, block = true) {
         const m = Math.max(1, Math.round(l / 0.42)), g = l / m;
         for (let i = 0; i < m; i++) {
           const c = -l / 2 + (i + 0.5) * g;
-          for (const s of [-1, 1]) {
-            k.tube(IRON, Array.from({ length: 15 }, (_, q): V3 => { const t = (q / 14) * 5, r = g * 0.24 * (1 - 0.6 * (q / 14)); return [c + s * (g * 0.24 - Math.cos(t) * r), h + 0.15 + Math.sin(t) * r + 0.06, 0]; }), 0.009, 4);
-            k.tube(IRON, circle(24, (t) => [c + s * g * 0.24 + Math.cos(t) * 0.07, h - 0.11 + Math.sin(t) * 0.07, 0]), 0.007, 4);
-          }
-          k.at(c, h + 0.28, 0, 0, () => k.finial(IRON, 0, 0, 0, 0.22));
+          k.at(c, 0, 0, 0, () => k.again(`grille crest ${g.toFixed(3)} ${h.toFixed(2)}`, () => {
+            for (const s of [-1, 1]) {
+              k.tube(IRON, Array.from({ length: 15 }, (_, q): V3 => { const t = (q / 14) * 5, r = g * 0.24 * (1 - 0.6 * (q / 14)); return [s * (g * 0.24 - Math.cos(t) * r), h + 0.15 + Math.sin(t) * r + 0.06, 0]; }), 0.009, 4);
+              k.tube(IRON, circle(24, (t) => [s * g * 0.24 + Math.cos(t) * 0.07, h - 0.11 + Math.sin(t) * 0.07, 0]), 0.007, 4);
+            }
+            k.at(0, h + 0.28, 0, 0, () => k.finial(IRON, 0, 0, 0, 0.22));
+          }));
         }
       }, () => { const m = k.which === 'mid' ? n / 2 : n / 6; for (let i = 0.5; i < m; i++) { const x = -l / 2 + (i * l) / m; k.quad(IRON, [x - 0.012, 0, 0], [x + 0.012, 0, 0], [x + 0.012, h, 0], [x - 0.012, h, 0]); k.quad(IRON, [x + 0.012, 0, 0], [x - 0.012, 0, 0], [x - 0.012, h, 0], [x + 0.012, h, 0]); } });
       if (block) k.block(-l / 2, l / 2, -0.08, 0.08);
@@ -385,43 +397,45 @@ function organFoot(k: InKit, x: number) {
 function pew(k: InKit, hw: number, z: number) {
   k.one('pew', () => {
     k.at(0, FLOOR, z, 0, () => {
-      const side: V2[] = [[-0.36, 0], [0.42, 0], [0.42, 0.08], [0.3, 0.14], [0.27, 0.45], [0.36, 0.62], [0.32, 0.8], [0.14, 0.84], [-0.02, 0.62], [-0.12, 0.58], [-0.19, 0.95], [-0.27, 1.06], [-0.37, 1.02], [-0.36, 0.9]];
-      for (const s of [-1, 1]) k.at(s * hw, 0, 0, -Math.PI / 2, () => {
-        const [z0, z1] = s > 0 ? [-0.06, 0] : [0, 0.06];
-        k.slab(OAK, side, z0, z1, true);
-        // the aisle side: scrolls along the edge, a rosette, leaves, a sunk field; seen from the end the slab faces away
-        k.fine(() => k.at(0, 0, s > 0 ? -0.06 : 0.06, s > 0 ? Math.PI : 0, () => {
-          const e = s > 0 ? -1 : 1;
-          k.volute(OAK, e * -0.27, 0.955, 0.075, 0, 0.022, -e, 2);
-          k.volute(OAK, e * 0.215, 0.73, 0.085, 0, 0.022, e, 2);
-          k.volute(OAK, e * 0.06, 0.2, 0.08, 0, 0.02, e, 1.8);
-          k.tube(OAK, Array.from({ length: 12 }, (_, i): V3 => { const u = i / 11; return [e * (-0.2 + 0.35 * u), 0.93 - 0.42 * Math.sin(u * Math.PI * 0.55) + 0.14 * u * u, 0.004]; }), 0.011, 7);
-          k.tube(OAK, Array.from({ length: 12 }, (_, i): V3 => { const u = i / 11; return [e * (0.23 - 0.12 * Math.sin(u * Math.PI)), 0.64 - 0.4 * u, 0.004]; }), 0.01, 7);
-          for (let i = 0; i < 6; i++) { const a = (i * TAU) / 6; k.ball(WALNUT, [e * -0.13 + Math.sin(a) * 0.042, 0.36 + Math.cos(a) * 0.042, 0.004], [0.022, 0.022, 0.011], 8); }
-          k.ball(WALNUT, [e * -0.13, 0.36, 0.008], [0.022, 0.022, 0.014], 9);
-          k.tube(OAK, circle(28, (a) => [e * -0.13 + Math.sin(a) * 0.095, 0.36 + Math.cos(a) * 0.095, 0.003]), 0.009, 7);
-          for (const [u, v, w, h, turn] of [[-0.13, 0.5, 0.1, 0.17, 0], [0.17, 0.42, 0.08, 0.13, 0.5]]) k.at(e * u, v, 0.002, 0, () => k.leaf(WALNUT, 0, 0, 0, w, h * (1 + 0 * turn), 0.022));
-        }));
-        k.mould(OAK, [[-0.37, s > 0 ? -0.06 : 0.06], [0.42, s > 0 ? -0.06 : 0.06]], [[0, 0], [0.012, 0], [0.012, 0.07], [0.004, 0.085], [0, 0.085]]);
+      k.again(`pew ${hw.toFixed(3)}`, () => {
+        const side: V2[] = [[-0.36, 0], [0.42, 0], [0.42, 0.08], [0.3, 0.14], [0.27, 0.45], [0.36, 0.62], [0.32, 0.8], [0.14, 0.84], [-0.02, 0.62], [-0.12, 0.58], [-0.19, 0.95], [-0.27, 1.06], [-0.37, 1.02], [-0.36, 0.9]];
+        for (const s of [-1, 1]) k.at(s * hw, 0, 0, -Math.PI / 2, () => {
+          const [z0, z1] = s > 0 ? [-0.06, 0] : [0, 0.06];
+          k.slab(OAK, side, z0, z1, true);
+          // the aisle side: scrolls along the edge, a rosette, leaves, a sunk field; seen from the end the slab faces away
+          k.fine(() => k.at(0, 0, s > 0 ? -0.06 : 0.06, s > 0 ? Math.PI : 0, () => {
+            const e = s > 0 ? -1 : 1;
+            k.volute(OAK, e * -0.27, 0.955, 0.075, 0, 0.022, -e, 2);
+            k.volute(OAK, e * 0.215, 0.73, 0.085, 0, 0.022, e, 2);
+            k.volute(OAK, e * 0.06, 0.2, 0.08, 0, 0.02, e, 1.8);
+            k.tube(OAK, Array.from({ length: 12 }, (_, i): V3 => { const u = i / 11; return [e * (-0.2 + 0.35 * u), 0.93 - 0.42 * Math.sin(u * Math.PI * 0.55) + 0.14 * u * u, 0.004]; }), 0.011, 7);
+            k.tube(OAK, Array.from({ length: 12 }, (_, i): V3 => { const u = i / 11; return [e * (0.23 - 0.12 * Math.sin(u * Math.PI)), 0.64 - 0.4 * u, 0.004]; }), 0.01, 7);
+            for (let i = 0; i < 6; i++) { const a = (i * TAU) / 6; k.ball(WALNUT, [e * -0.13 + Math.sin(a) * 0.042, 0.36 + Math.cos(a) * 0.042, 0.004], [0.022, 0.022, 0.011], 8); }
+            k.ball(WALNUT, [e * -0.13, 0.36, 0.008], [0.022, 0.022, 0.014], 9);
+            k.tube(OAK, circle(28, (a) => [e * -0.13 + Math.sin(a) * 0.095, 0.36 + Math.cos(a) * 0.095, 0.003]), 0.009, 7);
+            for (const [u, v, w, h, turn] of [[-0.13, 0.5, 0.1, 0.17, 0], [0.17, 0.42, 0.08, 0.13, 0.5]]) k.at(e * u, v, 0.002, 0, () => k.leaf(WALNUT, 0, 0, 0, w, h * (1 + 0 * turn), 0.022));
+          }));
+          k.mould(OAK, [[-0.37, s > 0 ? -0.06 : 0.06], [0.42, s > 0 ? -0.06 : 0.06]], [[0, 0], [0.012, 0], [0.012, 0.07], [0.004, 0.085], [0, 0.085]]);
+        });
+        k.box(WALNUT, -hw, hw, 0.44, 0.475, -0.24, 0.16);
+        k.at(0, 0, 0, 0, () => { k.quad(WALNUT, [-hw, 0.5, -0.2], [hw, 0.5, -0.2], [hw, 0.98, -0.29], [-hw, 0.98, -0.29]); k.quad(WALNUT, [hw, 0.1, -0.23], [-hw, 0.1, -0.23], [-hw, 0.98, -0.32], [hw, 0.98, -0.32]); });
+        k.box(OAK, -hw, hw, 0.96, 1.0, -0.36, -0.25);
+        k.fine(() => {
+          k.limb(OAK, [-hw, 1.0, -0.305], [hw, 1.0, -0.305], 0.03, 0.03, 12);
+          // fields in the back, seen by those who kneel behind it; the back leans
+          const n = Math.max(2, Math.round((2 * hw) / 0.62)), w = (2 * hw) / n, on = (x: number, v: number, d: number): V3 => [x, 0.2 + 0.56 * v, -0.23 - 0.0902 * ((0.1 + 0.56 * v) / 0.88) - d];
+          for (let i = 0; i < n; i++) {
+            const [a, b] = [-hw + i * w + 0.05, -hw + (i + 1) * w - 0.05], r = (e: number, d: number) => [on(a + e, e / 0.56, d), on(b - e, e / 0.56, d), on(b - e, 1 - e / 0.56, d), on(a + e, 1 - e / 0.56, d)];
+            k.tube(OAK, [...r(0, 0.004), r(0, 0.004)[0]], 0.01, 7);
+            const [p, q] = [r(0.03, 0.002), r(0.075, 0.014)];
+            p.forEach((c, j) => { const t = (j + 1) % 4; k.quad(WALNUT, p[t], c, q[j], q[t]); });
+            k.quad(WALNUT, q[1], q[0], q[3], q[2]);
+          }
+          k.box('cloth:#5b1f1b', -hw + 0.02, hw - 0.02, 0.235, 0.262, -0.71, -0.57);
+        });
+        k.box(OAK, -hw, hw, 0.84, 0.865, -0.56, -0.31);
+        k.box(WALNUT, -hw, hw, 0.2, 0.235, -0.72, -0.56);
       });
-      k.box(WALNUT, -hw, hw, 0.44, 0.475, -0.24, 0.16);
-      k.at(0, 0, 0, 0, () => { k.quad(WALNUT, [-hw, 0.5, -0.2], [hw, 0.5, -0.2], [hw, 0.98, -0.29], [-hw, 0.98, -0.29]); k.quad(WALNUT, [hw, 0.1, -0.23], [-hw, 0.1, -0.23], [-hw, 0.98, -0.32], [hw, 0.98, -0.32]); });
-      k.box(OAK, -hw, hw, 0.96, 1.0, -0.36, -0.25);
-      k.fine(() => {
-        k.limb(OAK, [-hw, 1.0, -0.305], [hw, 1.0, -0.305], 0.03, 0.03, 12);
-        // fields in the back, seen by those who kneel behind it; the back leans
-        const n = Math.max(2, Math.round((2 * hw) / 0.62)), w = (2 * hw) / n, on = (x: number, v: number, d: number): V3 => [x, 0.2 + 0.56 * v, -0.23 - 0.0902 * ((0.1 + 0.56 * v) / 0.88) - d];
-        for (let i = 0; i < n; i++) {
-          const [a, b] = [-hw + i * w + 0.05, -hw + (i + 1) * w - 0.05], r = (e: number, d: number) => [on(a + e, e / 0.56, d), on(b - e, e / 0.56, d), on(b - e, 1 - e / 0.56, d), on(a + e, 1 - e / 0.56, d)];
-          k.tube(OAK, [...r(0, 0.004), r(0, 0.004)[0]], 0.01, 7);
-          const [p, q] = [r(0.03, 0.002), r(0.075, 0.014)];
-          p.forEach((c, j) => { const t = (j + 1) % 4; k.quad(WALNUT, p[t], c, q[j], q[t]); });
-          k.quad(WALNUT, q[1], q[0], q[3], q[2]);
-        }
-        k.box('cloth:#5b1f1b', -hw + 0.02, hw - 0.02, 0.235, 0.262, -0.71, -0.57);
-      });
-      k.box(OAK, -hw, hw, 0.84, 0.865, -0.56, -0.31);
-      k.box(WALNUT, -hw, hw, 0.2, 0.235, -0.72, -0.56);
       k.fine(() => { for (let i = 0; i < 2; i++) if (k.rnd() > 0.35) { const x = -hw + 0.4 + k.rnd() * (2 * hw - 0.8); k.box(k.rnd() > 0.5 ? 'cloth:#5b1f1b' : 'cloth:#23324a', x, x + 0.13, 0.866, 0.892, -0.52, -0.34); } });
     });
   });
@@ -429,7 +443,7 @@ function pew(k: InKit, hw: number, z: number) {
 /** stacking chair: a shell of bent plywood, screwed to a frame of steel tube */
 function chair(k: InKit, x: number, z: number, turn: number) {
   k.one('chair', () => {
-    k.at(x, FLOOR, z, turn, () => {
+    k.at(x, FLOOR, z, turn, () => k.again('chair', () => {
       const W: Tint = 'wood:#7b4a26', EDGE: Tint = 'wood:#a8743f', STEEL: Tint = 'iron:#4b4a48';
       k.either(() => {
         // the shell from its front edge back and up
@@ -466,7 +480,7 @@ function chair(k: InKit, x: number, z: number, turn: number) {
         k.quad(W, [0.2, 0.48, -0.2], [-0.2, 0.48, -0.2], [-0.2, 0.86, -0.26], [0.2, 0.86, -0.26]);
         if (k.which === 'mid') for (const s of [-1, 1]) for (const v of [-0.22, 0.18]) k.limb(STEEL, [s * 0.19, 0, v], [s * 0.18, 0.44, v * 0.8], 0.012, 0.012, 3);
       });
-    });
+    }));
   });
 }
 /** What the aisles see of the stalls: frames and fields between flat pilasters, a cornice, tracery cut into the upper fields. In the plane z = 0. */
@@ -501,38 +515,46 @@ function stalls(k: InKit, x0: number, x1: number, s: number, y: number) {
   k.one('stalls', () => {
     k.at((x0 + x1) / 2, y, AXIS + s * 4.2, s > 0 ? Math.PI : 0, () => {
       const hw = (x1 - x0) / 2, n = Math.round((x1 - x0) / 0.86), w = (2 * hw) / n;
-      k.box(DARKWOOD, -hw, hw, 0, 0.42, -0.42, 1.0);
-      k.box(DARKWOOD, -hw, hw, 0, 0.18, 1.0, 2.5);
-      k.box(OAK, -hw, hw, 0.42, 3.9, -0.42, -0.3);
-      k.mould(OAK, [[-hw, -0.42], [-hw, -0.3], [hw, -0.3], [hw, -0.42]], [[0, 3.5], [0.1, 3.56], [0.12, 3.7], [0.3, 3.82], [0.34, 3.95], [0.38, 4.0], [0, 4.02]]);
-      k.at(0, 0, -0.42, Math.PI, () => stallBack(k, hw, n));
-      k.mould(OAK, [[-hw, -0.3], [hw, -0.3]], [[0, 1.68], [0.08, 1.74], [0.12, 1.86], [0, 1.9]]);
-      for (const [floor, z, back] of [[0.42, -0.28, true], [0.18, 1.02, false]] as Array<[number, number, boolean]>) {
-        for (let i = 0; i <= n; i++) {
-          const x = -hw + i * w;
-          k.at(x, floor, z, -Math.PI / 2, () => k.slab(OAK, [[0, 0], [0.5, 0], [0.46, 0.3], [0.38, 0.55], [0.52, 0.72], [0.5, 0.86], [0.36, 0.95], [0.1, 0.98], [0, 1.15]], -0.035, 0.035, true));
-          if (back) {
-            k.pilaster(WALNUT, x, 1.9, 3.52, 0.17, -0.3, 0.1, 'corinth', OAK);
-            k.lathe(OAK, [[0.15, 3.99], [0.17, 4.02], [0.11, 4.08], [0.13, 4.14], [0.01, 4.145]], x, -0.17, 10);
-            k.stand(['king', 'cleric', 'zuccone', 'virgin', 'veil', 'diadem'][(i * 5 + (s > 0 ? 2 : 0)) % 6], x, 4.14, -0.17, 0.46, 0, WALNUT, 0, { wide: 0.2 });
+      k.again(`stalls ${hw.toFixed(3)} ${n}`, () => {
+        k.box(DARKWOOD, -hw, hw, 0, 0.42, -0.42, 1.0);
+        k.box(DARKWOOD, -hw, hw, 0, 0.18, 1.0, 2.5);
+        k.box(OAK, -hw, hw, 0.42, 3.9, -0.42, -0.3);
+        k.mould(OAK, [[-hw, -0.42], [-hw, -0.3], [hw, -0.3], [hw, -0.42]], [[0, 3.5], [0.1, 3.56], [0.12, 3.7], [0.3, 3.82], [0.34, 3.95], [0.38, 4.0], [0, 4.02]]);
+        k.at(0, 0, -0.42, Math.PI, () => stallBack(k, hw, n));
+        k.mould(OAK, [[-hw, -0.3], [hw, -0.3]], [[0, 1.68], [0.08, 1.74], [0.12, 1.86], [0, 1.9]]);
+        for (const [floor, z, back] of [[0.42, -0.28, true], [0.18, 1.02, false]] as Array<[number, number, boolean]>) {
+          for (let i = 0; i <= n; i++) {
+            const x = -hw + i * w;
+            k.at(x, floor, z, -Math.PI / 2, () => k.slab(OAK, [[0, 0], [0.5, 0], [0.46, 0.3], [0.38, 0.55], [0.52, 0.72], [0.5, 0.86], [0.36, 0.95], [0.1, 0.98], [0, 1.15]], -0.035, 0.035, true));
+            if (back) {
+              k.pilaster(WALNUT, x, 1.9, 3.52, 0.17, -0.3, 0.1, 'corinth', OAK);
+              k.lathe(OAK, [[0.15, 3.99], [0.17, 4.02], [0.11, 4.08], [0.13, 4.14], [0.01, 4.145]], x, -0.17, 10);
+            }
+          }
+          for (let i = 0; i < n; i++) {
+            const c = -hw + (i + 0.5) * w;
+            k.box(WALNUT, c - w / 2 + 0.04, c + w / 2 - 0.04, floor + 0.42, floor + 0.46, z + 0.04, z + 0.44);
+            k.box(WALNUT, c - w / 2, c + w / 2, floor, floor + 1.12, z, z + 0.05);
+            if (back) {
+              k.bars(WALNUT, [{ p: [...outline({ x: c, y: 2.02, w: w * 0.52, h: 1.3, top: 'round' }), [c - w * 0.26, 2.02]], w: 0.06, d: 0.07 }], 0, 0, -0.3);
+              k.fine(() => k.leaf(WALNUT, c, 3.36, -0.28, 0.3, 0.16, 0.06));
+            }
           }
         }
-        for (let i = 0; i < n; i++) {
-          const c = -hw + (i + 0.5) * w;
-          k.box(WALNUT, c - w / 2 + 0.04, c + w / 2 - 0.04, floor + 0.42, floor + 0.46, z + 0.04, z + 0.44);
-          k.box(WALNUT, c - w / 2, c + w / 2, floor, floor + 1.12, z, z + 0.05);
-          if (back) {
-            k.bars(WALNUT, [{ p: [...outline({ x: c, y: 2.02, w: w * 0.52, h: 1.3, top: 'round' }), [c - w * 0.26, 2.02]], w: 0.06, d: 0.07 }], 0, 0, -0.3);
-            k.stand((i + (s > 0 ? 1 : 0)) % 2 ? 'prophet' : 'scroll', c, 2.04, -0.3, 1.1, 0, WALNUT, 0, { back: 0.02 });
-            k.fine(() => k.leaf(WALNUT, c, 3.36, -0.28, 0.3, 0.16, 0.06));
-          }
+        // desks, carved fronts
+        for (const [floor, z] of [[0.18, 0.72], [0, 2.3]]) {
+          k.box(OAK, -hw, hw, floor, floor + (z < 1 ? 1.22 : 1.02), z, z + 0.08);
+          k.quad(WALNUT, [-hw, floor + (z < 1 ? 1.2 : 1.0), z + 0.12], [hw, floor + (z < 1 ? 1.2 : 1.0), z + 0.12], [hw, floor + (z < 1 ? 1.3 : 1.1), z - 0.22], [-hw, floor + (z < 1 ? 1.3 : 1.1), z - 0.22]);
+          for (let i = 0; i < n; i++) k.bars(WALNUT, [{ p: [[-hw + i * w + 0.08, floor + 0.2], [-hw + (i + 1) * w - 0.08, floor + 0.2], [-hw + (i + 1) * w - 0.08, floor + 0.86], [-hw + i * w + 0.08, floor + 0.86], [-hw + i * w + 0.08, floor + 0.2]], w: 0.06, d: 0.05 }], 0, 0, z + 0.08);
         }
+      });
+      for (let i = 0; i <= n; i++) {
+        const x = -hw + i * w;
+        k.stand(['king', 'cleric', 'zuccone', 'virgin', 'veil', 'diadem'][(i * 5 + (s > 0 ? 2 : 0)) % 6], x, 4.14, -0.17, 0.46, 0, WALNUT, 0, { wide: 0.2 });
       }
-      // desks, carved fronts
-      for (const [floor, z] of [[0.18, 0.72], [0, 2.3]]) {
-        k.box(OAK, -hw, hw, floor, floor + (z < 1 ? 1.22 : 1.02), z, z + 0.08);
-        k.quad(WALNUT, [-hw, floor + (z < 1 ? 1.2 : 1.0), z + 0.12], [hw, floor + (z < 1 ? 1.2 : 1.0), z + 0.12], [hw, floor + (z < 1 ? 1.3 : 1.1), z - 0.22], [-hw, floor + (z < 1 ? 1.3 : 1.1), z - 0.22]);
-        for (let i = 0; i < n; i++) k.bars(WALNUT, [{ p: [[-hw + i * w + 0.08, floor + 0.2], [-hw + (i + 1) * w - 0.08, floor + 0.2], [-hw + (i + 1) * w - 0.08, floor + 0.86], [-hw + i * w + 0.08, floor + 0.86], [-hw + i * w + 0.08, floor + 0.2]], w: 0.06, d: 0.05 }], 0, 0, z + 0.08);
+      for (let i = 0; i < n; i++) {
+        const c = -hw + (i + 0.5) * w;
+        k.stand((i + (s > 0 ? 1 : 0)) % 2 ? 'prophet' : 'scroll', c, 2.04, -0.3, 1.1, 0, WALNUT, 0, { back: 0.02 });
       }
       for (let i = 1; i < 8; i += 2) k.light([-hw + (i * 2 * hw) / 8, 2.0, 0.6], WARM, 4);
       k.block(-hw, hw, -0.5, 2.45);
@@ -548,30 +570,35 @@ function chandelier(k: InKit, x: number, d: number, y: number, top: number, s = 
     k.at(x, y, AXIS + d, 0, () => {
       k.limb('iron:#77726a', [0, 1.62 * s, 0], [0, top - y, 0], 0.009, 0.009, 7);
       for (let i = 1; i < 4; i++) k.ball(BRASS, [0, 1.62 * s + ((top - y - 1.62 * s) * i) / 4, 0], 0.075, 14);
-      k.lathe(BRASS, [[0.001, -0.5], [0.028, -0.485], [0.034, -0.46], [0.016, -0.43], [0.03, -0.41], [0.06, -0.395], [0.03, -0.37], [0.1, -0.345], [0.175, -0.28], [0.21, -0.19], [0.21, -0.13], [0.175, -0.04], [0.1, 0.025], [0.045, 0.045], [0.04, 0.07], [0.075, 0.09], [0.085, 0.115], [0.085, 0.2], [0.07, 0.22], [0.035, 0.25], [0.03, 0.3], [0.07, 0.36], [0.085, 0.42], [0.07, 0.48], [0.035, 0.52], [0.075, 0.55], [0.08, 0.58], [0.08, 0.65], [0.065, 0.67], [0.03, 0.7], [0.06, 0.77], [0.07, 0.83], [0.05, 0.9], [0.06, 0.93], [0.062, 1.0], [0.03, 1.03], [0.05, 1.1], [0.055, 1.14], [0.03, 1.19], [0.065, 1.21], [0.02, 1.24]].map(([r, h]): V2 => [r * s, h * s]), 0, 0, 28);
-      // the eagle, wings open
-      k.at(0, 1.24 * s, 0, 0, () => {
-        k.ball(BRASS, [0, 0.13, 0], [0.05, 0.1, 0.045], 12); k.ball(BRASS, [0, 0.25, 0.01], [0.028, 0.034, 0.034], 10); k.limb(BRASS, [0, 0.245, 0.03], [0, 0.228, 0.072], 0.011, 0.002, 6);
-        for (const e of [-1, 1]) {
-          for (let i = 0; i < 7; i++) k.limb(BRASS, [e * 0.035, 0.18 - i * 0.012, -0.005], [e * (0.2 - i * 0.017), 0.36 - i * 0.052, -0.02], 0.016, 0.006, 6);
-          k.limb(BRASS, [e * 0.02, 0.06, 0.01], [e * 0.03, 0, 0.02], 0.014, 0.008, 6);
-          for (let i = 0; i < 3; i++) k.limb(BRASS, [0, 0.05, -0.02], [e * i * 0.022, -0.05, -0.05], 0.014, 0.008, 6);
-        }
-        k.tube(BRASS, circle(16, (a) => [Math.cos(a) * 0.04, 0.35 + Math.sin(a) * 0.04, 0]), 0.008, 6);
-        k.limb(BRASS, [0, 0.27, 0], [0, 0.31, 0], 0.008);
-        k.limb(BRASS, [0, 0.38, 0], [0, 0.42, 0], 0.01);
-      }, s);
+      k.again(`chand body ${s}`, () => {
+        k.lathe(BRASS, [[0.001, -0.5], [0.028, -0.485], [0.034, -0.46], [0.016, -0.43], [0.03, -0.41], [0.06, -0.395], [0.03, -0.37], [0.1, -0.345], [0.175, -0.28], [0.21, -0.19], [0.21, -0.13], [0.175, -0.04], [0.1, 0.025], [0.045, 0.045], [0.04, 0.07], [0.075, 0.09], [0.085, 0.115], [0.085, 0.2], [0.07, 0.22], [0.035, 0.25], [0.03, 0.3], [0.07, 0.36], [0.085, 0.42], [0.07, 0.48], [0.035, 0.52], [0.075, 0.55], [0.08, 0.58], [0.08, 0.65], [0.065, 0.67], [0.03, 0.7], [0.06, 0.77], [0.07, 0.83], [0.05, 0.9], [0.06, 0.93], [0.062, 1.0], [0.03, 1.03], [0.05, 1.1], [0.055, 1.14], [0.03, 1.19], [0.065, 1.21], [0.02, 1.24]].map(([r, h]): V2 => [r * s, h * s]), 0, 0, 28);
+        // the eagle, wings open
+        k.at(0, 1.24 * s, 0, 0, () => {
+          k.ball(BRASS, [0, 0.13, 0], [0.05, 0.1, 0.045], 12); k.ball(BRASS, [0, 0.25, 0.01], [0.028, 0.034, 0.034], 10); k.limb(BRASS, [0, 0.245, 0.03], [0, 0.228, 0.072], 0.011, 0.002, 6);
+          for (const e of [-1, 1]) {
+            for (let i = 0; i < 7; i++) k.limb(BRASS, [e * 0.035, 0.18 - i * 0.012, -0.005], [e * (0.2 - i * 0.017), 0.36 - i * 0.052, -0.02], 0.016, 0.006, 6);
+            k.limb(BRASS, [e * 0.02, 0.06, 0.01], [e * 0.03, 0, 0.02], 0.014, 0.008, 6);
+            for (let i = 0; i < 3; i++) k.limb(BRASS, [0, 0.05, -0.02], [e * i * 0.022, -0.05, -0.05], 0.014, 0.008, 6);
+          }
+          k.tube(BRASS, circle(16, (a) => [Math.cos(a) * 0.04, 0.35 + Math.sin(a) * 0.04, 0]), 0.008, 6);
+          k.limb(BRASS, [0, 0.27, 0], [0, 0.31, 0], 0.008);
+          k.limb(BRASS, [0, 0.38, 0], [0, 0.42, 0], 0.01);
+        }, s);
+      });
       for (const [n, h, r, turn] of [[arms, 0.16, 0.86, 0], [arms, 0.615, 0.66, Math.PI / arms], [Math.max(5, arms - 3), 0.965, 0.44, 0.3]]) k.ring(n, 0, () => {
-        // a swung S: down from the stem, out, up to the pan, its beginning rolled in
         const p = (u: number): V3 => [0, (h - 0.17 * Math.sin(u * Math.PI * 1.18) * (0.6 + 0.4 * r) + 0.13 * u ** 2.4) * s, (0.07 + r * (u - 0.07 * Math.sin(u * Math.PI * 2))) * s];
-        const curl = (c: V3, q: number, from: number, turns: number, w: number) => k.tube(BRASS, Array.from({ length: 22 }, (_, i): V3 => { const u = i / 21, e = from + u * turns; return [0, c[1] + Math.sin(e) * q * (1 - 0.75 * u) * s, c[2] + Math.cos(e) * q * (1 - 0.75 * u) * s]; }), w * s, 7);
-        k.tube(BRASS, Array.from({ length: 25 }, (_, i) => p(i / 24)), 0.0125 * s, 9);
-        const a = p(0.36), b = p(0.72), e = p(1);
-        curl([0, a[1] + 0.074 * s, a[2]], 0.074, -Math.PI / 2, -6.2, 0.0085);
-        curl([0, b[1] - 0.05 * s, b[2] + 0.004 * s], 0.05, Math.PI / 2, -6, 0.007);
-        k.ball(BRASS, p(0.52), 0.021 * s, 10);
-        k.lathe(BRASS, [[0.001, -0.05], [0.014, -0.045], [0.009, -0.03], [0.016, -0.02], [0.03, -0.005], [0.074, 0.012], [0.086, 0.028], [0.084, 0.032], [0.03, 0.02], [0.016, 0.03], [0.018, 0.045], [0.026, 0.05], [0.026, 0.085], [0.019, 0.09]].map(([q, v]): V2 => [q * s, e[1] + v * s]), 0, e[2], 18);
-        k.lathe(WAX, [[0.0155 * s, e[1] + 0.07 * s], [0.0155 * s, e[1] + 0.29 * s], [0.004, e[1] + 0.296 * s]], 0, e[2], 10);
+        const e = p(1);
+        k.again(`chand arm ${s} ${h} ${r}`, () => {
+          // a swung S: down from the stem, out, up to the pan, its beginning rolled in
+          const curl = (c: V3, q: number, from: number, turns: number, w: number) => k.tube(BRASS, Array.from({ length: 22 }, (_, i): V3 => { const u = i / 21, e = from + u * turns; return [0, c[1] + Math.sin(e) * q * (1 - 0.75 * u) * s, c[2] + Math.cos(e) * q * (1 - 0.75 * u) * s]; }), w * s, 7);
+          k.tube(BRASS, Array.from({ length: 25 }, (_, i) => p(i / 24)), 0.0125 * s, 9);
+          const a = p(0.36), b = p(0.72);
+          curl([0, a[1] + 0.074 * s, a[2]], 0.074, -Math.PI / 2, -6.2, 0.0085);
+          curl([0, b[1] - 0.05 * s, b[2] + 0.004 * s], 0.05, Math.PI / 2, -6, 0.007);
+          k.ball(BRASS, p(0.52), 0.021 * s, 10);
+          k.lathe(BRASS, [[0.001, -0.05], [0.014, -0.045], [0.009, -0.03], [0.016, -0.02], [0.03, -0.005], [0.074, 0.012], [0.086, 0.028], [0.084, 0.032], [0.03, 0.02], [0.016, 0.03], [0.018, 0.045], [0.026, 0.05], [0.026, 0.085], [0.019, 0.09]].map(([q, v]): V2 => [q * s, e[1] + v * s]), 0, e[2], 18);
+          k.lathe(WAX, [[0.0155 * s, e[1] + 0.07 * s], [0.0155 * s, e[1] + 0.29 * s], [0.004, e[1] + 0.296 * s]], 0, e[2], 10);
+        });
         k.flame(0, e[1] + 0.296 * s, e[2], 0.066);
       }, turn);
       k.light([0, 0.62 * s, 0], WARM, 46 * s);
@@ -589,12 +616,12 @@ function wreath(k: InKit, x: number, d: number, y: number, top: number) {
       k.tube(IRON, circle(48, (a) => [Math.cos(a) * R, h, Math.sin(a) * R]), 0.026, 9);
       k.tube(IRON, circle(48, (a) => [Math.cos(a) * R * 0.97, h + 0.14 + 0.03 * Math.sin(a * n * 2), Math.sin(a) * R * 0.97]), 0.014, 7);
       k.ring(4, 0, () => { k.tube(IRON, Array.from({ length: 14 }, (_, i): V3 => { const u = i / 13; return [0, h + 0.5 * (1 - u) ** 2, u * R]; }), 0.018, 7); });
-      k.ring(n, R, () => {
-        k.fine(() => { for (const e of [-1, 0, 1]) k.at(e * 0.1, h - 0.03, 0.015, e * 0.35, () => { k.at(0, 0, 0, 0, () => k.leaf(IRON, 0, 0, 0, 0.32, 0.4, 0.3), 0.55); k.at(0, 0.02, 0, 0, () => k.leaf(IRON, 0, -0.38, 0, 0.3, 0.36, 0.2), 0.5); }); });
-        k.tube(IRON, Array.from({ length: 16 }, (_, i): V3 => { const u = i / 15; return [0, h + 0.02 - 0.2 * Math.sin(u * 3), u * 0.26]; }), 0.012, 7);
-        k.lathe(IRON, [[0.01, h - 0.04], [0.07, h - 0.01], [0.085, h + 0.03], [0.03, h + 0.03], [0.03, h + 0.1]], 0, 0.26, 14);
-        k.lathe(WAX, [[0.024, h + 0.06], [0.024, h + 0.68], [0.006, h + 0.69]], 0, 0.26, 12);
-      });
+      k.ring(n, R, () => k.at(0, h, 0, 0, () => k.again('wreath arm', () => {
+        k.fine(() => { for (const e of [-1, 0, 1]) k.at(e * 0.1, -0.03, 0.015, e * 0.35, () => { k.at(0, 0, 0, 0, () => k.leaf(IRON, 0, 0, 0, 0.32, 0.4, 0.3), 0.55); k.at(0, 0.02, 0, 0, () => k.leaf(IRON, 0, -0.38, 0, 0.3, 0.36, 0.2), 0.5); }); });
+        k.tube(IRON, Array.from({ length: 16 }, (_, i): V3 => { const u = i / 15; return [0, 0.02 - 0.2 * Math.sin(u * 3), u * 0.26]; }), 0.012, 7);
+        k.lathe(IRON, [[0.01, -0.04], [0.07, -0.01], [0.085, 0.03], [0.03, 0.03], [0.03, 0.1]], 0, 0.26, 14);
+        k.lathe(WAX, [[0.024, 0.06], [0.024, 0.68], [0.006, 0.69]], 0, 0.26, 12);
+      })));
     }
   }));
 }
@@ -603,8 +630,10 @@ function pendant(k: InKit, x: number, d: number, y: number, top: number) {
   k.one('pendant', () => {
     k.at(x, y, AXIS + d, 0, () => {
       k.limb(IRON, [0, 0.5, 0], [0, top - y, 0], 0.006, 0.006, 4);
-      k.lathe(SILVER, [[0.13, 0], [0.17, 0.08], [0.17, 0.16], [0.13, 0.17], [0.12, 0.4], [0.05, 0.48], [0.001, 0.5]], 0, 0, 16);
-      k.lathe('lamp:#ffe6bd', [[0.001, 0.02], [0.125, 0.021]], 0, 0, 14);
+      k.again('pendant', () => {
+        k.lathe(SILVER, [[0.13, 0], [0.17, 0.08], [0.17, 0.16], [0.13, 0.17], [0.12, 0.4], [0.05, 0.48], [0.001, 0.5]], 0, 0, 16);
+        k.lathe('lamp:#ffe6bd', [[0.001, 0.02], [0.125, 0.021]], 0, 0, 14);
+      });
       k.light([0, -0.1, 0], [1, 0.85, 0.66], 60, [0, -5, 0], 0.62);
     });
   });
@@ -795,21 +824,23 @@ function baldachin(k: InKit, x: number, d: number, icon: boolean) {
     k.at(x, 0, AXIS + d, Math.PI / 2, () => {
       const a = 1.55, y = 4.6;
       for (const [u, v] of [[-a, -a], [a, -a], [a, a], [-a, a]]) {
-        k.mould(STONE, Array.from({ length: 9 }, (_, i): V2 => [u + 0.29 * Math.cos(-i * 0.7854 + 0.3927), v + 0.29 * Math.sin(-i * 0.7854 + 0.3927)]), [[0.07, FLOOR], [0.07, 0.36], [0.05, 0.4], [0, 0.44], [0, 0.7], [-0.03, 0.73], [-0.12, 0.735]]);
-        k.lathe(STONE, [[0.24, 0.72], [0.26, 0.75], [0.25, 0.79], [0.22, 0.8], [0.235, 0.84], [0.215, 0.88], [0.17, 0.9], [0.14, 0.95], [0.14, y - 0.3], [0.15, y - 0.29], [0.17, y - 0.27], [0.15, y - 0.25], [0.19, y - 0.1], [0.24, y - 0.06], [0.24, y]], u, v, 24);
-        for (let i = 0; i < 4; i++) k.lathe(STONE, [[0.07, 0.88], [0.07, 0.93], [0.05, 0.96], [0.045, 1], [0.045, y - 0.3], [0.06, y - 0.27], [0.05, y - 0.25], [0.075, y - 0.12]], u + Math.cos(i * 1.57 + 0.785) * 0.15, v + Math.sin(i * 1.57 + 0.785) * 0.15, 14);
-        k.pinnacle(STONE, u, y, v, 3.2, 0.32, 0, 7, 0.36);
+        k.at(u, 0, v, 0, () => k.again('baldachin corner', () => {
+          k.mould(STONE, Array.from({ length: 9 }, (_, i): V2 => [0.29 * Math.cos(-i * 0.7854 + 0.3927), 0.29 * Math.sin(-i * 0.7854 + 0.3927)]), [[0.07, FLOOR], [0.07, 0.36], [0.05, 0.4], [0, 0.44], [0, 0.7], [-0.03, 0.73], [-0.12, 0.735]]);
+          k.lathe(STONE, [[0.24, 0.72], [0.26, 0.75], [0.25, 0.79], [0.22, 0.8], [0.235, 0.84], [0.215, 0.88], [0.17, 0.9], [0.14, 0.95], [0.14, y - 0.3], [0.15, y - 0.29], [0.17, y - 0.27], [0.15, y - 0.25], [0.19, y - 0.1], [0.24, y - 0.06], [0.24, y]], 0, 0, 24);
+          for (let i = 0; i < 4; i++) k.lathe(STONE, [[0.07, 0.88], [0.07, 0.93], [0.05, 0.96], [0.045, 1], [0.045, y - 0.3], [0.06, y - 0.27], [0.05, y - 0.25], [0.075, y - 0.12]], Math.cos(i * 1.57 + 0.785) * 0.15, Math.sin(i * 1.57 + 0.785) * 0.15, 14);
+          k.pinnacle(STONE, 0, y, 0, 3.2, 0.32, 0, 7, 0.36);
+        }));
         k.at(u, 0, v, Math.atan2(u, v), () => k.stand(u > 0 ? 'dom-heilige-buch' : 'dom-heilige-koenig', 0, 2.3, 0.34, 1.05, 0, CARVED, 0, { back: 0.08, wide: 0.19 }));
         k.at(u, 0, v, Math.atan2(u, v), () => k.lathe(CARVED, [[0.02, 1.95], [0.08, 2.05], [0.1, 2.14], [0.22, 2.22], [0.25, 2.3], [0.001, 2.31]], 0, 0.34, 12));
         k.block(u - 0.3, u + 0.3, v - 0.3, v + 0.3);
       }
-      k.edges([[-a, a], [a, a], [a, -a], [-a, -a]], true, (l) => {
+      k.edges([[-a, a], [a, a], [a, -a], [-a, -a]], true, (l) => k.again('baldachin side', () => {
         const w = l / 2 - 0.12;
         k.gable(0, y - 0.1, 0.1, w, 2.1, { fill: 'open', cope: 0.13, thick: 0.24, step: 0.3, finial: 0.6, t: STONE });
         k.parapet(-w, w, y + 0.55, 0.7, -0.05, STONE, 0.5);
         k.bars(STONE, [{ p: Array.from({ length: 19 }, (_, i): V2 => { const t = (i / 18) * Math.PI; return [Math.cos(t) * w, y - 1.05 + Math.sin(t) * 1.05]; }), w: 0.16, d: 0.26 }], 0, 0, -0.12);
         k.fine(() => { for (let i = 1; i < 8; i++) { const t = (i / 8) * Math.PI; k.at(Math.cos(t) * w * 0.93, y - 1.05 + Math.sin(t) * 0.92, 0.02, 0, () => k.ball(STONE, [0, 0, 0], 0.05, 6)); } });
-      });
+      }));
       k.net('plaster:#c5b697', 10, 10, (i, j) => { const [u, v] = [(i / 5 - 1) * a, (j / 5 - 1) * a]; const e = Math.max(Math.abs(u), Math.abs(v)) / a; return [u, y - 0.1 + 0.75 * (1 - e * e) , v]; }, false);
       // altar under it
       if (icon) {
@@ -865,6 +896,7 @@ function curtain(k: InKit, x0: number, x1: number, y0: number, y1: number, z: nu
 function confessional(k: InKit, x: number) {
   k.one('confessional', () => {
     k.at(x, FLOOR, 0.05, 0, () => {
+      k.again('confessional', () => {
       const front = 1.12, cols = [-1.42, -0.5, 0.5, 1.42];
       k.box(OAK, -1.45, 1.45, 0, 2.5, 0.35, 0.4);
       k.mould(OAK, [[-1.5, 0.3], [-1.5, front + 0.12], [1.5, front + 0.12], [1.5, 0.3]], [[0, 0], [0.05, 0], [0.05, 0.11], [0.03, 0.14], [0, 0.17]]);
@@ -940,6 +972,7 @@ function confessional(k: InKit, x: number) {
       }
       // sides: two fields each
       for (const s of [-1, 1]) k.at(s * 1.455, 0, (0.35 + front) / 2, s * Math.PI / 2, () => { const h = (front - 0.4) / 2; k.box(OAK, -h - 0.04, h + 0.04, 0.12, 2.36, -0.03, 0); field(k, WALNUT, -h, h, 0.22, 1.0, 0, 0.05); field(k, WALNUT, -h, h, 1.08, 2.26, 0, 0.05); });
+      });
       k.block(-1.55, 1.55, 0, 1.35);
     });
   });
@@ -957,14 +990,14 @@ function rounds(k: InKit, x: number, d: number, r: number, a0: number, a1: numbe
         k.net('marble:#978d83', fine, prof.length - 1, (i, j) => P(a0 + ((a1 - a0) * i) / fine, y0 + H * prof[j][1], w * prof[j][0]), a1 > a0);
         for (const [a, e] of [[a0, 1], [a1, -1]]) for (let j = 1; j + 2 < prof.length; j++) { const q = [prof[0], prof[j], prof[j + 1]].map(([o, v]) => P(a, y0 + H * v, w * o)); if (e * Math.sign(a1 - a0) > 0) k.tri('marble:#978d83', q[0], q[2], q[1]); else k.tri('marble:#978d83', q[0], q[1], q[2]); }
       }
-      for (let i = 0; i < n; i++) { const p = P(a0 + ((a1 - a0) * (i + 0.5)) / n, 0); k.lathe('marble:#8f5140', [[0.085, 0.4], [0.085, 0.435], [0.06, 0.445], [0.046, 0.47], [0.056, 0.49], [0.058, 0.505], [0.046, 0.52], [0.07, 0.57], [0.083, 0.625], [0.08, 0.68], [0.062, 0.76], [0.045, 0.835], [0.04, 0.87], [0.056, 0.885], [0.058, 0.9], [0.045, 0.915], [0.05, 0.935], [0.085, 0.95], [0.085, 1.0]], p[0], p[2], 20); }
+      for (let i = 0; i < n; i++) { const p = P(a0 + ((a1 - a0) * (i + 0.5)) / n, 0); k.at(p[0], 0, p[2], 0, () => k.again('rounds baluster', () => k.lathe('marble:#8f5140', [[0.085, 0.4], [0.085, 0.435], [0.06, 0.445], [0.046, 0.47], [0.056, 0.49], [0.058, 0.505], [0.046, 0.52], [0.07, 0.57], [0.083, 0.625], [0.08, 0.68], [0.062, 0.76], [0.045, 0.835], [0.04, 0.87], [0.056, 0.885], [0.058, 0.9], [0.045, 0.915], [0.05, 0.935], [0.085, 0.95], [0.085, 1.0]], 0, 0, 20))); }
       for (let i = 0; i < 4; i++) { const [u, v] = [a0 + ((a1 - a0) * i) / 4, a0 + ((a1 - a0) * (i + 1)) / 4]; k.solid([P(u, 0, 0.2), P(v, 0, 0.2), P(v, 0, -0.2), P(u, 0, -0.2)].map(([p, , q]): V2 => [p, q])); }
     });
   });
 }
 /** basin for holy water: a shell of ribs on a turned foot */
 function stoup(k: InKit, x: number, z: number) {
-  k.one('stoup', () => k.at(x, 0, z, 0, () => {
+  k.one('stoup', () => k.at(x, 0, z, 0, () => k.again('stoup', () => {
     k.box(PINK, -0.29, 0.29, FLOOR - 0.02, FLOOR + 0.075, -0.29, 0.29);
     k.lathe(PINK, [[0.27, FLOOR + 0.075], [0.28, 0.345], [0.27, 0.375], [0.225, 0.395], [0.21, 0.42], [0.215, 0.44], [0.2, 0.46], [0.15, 0.49], [0.115, 0.54], [0.1, 0.6], [0.105, 0.66], [0.135, 0.72], [0.142, 0.76], [0.125, 0.81], [0.098, 0.86], [0.092, 0.89], [0.12, 0.9], [0.125, 0.918], [0.1, 0.935], [0.12, 0.95]], 0, 0, 40);
     // the ribs swell between two edges
@@ -974,7 +1007,7 @@ function stoup(k: InKit, x: number, z: number) {
     // water a hand below the rim, a cross of brass standing in it
     k.lathe('marble:#2b3231', [[0.325, 1.142], [0.001, 1.1425]], 0, 0, 40);
     k.fine(() => { k.limb(BRASS, [0, 1.13, -0.02], [0, 1.4, -0.02], 0.009, 0.008, 9); k.limb(BRASS, [-0.075, 1.32, -0.02], [0.075, 1.32, -0.02], 0.008, 0.008, 9); for (const [a, b] of [[0, 1.405], [-0.08, 1.32], [0.08, 1.32]]) k.ball(BRASS, [a, b, -0.02], 0.014, 9); k.ball(BRASS, [0, 1.15, -0.02], [0.04, 0.018, 0.04], 12); });
-  }));
+  })));
 }
 /** a bound book lying on its back: boards, a round spine with raised bands, the block of leaves */
 function book(k: InKit, x: number, y: number, z: number, turn: number, w: number, l: number, h: number, t: Tint) {

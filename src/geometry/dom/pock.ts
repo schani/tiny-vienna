@@ -63,7 +63,7 @@ function flower(k: InKit, x: number, y: number, z: number, r: number) {
 
 /** Two courses of acanthus, set half a leaf apart, under the scrolls. */
 export function capital(k: InKit, x: number, top: number, z: number, round: boolean) {
-  k.at(x, top, z, 0, () => {
+  k.at(x, top, z, 0, () => k.again(`pock cap ${round ? 1 : 0}`, () => {
     if (round) {
       k.lathe(
         stone,
@@ -115,7 +115,7 @@ export function capital(k: InKit, x: number, top: number, z: number, round: bool
     }
     flower(k, 0, -0.102, face + 0.149, 0.081);
     for (let i = -3; i <= 3; i++) k.ball(stone, [i * 0.047, -0.194, face + 0.075], [0.021, 0.039, 0.023], 7);
-  });
+  }));
 }
 
 /** A carved ribbon, turning to show the other face as it falls. */
@@ -265,7 +265,8 @@ export function swag(k: InKit, x0: number, x1: number, y: number, z: number, dro
 /** A carved stalk and overlapping lobed leaves, wrapped onto the black
  * marble itself. The winding follows the lower two collars of the shaft. */
 export function vine(k: InKit, y: number, radius: number) {
-  const tint: Tint = 'marble:#464747';
+  k.again(`pock vine ${y.toFixed(3)} ${radius}`, () => {
+    const tint: Tint = 'marble:#464747';
   for (let q = 0; q < 3; q++) {
     const at = (u: number, a: number, d: number): V3 => {
       const phi = (u + q / 3) * 2 * PI + a,
@@ -299,13 +300,16 @@ export function vine(k: InKit, y: number, radius: number) {
       if (i % 5 === 1) for (let b = 0; b < 6; b++) k.ball(tint, at(u - 0.016 * b, 0.092 * (b % 3), 0.013), 0.016, 7);
     }
   }
+  });
 }
 
 /** Four spreading leaves and a small flower on the pedestal. */
 export function finial(k: InKit, x: number, y: number, z: number, r: number) {
-  for (const s of [-1, 1]) {
-    frond(k, [x, y, z], s * r * 0.76, 0, r * 0.63, 0.046, 2);
-    frond(k, [x, y, z], 0, s * r * 1.26, r * 0.76, 0.042, 2);
-  }
-  flower(k, x, y, z + 0.048, r * 0.48);
+  k.at(x, y, z, 0, () => k.again(`pock finial ${r.toFixed(3)}`, () => {
+    for (const s of [-1, 1]) {
+      frond(k, [0, 0, 0], s * r * 0.76, 0, r * 0.63, 0.046, 2);
+      frond(k, [0, 0, 0], 0, s * r * 1.26, r * 0.76, 0.042, 2);
+    }
+    flower(k, 0, 0, 0.048, r * 0.48);
+  }));
 }

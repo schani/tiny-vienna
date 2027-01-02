@@ -106,7 +106,7 @@ export function festoon(k: InKit, t: Tint, a: V3, b: V3, sag: number, r: number,
 
 /** coat of arms in scrollwork, w wide, foot at y: a bulging shield, `sign` for what is on it */
 export function cartouche(k: InKit, t: Tint, x: number, y: number, z: number, w: number, h: number, field: Tint = t, sign = 0) {
-  k.one('cartouche', () => k.at(x, y, z, 0, () => {
+  k.one('cartouche', () => k.at(x, y, z, 0, () => k.again(`cartouche ${t} ${w.toFixed(3)} ${h.toFixed(3)} ${field} ${sign}`, () => {
     const half = (v: number) => (w / 2) * 0.66 * (v < 0.55 ? Math.sin((v / 0.55) * (Math.PI / 2)) ** 0.62 : 1 - 0.1 * Math.sin(((v - 0.55) / 0.45) * Math.PI));
     const bulge = (u: number, v: number) => 0.03 + w * 0.13 * Math.sqrt(Math.max(0, 1 - u * u)) * Math.sin(Math.PI * Math.min(1, v * 0.96 + 0.04)) ** 0.5;
     k.net(field, 24, 28, (i, j) => { const u = (i / 24) * 2 - 1, v = j / 28; return [u * half(v), h * (0.1 + 0.72 * v), bulge(u, v)]; });
@@ -125,7 +125,7 @@ export function cartouche(k: InKit, t: Tint, x: number, y: number, z: number, w:
       else for (let i = 0; i < 3; i++) k.tube(t, Array.from({ length: 11 }, (_, j) => on(-0.8 + j * 0.16, 0.3 + i * 0.2 + 0.05 * Math.sin(j * 1.1 + i))), w * 0.026, 7);
     });
     k.fine(() => k.at(0, h * 0.9, 0.02, 0, () => { for (const s of [-1, 0, 1]) k.at(s * w * 0.11, -Math.abs(s) * h * 0.02, 0.02, s * 0.5, () => leaf(k, t, 0, 0, 0, w * 0.17, h * 0.15, 0.06)); }));
-  }));
+  })));
 }
 
 /** wrought-iron strap from a hinge at x, reaching `to`; it splits into curling twigs with leaves */
@@ -151,8 +151,11 @@ function strap(k: InKit, t: Tint, x: number, to: number, y: number, z: number, h
  */
 export function doors(k: InKit, x: number, y: number, w: number, top: number, z: number, blind = false) {
   k.one('door', () => k.at(x, y, z, 0, () => {
-    const FRAME: Tint = 'wood:#4c3220', PANEL: Tint = 'wood:#5a3d28', BACK: Tint = 'wood:#2f2017', IRONS: Tint = 'iron:#2a2723', BRASS: Tint = 'brass:#a8843c';
-    const H = w / 2, spring = top - y - H * Math.sqrt(3), beam = 0.24, h = spring - beam, far = blind ? 0.02 : -0.09;
+    const H = w / 2, spring = top - y - H * Math.sqrt(3), far = blind ? 0.02 : -0.09;
+    const arch = { x: 0, y: spring, w: w + (blind ? 0 : 0.06), h: H * Math.sqrt(3) + (blind ? 0 : 0.05), top: 'gothic' as const, lights: 2, head: 'one' as const };
+    k.again(`doors ${w.toFixed(3)} ${(top - y).toFixed(3)} ${blind ? 1 : 0}`, () => {
+      const FRAME: Tint = 'wood:#4c3220', PANEL: Tint = 'wood:#5a3d28', BACK: Tint = 'wood:#2f2017', IRONS: Tint = 'iron:#2a2723', BRASS: Tint = 'brass:#a8843c';
+      const beam = 0.24, h = spring - beam;
     // nothing shines past it: board and stone reach behind the jambs
     k.box(BACK, -H - 0.12, H + 0.12, -0.03, h + 0.05, far - 0.1, far - 0.05);
     for (const s of [-1, 1]) k.box(FRAME, s * (H - 0.055), s * (H + 0.1), -0.02, h + 0.05, far - 0.06, far + 0.075);
@@ -221,23 +224,25 @@ export function doors(k: InKit, x: number, y: number, w: number, top: number, z:
     k.box(FRAME, -0.022, 0.022, 0.01, h - 0.01, z0 - 0.02, Z + 0.006);
     k.fine(() => k.bud(FRAME, 0, h - 0.12, Z + 0.01, 0.075));
 
-    const arch = { x: 0, y: spring, w: w + (blind ? 0 : 0.06), h: H * Math.sqrt(3) + (blind ? 0 : 0.05), top: 'gothic' as const, lights: 2, head: 'one' as const };
-    if (blind) {
-      k.sheet(STONE, outline(arch), [], 0.012);
-      k.bars(STONE, new Tracery(0.07).arch(0, H - 0.035, 0, 1).light(-H / 2, H / 2, 0.02).light(H / 2, H / 2, 0.02).foiled(0, H * 1.09, H * 0.46, 4, Math.PI / 4, 0.8).bars, 0, spring, 0.012, 1.3);
-    } else k.pane({ ...arch, tint: 'stained:#ffffff', show: 'ground' }, far - 0.02);
+      if (blind) {
+        k.sheet(STONE, outline(arch), [], 0.012);
+        k.bars(STONE, new Tracery(0.07).arch(0, H - 0.035, 0, 1).light(-H / 2, H / 2, 0.02).light(H / 2, H / 2, 0.02).foiled(0, H * 1.09, H * 0.46, 4, Math.PI / 4, 0.8).bars, 0, spring, 0.012, 1.3);
+      }
+    });
+    if (!blind) k.pane({ ...arch, tint: 'stained:#ffffff', show: 'ground' }, far - 0.02);
   }));
 }
 
 /** slender columns in the splay of a doorway w wide and the rolls of the arch that go on from them; its point at `top` */
 export function jambs(k: InKit, x: number, y: number, w: number, top: number, splay: number, deep: number, t: Tint = STONE) {
-  k.one('jambs', () => {
+  const h = top - y;
+  k.one('jambs', () => k.at(x, y, 0, 0, () => k.again(`jambs ${w.toFixed(3)} ${h.toFixed(3)} ${splay} ${deep} ${t}`, () => {
     for (const [a, b, r] of [[0.8, 0.12, 0.05], [0.34, 0.5, 0.045]]) {
-      const o = outline({ x, y, w, h: top - y, top: 'gothic' }, a * splay), z = -deep * b, spring = top - y - (w / 2) * Math.sqrt(3) + y;
+      const o = outline({ x: 0, y: 0, w, h, top: 'gothic' }, a * splay), z = -deep * b, spring = h - (w / 2) * Math.sqrt(3);
       const arch = o.filter(([, v]) => v >= spring - 0.01).map(([p, v]): V3 => [p, v, z]);
       k.tube(t, arch, r, 12);
-      for (const s of [-1, 1]) k.lathe(t, [[r * 1.9, y - 0.02], [r * 1.9, y + 0.2], [r * 1.35, y + 0.26], [r * 1.5, y + 0.3], [r, y + 0.35], [r, spring - 0.26], [r * 1.25, spring - 0.25], [r * 1.05, spring - 0.23], [r * 1.35, spring - 0.12], [r * 1.9, spring - 0.05], [r * 1.9, spring], [r * 0.9, spring + 0.02]], x + s * (w / 2 + a * splay), z, 14);
-      k.fine(() => { for (const s of [-1, 1]) for (const e of [-0.9, 0, 0.9]) k.at(x + s * (w / 2 + a * splay) + Math.sin(e) * r, spring - 0.19, z + Math.cos(e) * r, e, () => leaf(k, t, 0, 0, 0, r * 1.3, 0.12, r * 0.8)); });
+      for (const s of [-1, 1]) k.lathe(t, [[r * 1.9, -0.02], [r * 1.9, 0.2], [r * 1.35, 0.26], [r * 1.5, 0.3], [r, 0.35], [r, spring - 0.26], [r * 1.25, spring - 0.25], [r * 1.05, spring - 0.23], [r * 1.35, spring - 0.12], [r * 1.9, spring - 0.05], [r * 1.9, spring], [r * 0.9, spring + 0.02]], s * (w / 2 + a * splay), z, 14);
+      k.fine(() => { for (const s of [-1, 1]) for (const e of [-0.9, 0, 0.9]) k.at(s * (w / 2 + a * splay) + Math.sin(e) * r, spring - 0.19, z + Math.cos(e) * r, e, () => leaf(k, t, 0, 0, 0, r * 1.3, 0.12, r * 0.8)); });
     }
-  });
+  })));
 }
