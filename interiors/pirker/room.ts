@@ -304,8 +304,6 @@ export function room() {
   // Passing through on the left, a second sales room beyond the thick plaster jamb.
   box(0xf3ebdb, -1.11, 1.96, -5.29, 0.44, 3.92, 0.72);
   box(0xf4ecdb, -2.41, 3.36, -5.29, 2.18, 1.28, 0.71);
-  box(0x48372d, -1.11, 1.89, -4.92, 0.397, 1.22, 0.044);
-  print('chalk', -1.11, 1.89, -4.895, 0.375, 0.46);
   for (const [x, z, a, n] of [
     [-2.994, -2.26, 0.18, 2],
     [-2.81, -7.95, 0, 2],
@@ -331,10 +329,6 @@ export function room() {
             if (k % 2 === 1) print('gift' + ((i + k) % 7), -0.282, y, 0.242, 0.083, 0.046);
           }
           for (let k = 0; k < 3; k++) crate([0xb13025, 0xe8b535, 0x58873a, 0x295289][(k + i * 2) % 4], (k - 1) * 0.49, 0.012, 0.022);
-          if (x < 0 && i === (z === -2.26 ? 1 : 0)) {
-            box(iron, 0.405, 1.67, 0.258, 0.49, 0.561, 0.029);
-            print('board', 0.405, 1.67, 0.274, 0.46, 0.5);
-          }
         });
     });
   }
@@ -401,8 +395,6 @@ export function room() {
           oval(kernels[j % 2], 0.143 * Math.sin(a), 0.143 + rand() * (h - 0.024), 0.143 * Math.cos(a), 0.007, 0.012, 0.006, 6);
         }
       });
-    box(iron, -1.78, 1.889, -0.329, 0.62, 0.891, 0.062);
-    print('chalk', -1.78, 1.889, -0.295, 0.46, 0.5);
   });
   function cart(x: number, z: number, a: number) {
     at(x, 0, z, a, () => {

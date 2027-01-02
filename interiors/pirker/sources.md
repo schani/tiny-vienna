@@ -9,3 +9,5 @@ The entrance photograph gives the brown transom, gilded inscription, folding gri
 The shop panorama shows narrow spots on the tracks above the sales floor. Daylight includes direct beams onto the rear shelves and the nearer gingerbread displays from two pairs of heads. Their aim, power and colour are estimated.
 
 The same sales floor panorama sets the relative heights of the open rolling bays, glazed tile band and four hoppers. The stepped stock, pale folded bags with ties, overlapping iced hearts on coloured ribbons, oak aisle beside the hexagons, wickerwork, open sack and low trough follow that photograph. The bag profiles, basket contents, mix of labels and positions of the hidden shelf lighting are estimates.
+
+The extra chalk boards and printed drinks sign are absent from the sales floor panorama and omitted from the model.

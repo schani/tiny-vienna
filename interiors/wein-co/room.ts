@@ -223,5 +223,11 @@ export function room(): Interior {
   }
   for (const l of s.room.lamps) if (l.kind === 'strip') l.color = [1, 0.79, 0.61];
   grain(s, 'oak', 0.128);
+  const photo = 'https://www.weinco.at/filiale/wien-stephansplatz-9311';
+  s.room.boards = {
+    plaque: { photo },
+    campaign: { photo },
+    sign: { photo },
+  };
   return s.room;
 }

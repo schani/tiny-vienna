@@ -414,20 +414,36 @@ vec3 iSignsAt(vec3 c,vec2 origin,vec2 slope,float hit,float night){
     vec2 uv=vec2(dot(delta,r.xyz)/r.w,dot(delta,u.xyz)/u.w)+.5;
     if(any(lessThan(uv,vec2(0.)))||any(greaterThan(uv,vec2(1.))))continue;
     vec4 rect=iCards[k+3];
-    if(rect.w>.5)uv=vec2(1.-uv.y,1.-uv.x);
+    bool vertical=mod(rect.w,2.)>.5;
+    if(vertical)uv=vec2(1.-uv.y,1.-uv.x);
     vec2 p=vec2(mid.w,rect.x)+uv*rect.yz-.5;
     ivec2 a=ivec2(floor(p));
     vec2 f=fract(p);
     float sd=mix(mix(iSignSample(a),iSignSample(a+ivec2(1,0)),f.x),
                  mix(iSignSample(a+ivec2(0,1)),iSignSample(a+ivec2(1)),f.x),f.y);
-    vec2 scale=(rect.w>.5?rect.zy:rect.yz)/vec2(r.w,u.w);
+    vec2 scale=(vertical?rect.zy:rect.yz)/vec2(r.w,u.w);
     vec2 dx=px*abs(r.xy-n.xy*dot(ray,r.xyz)/facing);
     vec2 dy=px*abs(u.xy-n.xy*dot(ray,u.xyz)/facing);
     float footprint=max(length(dx)*scale.x,length(dy)*scale.y);
     float ink=clamp(.5+(sd*255.-128.)/(24.*max(.85,footprint)),0.,1.);
     vec4 paper=iCards[k+4],type=iCards[k+5];
     vec3 light=mix(vec3(paper.w),vec3(1.1,.97,.78)*type.w,night);
-    return mix(paper.rgb,type.rgb,ink)*light;
+    vec3 printColour=mix(paper.rgb,type.rgb,ink);
+    // Double gold rule in original page coordinates. Integrate its area
+    // over a pixel so the hairline fades instead of flickering.
+    float rules=floor(rect.w*.5);
+    if(rules>0.){
+      vec2 edge=min(uv,1.-uv)*rect.yz;
+      float unit=min(rect.y,rect.z)/4096.;
+      float margin=mod(rules,1024.)*unit;
+      float width=floor(rules/1024.)*unit;
+      float d=min(edge.x,edge.y), fpx=max(.01,footprint);
+      vec2 lo=vec2(margin,margin*1.78);
+      vec2 hi=lo+width*vec2(1.,.31);
+      vec2 cover=max(vec2(0.),min(vec2(d+.5*fpx),hi)-max(vec2(d-.5*fpx),lo));
+      printColour=mix(printColour,vec3(.64,.365,.094),clamp((cover.x+cover.y)/fpx,0.,1.));
+    }
+    return printColour*light;
   }
   return c;
 }

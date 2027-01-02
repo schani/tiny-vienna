@@ -464,5 +464,11 @@ export function room() {
       put('hook', () => new TorusGeometry(0.029, 0.003, 6, 20), steel, pose(0, 0.409, 0));
     }
   });
+  const photo = 'https://www.zwilling.com/de/magazin/about-us-stores.html';
+  s.room.boards = {
+    price: { photo },
+    staub: { photo },
+    sign: { photo },
+  };
   return s.room;
 }

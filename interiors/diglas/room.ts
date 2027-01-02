@@ -482,5 +482,18 @@ export function room() {
       });
   }
   for (const t of s.room.things) if (t.surface.glow && t.surface.glow[0] > 3) t.surface = { ...t.surface, glow: [1.88, 1.183, 0.707] };
+  const photo = 'https://wollzeile.diglas.at/images/interior-wide.webp';
+  s.room.boards = {
+    shop: { photo },
+    0: { photo },
+    1: { photo },
+    2: { photo },
+    3: { photo },
+    4: { photo },
+    5: { photo },
+    6: { photo },
+    7: { photo },
+    menu: { photo },
+  };
   return s.room;
 }

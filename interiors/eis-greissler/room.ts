@@ -224,5 +224,15 @@ export function room(): Interior {
   ]) {
     s.room.lamps.push({ kind: 'daySpot', at: [0, height, 0.025], to: [0, dy, -2.08], beam: 42, r: 0.46, lm, color: [0.91, 0.945, 1] });
   }
+  const photo = 'https://www.eis-greissler.at/wp-content/uploads/2023/02/eisladen-wien-innere-stadt.jpg';
+  s.room.boards = {
+    preis: {
+      photo,
+      source: 'Der Standard, 13 March 2026, Vienna branch, https://www.derstandard.at/story/3000000312208/so-viel-kostet-2026-eine-kugel-eis-in-wiener-eissalons',
+    },
+    karte: { photo, sharp: true },
+    tafel: { photo, sharp: true },
+    wort: { photo, sharp: true },
+  };
   return s.room;
 }

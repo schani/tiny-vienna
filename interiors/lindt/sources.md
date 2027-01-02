@@ -9,3 +9,5 @@ Room depth, pendant count, arrangement of the display furniture, till, product m
 The multicoloured recess above the register and the small suspended chandelier follow the closer boutique view. The second chandelier and front bin position are inferred. Each foil parcel, flared end and cell divider is modelled separately.
 
 The dispensing bags, uneven mound profile, double row of divided bins and dark cornices follow the close boutique view. The wrapped centres here are 28 mm in diameter. Behind the visible layers a dark foil-coloured core stands in for the hidden mass of sweets. The precise light positions, vents and wall trim are estimates.
+
+The shelf cards give product or category names from [Lindt Austria’s LINDOR Kugeln](https://www.lindt.at/lindor-kugeln-xl-bag-milch-1kg). The photographs do not establish prices or the exact arrangement of these labels.

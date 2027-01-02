@@ -11,3 +11,5 @@ The framed street scenes are original pen-and-ink style illustrations inspired b
 The [wide view](https://wollzeile.diglas.at/images/interior-wide.webp) also shows a newspaper, coffee and polished veined stone at the front. The paper here is an invented issue with a hand-set masthead and schematic columns. I brought the central chandelier and the spring of the vaults down to read through the city opening. The pendant cut and number of drops, case angle and arrangement on the near table are estimates.
 
 The front case has a cream back and shelves and sits parallel to the glass. The front lights are concealed. The ornamental chandeliers hang at the rear. These are adjustments for the street view.
+
+The shelf cards give product or category names from [the Wollzeile menu](https://wollzeile.diglas.at/wp-content/uploads/2017/02/Speisenkarte-Wollzeile-1.pdf#page=2) and [the Diglas bakery](https://diglas.at/backstube). The photographs do not establish prices or the exact arrangement of these labels.

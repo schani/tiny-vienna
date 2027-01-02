@@ -9,3 +9,5 @@
 The upper floor is suggested by the rail and fascia. Depth, window assortment, shelf allocation, checkout location, prices and lighting powers are inferred. The merchandise includes original drawings of Vienna rooftops, gold mosaics and faces, rendered with the project's OFL type. The bears and horses are original models. Omitted the window vinyl, people and branded characters.
 
 The shop photographs show bags, shirts, soft toys and freestanding racks. I chose the clothing rail, magnet panels, red and white pennants, umbrellas, music boxes and positions of the hanging goods to fill the four city bays. The gold and black designs are my own variations on the ornament in the ceramic display. The overhead services are inferred.
+
+The shelf cards give product or category names from [the shop’s listing in Erlebe deine Hauptstadt](https://erlebe-deine-hauptstadt.wien/experience/world-of-souvenirs/). The photographs do not establish prices or the exact arrangement of these labels.

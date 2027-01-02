@@ -300,5 +300,10 @@ export function room() {
   }
   for (const l of s.room.lamps) l.color = [1, 0.917, 0.823];
   for (const t of s.room.things) if (/(screen|phone|forum)/.test(t.surface.map ?? '')) t.surface = { ...t.surface, glow: [0.095, 0.11, 0.125] };
+  const photo = 'https://www.apple.com/newsroom/2018/02/apple-opens-its-first-store-in-austria-saturday/';
+  s.room.boards = {
+    forum: { photo },
+    tag: { photo },
+  };
   return s.room;
 }

@@ -348,14 +348,6 @@ export function room(): Interior {
     box(nut, 0, 1.915, 0, 0.337, 3.814, 0.21);
     for (let i = -3; i <= 3; i++) box(brass, 0.041 * i, 1.91, 0.11, 0.009, 3.64, 0.009);
   });
-  for (const [x, y, id] of [
-    [-3.65, 2.252, 'card'],
-    [3.846, 2.402, 'menu'],
-  ] as const) {
-    box(teal, x, y, -0.154, 0.409, 0.557, 0.018);
-    print(id, x, y, -0.144, 0.361, 0.484);
-    for (const t of [-1, 1]) rod(brass, [x + t * 0.152, y + 0.277, -0.154], [x + t * 0.152, 4.29, -0.154], 0.004);
-  }
   grain(s, 'east-veneer', 0.1);
   // See Stay Taste's facing view: track heads between the dark ceiling
   // beams, directed onto the coffee packets and brass shelf edges.
@@ -370,5 +362,11 @@ export function room(): Interior {
       color: [1, 0.828, 0.661],
     });
   }
+  const photo = 'https://seestaytaste.com/reviews/austria-vienna-julius-meinl-am-graben/';
+  s.room.boards = {
+    card: { photo },
+    cake: { photo },
+    menu: { photo, sharp: true },
+  };
   return s.room;
 }

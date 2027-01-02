@@ -41,10 +41,6 @@ export function room() {
     round(iron, 0, -0.032, 0.059, 0.007, 0.004, 0.007, 12);
     at(0, 0.036, 0.059, 0, () => box(iron, 0, 0, 0, 0.046, 0.009, 0.013), 0, jitter(0.404));
   }
-  function price(i: number) {
-    box(0xffe9ca, 0, 0, 0, 0.098, 0.047, 0.002, 0.001);
-    print('tag' + (i % 10), 0, 0, 0.0011, 0.097, 0.046);
-  }
   function bottle(i: number, short = false) {
     const h = short ? 0.113 : 0.174,
       b = i % 10,
@@ -167,7 +163,6 @@ export function room() {
             0,
             0,
             () => {
-              print('sign', 0, 0.059, 0, 0.272, 0.085);
               at(0, -0.119, 0, 0, tap);
             },
             -Math.PI / 2,
@@ -233,14 +228,10 @@ export function room() {
     oval(brass, 0, 0.101, 0.119, 0.009);
   }
   // The low window has a single unobstructed door on its right.
-  box(teal, -0.537, 2.534, -0.632, 0.485, 0.153, 0.032);
-  print('sign', -0.537, 2.534, -0.615, 0.47, 0.139);
-  for (const a of [-1, 1]) round(steel, -0.537 + a * 0.192, 2.891, -0.632, 0.002, 0.558);
   for (const a of [-1, 1])
     at(a * 1.966, 0, -0.644, (-a * Math.PI) / 2, () => {
       box(iron, 0, 1.492, 0, 0.922, 2.95, 0.091);
       box(teal, 0, 1.537, 0.053, 0.458, 1.316, 0.023);
-      print('sign', 0, 2.076, 0.065, 0.452, 0.142);
       for (let k = 0; k < 3; k++) print('' + (k + (a > 0 ? 5 : 0)), 0, 1.757 - k * 0.339, 0.065, 0.215, 0.266);
     });
   box(iron, -0.534, 0.268, -0.511, 1.286, 0.512, 1.019);
@@ -251,24 +242,18 @@ export function room() {
   at(-0.485, 0.55, -0.169, 0.151, () => hamper(1));
   for (let i = 0; i < 3; i++) {
     at(-0.237 + i * 0.117, 0.55, -0.139 + jitter(0.031), jitter(0.28), () => bottle(i + 4, i === 2));
-    at(-0.237 + i * 0.117, 0.576, -0.051, jitter(0.097), () => price(i + 4), -0.213);
   }
   at(-0.215, 0.55, -0.337, -0.066, () => {
     for (const a of [-1, 1]) box(oak, a * 0.189, 0.127, 0, 0.017, 0.254, 0.152);
     box(birch, 0, 0.263, 0, 0.406, 0.018, 0.156);
     for (let i = 0; i < 4; i++) at((i - 1.5) * 0.096, 0.272, 0, jitter(0.186), () => bottle(6 + i, true), 0, 0, 0.796);
   });
-  for (const x of [-0.978, -0.474]) {
-    box(birch, x, 0.585, -0.023, 0.108, 0.071, 0.012);
-    at(x, 0.588, -0.016, 0, () => price(x < -0.7 ? 1 : 2));
-  }
   for (let j = 0; j < 3; j++) {
     const y = 1.072 + j * 0.432;
     box(iron, -0.237, y, -0.69, 0.687, 0.022, 0.464);
     for (let i = 0; i < 2; i++) {
       const b = [3, 6, 2, 5, 1, 0][2 * j + i];
       at(-0.392 + i * 0.307, y + 0.011, -0.694, jitter(0.071), () => jug(b));
-      at(-0.392 + i * 0.307, y, -0.454, jitter(0.034), () => price(b));
     }
     f.tube(-0.233, y + 0.367, -0.495, 0.631, 98);
   }
@@ -357,7 +342,6 @@ export function room() {
               ],
               10,
             );
-            at(0.071, 0.352, 0.165, 0.127, () => price(i + j));
           });
       }
       f.tube(0, 2.407, 0.195, 1.392, 282);
@@ -365,8 +349,6 @@ export function room() {
   box(oak, 0.273, 0.495, -5.737, 2.297, 0.966, 0.733);
   box(honey, 0.248, 1.002, -5.737, 2.351, 0.048, 0.807);
   for (let i = -12; i <= 12; i++) box(veneer(i % 2 ? 0x9e5e2f : 0xad6a31), 0.273 + i * 0.091, 0.516, -5.363, 0.08, 0.886, 0.014);
-  box(teal, 0.273, 0.529, -5.356, 1.156, 0.426, 0.031);
-  print('sign', 0.273, 0.529, -5.338, 1.139, 0.364);
   till(s, 0.887, 1.026, -5.689);
   for (let j = 0; j < 3; j++) at(-0.614 + j * 0.379, 1.026, -5.598, jitter(0.154), () => hamper(j + 1));
   for (let j = 0; j < 6; j++) {
@@ -386,8 +368,6 @@ export function room() {
         );
     f.tube(0, y + 0.324, -7.334, 3.821, 333);
   }
-  box(teal, 0, 2.661, -7.728, 1.391, 0.446, 0.051);
-  print('sign', 0, 2.662, -7.7, 1.371, 0.419);
   // Brandstätte photograph: black track heads above the casks, with
   // the rear row aimed down the three banks of bottles behind the till.
   for (const i of [-2, 0, 2]) {
@@ -395,5 +375,9 @@ export function room() {
     s.room.lamps.push({ kind: 'daySpot', at: [x, 2.913, -6.863], to: [i * 0.065, -1.21, -0.91],
       beam: 31, r: 0.039, lm: 1720, color: [1, 0.738, 0.485] });
   }
+  const photo = 'https://dynamic-media-cdn.tripadvisor.com/media/photo-o/25/07/17/2b/well-sorted-shop-of-specialiti.jpg';
+  s.room.boards = {
+    grill: { photo },
+  };
   return s.room;
 }

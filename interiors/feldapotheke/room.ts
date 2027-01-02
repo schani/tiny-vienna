@@ -372,5 +372,9 @@ export function room() {
         }
       }
     });
+  const photo = 'https://altefeldapotheke.at/wp-content/uploads/2023/01/altefeldapotheke_4.jpg';
+  s.room.boards = {
+    sign: { photo },
+  };
   return s.room;
 }

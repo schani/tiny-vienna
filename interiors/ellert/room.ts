@@ -25,10 +25,6 @@ export function room() {
     for (let k = 0; k < 5; k++)
       oval(gold, 0.86 * r * Math.sin(k * 1.2566), 0, 0.86 * r * Math.cos(k * 1.2566), r * 0.085, r * 0.43, r * 0.085, 6);
   }
-  function tag(i: number) {
-    box(ivory, 0, 0.014, 0, 0.081, 0.028, 0.012);
-    print('tag' + (i % 4), 0, 0.014, 0.0062, 0.079, 0.026);
-  }
   function bust(i: number, h: number) {
     const mat = { ...finish([0xede1cc, 0x624038, 0x262131, 0xf8e8cb, 0xdfc9a7][i % 5], 0.84), ior: 1.18 };
     const metal = [gold, steel, rose][i % 3];
@@ -91,7 +87,6 @@ export function room() {
       () => {
         box(black, 0, 0.045, 0, 0.109, 0.091, 0.017);
         box(ivory, 0, 0.045, 0.009, 0.098, 0.078, 0.005);
-        print('name', 0, 0.05, 0.0116, 0.075, 0.02);
       },
       -0.355,
     );
@@ -215,12 +210,10 @@ export function room() {
             else if (k % 4 !== 1) ringBox(j + k);
             else at(0, 0, 0, 0, () => bust(k + 5, 0.242), 0, 0, 0.59);
           });
-          at(u + 0.034, y, 0.349, jitter(0.08), () => tag(right ? k + j : 3));
         }
       }
       for (const z of [0.316, -0.267]) f.tube(0, 2.422, z, w - 0.121, w * 299);
       box(black, 0, 2.613, 0, w, 0.163, 0.856);
-      print('name', 0, 2.606, 0.429, 0.468, 0.127 - 0.003);
     });
   }
   stand(-2.912, 2.886, false);
@@ -236,7 +229,6 @@ export function room() {
       box(walnut, side * 0.495, 1.734, 0.095, 0.055, 3.468, 0.185);
     }
     for (const y of [0.145, 2.391]) box(brass, 0, y, 0.086, 0.787, 0.006, 0.004);
-    print('name', 0, 1.675, 0.087, 0.426, 0.114);
     round(brass, 0.316, 1.119, 0.139, 0.014, 0.424, 0.014, 16);
     for (const y of [0.951, 1.287]) box(brass, 0.316, y, 0.111, 0.019, 0.019, 0.065);
     box(brass, 0, 0.066, 0.086, 0.894, 0.099, 0.006);
@@ -339,7 +331,6 @@ export function room() {
     }
     box(steel, x, 0.064, -6.54, 1.152, 0.109, 0.014);
     for (let j = -1; j <= 1; j++) at(x + j * 0.34, 0.978, -6.716, jitter(0.119), () => bust(k + j + 4, 0.372));
-    print('name', x, 1.682, -6.896, 0.723, 0.19);
     f.tube(x, 1.988, -6.533, 1.02, 327);
   }
   function oakColor() {

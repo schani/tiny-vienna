@@ -372,5 +372,10 @@ export function room(): Interior {
     s.room.lamps.push({ kind: 'disc', at: [x, 2.093, -1.322], r: 0.041, beam: 25, to: [0, -1, 0], lm: 103, color: [1, 0.665, 0.335] });
   }
   grain(s, 'stone', 0.256);
+  const photo = 'https://commons.wikimedia.org/wiki/File:Aida_Graben_Vienna_004.JPG';
+  s.room.boards = {
+    tag: { photo },
+    sign: { photo },
+  };
   return s.room;
 }

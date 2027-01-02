@@ -9,3 +9,5 @@ City building r1535239, edge 14 in graben.ts. Shopfront length 8.489671 m, casin
 The facing café photograph from See Stay Taste shows dark spot fixtures under the ceiling lattice, above the backbar and lit shelving. Five daytime beams are aimed at the coffee packages. Positions relative to the trusses, angles and power are estimates.
 
 The frontal See Stay Taste photograph also sets the width of the passage between the rounded bar and glass showcase, the paired globe pendants, diagonal ceiling lattice, track lamps and the wall lamp on the pier. The lower trays, green bottles, dark pots with red lids and illuminated teal band behind the glasses follow this view. The return of the showcase, contents of individual trays and lamp powers are estimates.
+
+The [Café Bar menu](https://www.meinlamgraben.eu/fileadmin/user_upload/meinl-am-graben/Gastronomie/Cafebar/20251223_CafeBarKarte_de_online.pdf) informs the selection of coffee drinks. The case has the single menu stand visible in the facing view. No additional hanging menus or invented prices are used.

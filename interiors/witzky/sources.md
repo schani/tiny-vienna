@@ -9,3 +9,5 @@ Building r1541660 has a custom frontage in erzbischoeflichesPalais.ts. The tall 
 The upper sign now hangs in an open gallery view. The additional garment rails, handbag hooks, pleated apron, gathered sleeves and fine floral weave interpret the shop's gallery and clothing photographs.
 
 The paired display photograph informed the slatted base, pale backing and small handbag shelves behind the two garments. The partition dimensions are inferred.
+
+The shelf cards give product or category names from [the Stephansplatz shop’s own range](https://trachtenwitzky.at/). The photographs do not establish prices or the exact arrangement of these labels.

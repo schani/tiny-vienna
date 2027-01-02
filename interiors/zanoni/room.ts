@@ -94,10 +94,6 @@ export function room(): Interior {
     const a = j * da;
     till(s, cx + R * Math.sin(a), 1.218, cz + (R - 0.219) * Math.cos(a));
   }
-  radial(1.352 * da, () => {
-    box(white, 0, 1.386, -0.15, 0.492, 0.336, 0.222, 0.016);
-    print('mark', 0, 1.386, -0.037, 0.475, 0.302);
-  });
   for (let j = 0; j < 5; j++)
     radial((11.1 + j * 0.588) * da, () => cups(0, 1.218, -0.198, 15 + j * 3, [0xffcf53, 0xb3d6ef, 0xf7c3d6][j % 3]));
   // Recessed service wall. Leave the side passage on the left open.
@@ -146,7 +142,8 @@ export function room(): Interior {
   for (const [j, id] of boards.entries()) {
     const x = 0.586 + (j - 3) * 0.981;
     box(silver, x, 2.966, -2.483, 0.955, 1.188, 0.045);
-    print(id, x, 2.966, -2.458, 0.929, 1.161);
+    if (id === 'clock') box(blue, x, 2.966, -2.458, 0.929, 1.161, 0.004);
+    else print(id, x, 2.966, -2.458, 0.929, 1.161);
     strip(x, 3.646, -2.281, 0.932, 390);
     if (id === 'clock')
       at(x, 3.081, -2.43, 0, () => {
@@ -195,17 +192,6 @@ export function room(): Interior {
   for (let i = 0; i < 4; i++) {
     const x = -3.97 + i * 0.266;
     for (let k = 0; k < 4; k++) for (let j = 0; j < 1 + k + (i % 2); j++) gift(x, 0.999 + j * 0.268, -1.212 - k * 0.258, (i + k) % 3);
-    at(
-      x,
-      1.053,
-      -1.035,
-      jitter(0.047),
-      () => {
-        box(white, 0, 0, 0, 0.188, 0.109, 0.006);
-        print('card' + (i % 3), 0, 0, 0.004, 0.181, 0.094);
-      },
-      -0.151,
-    );
   }
   // A short run of clear bins holds the spare cones on the staff side.
   at(4.58, 0, -3.093, -Math.PI / 2, () => {
@@ -300,14 +286,19 @@ export function room(): Interior {
     cup(-3.584, 0.787, z);
   }
   vent(0.13, -1.54, 3.83);
-  for (let i = 0; i < 4; i++) {
-    const z = -0.567 - i * 1.139;
-    at(-4.29, 1.56, z, Math.PI / 2, () => {
-      box(blue, 0, 0, 0, 0.726, 0.935, 0.038);
-      panels(s, 'side' + i, 2, 2, 0, 0, 0.021, 0.683, 0.876);
-    });
-  }
   for (const l of s.room.lamps) if (l.kind === 'strip' && l.at[2] < -3.2) l.color = [1, 0.631, 0.316];
   grain(s, 'stone', 0.231);
+  const photo = 'https://img05.restaurantguru.com/rca3-Zanoni-and-Zanoni-interior-2023-01-1.jpg';
+  s.room.boards = {
+    flavor: { photo },
+    cake: { photo },
+    torta: { photo },
+    sundae: { photo, sharp: true },
+    coffee: { photo, sharp: true },
+    price: { photo, sharp: true },
+    ice: { photo, sharp: true },
+    special: { photo },
+    vegan: { photo, sharp: true },
+  };
   return s.room;
 }

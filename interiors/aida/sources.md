@@ -11,3 +11,5 @@ The city models edge 13 of w185195996 separately from the chamfer. Its 10.158 m 
 The model brings the counter around to face that single opening. Depth, staff aisle, espresso machine, concealed stock, exact pastry assortment and prices are estimates. Packaging and cards were drawn with Pinyon Script, Tinos and Jost from the project. The stone chips are procedural. No photographs are used as materials.
 
 The top shelf now has stacked, open-faced assortments, and the counter has gathered gift wrappers as in the facing and oblique views. Tart flutes, piped cake sides, coffee controls, ceiling grilles and the sides of the espresso area are inferred. The single city opening does not show the opposite street through the corner, so mirrors stand in for part of the return.
+
+The shelf cards give product or category names from [Aïda’s Taste of Vienna assortment](https://aida.at/product/taste-of-vienna/). The photographs do not establish prices or the exact arrangement of these labels.

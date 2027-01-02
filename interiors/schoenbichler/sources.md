@@ -7,3 +7,5 @@ The city opening is the unit on r1541661 edge 19 at the Wollzeile end of the Zwe
 The glass-side tea service and scale are a composition of documented objects. Their position in this particular pane, the tea varieties, dial calibration, lighting levels, gallery length, stock quantities, rear till and interior plan are estimates. The lettering and small floral motifs are drawn using the project's OFL fonts.
 
 The [scale detail](https://schoenbichler.at/cdn/shop/files/IMG_5527.jpg?width=1120) also shows the stepped shoulders, paired gold lines, cursive lettering and one row of vertically lettered black tins. The Chinese lettering on this row is an approximation drawn with Noto Serif CJK Bold (OFL). The dial ticks and the engraved marks are illustrative.
+
+The tins carry their labels. The unsupported wooden price stand and repeated hanging nameplate have been removed.

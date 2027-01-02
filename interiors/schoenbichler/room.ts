@@ -268,7 +268,6 @@ export function room() {
       at(0.084, 0.195, 0.013, 0, () => box(brass, 0, 0, 0, 0.106, 0.004, 0.012, 0.002), 0, 0.231);
     });
 
-    print('sign', 0, 0.473, 0.387, 0.475, 0.104);
   });
   // An open sample box with six paper packets and a porcelain tasting cup.
   function sample() {
@@ -279,17 +278,6 @@ export function room() {
           box(cream, 0, 0.012, 0, 0.083, 0.024, 0.083);
           print('' + (i + j * 3 + 1), 0, 0.0242, 0, 0.069, 0.076, -Math.PI / 2);
         });
-    at(
-      0,
-      0.031,
-      -0.099,
-      0,
-      () => {
-        box(rosewood, 0, 0.094, 0, 0.282, 0.188, 0.019);
-        print('sign', 0, 0.104, 0.01, 0.259, 0.058);
-      },
-      -0.264,
-    );
   }
   for (const a of [-1, 1])
     at(a * 2.296, 0, -0.601, (-a * Math.PI) / 2, () => {
@@ -337,10 +325,6 @@ export function room() {
   round(brass, 0, 3.732, -2.447, 0.016, 0.804);
   oval(brass, 0, 3.327, -2.447, 0.092, 0.154, 0.092);
   s.room.lamps.push({ kind: 'ball', at: [0, 3.097, -2.447], lm: 936, r: 0.21, color: [1, 0.707, 0.415] });
-  box(tin, -0.579, 2.373, -0.55, 0.486, 0.361, 0.057);
-  print('tea', -0.579, 2.471, -0.521, 0.467, 0.066);
-  print('sign', -0.579, 2.317, -0.521, 0.478, 0.105);
-  for (const a of [-1, 1]) round(brass, -0.579 + a * 0.189, 3.346, -0.55, 0.003, 1.587);
   f.tube(-0.589, 2.726, -0.241, 1.311, 573);
   for (const l of s.room.lamps) if (l.kind === 'strip') l.color = [1, 0.727, 0.421];
   return s.room;

@@ -241,5 +241,10 @@ export function room() {
         for (let j = -1; j <= 1; j++) at(j * 0.32, y + 0.009, 0, 0, () => torte(s, Math.floor(rand() * 9)));
       }
     });
+  const photo = 'https://www.heiner.co.at/pics/heiner/filialen/wollzeile/1011-2.jpg';
+  s.room.boards = {
+    tag: { photo },
+    price: { photo, sharp: true },
+  };
   return s.room;
 }

@@ -265,5 +265,12 @@ export function room(): Interior {
     }
   for (const l of s.room.lamps) if (l.kind === 'strip') l.color = [1, 0.847, 0.669];
   grain(s, 'veneer', 1.066);
+  const photo = 'https://www.trzesniewski.at/filialen/dorotheergasse';
+  s.room.boards = {
+    drinks: { photo },
+    mark: { photo },
+    tag: { photo },
+    menu: { photo },
+  };
   return s.room;
 }

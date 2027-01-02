@@ -322,5 +322,13 @@ export function room() {
     }
     s.room.lamps.push({ kind: 'ball', at: [x, 2.46, -0.41], r: 0.093, color: [1, 0.68, 0.32], lm: 551 });
   }
+  const photo = 'https://immofokus.at/a/lindt-eroeffnet-flagshipstore-am-stephansplatz';
+  s.room.boards = {
+    price: { photo },
+    header: { photo },
+    red: { photo },
+    cream: { photo },
+    flavour: { photo },
+  };
   return s.room;
 }

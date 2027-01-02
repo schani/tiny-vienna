@@ -132,7 +132,6 @@ export function room(): Interior {
   for (let j = 0; j < 5; j++)
     for (let k = 0; k < 3; k++) tin(-1.485 + k * 0.194, 1.108, -0.313 - j * 0.208, (k * 5 + j) % 12, 0.413, 0.764);
   box(green, -1.208, 0.542, -0.132, 1.057, 0.895, 0.027);
-  print('mark', -1.206, 0.742, -0.116, 0.412, 0.134);
   till(s, -1.145, 1.108, -3.477);
   for (const x of [-0.798, -1.105, -1.421]) {
     const z = -1.535;
@@ -225,10 +224,6 @@ export function room(): Interior {
   round(green, X, 2.351, Z, 0.28, 0.089);
   ring(brass, X, 2.314, Z, 0.28, 0.007);
   for (let i = 0; i < 3; i++) plate(-0.834, 1.108 + i * 0.021, -2.31);
-  at(-1.211, 1.405, -2.643, 0.45, () => {
-    box(green, 0, 0, 0, 0.39, 0.594, 0.023);
-    print('menu', 0, 0, 0.013, 0.364, 0.551);
-  });
   for (const light of s.room.lamps) {
     light.lm *= 1.8;
     if (light.kind === 'strip') light.color = [1, 0.796, 0.594];

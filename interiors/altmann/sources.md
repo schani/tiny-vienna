@@ -10,3 +10,5 @@ One bay on edge 3 of w185832579, the 18.725 m Graben elevation in graben.ts. The
 The new designs alternate geometric florets and rows of Viennese facades. They are not reproductions of the original paper designs. Lettering uses EB Garamond, Pinyon Script and Jost. The walnut is procedural.
 
 The raised miniature vanity mirrors and top compartments follow the red chest in the Travel Europe detail. The green rose tins and satin ties come from its close-ups. The frieze takes the contrast and scale of the photographed silhouettes, with invented confectioner and floral motifs. The tray spacing and ceiling roses are inferred.
+
+The interior photographs show a continuous cabinet and carry bags. The small counter plaque, extra logos on the bags and repeated name on the rear wall have no corresponding photographic evidence and are omitted.

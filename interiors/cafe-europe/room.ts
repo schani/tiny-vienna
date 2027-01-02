@@ -71,8 +71,6 @@ export function room(): Interior {
       oval(wine, 0.019, 0.387, 0.013, 0.022);
     });
   }
-  box(cream, 1.578, 3.044, -0.81, 1.056, 0.307, 0.095);
-  print('cast', 1.578, 3.044, -0.761, 1.027, 0.283);
   strip(1.578, 3.281, -0.514, 2.934, 504);
   // The bag and wafer shelves just inside the window return.
   at(3.291, 0, -0.704, -Math.PI / 2, () => {
@@ -165,12 +163,6 @@ export function room(): Interior {
         }
       }
     }
-    for (let i = 0; i < 4; i++) {
-      box(timber, -2.431 + 0.94 * i, 3.267, 0.017, 0.891, 0.842, 0.063);
-      print(i % 2 ? 'food' : 'coffee', -2.431 + 0.94 * i, 3.267, 0.05, 0.729, 0.78);
-    }
-    box(timber, 2.003, 3.245, 0.031, 2.038, 0.495, 0.057);
-    print('sign', 2.003, 3.245, 0.061, 1.991, 0.448);
   });
   for (let j = 0; j < 43; j++) bottle(2.997, 1.153, -1.716 - j * 0.143, j % 4, -1.32 + jitter(0.072));
   for (let j = 0; j < 6; j++) {
@@ -206,10 +198,6 @@ export function room(): Interior {
     round(0x582722, x - 0.062, 0.845, z + 0.202, 0.081, 0.083);
     for (let n = 0; n < 9; n++)
       oval(cream, x - 0.062 + 0.058 * Math.sin(n * 0.699), 0.889, z + 0.202 + 0.057 * Math.cos(n * 0.699), 0.014, 0.019, 0.014);
-    at(x, 0.986, z - 0.226, jitter(0.129), () => {
-      box(timber, 0, 0, 0, 0.249, 0.39, 0.029);
-      print(j % 2 ? 'food' : 'coffee', 0, 0, 0.016, 0.233, 0.363);
-    });
   }
   wall(-3.335, -4.239, 8.341, Math.PI / 2, 1.294);
   // Lit string valance above the tables, reflected in the opposite back bar.
@@ -307,5 +295,16 @@ export function room(): Interior {
   }
   grain(s, 'walnut', 0.423);
   grain(s, 'stone', 0.235);
+  const photo = 'https://img05.restaurantguru.com/r796-interior-Cafe-de-lEurope-2024-12-1.jpg';
+  s.room.boards = {
+    cake: { photo },
+    flavor: { photo },
+    food: { photo, sharp: true },
+    coffee: { photo, sharp: true },
+    panel0: { photo, sharp: true },
+    panel1: { photo, sharp: true },
+    panel2: { photo, sharp: true },
+    panel3: { photo, sharp: true },
+  };
   return s.room;
 }

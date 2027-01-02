@@ -88,7 +88,6 @@ export function room(): Interior {
   panels(s, 'herbs', 2, 3, caseX(1), 1.924, -0.176, 0.568, 1.309);
   for (const t of [-1, 1]) rod(brass, [caseX(1) + t * 0.244, 2.575, -0.182], [caseX(1) + t * 0.244, 2.863, -0.217], 0.005);
   box(stone, 0, 2.988, -0.621, 3.76, 0.244, 0.824);
-  panels(s, 'sign', 2, 1, 0, 2.991, -0.208, 0.838, 0.229);
   // A luminous turquoise cornice and paired white diffusion panels.
   for (const t of [-1, 1]) {
     box(0x68b9b5, t * 1.869, 3.145, -3.866, 0.219, 0.546, 5.918);
@@ -205,8 +204,6 @@ export function room(): Interior {
     round({ ...glass, color: [0.34, 0.91, 0.83] }, x - t * 0.416, 1.099, z + 0.371, 0.311, 0.017);
     till(s, x - 0.035, 1.086, z - 0.072);
     for (let j = -1; j <= 1; j++) at(x - 0.278 + 0.106 * j, 1.086, z + 0.291, jitter(0.085), () => medicine((j + 3) % 6, 0.092, 0.144));
-    box(walnut, x, 0.585, z + 0.418, 0.858, 0.538, 0.018);
-    panels(s, 'sign', 2, 1, x, 0.661, z + 0.428, 0.734, 0.212);
   }
   // Fluted vestibule returns and an inset product notice at the door.
   for (const t of [-1, 1]) {
@@ -216,7 +213,6 @@ export function room(): Interior {
       if (t === 1) {
         box(brass, 0, 1.654, 0.023, 0.544, 1.024, 0.023);
         box(walnut, 0, 1.654, 0.037, 0.509, 0.99, 0.009);
-        panels(s, 'sign', 2, 1, 0, 2.038, 0.043, 0.47, 0.137);
         for (let j = 0; j < 2; j++)
           for (let k = 0; k < 3; k++) print('pack' + (j * 3 + k), (j - 0.5) * 0.229, 1.32 + k * 0.252, 0.043, 0.204, 0.227);
         strip(0, 2.215, 0.114, 0.51, 71);
@@ -240,5 +236,6 @@ export function room(): Interior {
     oval(black, x, 3.539, -0.331, 0.061, 0.051, 0.061);
   }
   grain(s, 'burl', 0.128);
+  s.room.boards = { herbs: { photo: 'https://www.grabenapotheke.at/assets/img/soon1.jpg' } };
   return s.room;
 }

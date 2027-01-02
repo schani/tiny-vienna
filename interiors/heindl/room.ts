@@ -105,14 +105,12 @@ export function room() {
     box(custard, 0, 2.51, 0.02, 1.49, 0.35, 0.36);
     for (const y of [2.346, 2.672]) box(brass, 0, y, 0.204, 1.486, 0.012, 0.006);
     for (let j = -2; j <= 2; j++) box(cocoa, j * 0.287, 0.234, 0.206, 0.281, 0.399, 0.016);
-    if (rand() < 0.438) panels(s, 'sign', 2, 1, 0, 2.51, 0.203, 0.541, 0.261);
     for (const side of [-1, 1]) box(cocoa, side * 0.735, 1.4, 0.02, 0.02, 1.86, 0.36);
     for (let k = 0; k < 6; k++) {
       const y = 0.49 + k * 0.303;
       box(cocoa, 0, y, 0.022, 1.45, 0.04, 0.36);
       box(brass, 0, y, 0.204, 1.44, 0.006, 0.004);
       const start = Math.floor(rand() * 8);
-      for (const x of [-0.47, 0, 0.47]) print('price' + (k % 2), x, y, 0.207, 0.086, 0.04);
       if (k % 2 === 1) strip(0, y - 0.038, 0.161, 1.373, 192);
       if (k === 5 && start % 2 === 0) {
         for (let j = -1; j <= 1; j++) at(j * 0.435, y + 0.02, 0.018, jitter(0.14), () => hamper(start + j + 1), 0, 0, 0.918);
@@ -195,22 +193,6 @@ export function room() {
       });
     }
   }
-  // Sloped notice board on a folding brass easel.
-  at(-1.994, 0.01, -1.324, 0.192, () => {
-    for (const x of [-0.246, 0.246])
-      for (const sign of [-1, 1]) at(x, 0.69, sign * 0.134, 0, () => box(brass, 0, 0, 0, 0.022, 1.406, 0.027), -sign * 0.176);
-    at(
-      0,
-      1.014,
-      0.139,
-      0,
-      () => {
-        box(cocoa, 0, 0, 0, 0.609, 0.928, 0.049);
-        panels(s, 'menu', 2, 4, 0, 0, 0.025, 0.59, 0.906);
-      },
-      -0.176,
-    );
-  });
   for (const side of [-1, 1])
     at(3.134 * side, 0, -3.242, (-side * Math.PI) / 2, () => {
       box(cocoa, 0, 2.937, -0.035, 4.508, 0.483, 0.29);
@@ -277,13 +259,14 @@ export function room() {
               if (k === 2 && (j % 5 === 3 || (x < 0 && j > 2))) at(0, 0.18, 0, 0.044, () => pack(id));
             }
           });
-          if (k === 0 && j % 4 === 1) {
-            box(cocoa, a, y + 0.04, 0.33, 0.009, 0.08, 0.009);
-            box(custard, a, y + 0.065, 0.34, 0.116, 0.057, 0.012);
-            print('price' + (j % 3 === 0 ? 1 : 0), a, y + 0.065, 0.3461, 0.114, 0.055);
-          }
         }
       }
     });
+  const photo = 'https://heindl.co.at/pub/media/shops/image/Filiale%20Stephansplatz.jpg';
+  s.room.boards = {
+    hand: { photo },
+    selection: { photo },
+    sign: { photo },
+  };
   return s.room;
 }

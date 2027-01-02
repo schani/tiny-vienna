@@ -7,3 +7,5 @@ The [Vienna City shop](https://www.vomfass.at/pages/stores/wien-city) identifies
 The shopfront on w185832578 edge 2 measures 2.832629 m. The pane starts 0.24 m from the left and ends at 1.524525 m, with a 0.55 m sill. The door runs from 1.604525 to 2.592629 m and opens down to 0.04 m. Both reach 2.8875 m. I consolidated the exterior photograph's principal display in the single left pane available in the city. The door remains clear.
 
 The Brandstätte street view shows directional black heads on transverse tracks. Three heads on the model's rear track illuminate the bottle banks above the till by day. Their aim, power and colour temperature are estimates. No lighting from the other branch is used.
+
+The exterior photographs do not substantiate repeated bands on each barrel or labels suspended from the ceiling. The casks retain the taps. No estimated prices are printed.

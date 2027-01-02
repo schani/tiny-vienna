@@ -4,6 +4,9 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { build } from 'esbuild';
+import { execFileSync } from 'node:child_process';
+
+execFileSync(process.execPath, ['scripts/check_room_prints.mjs', '--check'], {stdio: 'inherit'});
 
 // Exercise the actual room loader against a static host and against a
 // Content-Encoding response after the browser has already decoded it.

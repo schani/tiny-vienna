@@ -190,5 +190,10 @@ export function room() {
     round({ ...white, glow: [1.46, 1.147, 0.662] }, x, 1.61, z, 0.182, 0.328, 0.121);
     s.room.lamps.push({ kind: 'ball', at: [x, 1.425, z], lm: 174, r: 0.067, color: [1, 0.74, 0.414] });
   }
+  const photo = 'https://cdn.prod.website-files.com/5f1dac05cea92f56480833d9/5f68b46138ac6c2c486e6e6d_Dombuchhandlung%202.jpg';
+  s.room.boards = {
+    shop: { photo },
+    s: { photo },
+  };
   return s.room;
 }

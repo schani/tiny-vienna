@@ -19,6 +19,31 @@ if len(boards) > 12:
 strip = np.zeros((4 * 94, 1920), np.uint8)
 table = np.zeros((12, 6, 4), '<f4')
 labels = {b['file']: Image.open(b['file']).convert('RGB') for b in boards}
+
+def remove_rules(im):
+    # Double gold rules on the menu paper, measured from the master
+    # artwork. Store inset and width in 1/4096 of the shorter side. The
+    # two inks share neither a threshold nor a prefiltered fringe.
+    length = min(im.size)
+    sample = [im.getpixel((im.width//2,j)) for j in range(length//6)]
+    edge = [(194,154,84), (204,154,78)]
+    hits = [i for i,c in enumerate(sample) if c in edge]
+    if not hits:
+        return 0
+    start = hits[0]
+    end = next(i for i in range(start,len(sample)) if sample[i] not in edge)
+    if end == start or hits[-1] < end+1:
+        return 0
+    from PIL import ImageDraw
+    draw = ImageDraw.Draw(im)
+    for pad in hits:
+        # Erase the horizontal and vertical rules only, preserving letters.
+        draw.rectangle((pad,pad,im.width-pad,im.height-pad),outline=sample[0],width=2)
+    return round(4096*start/length) + 1024*round(4096*(end-start)/length)
+
+
+frames = {key: remove_rules(image) for key,image in labels.items()}
+
 # Place the long dimension along each cell. Protect all four sides when
 # manually filtering neighbouring distance values across layer boundaries.
 def packing(cols):
@@ -56,7 +81,7 @@ for i, board in enumerate(boards):
     table[i,0] = [*board['center'], x]
     table[i,1] = board['right']
     table[i,2] = board['up']
-    table[i,3] = [y,*size,labels[key].height>labels[key].width]
+    table[i,3] = [y,*size,2*frames[key]+int(labels[key].height>labels[key].width)]
     table[i,4,:3] = paper**2
     table[i,5,:3] = ink**2
 

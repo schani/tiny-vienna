@@ -176,8 +176,17 @@ export function room() {
   box(white, 0, 2.17, -0.171, 2.827, 0.329, 0.242);
   for (let i = -2; i <= 2; i++) box(steel, i * 0.573, 2.604, -0.054, 0.013, 0.528, 0.021);
   f.windowGlass(0, 2.605, -0.042, 2.782, 0.522);
-  panels(s, 'wordmark', 5, 1, 0, 2.214, -0.049, 2.373, 0.179);
-  print('name', 0, 2.069, -0.049, 0.386, 0.073);
+  // Entrance photograph rectified to a 612-unit strip. The two E's are
+  // golden cheese stacks, with the signature below the horizontal rule.
+  const pitch = 2.373 / 612;
+  print('wordmark-0', -253.5*pitch, 2.234, -0.049, 105*pitch, 50*pitch);
+  for (let i = 0; i < 4; i++)
+    print('wordmark-' + (i+1), (-51+i*102)*pitch, 2.234, -0.049, 102*pitch, 50*pitch);
+  for (const x of [146, 193])
+    for (const y of [-16, 0, 16])
+      box(0xd3a052, (x-320)*pitch, 2.234+y*pitch, -0.044, 40*pitch, 13*pitch, 0.012, 0.006);
+  box(0xc8a35e, 0, 2.126, -0.045, 2.373, 0.012, 0.009);
+  print('name', 0, 2.064, -0.049, 0.425, 0.101);
   at(-0.548, 0.012, -0.51, 0, () => {
     box(white, 0, 0.341, 0, 1.267, 0.682, 0.842);
     box(oak, 0, 0.709, 0, 1.299, 0.054, 0.866);
@@ -194,13 +203,7 @@ export function room() {
         else for (const b of [-1, 1]) at(0.046 * b, 0, 0, 0, () => bottle(i + 2));
       });
     }
-    print('sign', 0, 0.623, 0.422, 0.482, 0.077);
     for (let j = -14; j <= 14; j++) box(0xf4e5d6, j * 0.042, 0.282, 0.426, 0.022, 0.51, 0.016);
-    for (let k = -2; k <= 2; k++) {
-      const x = k * 0.24;
-      box(0xffedd4, x, 0.704, 0.436, 0.122, 0.057, 0.004);
-      print('ticket' + (k + 2), x, 0.704, 0.4382, 0.12, 0.056);
-    }
   });
   f.tube(-0.577, 1.936, -0.229, 1.296, 479);
   // A short return links the glass stacks to the gift shelves.
@@ -224,5 +227,11 @@ export function room() {
   for (let j = 0; j < 16; j++) at(0.16, 1.146, -0.293, (j * Math.PI) / 8, () => round(white, 0, 0, 0.067, 0.006, 0.968, 0.006, 10));
   for (const y of [0.126, 0.41, 0.47, 1.728, 1.826, 1.946]) hoop(white, 0.16, y, -0.293, 0.079, 0.014);
   for (let i = 0; i < 12; i++) at(0.16, 1.851, -0.293, (i * Math.PI) / 6, () => oval(white, 0, 0, 0.069, 0.018, 0.092, 0.023));
+  const photo = 'https://henriwillig.com/site-henriwillig/assets/files/1520/dcf572dc-3911-47ab-bd7a-c4a07a03b742.jpg';
+  s.room.boards = {
+    head: { photo },
+    name: { photo, sharp: true },
+    wordmark: { photo, sharp: true },
+  };
   return s.room;
 }

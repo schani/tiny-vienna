@@ -90,7 +90,6 @@ export function room(): Interior {
     box(i % 4 ? linen : onyx, 0, 0.014, 0, 0.135, 0.028, 0.127, 0.005);
     box(bronze, 0, 0.038 + level / 2, 0, 0.019, 0.048 + level, 0.019);
     at(0, 0.107 + level, 0.018, 0, () => watch(i, close), -0.24);
-    print('card', 0, 0.014, 0.0639, 0.065, 0.022);
   }
   // Velvet necklace forms, a drop and two strings of individually set stones.
   function bust(x: number, y: number, z: number, i: number) {
@@ -156,8 +155,6 @@ export function room(): Interior {
       at(x + (t * w) / 2, 0.513, z, (t * Math.PI) / 2, () => {
         box(walnut, 0, 0, 0.004, 0.71, 0.936, 0.008);
         for (let j = -6; j <= 6; j++) box(bronze, j * 0.051, 0, 0.011, 0.009, 0.879, 0.008, 0.002);
-        box(onyx, 0, 0, 0.024, 0.435, 0.146, 0.017);
-        print('sign', 0, 0, 0.034, 0.389, 0.092);
       });
     }
 
@@ -219,7 +216,6 @@ export function room(): Interior {
       box(walnut, 0, 1.909, 0, 1.204, 3.817, 0.044);
       for (let k = -10; k <= 10; k++) box(k % 4 ? bronze : brass, 0.055 * k, 1.909, 0.032, 0.014, 3.792, 0.02);
       box(onyx, 0, 1.716, 0.057, 0.868, 1.352, 0.029);
-      print('card', 0, 1.233, 0.073, 0.661, 0.241);
       at(
         0,
         1.921,
@@ -263,7 +259,6 @@ export function room(): Interior {
   }
   for (const x of [-1.429, 1.429]) {
     box(linen, x, 1.539, -7.104, 1.738, 3.057, 0.265);
-    print('card', x, 2.828, -6.969, 0.653, 0.239);
     for (const t of [-1, 1]) {
       const X = x + 0.368 * t;
       box(bronze, X, 1.757, -6.943, 0.679, 1.535, 0.048);
@@ -372,5 +367,9 @@ export function room(): Interior {
   at(2.418, 0.01, -3.151, -1.16, () => chair(leather));
   for (let j = 0; j < 4; j++) for (const t of [-1, 1]) box(bronze, t * 3.434, 1.906, -0.28 - j * 1.025, 0.013, 3.789, 0.021);
   grain(s, 'walnut', 0.128);
+  const photo = 'https://shoppingguideaustria.at/sites/shopping/files/styles/gallery_carousel/public/2023-08/CPO_Corner_0%5B1%5D.jpg?itok=yNBfl9WK';
+  s.room.boards = {
+    sign: { photo, sharp: true },
+  };
   return s.room;
 }

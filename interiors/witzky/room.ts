@@ -411,5 +411,10 @@ export function room() {
   box(0x17392d, 0, 3.886, -0.361, 0.638, 0.277, 0.036);
   panels(s, 'country', 3, 2, 0, 3.886, -0.342, 0.609, 0.259);
   strip(0, 3.443, -0.279, 1.566, 473);
+  const photo = 'https://trachtenwitzky.at/file/i/91774515a6561192.jpeg';
+  s.room.boards = {
+    shop: { photo },
+    ticket: { photo },
+  };
   return s.room;
 }

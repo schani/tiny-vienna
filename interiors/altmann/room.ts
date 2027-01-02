@@ -95,7 +95,6 @@ export function room(): Interior {
       box(brass, x, 0.264 + t * 0.134, -0.042, 0.575, 0.004, 0.003, 0.0008);
     }
   }
-  print('sign', -0.48, 0.266, -0.039, 0.48, 0.136);
   for (const x of [-1.446, 0.477]) for (const z of [-0.18, -0.786]) rod(brass, [x, 1.4, z], [x, 3.73, z], 0.009);
   for (const y of [1.44, 1.971]) {
     pane(s, -0.484, y + 0.0085, -0.49, 1.957, 0.632, 0, -Math.PI / 2);
@@ -114,7 +113,6 @@ export function room(): Interior {
   for (const x of [-1.228, 0.275]) {
     box(papers[x < 0 ? 6 : 0], x, 2.152, -0.48, 0.228, 0.345, 0.141);
     for (const z of [-0.548, -0.412]) detailsBag(x, z);
-    print('sign', x, 2.147, -0.409, 0.19, 0.053);
   }
   function detailsBag(x: number, z: number) {
     curve(brass, 0.004, [x - 0.057, 2.324, z], [x - 0.047, 2.41, z], [x, 2.438, z], [x + 0.047, 2.41, z], [x + 0.057, 2.324, z]);
@@ -178,7 +176,6 @@ export function room(): Interior {
     pane(s, t * 0.828, 1.93, -5.131, 1.536, 1.94);
   }
   box(wood, 0, 3.304, -5.35, 3.33, 0.52, 0.316);
-  print('sign', 0, 3.304, -5.191, 1.86, 0.499);
   // Slender brass rail and a cornice at both sides of the aisle.
   for (const t of [-1, 1]) {
     for (let j = 0; j < 3; j++) {

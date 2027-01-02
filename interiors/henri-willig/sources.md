@@ -6,4 +6,6 @@ The surveyed house in kaerntner.ts is r2480065. The shopfront generator gives th
 
 The real entrance is wider than the city's assigned unit. I compressed the upper cheese wall, moved the gift arrangement into the left pane and kept the city door open. Aisle depth, till, shelf intervals, packages, varieties, ribbon colours and lower window furniture are interpretations. The windmill labels and header were drawn from scratch.
 
-The dark windmill strip above some panels follows the rural frieze in the photograph. It is a geometric drawing. Prices are illustrative.
+The dark windmill strip above some panels follows the rural frieze in the photograph. It is a geometric drawing.
+
+The lettering in letters.py is a manual outline drawing from the entrance photograph. Each of the two first E forms consists of three raised golden cheese wheels. The script signature sits under the thin gold rule. The extra sign beneath the bags and the guessed price tickets are omitted.

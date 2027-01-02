@@ -526,5 +526,12 @@ export function room() {
       );
     }
   for (let i = -4; i <= 4; i++) strip(i * 1.45, 2.548, -5.516, 1.28, 670);
+  const photo = 'https://erlebe-deine-hauptstadt.wien/content/uploads/2020/07/20230523_104254-scaled.jpg';
+  s.room.boards = {
+    price: { photo },
+    shop: { photo },
+    poster1: { photo },
+    poster2: { photo },
+  };
   return s.room;
 }

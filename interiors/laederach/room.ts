@@ -303,5 +303,10 @@ export function room(): Interior {
   at(-2.16, 0, -2.59, 0.19, () => bay(1.81));
   for (const lamp of s.room.lamps) if (lamp.kind === 'strip') lamp.color = [1, 0.682, 0.41];
   grain(s, 'oak', 0.128);
+  const photo = 'https://guessworld.com.tw/laderach-vienna-2024/';
+  s.room.boards = {
+    tag: { photo },
+    sign: { photo },
+  };
   return s.room;
 }

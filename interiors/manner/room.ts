@@ -133,11 +133,9 @@ export function room() {
       for (let j = 0; j < n; j++) {
         const x = (j - (n - 1) / 2) * 0.196,
           id = (first + Math.floor(j / 4) + (k < 2 ? 1 : 0)) % 8;
-        if (j % 4 === 1) print('price' + (id % 4), x, y, 0.439, 0.076, 0.036);
         if (rand() < 0.081) continue;
         if (k === 3 && j % 5 === 3) {
           box(0xf8dab3, x, y + 0.041, 0.27, 0.185, 0.07, 0.26);
-          print('price' + (id % 4), x, y + 0.043, 0.4003, 0.107, 0.044);
           at(x, y + 0.076, 0.306, jitter(0.028), () => pack(id));
           continue;
         }
@@ -275,19 +273,15 @@ export function room() {
       if (z > -1) {
         box(milk, 0, 1.035, 0.411, 0.61, 0.21, 0.014);
         panels(s, 'card', 2, 1, 0, 1.035, 0.419, 0.589, 0.193);
-        at(
-          0.578,
-          1.059,
-          0.386,
-          -0.061,
-          () => {
-            box(iron, 0, -0.056, 0, 0.008, 0.14, 0.009);
-            print('offer', 0, 0.037, 0.006, 0.224, 0.089);
-          },
-          -0.116,
-        );
       }
     });
   }
+  const photo = 'https://www.behf.at/wp-content/uploads/2018/06/MannerStephansplatz_F005B_cRupertSteiner_1298x765.jpg';
+  s.room.boards = {
+    mural: { photo },
+    blind: { photo },
+    card: { photo },
+    logo: { photo },
+  };
   return s.room;
 }

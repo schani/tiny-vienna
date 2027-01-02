@@ -7,3 +7,5 @@ For the interior I used Zwilling's [shop directory](https://www.zwilling.com/de/
 Edge 4 of w93793263 measures 22.686 m. Two bays of the city layout give a 5.74455 m unit with 60 mm end stiles. The modern door is in the left bay, starts at 20 mm and ends at the common head of 3.30 m.
 
 The further view down the Zwilling aisle shows a continuous low glazed blade counter and greenery among the pots. I used a similar counter on the left. The herbs, preparation board, hanging tools and presentation cases are individually designed additions. Ceiling services and fittings above the cabinet doors are estimates.
+
+The shelf cards give product or category names from [Pro](https://www.zwilling.com/de/zwilling/messer/pro/), [Four Star and Gourmet](https://www.zwilling.com/de/magazin/messer-ratgeber/zwilling-knives-gourmet-vs-four-star.html) and [Miyabi](https://www.zwilling.com/de/miyabi-hibana-800dp-kochmesser-20-cm-54481-201-0/54481-201-0.html). The photographs do not establish prices or the exact arrangement of these labels.
