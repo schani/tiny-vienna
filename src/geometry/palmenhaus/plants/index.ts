@@ -82,6 +82,13 @@ export async function build(ctx: Pick<Context, 'checkpoint' | 'shoulder'>) {
     trained.push({ kind: 'fern', x, y: 0.9, z: z + 0.26, h: 0.62 });
     trained.push({ kind: 'orchid', x: x + 0.24, y: 0.9, z: z + 0.35, h: 0.87 });
   }
+  // Puppenkasten, 3r. Let the broad leaves hang in front of the
+  // clipped fig with a low bank of colour clear of the cabinet doors.
+  trained.push(
+    { kind: 'pothos', x: -43.26, y: 1.01, z: -8.22, h: 2.43, r: 0.42, yaw: -0.55 },
+    { kind: 'orchid', x: -43.29, y: 0.9, z: -8.09, h: 0.72, yaw: -0.56 },
+    { kind: 'hibiscus', x: -43.61, y: 0.9, z: -8.25, h: 0.89, yaw: 0.17 },
+  );
   await foliage(b, [...plants, ...trained]);
   datePalm(b);
   // Perches on the actual banana midribs closest to the chrysalis case.
@@ -138,11 +145,19 @@ export async function build(ctx: Pick<Context, 'checkpoint' | 'shoulder'>) {
 // The small date palm on the inner shoulder of the upper landing, 6r.
 // Instance a curved rachis and paired, folded pinnae as a whole frond.
 function datePalm(b: Batch) {
-  const o = new V(-51.3, 4.64, -7.07), q = new T.Quaternion();
+  const o = new V(-51.3, 4.64, -7.07),
+    q = new T.Quaternion();
   const pot = () => new T.CylinderGeometry(1, 0.76, 1, 24);
   b.put('palm tub', pot, b.solid, o, new V(0.29, 0.61, 0.29), q, 0x765039);
-  b.put('palm lip', () => new T.TorusGeometry(0.29, 0.024, 6, 24), b.solid,
-    offset(o, 0, 0, 0.302), new V(1, 1, 1), q.setFromAxisAngle(new V(1, 0, 0), pi / 2), 0xa16c49);
+  b.put(
+    'palm lip',
+    () => new T.TorusGeometry(0.29, 0.024, 6, 24),
+    b.solid,
+    offset(o, 0, 0, 0.302),
+    new V(1, 1, 1),
+    q.setFromAxisAngle(new V(1, 0, 0), pi / 2),
+    0xa16c49,
+  );
   const top = offset(o, 0.9, 0.057, 1.06);
   b.rod(o, top, 0.082, 0x69442f);
   for (let i = 0; i < 19; i++) {
@@ -150,10 +165,13 @@ function datePalm(b: Batch) {
     b.rod(p, offset(p, i * 2.4, 0.078, 0.068), 0.034, i % 3 ? 0x896442 : 0x594127);
   }
   const frond = () => {
-    const pos: number[] = [], idx: number[] = [];
+    const pos: number[] = [],
+      idx: number[] = [];
     let prev = 0;
     for (let i = 0; i <= 20; i++) {
-      const t = i / 20, j = pos.length / 3, y = t * (0.61 - t);
+      const t = i / 20,
+        j = pos.length / 3,
+        y = t * (0.61 - t);
       pos.push(-0.009, y, t, 0.009, y, t);
       if (i) idx.push(prev, j, j + 1, prev, j + 1, prev + 1);
       prev = j;
@@ -161,15 +179,14 @@ function datePalm(b: Batch) {
       for (const side of [-1, 1]) {
         const w = 0.18 * Math.sin(pi * (t - 0.07));
         const k = pos.length / 3;
-        pos.push(side * w, y - w * 0.47, t + 0.075, side * w * 1.36, y - w, t + 0.17,
-          side * w, y - w * 0.47, t + 0.108);
+        pos.push(side * w, y - w * 0.47, t + 0.075, side * w * 1.36, y - w, t + 0.17, side * w, y - w * 0.47, t + 0.108);
         idx.push(j, k, k + 2, k, k + 1, k + 2);
       }
     }
     return shape(pos, idx);
   };
   for (let i = 0; i < 15; i++) {
-    q.setFromEuler(new T.Euler(0.29 - 1.26 * i / 15, i * 2.4, 0.24 * Math.sin(i), 'YXZ'));
+    q.setFromEuler(new T.Euler(0.29 - (1.26 * i) / 15, i * 2.4, 0.24 * Math.sin(i), 'YXZ'));
     b.put('date frond', frond, b.solid, top, new V(1, 0.89, 0.84 + 0.09 * Math.sin(i)), q, i % 3 ? 0x769447 : 0x4e733c);
   }
 }
@@ -344,8 +361,15 @@ export function garden() {
   }
   sites.push({ kind: 'papaya', x: -48.42, z: -1.27, y: 0.88, h: 4.64 });
   for (let i = 0; i < 7; i++)
-    sites.push({ kind: 'pothos', r: 0.36, x: i < 4 ? -49.06 + 0.15 * i : -53.76 + 0.43 * i,
-      z: i < 4 ? -6.48 - i * 0.27 : -7.26, y: 4.58, h: 0.53 + 0.24 * R(), yaw: -1.24 });
+    sites.push({
+      kind: 'pothos',
+      r: 0.36,
+      x: i < 4 ? -49.06 + 0.15 * i : -53.76 + 0.43 * i,
+      z: i < 4 ? -6.48 - i * 0.27 : -7.26,
+      y: 4.58,
+      h: 0.53 + 0.24 * R(),
+      yaw: -1.24,
+    });
   sites.push({ kind: 'papaya', x: -51.97, z: -4.96, y: 3.71, h: 1.72 });
   sites.push({ kind: 'croton', x: -52.19, z: -6.91, y: 4.62, h: 1.05 });
   return sites;

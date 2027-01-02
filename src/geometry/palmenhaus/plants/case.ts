@@ -8,30 +8,49 @@ export function nursery(b: Batch, x: number, y: number, z: number) {
   const wax = pigment();
   wax.vertexColors = true;
   wax.roughness = 0.29;
-  // The concealed strip below the upper rail illuminates the hanging
-  // pupae. The stepped rail shades the glass itself from the light.
-  wax.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <color_fragment>',
-      `#include <color_fragment>
-      vec3 localLight = cameraPosition - vViewPosition*mat3(viewMatrix);
-      float lightDistance = max(.2,6.047-localLight.y);
-      totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.64,.28)*(.46/(.16+lightDistance*lightDistance));
-    `,
+  // A warm reflector over each half of the cabinet. Use the same
+  // local lamp positions on the pupae and the bark in the trays.
+  const bark = pigment();
+  for (const material of [wax, bark]) {
+    material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        #ifdef G_GLASSHOUSE
+          vec3 worldCase = cameraPosition - vViewPosition*mat3(viewMatrix);
+          vec2 tray = housePoint(worldCase)-vec2(${x},${z});
+          vec2 offsetCase = vec2(abs(tray.x)-.581,tray.y);
+          float dropCase = max(.13,gCafeDatum-.95+${y + 1.981}-worldCase.y);
+          float spotCase = dropCase*dropCase/(dropCase*dropCase+2.85*dot(offsetCase,offsetCase));
+          totalEmissiveRadiance += diffuseColor.rgb * vec3(1.,.47,.14)*(.62*spotCase/(.23+dropCase*dropCase));
+        #endif`,
+      );
+    };
+  }
+  const spot = pigment();
+  spot.emissive.set(0xffac58);
+  spot.emissiveIntensity = 2.37;
+  for (const side of [-1, 1]) {
+    const centre = new V(x + side * 0.581, y + 1.981, z);
+    b.put(
+      'pupa shade',
+      () => new T.CylinderGeometry(0.062, 0.094, 0.036, 14),
+      b.solid,
+      centre,
+      new V(1, 1, 1),
+      identity,
+      0x614934,
     );
-  };
-  const strip = pigment();
-  strip.emissive.set(0xffca7d);
-  strip.emissiveIntensity = 2.84;
-  b.put(
-    'pupa light',
-    () => new T.BoxGeometry(),
-    strip,
-    new V(x, y + 1.991, z),
-    new V(2.23, 0.019, 0.11),
-    identity,
-    0xffda88,
-  );
+    b.put(
+      'pupa light',
+      () => new T.SphereGeometry(1, 12, 6),
+      spot,
+      offset(centre, 0, 0, -0.018),
+      new V(0.082, 0.013, 0.082),
+      identity,
+      0xffda88,
+    );
+  }
   const R = random(368),
     glass = pigment();
   glass.transparent = true;
@@ -97,8 +116,26 @@ export function nursery(b: Batch, x: number, y: number, z: number) {
       0xffffff,
     );
   }
-  for (let i = 0; i < 265; i++)
-    b.ball(new V(x + 2.27 * (R() - 0.5), y + 0.87, z + 0.58 * (R() - 0.5)), 0.03, 0.015, 0.026, i % 3 ? 0xbda17d : 0x8a6e50);
+  // Broken bark flakes sit in the dark tray with their long axes
+  // scattered. Keep the pin and chrysalis sequence independent.
+  const chip = random(521);
+  for (let i = 0; i < 430; i++) {
+    const p = new V(x + 2.24 * (chip() - 0.5), y + 0.865, z + 0.55 * (chip() - 0.5));
+    const q = new T.Quaternion().setFromEuler(new T.Euler(chip() * 0.26, chip() * tau, chip() * 0.25));
+    b.put(
+      'mulch',
+      () =>
+        shape(
+          [-0.9, 0, 0, -0.41, 0, -1, 0.86, 0, -0.45, 1, 0, 0.76, -0.53, 0, 0.84, 0.2, 1, 0],
+          [1, 0, 5, 2, 1, 5, 3, 2, 5, 4, 3, 5, 0, 4, 5],
+        ),
+      bark,
+      p,
+      new V(0.011 + 0.017 * chip(), 0.005 + 0.007 * chip(), 0.005 + chip() * 0.008),
+      q,
+      [0x654524, 0x755237, 0x492f23, 0x936846][i % 4],
+    );
+  }
   for (const s of [-1, 1])
     for (let i = 0; i < 5; i++) {
       const ry = y + 1.89 - i * 0.187,
