@@ -1,4 +1,5 @@
 import { STREAM_FLOW, STREAM_LIGHT } from './stream';
+import { free } from './free';
 import * as THREE from 'three';
 
 /** One octave group of a short-fetch JONSWAP sea, reused at three scales.
@@ -40,11 +41,16 @@ export function waves(): THREE.DataTexture {
     data[4 * i + 2] = 24 * (u * u + v * v);
     data[4 * i + 3] = 128 + 420 * h[i] / rms;
   }
-  const t = new THREE.DataTexture(new Uint8Array(data.buffer), size, size);
+  const bytes = new Uint8Array(data.buffer);
+  const t = new THREE.DataTexture(bytes, size, size);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.magFilter = THREE.LinearFilter;
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.generateMipmaps = t.needsUpdate = true;
+  t.onUpdate = () => {
+    free(bytes);
+    (t.image as { data: unknown }).data = null;
+  };
   return t;
 }
 

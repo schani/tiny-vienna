@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { free } from '../../render/free';
 import { mark } from '../../render/shading';
 import type { Pt2 } from '../../types';
 
@@ -74,6 +75,10 @@ export function buildSheets(sheets: Sheet[], cell: number, shared: Record<string
   shores.magFilter = shores.minFilter = THREE.LinearFilter;
   shores.unpackAlignment = 1;
   shores.needsUpdate = true;
+  shores.onUpdate = () => {
+    free(map);
+    (shores.image as { data: unknown }).data = null;
+  };
 
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

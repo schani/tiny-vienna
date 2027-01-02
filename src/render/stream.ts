@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { free } from './free';
 import { boulders } from '../geometry/landmarks/wienfluss/channel';
 
 // RG: a four by eight metre gravel bed. BA: the disturbed water in the
@@ -46,11 +47,16 @@ export function streamBed(): THREE.DataTexture {
       }
     }
   }
-  const map = new THREE.DataTexture(new Uint8Array(data.buffer), W, H);
+  const bytes = new Uint8Array(data.buffer);
+  const map = new THREE.DataTexture(bytes, W, H);
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
   map.magFilter = THREE.LinearFilter;
   map.minFilter = THREE.LinearMipmapLinearFilter;
   map.generateMipmaps = map.needsUpdate = true;
+  map.onUpdate = () => {
+    free(bytes);
+    (map.image as { data: unknown }).data = null;
+  };
   return map;
 }
 

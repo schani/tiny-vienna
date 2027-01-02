@@ -1,5 +1,6 @@
 import { Program } from './rawProgram';
 import * as THREE from 'three';
+import { free } from './free';
 import type { Flame, Light } from '../geometry/dom/insideKit';
 import { Clusters, List, setup, type Setup, type Shape, type View } from './clusters';
 import { type Glimpse, Lamps } from './candles';
@@ -302,6 +303,10 @@ export class Nave {
       t.wrapS = t.wrapT = t.wrapR = THREE.ClampToEdgeWrapping;
       t.unpackAlignment = 1;
       t.needsUpdate = true;
+      t.onUpdate = () => {
+        free(data);
+        (t.image as { data: unknown }).data = null;
+      };
       return t;
     };
     const u = this.uniforms;

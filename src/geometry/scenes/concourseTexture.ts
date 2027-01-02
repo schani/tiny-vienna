@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { need } from '../../need';
+import { free } from '../../render/free';
 import { unpackHallDepth } from './concourseDepth';
 import type { Concourse } from './concourseLayout';
 
@@ -57,7 +58,12 @@ export async function hallTextures(key: Concourse, gl: WebGL2RenderingContext) {
     let map: THREE.Texture;
     if (astc || bc) {
       const compressed = astc ? THREE.RGBA_ASTC_6x6_Format : THREE.RGBA_BPTC_Format;
-      map = new THREE.CompressedTexture([{ data: colourData, width: W, height: H }], W, H, compressed);
+      const tex = new THREE.CompressedTexture([{ data: colourData, width: W, height: H }], W, H, compressed);
+      tex.onUpdate = () => {
+        free(colourData);
+        tex.mipmaps = [{ data: new Uint8Array(0), width: W, height: H }] as unknown as ImageData[];
+      };
+      map = tex;
     } else {
       // Software WebGL or older GPUs without either format. Average colour
       // only, leaving the full resolution sign and depth data intact.
@@ -67,10 +73,24 @@ export async function hallTextures(key: Concourse, gl: WebGL2RenderingContext) {
         for (let c = 0; c < 3; c++) small[dst + c] = (colourData[a + c] + colourData[a + 4 + c] + colourData[b + c] + colourData[b + 4 + c] + 2) >> 2;
         small[dst + 3] = 255;
       }
-      map = new THREE.DataTexture(small, W / 2, H / 2);
+      free(colourData);
+      const tex = new THREE.DataTexture(small, W / 2, H / 2);
+      tex.onUpdate = () => {
+        free(small);
+        (tex.image as { data: unknown }).data = null;
+      };
+      map = tex;
     }
     const index = new THREE.DataTexture(depthData.indices, 960, 880, THREE.RGFormat);
     const tiles = new THREE.DataTexture(depthData.masks, 1536, depthData.masks.length / 1536, THREE.RedFormat);
+    index.onUpdate = () => {
+      free(depthData.indices);
+      (index.image as { data: unknown }).data = null;
+    };
+    tiles.onUpdate = () => {
+      free(depthData.masks);
+      (tiles.image as { data: unknown }).data = null;
+    };
     map.colorSpace = THREE.SRGBColorSpace;
     for (const texture of [map, tiles]) texture.magFilter = texture.minFilter = THREE.LinearFilter;
     for (const texture of [map, tiles, index]) {
