@@ -30,6 +30,7 @@ export class Kit {
   group = new T.Group();
   night = { value: 0 };
   private batches = new Map<string, Batch>();
+  private outside = new Map<string, Batch>();
   private mats = new Map<Finish, T.MeshStandardMaterial>();
   private seed = 197;
   random() {
@@ -115,6 +116,35 @@ export class Kit {
     b.c.push(
       new T.Color(color).multiplyScalar(f === 'stone' ? 0.977 + 0.037 * this.random() : 0.926 + 0.115 * this.random()),
     );
+    // Beyond the terrace the bevels, ledges and small place settings fall
+    // below pixel size. Reuse the exact poses, pigments and lamp locations.
+    if (key.startsWith('slab') || key === 'hoop') return;
+    const round = key === 'rod' || key.startsWith('c');
+    let matrix = m;
+    if (round) {
+      if ((w < 0.019 && h < 1) || (w < 0.045 && h < 0.305 && f !== 'light')) return;
+      if (key !== 'rod') {
+        const radius = Number(key.slice(1, key.indexOf('/')));
+        if (radius > 1) matrix = m.clone().scale(new T.Vector3(radius, 1, radius));
+      }
+    } else {
+      if (key !== 'plain') {
+        const [width, height, depth] = key.split('/').map(Number);
+        w = width;
+        h = height;
+        d = depth;
+        matrix = m.clone().scale(new T.Vector3(w, h, d));
+      }
+      if (Math.max(w, h, d) < 0.255) return;
+    }
+    const idFar = (round ? 'round' : 'box') + f;
+    let far = this.outside.get(idFar);
+    if (!far) {
+      far = { finish: f, g: round ? new T.CylinderGeometry(1, 1, 1, 7) : new T.BoxGeometry(), m: [], c: [] };
+      this.outside.set(idFar, far);
+    }
+    far.m.push(matrix);
+    far.c.push(w > 31 && h < 0.1 && y < 0 ? new T.Color(0xdac7ad) : b.c[b.c.length - 1]);
   }
   box(f: Finish, c: number, x: number, y: number, z: number, w: number, h: number, d: number, r = 0) {
     // Bevel in physical units to avoid stretching a chair's radius along its length.
@@ -204,20 +234,26 @@ export class Kit {
   }
   async finish() {
     let t = performance.now();
-    for (const b of this.batches.values()) {
-      const mesh = new T.InstancedMesh(b.g, this.material(b.finish), b.m.length);
-      b.m.forEach((m, i) => {
-        mesh.setMatrixAt(i, m);
-        mesh.setColorAt(i, b.c[i]);
-      });
-      mesh.castShadow = b.finish !== 'glass' && b.finish !== 'light';
-      mesh.receiveShadow = true;
-      this.group.add(mesh);
-      if (performance.now() - t > 4) {
-        await pause();
-        t = performance.now();
+    const near = new T.Group(),
+      far = new T.Group();
+    if (this.group.children.length) near.add(...this.group.children.slice());
+    this.group.add(near, far);
+    far.visible = false;
+    for (const batches of [this.batches, this.outside])
+      for (const b of batches.values()) {
+        const mesh = new T.InstancedMesh(b.g, this.material(b.finish), b.m.length);
+        b.m.forEach((m, i) => {
+          mesh.setMatrixAt(i, m);
+          mesh.setColorAt(i, b.c[i]);
+        });
+        mesh.castShadow = b.finish !== 'glass' && b.finish !== 'light';
+        mesh.receiveShadow = true;
+        (batches === this.batches ? near : far).add(mesh);
+        if (performance.now() - t > 4) {
+          await pause();
+          t = performance.now();
+        }
       }
-    }
     return this.group;
   }
 }

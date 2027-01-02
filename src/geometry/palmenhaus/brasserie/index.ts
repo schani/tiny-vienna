@@ -65,7 +65,13 @@ export async function build(ctx: Context) {
   panels(k.group);
   return k.finish();
 }
-export function update(group: T.Group, _seconds: number, night: number) {
+export function update(group: T.Group, _seconds: number, night: number, x = centre, y = 1.6, z = 0) {
+  // Hysteresis prevents switching at each footstep along a distance contour.
+  const d = Math.hypot(Math.max(0, Math.abs(x - centre) - 15.85), Math.max(0, z - 5.09, -9.8 - z), Math.max(0, y - 17));
+  const near = group.children[0],
+    far = group.children[1];
+  near.visible = d < (near.visible ? 18 : 15);
+  far.visible = !near.visible && d < 120;
   group.userData.dusk.value = night;
 }
 export function dispose(group: T.Group) {

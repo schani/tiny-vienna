@@ -57,7 +57,9 @@ room.update(group, 123, 1);
 let instances = 0,
   triangles = 0,
   bytes = 0;
-for (const mesh of group.children) {
+const [near, far] = group.children;
+assert.ok(near.visible && !far.visible);
+for (const mesh of near.children) {
   const { geometry: g, count } = mesh;
   assert.ok(mesh.isInstancedMesh);
   assert.ok(mesh.instanceMatrix.array.every(Number.isFinite));
@@ -70,10 +72,19 @@ console.log({
   seats: seats.length,
   tables: tables.length,
   area: reached.size / 100,
-  batches: group.children.length,
+  batches: near.children.length,
   instances,
   triangles,
   bytes,
 });
+room.update(group, 124, 0, centre, 3, 32);
+assert.ok(!near.visible && far.visible);
+const farTriangles = far.children.reduce((sum, m) => sum + (m.count * m.geometry.index.count) / 3, 0);
+assert.ok(farTriangles < triangles * 0.25 && far.children.length <= 20);
+console.log({ gardenBatches: far.children.length, gardenTriangles: farTriangles });
+room.update(group, 125, 0, centre, 3, 180);
+assert.ok(!near.visible && !far.visible);
+room.update(group, 126, 0, centre, 3, 5);
+assert.ok(near.visible && !far.visible);
 room.dispose(group);
 assert.equal(group.children.length, 0);
