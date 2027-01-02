@@ -254,6 +254,28 @@ function shopsOf(meshes) {
   return shops;
 }
 
+// A tile boundary for the roof need not be one for its folds. Small
+// roofs can also stay resident instead of going in a separate drawer.
+function stationary(parcel) {
+  const result = [];
+  for (const m of parcel.meshes) {
+    if (m.instances || m.userData.lod || Array.isArray(m.material) || !m.flags?.visible) continue;
+    if (m.fine) { result.push(m); continue; }
+    let shape = m.userData.shape, fine = shape?.near;
+    if (!shape) {
+      const g = parcel.geometries[m.geometry];
+      if (!g?.attributes.position) continue;
+      const names = ['position','normal','color'].filter(n => g.attributes[n]);
+      const arrays = names.map(n => g.attributes[n].array);
+      const index = g.index?.array ?? Uint32Array.from({length:arrays[0].length/3},(_,i)=>i);
+      fine = { arrays, index, chunks:[{corner:0,from:0,count:index.length}] };
+      shape = { layout:names.map((name,at)=>({name,at,stride:g.attributes[name].size,offset:0})), constants:[] };
+    }
+    if (fine) result.push({...m, mat:parcel.materials[m.material], fine, userData:{shape}});
+  }
+  return result;
+}
+
 const scores = [], top = [], totals = { parts: 0, triangles: 0, bytes: 0 };
 const focal = 900 / Math.tan(Math.PI*31/180); // 900 CSS pixels at DPR 2
 const filter = new RegExp(process.env.FILTER ?? '');
@@ -294,6 +316,7 @@ async function audit(name) {
       for (let i = 0; i < p.length; i++) p[i] = Math.round(p[i]*unit)/unit;
     }
   }
+  let background;
   for (const piece of pieces) {
     const ms = parcel.meshes.filter(m => m.userData.piece?.[0] === piece.key);
     if (!ms.length && piece.angles) { console.log('No independent mesh', piece.key); continue; }
@@ -302,7 +325,7 @@ async function audit(name) {
     // Additive detail (folds, tracery) is seen against its own house.
     // Include the unchanged surface in both depth buffers. Otherwise an
     // interior face can appear against empty sky when the ornament goes.
-    const base = manual ? parcel.meshes.filter(m => m.fine && !m.userData.lod &&
+    const base = manual && ms[0].userData.lod.block === 'folds' ? (background ??= stationary(parcel)) : manual ? parcel.meshes.filter(m => m.fine && !m.userData.lod &&
       ms[0].userData.steps.startsWith(m.userData.piece[0] + '/')) : [];
     const others = manual ? parcel.meshes.filter(m => m.userData.steps === ms[0].userData.steps && m.userData.lod?.over === piece.upTo) : [];
     for (const m of others) {
