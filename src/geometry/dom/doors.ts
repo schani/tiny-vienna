@@ -5,7 +5,7 @@ import { FLOOR, InKit } from './insideKit';
 import { Hung } from './hung';
 import { DOOR_TOP } from './shell';
 
-/** The two leaves of the Riesentor, oak with a glazed upper part. They stay shut until the church behind them can be entered. */
+/** The two leaves of the Riesentor, oak with a glazed upper part. Held inward even from the far side of the square. */
 
 const OAK: Tint = 'wood:#35281f', RAIL: Tint = 'wood:#241a13', IRON: Tint = 'iron:#1f1d1b', BRASS: Tint = 'brass:#a8843c';
 /** half the width of the opening, and where the leaves hang along the church */
@@ -48,7 +48,7 @@ export function leaves(k: InKit, a: number): void {
 
 /** The same for the map and for who stands outside, with the wall over them, between the lintel outside and the arch inside. */
 export const westDoor = (place: THREE.Matrix4) => new Hung(place, {
-  at: new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(AT, 0, AXIS), half: HALF, open: OPEN, leaf,
+  at: new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(AT, 0, AXIS), half: HALF, open: OPEN, leaf, heldOpen: true,
   // Fill the reveal from the inside wall (-30.20) to just behind the tympanum (-30.58).
   lintel: [2.6, 0.36, 0.34, DOOR_TOP + 0.16, -0.05], dark: [2.2, DOOR_TOP, -0.12],
 });

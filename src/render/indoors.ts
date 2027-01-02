@@ -44,7 +44,7 @@ export interface Ways {
   floor(p: THREE.Vector3): number;
 }
 /** the leaves of the door for the map and for who stands outside, lit like the city */
-export interface Leaves { readonly group: THREE.Group; /** 0 shut .. 1 open */ set(open: number): void; lit(night: number): void }
+export interface Leaves { readonly heldOpen?: boolean; readonly group: THREE.Group; /** 0 shut .. 1 open */ set(open: number): void; lit(night: number): void }
 
 /** a hall and the way into it */
 export interface Place {
@@ -258,8 +258,12 @@ export class Interior {
     n.setMoment(moment, lamps);
     n.stroll(dt, p);
     n.exposure = this.exposure;
-    // from the square one sees a little more of it than a camera would
-    n.uniforms.uGain.value = 1 + 1.6 * Math.max(0, 1 - (this.exposure - 1) / (dark - 1 + 1e-3));
+    // At a held-open door the dark backing used during streaming can
+    // no longer hide the switch behind the moving leaves. Admit the hall
+    // over the same 1.15 seconds, without boosting it from the square.
+    n.uniforms.uGain.value = this.is.doors.heldOpen
+      ? THREE.MathUtils.smoothstep(this.open, 0, 1)
+      : 1 + 1.6 * Math.max(0, 1 - (this.exposure - 1) / (dark - 1 + 1e-3));
   }
 
   /** draws the hall with fewer pixels, for slow devices; false if they are few already */

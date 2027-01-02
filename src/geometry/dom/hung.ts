@@ -13,6 +13,8 @@ export interface Hanging {
   leaf(k: InKit, s: number): void;
   /** what of it never moves */
   fixed?(k: InKit): void;
+  /** At a permanently open entrance only the interior behind it streams in. */
+  heldOpen?: boolean;
   /** what is stone about it: width, height, depth, and its middle's height and place along z */
   lintel?: [number, number, number, number, number];
   /** width and height of what hides that nothing is behind it, and its place */
@@ -64,9 +66,10 @@ export class Hung implements Leaves {
     front.add(this.shut);
     this.group.traverse((o) => (o.userData.moves = 0));
   }
+  get heldOpen() { return this.is.heldOpen; }
   /** 0 shut .. 1 open */
   set(open: number): void {
-    const e = open * open * (3 - 2 * open);
+    const e = this.is.heldOpen ? 1 : open * open * (3 - 2 * open);
     this.wings.forEach((w, i) => (w.rotation.y = (i ? -1 : 1) * this.is.open * e));
     this.shut.visible = open === 0;
   }

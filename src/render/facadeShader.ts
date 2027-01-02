@@ -456,7 +456,15 @@ void main() {
     float shelter = smoothstep( 0.08, 0.46, hollow + max( 0.0, -even.y ) + 0.2 * max( 0.0, -bent.y ) );
     if ( ! scan ) crust *= shelter;
     bool portal = P.x < - 24.0 && abs( P.z - 0.8 ) < 5.0 && P.y < 12.0;
-    if ( portal ) { crust *= 0.3; ao = 0.45 + 0.55 * ao; s.glow += s.base * ao * uSkyLight * 0.16 * smoothstep( - 30.6, - 28.0, P.x ); }
+    if ( portal ) {
+      crust *= 0.3;
+      // The sky probe sits outside the porch. Inside, the succession
+      // of archivolts cuts out the bright zenith, then the side sky.
+      // Spring at 4.4 m, clear radius 2.35 m, west lip at x = -33.75.
+      float radial = length( vec2( P.z - 0.8, max( P.y - 4.4, 0.0 ) * 0.69 ) );
+      float recess = smoothstep( -33.75, -32.37, P.x ) * ( 1.0 - smoothstep( 2.33, 2.68, radial ) );
+      ao *= mix( 1.0, 0.24 / ( 1.0 + 1.8 * max( 0.0, P.x + 32.7 ) ), recess );
+    }
     float grey = dot( s.base, vec3( 0.3, 0.55, 0.15 ) );
     // Cleaned fields show long runs mostly below the drip mouldings.
     float runoff = scan ? 1.0 : mix( 0.08, 1.0, max( age, shelter ) );

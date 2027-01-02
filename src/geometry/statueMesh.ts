@@ -18,6 +18,20 @@ statueMaterial.onBeforeCompile = (shader) => {
     .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWeather = aWeather; vMetal = aMetal; vStone = vec4( position.xz * length( modelMatrix[ 0 ].xyz ), ( mod( aCover, 8.0 ) - 1.0 ) / 6.0, floor( aCover / 8.0 ) * 0.001 );');
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', '#include <common>\n#define G_SCULPTURE\nuniform float uGlow;')
+    .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+{
+  // Reliefs on the Riesentor use the city light grid, whose probes
+  // stand outside the porch. Match the facade's sky aperture. The
+  // axes are ORIGIN and TURN from stephansdom.ts, west lip x=-33.75.
+  vec2 local = mat2( 0.819152, -0.573576, 0.573576, 0.819152 ) * ( gW.xz - vec2( 219.82, -275.37 ) );
+  if ( local.x > -33.75 && local.x < -30.2 && abs( local.y - .8 ) < 2.68 && gW.y < 8. ) {
+    float radial = length( vec2( local.y - .8, max( gW.y - 4.4, 0.0 ) * .69 ) );
+    float recess = smoothstep( -33.75, -32.37, local.x ) * ( 1.0 - smoothstep( 2.33, 2.68, radial ) );
+    float sky = mix( 1.0, 0.24 / ( 1.0 + 1.8 * max( 0.0, local.x + 32.7 ) ), recess );
+    reflectedLight.indirectDiffuse *= sky;
+    reflectedLight.indirectSpecular *= sky;
+  }
+}`)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 {
   // three lamps in the pavement around it, one of them stronger than the others
