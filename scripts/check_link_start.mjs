@@ -121,7 +121,8 @@ try {
       const t0 = performance.now(), look = () => {
         const T = window.__tinyWien, f = T?.stage?.facade ?? T?.facade;
         if (document.body && !document.body.classList.contains('loading') && T?.walk?.on) {
-          const needFacade = !!f?.wanted?.(T.walk.camera.position);
+          // inside a hall the outside of the cathedral is fetched only after the veil has lifted
+          const needFacade = !T.indoors?.holds?.(T.walk.camera.position) && !!f?.wanted?.(T.walk.camera.position);
           const missingHouses = visibleHouseSections(T);
           window.__start = { after: Math.round(performance.now() - t0), facade: f?.state ?? 'unknown', needFacade, houses: T.sections.stands(), missingHouses };
           return;
