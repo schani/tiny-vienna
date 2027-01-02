@@ -1557,9 +1557,18 @@ function fountainCheek(p: Part, len: number, left: number, right: number) {
   const upper = Math.max(left, right), fall = Math.abs(left - right) / len;
   const colors = ['#b69a77', '#b69e7b', '#baaa8d', '#a99375', '#b69e80', '#b5a186'];
   const height = 0.243;
-  for (let j = 0; j < 10; j++) {
+  let previous = len;
+  for (let j = 0; j < 13; j++) {
     const y = G + 0.404 + j * height;
-    const stop = Math.min(len, (upper - 0.105 - y) / fall);
+    const stop = Math.max(0, Math.min(len, (upper - 0.105 - y) / fall));
+    // Horizontal skewbacks carry the pitched string. The pale stepped
+    // returns sit just behind the faces of the ochre blocks.
+    if (previous - stop > 0.002) {
+      const l = Math.min(x(stop), x(previous)), r = Math.max(x(stop), x(previous));
+      p.box(STONE, l, r, y, y + height * 1.53, 0.185, 0.223, true);
+      p.box('#938878', l, r, y - 0.011, y, 0.191, 0.225);
+    }
+    previous = stop;
     if (stop <= 0.085) break;
     for (let a = 0, i = 0; a < stop; i++) {
       const seed = (i * 31 + j * 23 + sign * 7) * 0.89;

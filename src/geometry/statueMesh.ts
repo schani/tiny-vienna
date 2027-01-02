@@ -203,7 +203,14 @@ export function statueMesh(bin: ArrayBuffer, l: StatueLod, sink = 0.08, finish: 
       const x = Math.abs(l.c[0] + pos[i] * l.s), y = l.c[1] + pos[i + 1] * l.s, z = l.c[2] + pos[i + 2] * l.s;
       // A low kerb with a flush outer paving course. Keep the basin floor,
       // masonry feet and water at their measured elevations.
-      if (y < 0.42 && z >= 0.14 && x * x + ((z - 0.15) / 0.93) ** 2 > 6.68) {
+      if (y >= 2.88) {
+        // The balcony is cut from the same pale limestone as the parapets.
+        // Retain the relief shading baked into each baluster.
+        const stone = Math.min(61440, 0.93 * lin[i + 1] + 25300);
+        lin[i] = stone;
+        lin[i + 1] = stone * 0.984;
+        lin[i + 2] = stone * 0.954;
+      } else if (y < 0.42 && z >= 0.14 && x * x + ((z - 0.15) / 0.93) ** 2 > 6.68) {
         if (y > 0.02) pos[i + 1] = Math.round((0.02 + (y - 0.02) * 0.626 - l.c[1]) / l.s);
       } else if (x > 1.58 && y > 0.46 && y < 2.86) {
         const k = Math.floor(y / 0.29) % 2 ? 1.01 : 0.94;
