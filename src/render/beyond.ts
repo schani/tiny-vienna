@@ -1,5 +1,6 @@
 import { opticalDepth } from './extinction';
 import * as THREE from 'three';
+import { release } from './compact';
 import { edgeDepth } from '../outline';
 import { groundHeight } from '../geometry/terrain';
 import { breath } from './breath';
@@ -620,5 +621,9 @@ export function geometryOf(mesh: Mesh): THREE.BufferGeometry {
   g.setAttribute('aKind', new THREE.Float32BufferAttribute(mesh.kind, 2));
   g.setAttribute('aShade', new THREE.BufferAttribute(new Float32Array(mesh.at.length / 3).fill(-99), 1));
   g.setIndex(mesh.index);
+  release(g.getAttribute('aPaint'));
+  release(g.getAttribute('aOn'));
+  release(g.getAttribute('aKind'));
+  if (g.index) release(g.index);
   return g;
 }

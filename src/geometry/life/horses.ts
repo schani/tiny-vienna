@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
+import { release } from '../../render/compact';
+import { free } from '../../render/free';
 import type { Area } from '../../render/detail';
 import { held } from './carModels';
 import { lifeView } from './kit';
@@ -19,6 +21,7 @@ async function read(): Promise<void> {
   held.loaded += buffer.byteLength;
   const head = new DataView(buffer).getUint32(0, true), notes = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, head))) as Note[];
   shapes = notes.map((n) => shapeOf(n, new Uint8Array(buffer, 4 + head + n.v[0], n.v[1]), new Uint8Array(buffer, 4 + head + n.i[0], n.i[1])));
+  free(new Uint8Array(buffer));
 }
 
 function shapeOf({ count, corners }: Note, v: Uint8Array, i: Uint8Array): THREE.BufferGeometry {
@@ -40,6 +43,7 @@ function shapeOf({ count, corners }: Note, v: Uint8Array, i: Uint8Array): THREE.
     joint.set([raw[o + 16] / 127.5, raw[o + 17] / 255, 0, raw[o + 7]], k * 4);
     map.fill(hue === COAT ? -2 : -1, k * 2, k * 2 + 2);
   }
+  free(raw);
   const g = new THREE.BufferGeometry();
   g.setIndex(new THREE.BufferAttribute(index, 1));
   g.setAttribute('position', new THREE.BufferAttribute(place, 3));
@@ -49,6 +53,8 @@ function shapeOf({ count, corners }: Note, v: Uint8Array, i: Uint8Array): THREE.
   g.setAttribute('aMap', new THREE.BufferAttribute(map, 2));
   g.computeBoundingSphere();
   g.computeBoundingBox();
+  for (const a of Object.values(g.attributes)) release(a);
+  release(g.index!);
   held.bytes += count * 56 + index.byteLength;
   return g;
 }
@@ -70,7 +76,9 @@ export class Herd extends Fleet {
   private build(): void {
     const [mat, deep] = materials();
     this.levels = shapes.map((shape, k) => {
-      const g = shape.clone(), attrs = [0, 1, 2, 3].map(() => new THREE.InstancedBufferAttribute(new Float32Array(this.capacity * 4), 4).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute);
+      const g = new THREE.BufferGeometry(), attrs = [0, 1, 2, 3].map(() => new THREE.InstancedBufferAttribute(new Float32Array(this.capacity * 4), 4).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute);
+      g.boundingBox = shape.boundingBox;
+      g.boundingSphere = shape.boundingSphere;
       g.setIndex(shape.index);
       for (const [n, a] of Object.entries(shape.attributes)) g.setAttribute(n, a);
       ['iA', 'iB', 'iC', 'iMove'].forEach((n, i) => g.setAttribute(n, attrs[i]));

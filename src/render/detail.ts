@@ -608,6 +608,8 @@ export function createDetail(roots: THREE.Object3D[], cell: number, shaper: Shap
             }
             const col = s.mesh.geometry.getAttribute('color');
             if (col) release(col);
+            const nor = s.mesh.geometry.getAttribute('normal');
+            if (nor) release(nor);
           }
         });
       }

@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
+import { release } from '../../render/compact';
+import { free } from '../../render/free';
 import sizes from './carSizes.json';
 
 /**
@@ -39,6 +41,7 @@ async function read(file: string, from: number): Promise<void> {
     const list = shapes.get(name) ?? shapes.set(name, []).get(name)!;
     lods.forEach((l, k) => (list[from + k] = shapeOf(name, l, block(l.v), block(l.i))));
   }
+  free(new Uint8Array(buffer));
   for (const f of waiting) f(from > 0);
 }
 
@@ -55,9 +58,12 @@ function shapeOf(name: CarModel, l: Lod, v: Uint8Array, i: Uint8Array): CarShape
     tone.set(raw.subarray(o + 12, o + 16), k * 4);
     fin.set(raw.subarray(o + 16, o + 20), k * 4);
   }
+  free(raw);
   held.bytes += l.count * SIZE + index.byteLength;
   const { lo, hi } = sizes[name], attributes = { aAt: new THREE.BufferAttribute(at, 4), aNor: new THREE.BufferAttribute(nor, 2, true), aTone: new THREE.BufferAttribute(tone, 4, true), aFin: new THREE.BufferAttribute(fin, 4, true) };
   const box = new THREE.Box3(new THREE.Vector3(...lo), new THREE.Vector3(...hi)), indices = new THREE.BufferAttribute(index, 1);
+  for (const a of Object.values(attributes)) release(a);
+  release(indices);
   const part = (start: number, count: number) => {
     const g = new THREE.BufferGeometry();
     g.setIndex(indices);

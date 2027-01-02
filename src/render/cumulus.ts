@@ -1,6 +1,7 @@
 import { CloudBeam } from './cloudBeam';
 import { drift } from './breeze';
 import * as THREE from 'three';
+import { free } from './free';
 import { need } from '../need';
 
 /**
@@ -301,22 +302,29 @@ export class Cumulus {
     this.state = 'coming';
     try {
       const raw = await need(`${this.base}sky/cumulus.bin`, async (r) => new Uint8Array(await new Response(r.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()));
-      let from = 0;
-      const next = async (name: string, w: number, h: number, d: number, channels: number, repeat = false): Promise<void> => {
-        const n = w * h * d * channels, data = raw.slice(from, (from += n)), t = new THREE.Data3DTexture(data, w, h, d);
-        t.format = channels === 4 ? THREE.RGBAFormat : THREE.RedFormat;
-        t.minFilter = t.magFilter = THREE.LinearFilter;
-        t.wrapS = t.wrapR = THREE.RepeatWrapping;
-        t.wrapT = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
-        t.unpackAlignment = 1;
-        if (name === 'fine') this.beam.fine = data;
-        await pour(this.renderer, t, data, name === 'field' ? this.beam : undefined);
-        this.uniforms[name].value = t;
-      };
-      await next('field', 384, 128, 384, 1);
-      await next('fine', 96, 96, 96, 1, true);
-      await next('gaps', 192, 64, 192, 1);
-      await next('shape', 192, 64, 192, 4);
+      try {
+        let from = 0;
+        const next = async (name: string, w: number, h: number, d: number, channels: number, repeat = false): Promise<void> => {
+          const n = w * h * d * channels;
+          // Only `fine` (0.9 MB) is retained on CPU for CloudBeam; upload the other volumes directly from `raw`.
+          const data = name === 'fine' ? raw.slice(from, (from += n)) : raw.subarray(from, (from += n));
+          const t = new THREE.Data3DTexture(data, w, h, d);
+          t.format = channels === 4 ? THREE.RGBAFormat : THREE.RedFormat;
+          t.minFilter = t.magFilter = THREE.LinearFilter;
+          t.wrapS = t.wrapR = THREE.RepeatWrapping;
+          t.wrapT = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
+          t.unpackAlignment = 1;
+          if (name === 'fine') this.beam.fine = data;
+          await pour(this.renderer, t, data, name === 'field' ? this.beam : undefined);
+          this.uniforms[name].value = t;
+        };
+        await next('field', 384, 128, 384, 1);
+        await next('fine', 96, 96, 96, 1, true);
+        await next('gaps', 192, 64, 192, 1);
+        await next('shape', 192, 64, 192, 4);
+      } finally {
+        free(raw);
+      }
       this.state = 'here';
     } catch (e) {
       this.state = 'failed';

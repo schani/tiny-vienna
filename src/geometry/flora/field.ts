@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { free } from '../../render/free';
 import type { Area, DetailView, Ring } from '../../render/detail';
 import { WIDE } from './format';
 import type { Grown, Lists } from './flora.worker';
@@ -391,14 +392,23 @@ export class Field extends THREE.LOD {
       t.internalFormat = 'RGBA32UI';
       t.needsUpdate = true;
       // the graphics card has them now
-      t.onUpdate = () => (t.image = { data: null as unknown as Uint32Array, width: t.image.width, height: t.image.height });
+      t.onUpdate = () => {
+        free(data);
+        t.image = { data: null as unknown as Uint32Array, width: t.image.width, height: t.image.height };
+      };
       renderer.initTexture(t);
       return t;
     };
     flora.uShoots.value = texture(shoots);
     flora.uPoints.value = texture(points);
-    wind.uJoints.value = new THREE.DataTexture(joints, WIDE, joints.length / 4 / WIDE, THREE.RGBAFormat, THREE.FloatType);
-    wind.uJoints.value.needsUpdate = true;
+    const jointsTex = new THREE.DataTexture(joints, WIDE, joints.length / 4 / WIDE, THREE.RGBAFormat, THREE.FloatType);
+    jointsTex.needsUpdate = true;
+    jointsTex.onUpdate = () => {
+      free(joints);
+      (jointsTex.image as { data: unknown }).data = null;
+    };
+    renderer.initTexture(jointsTex);
+    wind.uJoints.value = jointsTex;
     this.models = models;
     this.stands.forEach((_, i) => this.shape(i));
     this.trees.needsUpdate = true;

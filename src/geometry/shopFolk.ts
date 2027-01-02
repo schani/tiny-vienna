@@ -1,5 +1,7 @@
 import { rememberArt } from './shopArt';
 import * as THREE from 'three';
+import { release } from '../render/compact';
+import { free } from '../render/free';
 import { maybeGunzip, need } from '../need';
 import type { Answer, Ask } from './life/squeeze.worker';
 
@@ -233,12 +235,15 @@ async function loadCast(base: string): Promise<void> {
     const [vertices, count] = new Uint32Array(buf, offset, 2);
     offset += 8;
     const g = new THREE.InstancedBufferGeometry();
-    const data = new THREE.InterleavedBuffer(new Int16Array(buf, offset, vertices * 8), 8);
+    const data = new THREE.InterleavedBuffer(new Int16Array(buf.slice(offset, offset + vertices * 16)), 8);
     g.setAttribute('position', new THREE.InterleavedBufferAttribute(data, 3, 0));
     g.setAttribute('normal', new THREE.InterleavedBufferAttribute(data, 3, 3, true));
     g.setAttribute('uv', new THREE.InterleavedBufferAttribute(data, 2, 6));
     offset += vertices * 16;
-    g.setIndex(new THREE.BufferAttribute(new Uint16Array(buf, offset, count), 1));
+    const idx = new THREE.BufferAttribute(new Uint16Array(buf.slice(offset, offset + count * 2)), 1);
+    g.setIndex(idx);
+    release(g.getAttribute('position'));
+    release(idx);
     offset += count * 2;
     for (const key of ['anchor', 'facing', 'opening', 'pose']) {
       const n = key === 'facing' ? 3 : 4;
@@ -249,6 +254,7 @@ async function loadCast(base: string): Promise<void> {
     stage.add(mesh);
     cast.push(g);
   }
+  free(new Uint8Array(buf));
 }
 
 const SIDE = 2048, MANY = 2;

@@ -1,5 +1,7 @@
 import { WALKER_LIGHT } from '../passageLight';
 import { sharedFile } from '../../sharedFile';
+import { free } from '../../render/free';
+import { release as releaseAttr } from '../../render/compact';
 import { need } from '../../need';
 import * as THREE from 'three';
 import { mark } from '../../render/shading';
@@ -314,6 +316,10 @@ const gridOf = (data: Uint32Array): THREE.DataTexture => {
   const t = new THREE.DataTexture(full, WIDE, h, THREE.RGBAIntegerFormat, THREE.UnsignedIntType);
   t.internalFormat = 'RGBA32UI';
   t.needsUpdate = true;
+  t.onUpdate = () => {
+    free(full);
+    (t.image as { data: unknown }).data = null;
+  };
   return t;
 };
 
@@ -378,8 +384,12 @@ export async function loadCitizens(base: string, walking = false): Promise<void>
         }
       }
       uniforms.uFolk.value = gridOf(whole);
+      free(whole);
       old.dispose();
-      triangles = new THREE.BufferAttribute(new Uint16Array(data, 4 + n + table.corners * 16, table.indices), 1);
+      triangles = new THREE.BufferAttribute(new Uint16Array(data, 4 + n + table.corners * 16, table.indices).slice(), 1);
+      releaseAttr(triangles);
+      free(new Uint8Array(data));
+      shapes = null;
     };
     const most = Math.max(...table.people.map((p, i) => (table.people[i + 1]?.first ?? table.corners) - p.first));
     places = new THREE.BufferAttribute(new Uint8Array(most * 4), 4);

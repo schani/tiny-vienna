@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { free } from '../../render/free';
 import catalogue from './models.json';
 import type { Head, Model } from './format';
 import type { Answer, Ask, Lists } from './flora.worker';
@@ -55,7 +56,10 @@ function fetchAll(renderer: THREE.WebGLRenderer, base: string) {
     t.anisotropy = repeat ? 8 : 2;
     t.needsUpdate = true;
     // the graphics card has them now
-    t.onUpdate = () => (t.mipmaps = mipmaps.map(({ width, height }) => ({ data: new Uint8Array(0), width, height })) as unknown as ImageData[]);
+    t.onUpdate = () => {
+      for (const m of mipmaps) free(m.data);
+      t.mipmaps = mipmaps.map(({ width, height }) => ({ data: new Uint8Array(0), width, height })) as unknown as ImageData[];
+    };
     return t;
   };
   const pictures = Promise.all([
