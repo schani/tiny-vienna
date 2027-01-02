@@ -316,6 +316,41 @@ for (const [name, x, z, az] of JUMPS) {
   sentRun.length = 0;
   bRun.background(false, new Set([grabenSub6]), new Map([[grabenSub6, [grabenSub6.id]]]), () => true);
   assert.deepEqual(sentRun[0]?.first, [grabenSub6.id], 'revisiting an evicted piece after successful fast-first must use fast-first again, not a slow full build');
+
+  // Post-opening jump & run worker reservation (reproduces 5633 run-graben 13 coarse frames & slower jumps):
+  // (a) 30..80 m lookahead fast-first builds (-180..-120) must NOT fill all 4 workers (leave >=1 idle for sudden jumps/unwraps),
+  // (b) out-of-view shipped unwraps (o=4100) must dispatch ahead of 30..80 m lookahead builds so shipped quarters are landed before run-graben,
+  // (c) <=30 m fast-first builds (-600) must NEVER wait behind out-of-view shipped unwraps (o=4100).
+  const bJump = new Builders();
+  const sentJump = [];
+  bJump.list = [0, 1, 2, 3].map((id) => ({
+    at: new Set(), owes: new Set(), heavy: false, builds: 0,
+    worker: { postMessage: (j) => sentJump.push({ worker: id, n: j.n, do: j.do, id: j.work?.id ?? j.key }) },
+  }));
+  bJump.most = 4;
+  const lookA = { id: 'houses lookA', kind: 'houses', records: [], box: [50, 50, 114, 114] };
+  const lookB = { id: 'houses lookB', kind: 'houses', records: [], box: [60, 60, 124, 124] };
+  const lookC = { id: 'houses lookC', kind: 'houses', records: [], box: [70, 70, 134, 134] };
+  const lookD = { id: 'houses lookD', kind: 'houses', records: [], box: [80, 80, 144, 144] };
+  const near30 = { id: 'houses near30', kind: 'houses', records: [], box: [-10, -10, 10, 10] };
+  const farUnwrap = { id: 'houses -1 -2 / -1 -3 / -1 -6', kind: 'houses', records: [], box: [-96, -411, -7, -310] };
+  bJump.make(lookA, () => -180, true, Promise.resolve());
+  bJump.make(lookB, () => -160, true, Promise.resolve());
+  bJump.make(lookC, () => -140, true, Promise.resolve());
+  bJump.make(lookD, () => -120, true, Promise.resolve());
+  bJump.make(near30, () => -590, true, Promise.resolve());
+  await new Promise((r) => setImmediate(r));
+  void bJump.ask({ do: 'unwrap', n: 950, work: farUnwrap, have: [], blob: new Blob(), common: null }, () => 4100);
+  bJump.background(false, new Set([lookA, lookB, lookC, lookD, near30]), new Map([
+    [near30, [near30.id]], [lookA, [lookA.id]], [lookB, [lookB.id]], [lookC, [lookC.id]], [lookD, [lookD.id]],
+  ]), () => true);
+  // First dispatched must be near30 (<=30m beats far unwrap), second must be farUnwrap (far unwrap beats 30..80m lookahead),
+  // and at least 1 worker must stay free of >30m lookahead builds!
+  assert.equal(sentJump[0]?.id, near30.id, '<=30m near build must dispatch before far shipped unwrap');
+  assert.equal(sentJump[1]?.id, farUnwrap.id, 'out-of-view shipped unwrap must dispatch ahead of 30..80m lookahead builds');
+  const lookCount = sentJump.filter((s) => s.id.startsWith('houses look')).length;
+  assert(lookCount <= 2, `30..80m lookahead builds must keep at least 1 worker idle (dispatched ${lookCount} alongside near30 on 4 workers)`);
+  assert(bJump.list.filter((w) => !w.owes.size).length >= 1, 'at least 1 worker must remain free for sudden jumps/unwraps while 30..80m lookahead builds run');
 }
 
 // 4. Post-opening Sections.focus & look: never treat 145 m prefetch as urgent
@@ -355,6 +390,24 @@ for (const [name, x, z, az] of JUMPS) {
   assert(!bgArgs.needed.has(sPrefetch.work), '145m prefetch piece must NOT be marked urgent needed');
   assert.deepEqual(bgArgs.keys.get(sNear.work), ['near-unkept'], 'unkept wall texture must NOT disable fast-first post-opening');
   assert.deepEqual(fineAsked, ['near-kept'], 'must hold off >30m kept fetches while <=30m kept pieces are pending');
+
+  // Landing queue priority: <=30m fine upload beats coarse landing, in-view coarse landing
+  // beats >30m fine upload, and out-of-view coarse landing beats behind-you 145m v1 fine upload.
+  const landOrder = [];
+  const pClose = mk('close-fine', sNear, [-5, -5, 5, 5], true);
+  const pMid = mk('mid-v0-fine', sNear, [35, -5, 45, 5], true);
+  const pBack = mk('back-v1-fine', sPrefetch, [90, -5, 110, 5], true);
+  const secLand = new Sections(builders, [sNear, sPrefetch], {
+    views: () => [v0, v1], land() {},
+    furnish: async (batch) => { for (const b of batch) landOrder.push(b.piece); },
+    hang: async () => {}, strip() {},
+  }, 1.6e8);
+  const nearLandOrd = secLand.landOrder(sNear);
+  const farLandOrd = secLand.landOrder(sPrefetch);
+  assert(secLand.rank(pClose) < nearLandOrd, `<=30m fine upload (${secLand.rank(pClose)}) must beat in-view coarse landing (${nearLandOrd})`);
+  assert(nearLandOrd < secLand.rank(pMid), `in-view coarse landing (${nearLandOrd}) must beat >30m fine upload (${secLand.rank(pMid)})`);
+  assert(secLand.rank(pMid) < farLandOrd, `in-cone v0 fine upload (${secLand.rank(pMid)}) must beat out-of-view coarse landing (${farLandOrd})`);
+  assert(farLandOrd < secLand.rank(pBack), `out-of-view coarse landing (${farLandOrd}) must beat 145m v1 fine upload (${secLand.rank(pBack)})`);
 }
 
 // 5. Real squares() & grounds() splits: every inner-city house section stays

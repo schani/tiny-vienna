@@ -253,12 +253,12 @@ export class Sections {
               if (e < minEdge) minEdge = e;
               if (needs(v0, p)) inFront = true;
             }
+            const nonHouse = section.work.kind === 'ground' || section.work.kind === 'shops' || section.work.kind === 'furniture';
             if (minEdge <= 30) {
-              const kindTie = section.work.kind === 'ground' ? 20 : section.work.kind === 'furniture' ? 15 : 0;
-              return -600 + (inFront ? 0 : 40) + kindTie + minEdge;
+              return (nonHouse ? -500 : -600) + (inFront ? 0 : nonHouse ? 20 : 40) + minEdge;
             }
             if (minEdge < Infinity) {
-              return (inFront ? -200 : 200) + minEdge + (section.work.kind === 'ground' ? 20 : 0);
+              return (inFront ? (nonHouse ? -100 : -200) : 200) + minEdge + (nonHouse && !inFront ? 20 : 0);
             }
           }
           return this.order(section) + (v0.near ? 0 : this.away(section) < HERE ? SOON : LATER);
@@ -270,7 +270,7 @@ export class Sections {
         await open;
         // the houses show the pictures that come with the shops
         if (section.work.kind === 'houses') await drawn;
-        await this.put(() => this.order(section), async () => {
+        await this.put(() => this.landOrder(section), async () => {
           const { group, materials, pictures } = document.body.classList.contains('on-foot') ? await unpackOnFoot(b.parcel) : unpack(b.parcel);
           for (const p of pictures) this.walls.set(p, [...(this.walls.get(p) ?? []), section]);
           if (b.files) for (const [key, file] of Object.entries(b.files)) this.files.set(key, file);
@@ -392,6 +392,11 @@ export class Sections {
   /** what is in view first, from the middle outwards; beyond the immediate view, by projected size on screen in the line of sight first */
   private order(s: Section): number {
     return sectionOrder(s, this.host.views());
+  }
+  /** Landing queue priority for a coarse section: after <=30 m fine uploads (-8000), ahead of >30 m (if in-view) and behind-you v1 145 m fine uploads (if out-of-view). */
+  private landOrder(s: Section): number {
+    const o = this.order(s);
+    return o < 1000 ? o - 7000 : -4500 + Math.min(400, o * 0.05);
   }
 
   /** For parts that come with the site: 0 the city opens with it, 1 the view shows it, 2 neither; and what comes before what. `first`: the area that is enough to open. */

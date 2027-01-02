@@ -252,7 +252,7 @@ export class Builders {
       const orders = waiting.map(({ ask, order }) => {
         if (ask.do === 'unwrap') {
           const o = order();
-          return view ? o - 12000 : o < 1000 ? o - 10000 : -50 + o * 0.01;
+          return view ? o - 12000 : o < 1000 ? o - 10000 : -400 + o * 0.01;
         }
         if (view && ask.do === 'build') {
           if (!ask.spare) return view.missing.has(ask.work) ? order() - (ask.work.kind === 'landmark' ? 500 : 0) : Infinity;
@@ -276,14 +276,18 @@ export class Builders {
           const o = order();
           if (o >= 1000) {
             // Do not let faraway unshipped outer-city builds starve near pieces, incoming shipped unwraps, or sudden jumps/runs.
-            if (this.needed.size > 0 || (!!this.shipment && !this.shipment.quiet)) return Infinity;
+            if (this.needed.size > 0 || waiting.some((j) => j.ask.do === 'unwrap') || (!!this.shipment && !this.shipment.quiet)) return Infinity;
             if (crew.length >= 2 && idle.length <= 1) return Infinity;
             // While moving, run at most one faraway outer-city build so the remaining workers stay ready for running ahead and jumps.
             if (!this.still && crew.length >= 2 && idle.length < crew.length) return Infinity;
           }
           return o;
         }
-        return order();
+        const o = order();
+        // Post-opening >30 m lookahead builds keep 1 worker free when >= 2 exist so sudden jumps,
+        // <=30 m builds, fine reads, and shipped unwraps never wait behind 60–80 m builds.
+        if (!view && ask.do === 'build' && ((o > -450 && o < 0) || (o >= 200 && o < 1000)) && crew.length >= 2 && idle.length <= 1) return Infinity;
+        return o;
       });
       const urgentFine = waiting.some(({ ask }, i) => ask.do === 'fine' && orders[i] < -7000);
       // During opening, keep one idle worker free for incoming coarse unwraps only while shipped parts are waiting or in flight.
