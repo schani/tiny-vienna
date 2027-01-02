@@ -41,7 +41,7 @@ export function chair(k: Kit, p: Spot) {
       const a = (i * Math.PI) / 2 + 0.7854,
         u = Math.cos(a),
         v = Math.sin(a);
-      k.rod('metal', 0xc8b89b, x + 0.224 * u, 0.007, z + 0.224 * v, x + 0.135 * u, 0.674, z + 0.135 * v, 0.013);
+      k.rod('metal', 0xc9c6bb, x + 0.224 * u, 0.007, z + 0.224 * v, x + 0.135 * u, 0.674, z + 0.135 * v, 0.013);
     }
     return;
   }
@@ -50,9 +50,9 @@ export function chair(k: Kit, p: Spot) {
     const c = [0x67392e, 0xa33a24, 0xba822d, 0x5b402d, 0x734025][Math.floor(-x * 1.28 + 2 * s) % 5];
     k.box('metal', 0x322c28, x, 0.032, z, 0.49, 0.064, 0.48, 0.012);
     k.box('leather', c, x, 0.228, z, 0.56, 0.345, 0.52, 0.061);
-    k.box('leather', c, x, 0.426, z + s * 0.026, 0.416, 0.068, 0.446, 0.033);
-    for (const a of [-1, 1]) k.box('leather', c, x + 0.248 * a, 0.533, z + s * 0.019, 0.086, 0.35, 0.461, 0.042);
-    k.box('leather', c, x, 0.574, z - s * 0.243, 0.58, 0.414, 0.112, 0.055);
+    k.box('leather', c, x, 0.426, z + s * 0.026, 0.45, 0.068, 0.466, 0.023);
+    for (const a of [-1, 1]) k.box('leather', c, x + 0.253 * a, 0.546, z + s * 0.021, 0.055, 0.354, 0.478, 0.013);
+    k.box('leather', c, x, 0.574, z - s * 0.243, 0.56, 0.414, 0.06, 0.016);
     return;
   }
   const hide = k.lift ? 0x858745 : wine(k);

@@ -3,6 +3,7 @@ import type { Context } from '../types';
 import { menus } from './menu';
 import { panels } from './panels';
 import { sill } from './sill';
+import { contact } from './contact';
 import { Kit } from './kit';
 import { room, chair, table } from './dining';
 import { counter } from './bar';
@@ -11,7 +12,7 @@ import { tables, seats, level, centre } from './plan';
 export { free, posts, seats } from './plan';
 
 export async function build(ctx: Context) {
-  const k = new Kit();
+  const k = new Kit(await contact(ctx.checkpoint));
   // Mortar continues under the reveal around each stone and across the threshold.
   k.box('stone', 0x938775, 0, -0.031, -2.355, 31.7, 0.052, 14.89);
   for (let i = 0; i <= 54; i++) {
@@ -90,5 +91,6 @@ export function dispose(group: T.Group) {
     if ('map' in m) (m.map as T.Texture | null)?.dispose();
     m.dispose();
   });
+  group.userData.contact.dispose();
   group.clear();
 }

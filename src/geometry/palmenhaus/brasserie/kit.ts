@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { reflected, oakGrain, patina, upholstery } from './finish';
+import { barFinish, barRim, reflected, oakGrain, patina, upholstery } from './finish';
 import { centre, floor } from './plan';
 
 type Finish = 'oak' | 'leather' | 'metal' | 'lacquer' | 'stone' | 'light' | 'glass' | 'opal' | 'linen' | 'top';
@@ -38,7 +38,8 @@ export class Kit {
     this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0;
     return this.seed / 4294967296;
   }
-  constructor() {
+  constructor(private contact: T.DataTexture) {
+    this.group.userData.contact = contact;
     this.group.position.set(centre, floor, 0);
     this.group.name = 'Palmenhaus Brasserie';
     this.group.userData.dusk = this.night;
@@ -60,6 +61,8 @@ export class Kit {
     // Keep the sun, environment and shadow maps of the main renderer.
     mat.onBeforeCompile = (s) => {
       s.uniforms.brDusk = this.night;
+      const ground = f === 'oak' || f === 'stone';
+      if (ground) s.uniforms.brContact = { value: this.contact };
       s.vertexShader =
         'varying vec3 brAt, brEye; varying vec2 brUV;\n' +
         s.vertexShader.replace(
@@ -67,6 +70,7 @@ export class Kit {
           '#include <project_vertex>\n brUV=uv; brAt=(instanceMatrix*vec4(transformed,1.)).xyz; brEye=transpose(mat3(modelMatrix))*(cameraPosition-modelMatrix[3].xyz);',
         );
       s.fragmentShader =
+        (ground ? 'uniform sampler2D brContact;\n' : '') +
         'varying vec3 brAt, brEye; varying vec2 brUV; uniform float brDusk;\n' +
         s.fragmentShader.replace(
           '#include <opaque_fragment>',
@@ -80,13 +84,18 @@ export class Kit {
         vec2 lamp = vec2(mod(q.x+1.875,3.75)-1.875,abs(q.z-1.57)-1.88);
         float pool = 1./(1.+.75*dot(lamp,lamp)+.12*pow(abs(q.y-2.7),2.));
         // Light reflected from limestone in the sun, then local fittings at dusk.
-        float brBounce=.068*(1.-brDusk)*smoothstep(-8.,3.,q.z);
-        float brWarm=(.09+brDusk)*(.185*bar+.115*shelf+.23*pool);
+        float brBounce=.017*(1.-brDusk)*smoothstep(-8.,3.,q.z);
+        float brWarm=(.09+brDusk)*(.415*bar+.25*shelf+.19*pool);
         outgoingLight+=diffuseColor.rgb*(vec3(1.,.81,.58)*brBounce+
           vec3(1.,.72,.52)*brWarm*(1.-.62*metalnessFactor));
         ${f === 'linen' ? 'outgoingLight+=diffuseColor.rgb*vec3(.37,.33,.26)*(1.-brDusk);' : ''}
         ${f === 'light' ? 'outgoingLight=diffuseColor.rgb*mix(.47,1.1,brDusk)*mix(1.,.159,step(8.3,-q.z));' : ''}
         ${f === 'oak' ? oakGrain : f === 'stone' ? patina : f === 'top' ? reflected : f === 'leather' ? upholstery : ''}
+        ${f === 'oak' || f === 'lacquer' ? barFinish : ''}
+        ${f === 'metal' || f === 'glass' ? barRim : ''}
+        ${f === 'lacquer' ? 'if(q.z < -7.97 && q.y>1.12 && q.y<2.5) outgoingLight+=diffuseColor.rgb*vec3(1.38,1.24,.87)*(.12+brDusk);' : ''}
+        ${f === 'oak' ? 'if(q.z < -8.18 && q.y>2.6 && abs(q.x)<8.52) outgoingLight+=diffuseColor.rgb*vec3(.16,.127,.078)*brDusk;' : ''}
+        ${ground ? 'if(abs(q.y)<.007||abs(q.y-2.89)<.003) outgoingLight*=texture2D(brContact,(q.xz+vec2(16.,10.))/vec2(32.,16.)).r;' : ''}
         #include <opaque_fragment>`,
         );
     };

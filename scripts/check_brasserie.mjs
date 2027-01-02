@@ -57,6 +57,13 @@ for (let i = -460; i < 90; i++) {
 }
 assert.equal(last, floor + room.loft);
 const group = await room.build({ checkpoint: async () => {} });
+const contact = group.userData.contact;
+let released = false;
+contact.addEventListener('dispose', () => (released = true));
+const visibility = (x, z) =>
+  contact.image.data[Math.floor((z + 10) * 24) * contact.image.width + Math.floor((x + 16) * 24)];
+assert.ok(visibility(0, 1.5) > 240, 'unobstructed entrance');
+for (const t of tables) assert.ok(visibility(t.x, t.z) < 24, 'contact directly below pedestal');
 room.update(group, 123, 1);
 let instances = 0,
   triangles = 0,
@@ -117,3 +124,4 @@ room.update(group, 126, 0, centre, 3, 5);
 assert.ok(near.visible && !far.visible);
 room.dispose(group);
 assert.equal(group.children.length, 0);
+assert.ok(released);

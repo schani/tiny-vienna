@@ -7,7 +7,7 @@ export async function counter(k: Kit, checkpoint: () => Promise<void>) {
   k.box('oak', oak, 0, 0.53, -6.24, 16.77, 0.99, 0.612, 0.017);
   k.box('metal', gold, 0, 1.038, -6.22, 16.9, 0.041, 0.853, 0.01);
   k.box('lacquer', 0x753e24, 0, 1.084, -6.22, 16.92, 0.064, 0.87, 0.018);
-  for (const y of [0.105, 0.963]) k.box('light', 0xffe8cc, 0, y, -5.928, 16.68, 0.024, 0.028);
+  for (const y of [0.049, 0.963]) k.box('light', 0xffe8cc, 0, y, -5.928, 16.68, 0.032, 0.028);
   k.rod('metal', gold, -8.37, 0.185, -5.724, 8.37, 0.185, -5.724, 0.025);
   for (let i = -8; i <= 8; i++) {
     k.rod('metal', gold, i, 0.185, -5.724, i, 0.185, -5.95, 0.02);
@@ -66,19 +66,20 @@ export async function counter(k: Kit, checkpoint: () => Promise<void>) {
       }
   }
   for (const x of [-5.8, 2.3]) {
-    k.cyl('metal', gold, x, 1.34, -6.35, 0.047, 0.448);
-    k.rod('metal', gold, x - 0.43, 1.536, -6.35, x + 0.43, 1.536, -6.35, 0.041);
+    k.cyl('metal', steel, x, 1.34, -6.35, 0.047, 0.448);
+    k.rod('metal', steel, x - 0.43, 1.536, -6.35, x + 0.43, 1.536, -6.35, 0.041);
     for (let j = -2; j <= 2; j++) {
       k.rod('metal', steel, x + j * 0.175, 1.53, -6.34, x + j * 0.175, 1.411, -6.453, 0.021);
       k.cyl('oak', 0x281914, x + j * 0.175, 1.593, -6.35, 0.018, 0.107);
     }
   }
+  if (typeof document !== 'undefined') tapBadges(k.group);
   // Dark suspension wire across the back arcade, without projecting outriggers.
   k.rod('metal', 0x463f37, -15.85, 5.69, -6.1, 15.85, 5.69, -6.1, 0.012);
   for (let i = -5; i <= 5; i++) {
     const x = i * 1.5;
     k.cyl('metal', 0x453224, x, 4.071, -6.1, 0.006, 3.27);
-    k.cyl('light', 0xffe4b8, x, 2.331, -6.1, 0.021, 0.081);
+    k.cyl('light', 0xffe4b8, x, 2.191, -6.1, 0.018, 0.355);
     k.hoop(0xc3a678, x, 1.895, -6.1, 0.079);
     k.cyl('metal', 0x746453, x, 2.411, -6.1, 0.032, 0.086);
     k.cyl('glass', 0xffdbad, x, 2.18, -6.1, 0.079, 0.574, 1, 20);
@@ -123,11 +124,46 @@ function wineLabels(group: T.Group, poses: T.Matrix4[][]) {
     map.colorSpace = T.SRGBColorSpace;
     const labels = new T.InstancedMesh(
       new T.CylinderGeometry(0.037, 0.037, 0.083, 6, 1, true, -1.19, 2.38),
-      new T.MeshStandardMaterial({ map, roughness: 0.71 }),
+      new T.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0x997e59, roughness: 0.71 }),
       poses[i].length,
     );
     poses[i].forEach((m, j) => labels.setMatrixAt(j, m));
     labels.receiveShadow = true;
     group.add(labels);
+  }
+}
+
+// Draught beers listed in the operator’s Getraenke-2-Mai-2025-de.pdf.
+function tapBadges(group: T.Group) {
+  const beers = [
+    ['Ottakringer', 'Wiener Spezial'],
+    ['Ottakringer', 'Rotes Zwickl'],
+    ['Schremser', 'Pils'],
+  ];
+  for (const [i, [brewery, beer]] of beers.entries()) {
+    const badge = document.createElement('canvas');
+    badge.width = badge.height = 192;
+    const c = badge.getContext('2d')!;
+    c.fillStyle = '#cfa55b';
+    c.fillRect(0, 0, 192, 192);
+    c.fillStyle = ['#482c18', '#791e21', '#2a4630'][i];
+    c.beginPath();
+    c.arc(96, 96, 85, 0, 2 * Math.PI);
+    c.fill();
+    c.fillStyle = '#fff1bc';
+    c.textAlign = 'center';
+    c.font = 'bold 25px Georgia,serif';
+    c.fillText(brewery, 96, 91, 153);
+    c.font = '21px Georgia,serif';
+    c.fillText(beer, 96, 121, 141);
+    const map = new T.CanvasTexture(badge);
+    map.colorSpace = T.SRGBColorSpace;
+    const m = new T.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xae8652, roughness: 0.23 });
+    const positions = [];
+    for (const x of [-5.8, 2.3])
+      for (let j = -2; j <= 2; j++) if ((j + 2 + (x < 0 ? 0 : 1)) % 3 === i) positions.push(x + j * 0.175);
+    const mesh = new T.InstancedMesh(new T.CircleGeometry(0.067, 24), m, positions.length);
+    positions.forEach((x, j) => mesh.setMatrixAt(j, new T.Matrix4().makeTranslation(x, 1.605, -6.328)));
+    group.add(mesh);
   }
 }

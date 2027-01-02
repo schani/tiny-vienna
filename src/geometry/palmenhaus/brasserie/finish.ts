@@ -47,7 +47,7 @@ export const patina = `
     float brWear=smoothstep(.94,1.,sin(brScratch))*(1.-smoothstep(.3,2.,fwidth(brScratch)));
     float brDirt=1.-smoothstep(.001,.0045,abs(q.y+.005));
     outgoingLight*=1.+.048*brFlaw-.122*brPath*(1.+brWear)-.22*brDirt;
-    outgoingLight+=brDusk*bar*vec3(.14,.024,.008);
+    outgoingLight+=brDusk*bar*vec3(.39,.074,.019);
   }
 `;
 
@@ -61,6 +61,32 @@ export const upholstery = `
   float brRoll=1.-smoothstep(.02,.19,brEdge);
   float brFold=sin(187.*(q.x+q.y+q.z)+sin(q.z*83.)+brEdge*14.);
   float brFade=1.-smoothstep(.009,.06,brFoot);
-  outgoingLight*=1.+brRoll*(.14+brFade*(.08*brFold-.39*brPiping));
-  outgoingLight+=vec3(.017,.011,.007)*brRoll*(1.-.85*brDusk);
+  outgoingLight*=1.+brRoll*(.04+brFade*(.012*brFold-.12*brPiping));
+  outgoingLight+=vec3(.004,.003,.002)*brRoll*(1.-.85*brDusk);
+`;
+
+// Reflect the row of pendants against the polished bar and the matching
+// panels behind the bottles. The mirror image follows the viewer.
+export const barFinish = `
+  if(q.z < -5.77 && abs(q.x)<8.55){
+    vec3 brV=q-brEye;
+    vec3 brMirror=q.y>2.6 ? vec3(brV.xy,-brV.z):vec3(brV.x,-brV.y,brV.z);
+    float brT=q.y>2.6 ? (-6.1-q.z)/max(.001,brMirror.z):(2.19-q.y)/max(.001,brMirror.y);
+    vec3 brImage=q+brMirror*brT;
+    vec2 brOff=vec2(mod(brImage.x+.75,1.5)-.75,q.y>2.6?(brImage.y-2.19)*.42:brImage.z+6.1);
+    float brSpot=1.-smoothstep(.01,.18,length(brOff));
+    outgoingLight+=vec3(1.,.62,.31)*brDusk*brSpot*(q.y>2.6?.042:.29)*step(abs(brImage.x),7.62);
+  }
+`;
+
+// Strip lights form narrow highlights on the stool legs, taps and glass.
+export const barRim = `
+  if(q.z < -4.74 && abs(q.x)<8.58 && q.y<2.52){
+    vec3 brView=normalize(vViewPosition);
+    float brN=clamp(dot(normal,brView),0.,1.);
+    float brRim=pow(1.-brN,3.);
+    float brStrip=pow(max(0.,1.-abs(brN-.79)),22.);
+    float brTube=smoothstep(1.87,2.28,q.y)*step(-6.2,q.z);
+    outgoingLight+=vec3(1.,.78,.48)*brDusk*(.039+.32*brRim+.46*brStrip+brTube*.39);
+  }
 `;
