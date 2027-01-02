@@ -496,16 +496,6 @@ function pavilion(p: Part, g: Glass, butterflies: boolean) {
 // ---------------------------------------------------------------- the low glass wings
 
 const RIDGE = WING[WING.length - 1];
-// The first piece above the transom is about a metre long. Subdivide its
-// straight chord as installed, preserving the rib and the glazed return.
-const wingLights: Pt2[] = [];
-for (let i = 2; i < WING.length - 1; i++) {
-  const [z, y] = WING[i], [v, h] = WING[i + 1];
-  const n = i === 2 ? 3 : i < 6 ? 2 : 1;
-  for (let j = 0; j < n; j++) wingLights.push([z + (v - z) * j / n, y + (h - y) * j / n]);
-}
-wingLights.push(RIDGE);
-
 /** The panes in the bottom register pivot about their upper edge. At the
  * ventilator the brass stay bridges the gap between frame and sash. */
 function ventBay(p: Part, g: Glass, x0: number, x1: number) {
@@ -613,34 +603,41 @@ function butterflyCove(p: Part, g: Glass, a: number, b: number, ribs: number[]) 
   }
 }
 
-/** The long edges overlap on the outside of the roof. Put the edge 4 mm
- * clear of the course below and lap by 32 mm. The bars carry the ends. */
+/** One pane grid on both faces of the roof. The UV unit is the spacing of
+ * the laps. Negative v distinguishes the vaulted lights from flat windows.
+ * A single curved sheet carries the small changes of normal at the edges. */
 function lappedLights(p: Part, g: Glass, a: number, b: number, section: Pt2[], cols: number) {
+  const grid = 2 * cols;
+  let row = 16;
+  const offset = Math.round(a * 4);
   for (let i = 0; i + 1 < section.length; i++) {
     const [z, y] = section[i], [v, h] = section[i + 1];
     const d = Math.hypot(v - z, h - y);
-    for (let j = 0; j < cols; j++) {
-      const x = a + (b - a) * j / cols, u = a + (b - a) * (j + 1) / cols;
-      const seed = Math.sin(x * 51 + i * 7);
-      // The lower edge bows down between the bars. Both sides use the
-      // same transparent triangles, including the overlapping strip.
-      const lip = (t: number): V3 => {
-        const fall = 0.029 + (0.026 + 0.007 * seed) * 4 * t * (1 - t);
-        const depth = 0.006 + 0.003 * seed;
-        return [x + t * (u - x), y - (fall * (h - y) + depth * (v - z)) / d,
-          z + (depth * (h - y) - fall * (v - z)) / d];
-      };
-      const mid = (x + u) / 2, left = lip(0), low = lip(0.5), right = lip(1);
-      // Negative UV identifies both halves of one pane for the lime wash.
-      g.quad(left, low, [mid, h, v], [x, h, v], seed, -1, seed, -1);
-      g.quad(low, right, [u, h, v], [mid, h, v], seed, -1, seed, -1);
-      if (j) p.limb(IRON, [x, y, z], [x, h, v], 0.028, 0.028, 4);
-      const edge = (pt: V3): V3 => [pt[0], pt[1] + 0.013 * (h - y) / d, pt[2] + 0.013 * (v - z) / d];
-      p.detail(0.009, () => {
-        p.quad('#bac4bf', left, low, edge(low), edge(left));
-        p.quad('#bac4bf', low, right, edge(right), edge(low));
-      });
+    const next = row + d / 0.3;
+    g.quad([a, y, z], [b, y, z], [b, h, v], [a, h, v], offset, -row, offset + grid, -next);
+    row = next;
+    for (let j = 1; j < cols; j++) {
+      const x = a + (b - a) * j / cols;
+      p.limb(IRON, [x, y, z], [x, h, v], 0.022, 0.022, 4);
     }
+  }
+  // Continuous rolled purlins on the inside of the vault. A web with
+  // flanges at both edges leaves the lower arris in shadow.
+  for (const t of [0.24, 0.52, 0.79]) {
+    const i = Math.round(t * (section.length - 1));
+    const [z, y] = section[i], [v, h] = section[i + 1], d = Math.hypot(v - z, h - y);
+    const at = (x: number, out: number, along: number): V3 =>
+      [x, y + (out * (v - z) + along * (h - y)) / d, z + (out * (y - h) + along * (v - z)) / d];
+    const course = (w: number, lo: number, hi: number) => {
+      const corners: Pt2[] = [[lo, -w], [lo, w], [hi, w], [hi, -w]];
+      for (let j = 0; j < 4; j++) {
+        const c = corners[j], f = corners[(j + 1) % 4];
+        p.quad(IRON, at(a, ...c), at(b, ...c), at(b, ...f), at(a, ...f), j === 2 ? 0.52 : 0.83);
+      }
+    };
+    course(0.067, 0.015, 0.04);
+    course(0.018, 0.04, 0.16);
+    course(0.059, 0.16, 0.188);
   }
 }
 
@@ -662,7 +659,7 @@ function wing(p: Part, g: Glass, lamp: Part, dir: 1 | -1) {
       g.sheet(x0, x1, WING.slice(0, 2), Math.round(w / 0.7), 0.7);
       g.sheet(x0, x1, WING.slice(1, 3), Math.round(w / 0.36), 0.9);
     }
-    lappedLights(p, g, x0, x1, wingLights, Math.round(w / 0.48));
+    lappedLights(p, g, x0, x1, WING.slice(2), Math.round(w / 0.48));
     for (const y of porch ? [3.2] : [1.02, 2.3, 3.2]) p.box(IRON, x0, x1, y - 0.07, y + 0.07, 2.6, 2.74);
     if (!porch) for (const i of range(3)) festoon(p, IRON, x0 + (w * i) / 3, x0 + (w * (i + 1)) / 3, 3.1, 0.24, 2.72, 0.09);
   }
@@ -673,6 +670,10 @@ function wing(p: Part, g: Glass, lamp: Part, dir: 1 | -1) {
     strap(p, IRON_DARK, x - 0.04, x + 0.04, WING, 0.37, -0.15);
     strap(p, IRON, x - 0.13, x + 0.13, WING, 0.045, 0.215);
     strap(p, IRON, x - 0.105, x + 0.105, WING, 0.038, -0.18);
+    if (dir > 0) {
+      strap(p, IRON, x - 0.057, x + 0.057, WING.slice(2), 0.14, -0.31);
+      strap(p, IRON, x - 0.14, x + 0.14, WING.slice(2), 0.047, -0.355);
+    }
     if (x > 32) continue; // domed instanced fasteners in exterior/fasteners.ts
     for (let k = 1; k < WING.length; k++) {
       const [z, y] = WING[k], [v, h] = WING[k - 1], l = Math.hypot(z - v, y - h);
@@ -1942,7 +1943,10 @@ function enamel(p: Part) {
       const up = Math.max(0, y - 2);
       const n = b.sub(a).cross(c.sub(a));
       if (dz > -5 && Math.hypot(dz + 6.55, up) < 9.32 &&
-          n.z * (dz + 6.55) + n.y * up < 0.25 * n.length()) p.tint[i] = ivory;
+          n.z * (dz + 6.55) + n.y * up < 0.25 * n.length()) {
+        p.tint[i] = ivory;
+        if (y > 3.2) p.light[i] *= 0.71;
+      }
       continue;
     }
     if (x + HALL > 27.8 && x + HALL < 43.65 && y > 0.7 && z > BACK - ARCH_Z) {
@@ -2016,6 +2020,7 @@ export function buildPalmenhaus(data: CityData, emissiveMaterials: THREE.MeshSta
   });
   glassMat.forceSinglePass = true;
   mark(glassMat, 'G_CLEAN', 'G_GLAZING');
+  glassMat.defines = { ...glassMat.defines, G_CONSERVATORY: '', USE_UV: '' };
   const placed = new Glass();
   placed.add(g, ORIGIN[0], 0.2 + RAISE, ORIGIN[1], TURN);
   const geo = new THREE.BufferGeometry();
@@ -2028,17 +2033,16 @@ export function buildPalmenhaus(data: CityData, emissiveMaterials: THREE.MeshSta
   for (let i = 0; i < g.pos.length; i += 18) {
     const x = g.pos[i], y = g.pos[i + 1], z = g.pos[i + 2];
     const tropical = x >= -66.6 && x < HALL - HALL_END && z > RIDGE[0];
-    const lap = g.uv[i / 3 * 2 + 1] === -1;
-    const seed = g.uv[i / 3 * 2];
+    const lap = g.uv[i / 3 * 2 + 1] <= -16;
     const washed = (tropical || (x > -1.1 && x < 32.15)) && y === 2.3 && z === 2.6;
     const rgb = lap ? sky : washed ? lime : clear;
-    const k = lap ? 0.94 + 0.06 * seed : 0.96 + 0.04 * Math.sin(23 * x + 7 * y);
+    const k = lap ? 0.87 : 0.96 + 0.04 * Math.sin(23 * x + 7 * y);
     for (let j = 0; j < 6; j++) {
       const t = (i / 3 + j) * 4;
       tones[t] = rgb.r * k;
       tones[t + 1] = rgb.g * k;
       tones[t + 2] = rgb.b * k;
-      tones[t + 3] = washed ? 0.62 : lap ? 0.51 + 0.087 * seed : 0.32;
+      tones[t + 3] = washed ? 0.62 : lap ? 0.51 : 0.32;
     }
   }
   geo.setAttribute('color', new THREE.BufferAttribute(tones, 4));
