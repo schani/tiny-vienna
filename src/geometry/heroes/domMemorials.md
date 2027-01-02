@@ -51,3 +51,9 @@ The small figures at the gate are substitutes posed against the frontal view. Th
 The broad relief follows disparities in the two wider views. On the close view, individual depth estimates for each figure, head and visible hand meet along traced contours. Corresponding features in the frontal views constrain their placement. The undersides, concealed backs, framing details and the scale of the bay are estimates. The trees, fence and individual stones are modelled along the measured outlines. The fine map holds the differences in slope and colour after mesh simplification. Its alpha channel records surface depth, keeping detail off the wrong side of an undercut.
 
 The bake reads a little-endian count of closed surfaces, followed for each by vertex and triangle counts (all uint32), positions in tenths of a millimetre (three int16), sRGB (three uint8) and triangle indices (three uint16).
+
+### Porch and canopy survey
+
+The shaded returns at the Riesentor are visible in [Donald Judge, Vienna 342, 18 July 2022](https://commons.wikimedia.org/wiki/File:18.7.22_Vienna_342_(52227001424).jpg) and [C.Stadler/Bwag, Wien – Stephansdom (3)](https://commons.wikimedia.org/wiki/File:Wien_-_Stephansdom_(3).JPG), both [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The two sunlit views put the porch near b* +21 and +15 respectively, with the lighter signs in the openings differing by about seven b* units between photographs. The pale signs provide an approximate check on white balance. The stone behind each figure continues down the reveal. Depths of 16–24 cm are estimates from the shadows and exposed sides.
+
+The bell-shaped fold over 78 follows Dguendel’s Epitaph 4 above. Its dark underside opens out towards the square. The front edge projects an estimated 56 cm and stands above the chase. The smaller hood over 81 uses the profile in Epitaph 7. The metal species and dimensions have not been verified on site.

@@ -9,11 +9,10 @@ import { buttress } from './domTowers';
 
 export const WEST = -32;
 const TAU = Math.PI * 2;
-/** cleaned stone of the west front, brown stone of the porch, its carvings, its blue-grey sheet */
-const [PALE, PORCH, CARVED, DIM, LEAD] = ['block:#b7b3ac', 'block:#968d80', '#a0978a', '#8a8175', 'sheet:#5d6b75'];
+/** cleaned stone of the west front, brown stone of the porch, its carvings, its weathered sheet */
+const [PALE, PORCH, CARVED, DIM, LEAD] = ['block:#b7b3ac', 'block:#968d80', '#a0978a', '#8a8175', 'sheet:#787570'];
 /** west window under the sky */
 const BLUE = 'glass:#3a7fb5';
-const NICHE = '#4c443a';
 /** copper as it goes in the rain of a century: brown, green in its seams */
 const PIPE = '#5d6259';
 
@@ -184,7 +183,22 @@ function riesentor(k: DomKit) {
 
 /** porch before the west wall, local z = 1.75 at its front */
 function porch(k: DomKit) {
-  k.pierced(PORCH, -5.55, 5.55, 0.2, 9.7, 1.75, [{ x: 0, y: 0.2, w: 4.7, h: 7.6, top: 'blunt', fill: null, splay: 0.36, deep: 0.6, lights: 1, hood: false, jamb: '#a89b86' }]);
+  // In the raking light of Donald Judge's 18 July 2022 view the
+  // upper figures stand under a narrow shaded soffit, the lions
+  // under a wider slab. Depths estimated from the lit returns.
+  const niches: Glazed[] = [
+    [-5.25, .56, 6.75, 1.42, .23], [-3.37, .42, 7.22, .98, .19],
+    [3.42, .9, 7.4, .68, .16], [4.98, .9, 6.98, 1.02, .18],
+    [-4.95, 1.13, 4.42, .78, .24], [4.95, 1.13, 4.42, .78, .24],
+  ].map(([x, w, y, h, deep]) => ({ x, w, y, h, deep, top: 'flat', splay: .012, jamb: PORCH, fill: null, hood: false }));
+  k.pierced(PORCH, -5.55, 5.55, 0.2, 9.7, 1.75, [
+    { x: 0, y: 0.2, w: 4.7, h: 7.6, top: 'blunt', fill: null, splay: 0.36, deep: 0.6, lights: 1, hood: false, jamb: '#a89b86' },
+    ...niches,
+  ]);
+  for (const { x, w, y, h, deep } of niches) {
+    const a = x - w / 2, b = x + w / 2, z = 1.75 - deep!;
+    k.quad(PORCH, [a, y, z], [b, y, z], [b, y + h, z], [a, y + h, z]);
+  }
   k.bars(CARVED, [{ p: outlineOf(2.76), w: 0.13, d: 0.1 }], 0, 0, 1.75);
   for (const s of [-1, 1]) {
     k.quad(PORCH, s < 0 ? [-5.55, 0.2, 0] : [5.55, 0.2, 1.75], s < 0 ? [-5.55, 0.2, 1.75] : [5.55, 0.2, 0], s < 0 ? [-5.55, 9.7, 1.75] : [5.55, 9.7, 0], s < 0 ? [-5.55, 9.7, 0] : [5.55, 9.7, 1.75]);
@@ -195,13 +209,12 @@ function porch(k: DomKit) {
     }
     // recess of a crouching lion: slab, colonnette
     const [a, b] = [Math.min(s * 4.38, s * 5.55), Math.max(s * 4.38, s * 5.55)];
-    k.box(NICHE, a, b, 4.42, 5.22, 1.75, 1.757);
     k.box(CARVED, a - 0.05, b + 0.03, 5.2, 5.3, 1.75, 2.12);
     k.box(CARVED, a - 0.02, b, 5.3, 5.36, 1.75, 2.07);
     k.solidLathe(CARVED, [[0.09, 4.42], [0.09, 4.48], [0.05, 4.53], [0.05, 5.02], [0.09, 5.1], [0.1, 5.2]], s * 5.02, 2, 8);
     // frieze of leaves beside the arch
     const [c, d] = [Math.min(s * 2.72, s * 5.58), Math.max(s * 2.72, s * 5.58)];
-    k.box(NICHE, c, d, 4.06, 4.36, 1.75, 1.8);
+    k.box(DIM, c, d, 4.06, 4.36, 1.75, 1.8);
     for (const y of [3.98, 4.34]) k.box(CARVED, c, d, y, y + 0.08, 1.75, 1.93);
     const L = d - c;
     const wave = Array.from({ length: 49 }, (_, i): V2 => [c + (L * i) / 48, 4.2 + Math.sin((i / 48) * TAU * 6) * 0.09]);
@@ -222,10 +235,8 @@ function porch(k: DomKit) {
       for (const e of [-1, 1]) { k.box('#565a52', px + e * 0.074, px + e * 0.1, y + 0.004, y + 0.04, pz - 0.012, pz + 0.012); k.ball('#4c4f49', [px + e * 0.088, y + 0.022, pz + 0.014], 0.008, 6); }
     }
   }
-  // recesses of the figures and beasts; the outer left one opens to the side as well
-  for (const [x, w, y, h] of [[-5.25, 0.56, 6.75, 1.42], [-3.37, 0.42, 7.22, 0.98], [3.42, 0.9, 7.4, 0.68], [4.98, 0.9, 6.98, 1.02]]) k.box(NICHE, x - w / 2, x + w / 2, y, y + h, 1.75, 1.757);
   // lean-to roof of sheet
-  k.box('#4a5057', -5.85, 5.85, 9.6, 9.78, 0, 2.2);
+  k.box('matt:#58544f', -5.85, 5.85, 9.6, 9.78, 0, 2.2);
   k.quad(LEAD, [-5.9, 9.78, 2.25], [5.9, 9.78, 2.25], [5.9, 10.35, 0.95], [-5.9, 10.35, 0.95]);
   k.quad(LEAD, [-3.2, 10.35, 0.95], [3.2, 10.35, 0.95], [2.7, 11.9, 0.02], [-2.7, 11.9, 0.02]);
   for (const s of [-1, 1]) {
@@ -233,7 +244,7 @@ function porch(k: DomKit) {
     k.tri(LEAD, [s * 3.2, 10.35, 0.95], [s * 2.7, s > 0 ? 10.75 : 11.9, 0.02], [s * 2.7, s > 0 ? 11.9 : 10.75, 0.02]);
     k.quad(LEAD, s < 0 ? [-5.9, 9.78, 0] : [5.9, 9.78, 2.25], s < 0 ? [-5.9, 9.78, 2.25] : [5.9, 9.78, 0], s < 0 ? [-5.9, 10.35, 0.95] : [5.9, 10.75, 0], s < 0 ? [-5.9, 10.75, 0] : [5.9, 10.35, 0.95]);
   }
-  for (let x = -5.6; x <= 5.7; x += 0.62) k.limb('#6d7b85', [x, 9.8, 2.25], [x, 10.37, 0.95], 0.02, 0.02, 4);
+  for (let x = -5.6; x <= 5.7; x += 0.62) k.limb('sheet:#807d77', [x, 9.8, 2.25], [x, 10.37, 0.95], 0.02, 0.02, 4);
 }
 /** pointed arch of the porch, hw wide each way, as an open line */
 const outlineOf = (hw: number): V2[] => Array.from({ length: 25 }, (_, i): V2 => {
@@ -279,7 +290,7 @@ export function westFront(k: DomKit) {
     for (const s of [-1, 1]) {
       const thick = (t: string, a: number, b: number, top: number, back: number, front: number) => k.box(t, Math.min(s * a, s * b), Math.max(s * a, s * b), 0.2, top, back, front);
       thick(PALE, 3.4, 13.4, 9.4, -6, -1.2);
-      thick(PORCH, 3.4, 5.42, 9.5, -1.2, 1.62);
+      thick(PORCH, 3.4, 5.42, 9.5, -1.2, 1.48); // behind the 24 cm lion recesses
     }
 
     for (const s of [-1, 1]) {

@@ -522,6 +522,10 @@ void main() {
     seam = 0.3 - seam;
     s.base *= 1.0 - 0.35 * ( 1.0 - smoothstep( 0.012 - soft, 0.012 + soft, seam ) ) * clamp( 0.024 / soft, 0.0, 1.0 );
     s.rough = 0.6; s.metal = 0.25;
+    // Dull folded sheet over the Riesentor, including the raised seams.
+    if ( P.x < -31.9 && abs( P.z - .8 ) < 6. && P.y > 9.5 && P.y < 12. ) {
+      s.rough = .83; s.metal = .09; s.polish = .025;
+    }
     // The folds of the low copper roofs retain a brown oxide. Streaks
     // run downhill between the seams, along the projected roof normal.
     if ( P.x > -10.0 && P.y < 10.0 && paint.g > 1.12 * paint.r ) {
@@ -571,6 +575,20 @@ void main() {
     s.rough = 0.72;
     s.base *= 1.0 + 0.3 * ( patch_.r - 0.5 );
     endless( s, 0.16, 0.25, 4.0 );
+  }
+
+  // The same daylight balance for the stone and the casts. Compare
+  // Bwag and Donald Judge in sun, using the paper signs as references.
+  if ( ( stone || stuff == MEMORIAL ) && P.x < -30. ) {
+    float west = 1. - smoothstep( -32., -30., P.x );
+    s.base *= mix( vec3( 1. ), vec3( .955, 1., 1.14 ), west );
+    // Vertical staining is strongest behind the projecting gutter,
+    // with short runs following the joints below the drip edge.
+    if ( P.x < -33.5 && abs( P.z - .8 ) < 5.56 && P.y < 9.7 ) {
+      float run = grit( vec3( P.z * 3.1, P.y * .33, P.x ), 1. ).r;
+      float fall = ( 1. - smoothstep( 0., 1.65, 9.7 - P.y ) );
+      s.base *= 1. - fall * ( .17 + .36 * run );
+    }
   }
 
   // weather

@@ -53,13 +53,18 @@ export const casts = new WeakSet<DomKit>();
 
 /** Cross-section of the copper sheet, from the chase in the masonry
  * to a folded drip and back underneath. Sweep in the plane of the wall. */
-function cap(k: DomKit, path: V2[], depth: number, tint: string) {
+function cap(k: DomKit, path: V2[], depth: number, tint: string, flare = 0) {
   const section: V2[] = [[-.006,.028],[.025,.027],[depth-.006,.007],[depth,.004],[depth+.002,-.015],
     [depth,-.021],[depth-.006,-.023],[depth-.01,-.019],[depth-.006,-.014],[depth-.006,0],[.025,.021],[-.006,.022]];
   const rings = path.map(([x,y], i) => {
     const a = path[Math.max(0,i-1)], b = path[Math.min(path.length-1,i+1)];
     const u = b[0]-a[0], v = b[1]-a[1], d = Math.hypot(u,v);
-    return section.map(([z,h]): V3 => [x-v*h/d,y+u*h/d,z]);
+    // The bell hoods open out from the stone towards the square.
+    // Their underside is visible even when looking almost straight on.
+    return section.map(([z,h]): V3 => {
+      const inset = flare * (1 - z/depth);
+      return [x * (1 - inset) - v*h/d, y - inset * Math.max(0,y-.6) + u*h/d, z];
+    });
   });
   for (let i=1; i<rings.length; i++) for (let j=0; j<section.length; j++) {
     const a = rings[i-1], b = rings[i], l = (j+1)%section.length;
@@ -143,7 +148,7 @@ export function chapelCover(k: DomKit, { id, h }: Stone) {
          [.608,1.59],[.747,1.461],[.839,1.313],[.898,1.088],[.931,.836],[.942,.59]]
       : [[0,1.735],[.08,1.713],[.176,1.62],[.248,1.492],[.372,1.387],[.555,1.32],[.701,1.246],
          [.801,1.151],[.85,1.027],[.884,.876],[.891,.731]];
-    cap(k,[...half.slice(1).reverse().map(([x,y]):V2=>[-x,y]),...half],.305,id===78?'sheet:#384945':'sheet:#41494a');
+    cap(k,[...half.slice(1).reverse().map(([x,y]):V2=>[-x,y]),...half],id===78 ? .56 : .48, id===78?'sheet:#384945':'sheet:#41494a', id===78 ? .128 : .08);
   }
 }
 

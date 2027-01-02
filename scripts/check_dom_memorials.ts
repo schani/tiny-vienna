@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Matrix4, Vector3 } from 'three';
+import { Matrix4, Ray, Vector3 } from 'three';
 import { OutKit } from '../src/geometry/dom/outKit';
 import { casts, bays, stones, wallInset, chapelCover } from '../src/geometry/heroes/domMemorials';
 import { westFront, WEST } from '../src/geometry/heroes/domWest';
@@ -16,6 +16,23 @@ const k = new OutKit();
 casts.add(k);
 westFront(k);
 const pieces = k.taken('front').pieces;
+// Measure actual stone behind the six sculptures. A dark panel on
+// the wall and a backup solid cutting through a recess both fail.
+const pockets = [[-5.25,7.46,.23],[-3.37,7.71,.19],[3.42,7.74,.16],[4.98,7.49,.18],[-4.69,4.81,.24],[4.69,4.81,.24]];
+const probes = pockets.map(([x,y]) => new Ray(new Vector3(WEST-3,y,AXIS+x), new Vector3(1,0,0)));
+const depth = probes.map(() => Infinity);
+const a = new Vector3(), b = new Vector3(), c = new Vector3(), hit = new Vector3();
+for (const piece of pieces) for (const m of piece.places) for (const {pos} of piece.parts) {
+  for (let j=0;j<pos.length;j+=9) {
+    a.fromArray(pos,j).applyMatrix4(m);
+    b.fromArray(pos,j+3).applyMatrix4(m);
+    c.fromArray(pos,j+6).applyMatrix4(m);
+    if (Math.min(a.x,b.x,c.x)>WEST-1.45 || Math.min(a.y,b.y,c.y)>8 || Math.max(a.y,b.y,c.y)<4.4) continue;
+    for (const [i,ray] of probes.entries()) if (ray.intersectTriangle(a,b,c,false,hit))
+      depth[i] = Math.min(depth[i],hit.x-WEST+1.75);
+  }
+}
+for (const [i,d] of depth.entries()) assert.ok(Math.abs(d-pockets[i][2])<.003, 'porch recess '+i+' depth '+d);
 // The folded copper extends past each stone. Check the projected edges,
 // including the thickness of the turned lips, where neighbouring roofs meet.
 const covers = stones.filter(s=>s.bay===2 && s.id!==180).map(stone=>{
@@ -24,6 +41,15 @@ const covers = stones.filter(s=>s.bay===2 && s.id!==180).map(stone=>{
   const edges: number[][] = [];
   for (const part of kit.taken('front').pieces[0].parts) {
     const p = part.pos;
+    if (stone.id===78) {
+      let front=0, lip=-Infinity, chase=-Infinity;
+      for (let j=0;j<p.length;j+=3) {
+        front=Math.max(front,p[j+2]);
+        if (p[j+2]>.5) lip=Math.max(lip,p[j+1]);
+        if (p[j+2]<.03) chase=Math.max(chase,p[j+1]);
+      }
+      assert.ok(front>.5 && lip-chase>.14, 'bell hood must flare above the crown');
+    }
     for (let i=0;i<p.length;i+=9) for (let j=0;j<9;j+=3) {
       const a=i+j, b=i+(j+3)%9;
       edges.push([p[a],p[a+1],p[b],p[b+1]]);
