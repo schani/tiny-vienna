@@ -799,22 +799,25 @@ function wing(p: Part, g: Glass, lamp: Part, dir: 1 | -1) {
 
   // stone plinth, a scrolled pier before every rib, the big vase at the pavilion
   const [w0, w1] = span(pavilionEdge, HALL - HALL_END);
+  // The darker compact stone underneath the clear lights also forms
+  // the draughts around the cellar vents and the bed for the coping.
+  const baseStone = 'limestone#c5bfb1', coping = 'limestone#d7d1c5';
   for (const [a, b] of [span(-66.9, -52.6), span(-49.2, HALL - HALL_END)]) {
-    p.box(STONE, a, b, 0, 0.85, 2.4, 3.35);
-    p.box(STONE, a, b, 0.85, 0.97, 2.4, 3.45);
+    p.box(baseStone, a, b, 0, 0.85, 2.4, 3.35);
+    p.box(coping, a, b, 0.85, 0.97, 2.4, 3.45);
     for (let x = a + 1.8; x < b - 0.65; x += 4.33) {
       p.flat(BLACK, x - 0.38, x + 0.38, 0.38, 0.77, 3.36);
       for (const j of range(6)) p.box(IRON_DARK, x - 0.38, x + 0.38, 0.39 + 0.065 * j, 0.415 + 0.065 * j, 3.36, 3.4);
     }
-    p.box(ROUGH, a, b, 0, 0.32, 3.35, 3.75);
+    p.box(baseStone, a, b, 0, 0.32, 3.35, 3.75);
   }
   for (const u of ribs.slice(1)) {
     const x = X(u);
-    p.box(STONE, x - 0.42, x + 0.42, 0, 1.15, 3.3, 4.0);
-    p.box(ROUGH, x - 0.52, x + 0.52, 1.15, 1.35, 3.2, 4.1);
+    p.box(baseStone, x - 0.42, x + 0.42, 0, 1.15, 3.3, 4.0);
+    p.box(coping, x - 0.52, x + 0.52, 1.15, 1.35, 3.2, 4.1);
     for (const s of [-1, 1]) {
       const o: Pt2[] = [[x + s * 0.42, 0], [x + s * 1.3, 0], [x + s * 1.2, 0.3], [x + s * 0.8, 0.5], [x + s * 0.55, 0.8], [x + s * 0.42, 1.15]];
-      p.prism(STONE, s > 0 ? o : o.reverse(), 3.4, 3.85);
+      p.prism(baseStone, s > 0 ? o : o.reverse(), 3.4, 3.85);
     }
   }
   const vx = X(-66.2);
@@ -1575,17 +1578,22 @@ function cafe(p: Part) {
   const steel = 'metal#99978e';
   const furniture = new Part();
   for (const { x, z, k, chairs } of tables) {
-    const chair = ['#d9d4c2', '#b9b6a3', '#b3ad96'][k % 3];
-    furniture.lathe('#e6e3da', [[0, 0.71], [0.46, 0.71], [0.46, 0.75], [0.45, 0.76], [0, 0.76]], x, z, 16);
+    const chair = ['oak#c48d58', 'oak#ba7f4b', 'oak#d1a06a'][k % 3];
+    furniture.lathe('oak#cb955d', [[0, 0.714], [0.452, 0.714], [0.452, 0.76], [0, 0.76]], x, z, 24);
+    furniture.lathe('metal#bca989', [[0.45, 0.714], [0.461, 0.722], [0.461, 0.754], [0.451, 0.76]], x, z, 24);
     furniture.lathe(steel, [[0.28, 0], [0.28, 0.03], [0.055, 0.08], [0.044, 0.72]], x, z, 10);
     for (const seat of chairs) {
       const q = new Part();
-      q.box(chair, -0.22, 0.22, 0.426, 0.46, -0.22, 0.2, true);
+      for (let n = 0; n < 4; n++) {
+        const start = -0.22 + n * 0.106;
+        q.box(chair, -0.22, 0.22, 0.433, 0.46, start, start + 0.098, true);
+      }
       for (const s of [-1, 1]) {
         const u = s * 0.222;
         q.limb(steel, [u, 0, 0.25], [u, 0.45, 0.15], 0.018, 0.018, 5);
         q.limb(steel, [u, 0, -0.24], [u, 0.65, -0.14], 0.018, 0.018, 5);
-        q.limb(steel, [u, 0.65, -0.15], [u, 0.65, 0.195], 0.018, 0.018, 5);
+        q.limb(steel, [u, 0.65, -0.15], [u, 0.65, 0.195], 0.016, 0.016, 6);
+        q.box(chair, u - 0.022, u + 0.022, 0.657, 0.674, -0.15, 0.172, true);
         q.limb(steel, [u, 0.44, 0.15], [u, 0.88, 0.24], 0.018, 0.018, 5);
       }
       for (const y of [0.56, 0.67, 0.78]) {
