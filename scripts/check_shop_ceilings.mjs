@@ -24,7 +24,7 @@ void main() {
   vec2 size=vec2(width,2.45+.25*float(sampleNo/16));
   bool empty=true;
   ${part('  sGoods = code &','\n}')}
-  ${part('  sSeed = vShop.z;', '  vec3 into =')}
+  ${part('  sSeed = abs(vShop.z);', '  vec3 into =')}
   vec2 uv=(vec2(int(gl_FragCoord.x)%16,int(gl_FragCoord.x)/16)+.5)/16.;
   vec3 p=vec3(uv.x*sBox.x,1.65,uv.y*sBox.z);
   vec3 lamp=sLampAt(p);

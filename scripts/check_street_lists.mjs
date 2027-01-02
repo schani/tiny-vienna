@@ -2,16 +2,17 @@
 // Compare the ordered candidates, including every bit of every distance,
 // against a new traversal after each step, turn, arrival and eviction.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { transformSync, stop } from 'esbuild';
+import { fileURLToPath } from 'node:url';
+import { buildSync, stop } from 'esbuild';
 import * as THREE from 'three';
 import { NEAR, beyondPlane, closeShape, coarsePiece, cornerReach, streetFocal } from '../src/render/streetView.ts';
 
 function load(name) {
-  const src = readFileSync(new URL('../src/render/' + name + '.ts', import.meta.url), 'utf8').replace("import * as THREE from 'three';", '');
-  const { code } = transformSync(src, { loader: 'ts', format: 'cjs' });
-  const module = {};
-  new Function('module', 'THREE', code)(module, THREE);
+  // Bundled, because the tiles now read the list of through ways.
+  const file = fileURLToPath(new URL('../src/render/' + name + '.ts', import.meta.url));
+  const code = buildSync({ entryPoints: [file], bundle: true, write: false, format: 'cjs', external: ['three'], logLevel: 'silent' }).outputFiles[0].text;
+  const module = { exports: {} };
+  new Function('module', 'exports', 'require', code)(module, module.exports, () => THREE);
   return module.exports;
 }
 
