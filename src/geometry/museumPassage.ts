@@ -12,8 +12,8 @@ export function museumFront(p: Part, a: number, b: number, top: number) {
   const w = b - a, h = 4.86;
   const arches = [0.231, 0.76].map((t) => ({ x: a + w * t, w: w * 0.307, lo: 0.075, hi: 4.02, arch: true }));
   p.box(dark, a, b, 0, h, -0.02, 0.095, true);
-  p.wall('sash#b8ccc2', a, b, 0, h, arches, 0.621, 0.059);
-  p.flat('clear#9fbfb6', a, b, 0.08, h, 0.63);
+  p.wall('sash#d0d5c7', a, b, 0, h, arches, 0.621, 0.059);
+  p.flat('clear#bdc4b8', a, b, 0.08, h, 0.63);
   for (const [i, arch] of arches.entries()) {
     const r = arch.w / 2, x = arch.x, y = arch.hi - r;
     p.pane(arch, 0.36, dark, 1, 0, 0.056, i ? '#354343' : '#4b605e');

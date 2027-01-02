@@ -828,7 +828,7 @@ export const arcade = (long: number, axes: number[], names: Record<number, strin
   });
   for (const i of gates) {
     const open = ways.some((way) => way.finish === 'zwettl');
-    const x = axes[i], h = 1.25, c = 3.7, wood = open ? (i === 7 ? 'sash#ab683e' : 'sash#684636') : 'sash#3d2c24';
+    const x = axes[i], h = 1.25, c = 3.7, wood = open ? (i === 7 ? 'sash#936641' : 'sash#70503c') : 'sash#3d2c24';
     // the arch lies in a square surround of the same stone
     const o: Win = { x, w: h * 2, lo: 0, hi: c + h, arch: true }, e = 1.8, high = 5.2, f = z + 0.12;
     p.wall(brown, x - e, x + e, 0, high, [o], f, 0.2);
