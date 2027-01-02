@@ -231,6 +231,16 @@ function doors(p: Part, g: Glass, x: number, z: number, y: number, width: number
       for (const h of [0.92, 1.26]) q.limb('metal#aa8a50', [x, h, 0], [x, h, side * 0.11], 0.025, 0.02, 8);
       q.limb('metal#c1a06c', [x, 0.91, side * 0.11], [x, 1.27, side * 0.11], 0.022, 0.022, 8);
     }
+    if (x === HALL) {
+      const ivory = 'metal#' + INSIDE_IRON.toString(16).padStart(6, '0');
+      for (let i = 0; i < q.tint.length; i++) if (q.tint[i] === IRON) q.tint[i] = ivory;
+      // Oval pull plates on the two sides of the open leaf.
+      for (const face of [-1, 1]) {
+        const point = (j: number): V3 => [w - 0.12 + 0.058 * Math.cos(j * Math.PI / 12),
+          1.09 + 0.123 * Math.sin(j * Math.PI / 12), 0.049 * face];
+        for (let j = 0; j < 24; j++) q.tri('metal#bd9258', [w - 0.12, 1.09, 0.064 * face], point(j), point(j + face));
+      }
+    }
     const angle = -Math.PI / 2;
     p.add(q, x + s * w, y, z, angle);
     g.add(pane, x + s * w, y, z, angle);
@@ -549,7 +559,34 @@ function butterflyCove(p: Part, g: Glass, a: number, b: number, ribs: number[]) 
   const base = BACK + 0.35;
   const profile: Pt2[] = [[base, 7.08], [-9.39, 7.46], [-9.21, 7.98], [-8.88, 8.5],
     [-8.4, 9.05], [-7.75, 9.59], [-6.96, 10.07], [-5.97, 10.52], [RIDGE[0], RIDGE[1] - 0.15]];
-  strap(p, PLASTER, a, b, profile, 0.064, -0.064);
+  // The mitred ends are shaded by the transverse wall. Build a narrow
+  // strip on each side of every rib to keep the plaster shadows local.
+  const stations = [a, ...ribs, b];
+  for (let i = 1; i < stations.length; i++) {
+    const l = stations[i - 1], r = stations[i], inset = i === 1 || i === stations.length - 1 ? 0.24 : 0.14;
+    const stops = [l, l + inset, r - inset, r];
+    for (let k = 1; k < profile.length; k++) {
+      const [z, y] = profile[k - 1], [v, h] = profile[k];
+      for (let j = 1; j <= 3; j++) {
+        const x = stops[j - 1], u = stops[j], dust = (j === 2 ? 1 : 0.82) * (k === 1 || k === 8 ? 0.83 : 1);
+        p.quad(PLASTER, [x, y, z], [u, y, z], [u, h, v], [x, h, v], dust);
+      }
+    }
+  }
+  p.run([[a, base], [b, base]], [[0, 6.861], [0.036, 6.88], [0.047, 6.913], [0.069, 6.929],
+    [0.073, 6.96], [0.06, 6.972], [0.066, 6.99], [0.103, 7.016], [0.108, 7.062], [0.082, 7.09], [0.04, 7.13]], '#e4dfd3');
+  p.flat('#8d887f', a, b, 6.848, 6.868, base + 0.004);
+  p.detail(0.006, () => {
+    for (let i = 0; i < 17; i++) {
+      let x = a + (i + 0.4) * (b - a) / 17, y = 6.85;
+      for (let j = 0; j < 7; j++) {
+        const u = x + 0.046 * Math.sin(4.32 * j + i * 7.25), h = y - 0.044 - 0.022 * Math.cos(i + j);
+        p.quad('#91877a', [u, h, base + 0.003], [u + 0.003, h, base + 0.003],
+          [x + 0.003, y, base + 0.003], [x, y, base + 0.003]);
+        x = u; y = h;
+      }
+    }
+  });
   p.box(PLASTER, a, b, 7.015, 7.105, base, base + 0.091, true);
   p.box(PLASTER, a, b, 6.957, 7.019, base, base + 0.047, true);
   const trim = '#ece7dd';
@@ -558,7 +595,6 @@ function butterflyCove(p: Part, g: Glass, a: number, b: number, ribs: number[]) 
     p.box(trim, x - 0.138, x + 0.138, 6.87, 6.97, base, base + 0.085, true);
     p.limb(trim, [x, 6.56, base], [x, 6.87, base], 0.028, 0.093, 8);
   }
-  const stations = [a, ...ribs, b];
   p.detail(0.075, () => {
     for (let i = 1; i < stations.length; i++) {
       const l = stations[i - 1], r = stations[i];
@@ -586,7 +622,16 @@ function butterflyCove(p: Part, g: Glass, a: number, b: number, ribs: number[]) 
     const x = side < 0 ? a + 0.056 : b - 0.056;
     const q = new Part(), pane = new Glass();
     const r = 0.88, y = 6.94, sill = 4.71;
-    q.flat(PLASTER, -1.37, 1.37, sill - 0.13, 8.25, 0);
+    // Close the triangular spandrel all the way to the curved plaster
+    // lining, rather than stopping at the level of the window head.
+    for (let k = 1; k < profile.length; k++) {
+      const [z, y] = profile[k - 1], [v, h] = profile[k];
+      const l = (z + 7.86) * side, r = (v + 7.86) * side;
+      const y0 = k <= 5 ? sill - 0.13 : 8.35;
+      const ring: V3[] = [[l, y0, 0], [r, y0, 0], [r, h, 0], [l, y, 0]];
+      if (side < 0) ring.reverse();
+      q.quad(PLASTER, ring[0], ring[1], ring[2], ring[3], 0.81);
+    }
     q.flat('#3e3b36', -r, r, sill, y, 0.015);
     q.arc('#3e3b36', 0, y, 0, r, 0.012, 0.015, 0, Math.PI, 18);
     q.arc(trim, 0, y, r, r + 0.105, 0, 0.12, 0, Math.PI, 18);
@@ -977,7 +1022,23 @@ function palm(p: Part, x: number, y: number, z: number, h: number, seed: number)
 
 function tubPalm(p: Part, x: number, z: number, seed: number) {
   p.lathe('#8a5b41', [[0.3, 0], [0.42, 0.6], [0.36, 0.6], [0, 0.55]], x, z, 20);
-  palm(p, x, 0.5, z, 1.1, seed);
+  // A feather palm at the portal. Individual leaflets leave the panes
+  // of the open door clear when seen from the mezzanine.
+  p.limb('#66523e', [x, 0.51, z], [x, 1.39, z], 0.092, 0.056, 9);
+  for (const i of range(10)) {
+    const angle = seed + i * 2.4, c = Math.cos(angle), s = Math.sin(angle);
+    const at = (t: number, d: number): V3 => [x + c * 0.96 * t - s * d,
+      1.39 + t * (1.39 - 0.18 * (i % 4)) - 1.1 * t * t - Math.abs(d) * 0.65, z + s * 0.96 * t + c * d];
+    const m = i % 2 ? '#516636' : '#354c2b';
+    for (let j = 0; j < 8; j++) {
+      const t = j / 8, u = at(t, 0), v = at(t + 0.125, 0);
+      p.limb(m, u, v, 0.011, 0.008, 3);
+      if (j) for (const side of [-1, 1]) {
+        const w = at(t + 0.22, side * 0.22 * Math.sin(t * Math.PI));
+        p.tri(m, u, v, w); p.tri(m, v, u, w, 0.72);
+      }
+    }
+  }
 }
 
 // ---------------------------------------------------------------- the hall
