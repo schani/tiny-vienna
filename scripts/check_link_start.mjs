@@ -1,5 +1,6 @@
 // Opens the page by link right in front of the cathedral and looks at the very frame in which the loading screen goes:
 // the cathedral must stand in it. Version 104 showed its statues hanging in the air for seconds, and no console error said so.
+// All houses in view must stand as well: in the first trial of 105 one was a bare block for some seconds.
 // Usage: node scripts/check_link_start.mjs <url> [folder for pictures]
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(process.env.PLAYWRIGHT ?? '/home/schani/Work/neon-shoal/')('playwright-core');
@@ -20,14 +21,14 @@ try {
     await p.addInitScript(() => {
       const t0 = performance.now(), look = () => {
         const T = window.__tinyWien, f = T?.stage?.facade ?? T?.facade;
-        if (document.body && !document.body.classList.contains('loading') && T?.walk?.on) { window.__start = { after: Math.round(performance.now() - t0), facade: f?.state ?? 'unknown' }; return; }
+        if (document.body && !document.body.classList.contains('loading') && T?.walk?.on) { window.__start = { after: Math.round(performance.now() - t0), facade: f?.state ?? 'unknown', houses: T.sections.stands() }; return; }
         requestAnimationFrame(look);
       };
       requestAnimationFrame(look);
     });
     await p.goto(url + link, { waitUntil: 'commit' });
     await p.waitForFunction(() => window.__start, null, { timeout: 85000 });
-    const s = await p.evaluate(() => window.__start), ok = s.facade === 'ready' && !said.length;
+    const s = await p.evaluate(() => window.__start), ok = s.facade === 'ready' && s.houses && !said.length;
     if (out) await p.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 80 });
     console.log(ok ? 'ok   ' : 'FAULT', name, JSON.stringify(s), [...new Set(said)].join(' | '));
     if (!ok) bad++;

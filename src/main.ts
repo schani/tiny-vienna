@@ -1601,12 +1601,13 @@ async function init() {
       const now = performance.now();
       // Let distant detail miss the usual deadline. Give foreground
       // scans time to finish too, with a fail-safe for offline assets.
+      // On foot the houses in view must stand: since the squares are smaller, one of them stood there as a bare block for some seconds.
       const late = now - holdStart > 10000 || now - initAt > 17000;
       // Whoever opens the page in front of the cathedral must not see its
       // statues hang in the air: the city has no other walls for it there.
       // Nothing opens before it stands; a minute is for assets that never come.
       const standing = !walking || street!.indoors.holds(street!.walk.camera.position) || !street!.facade.wanted(street!.walk.camera.position) || street!.facade.ready;
-      if ((standing && (nearDrawn >= 2 || (late && (!walking || citizensNearReady(true))) || now - holdStart > 25000)) || now - holdStart > 60000) {
+      if ((standing && (nearDrawn >= 2 || (late && (!walking || (sections.stands() && citizensNearReady(true)))) || now - holdStart > 25000)) || now - holdStart > 60000) {
         loading.open(clearAround(controller.state, sections.missing()));
         releaseBackground();
       }

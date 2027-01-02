@@ -242,6 +242,8 @@ async function loadCast(base: string): Promise<void> {
     offset += vertices * 16;
     const idx = new THREE.BufferAttribute(new Uint16Array(buf.slice(offset, offset + count * 2)), 1);
     g.setIndex(idx);
+    // the renderer asks for the sphere in the same step, right after the upload: without it there it looks for corners that are gone
+    g.computeBoundingSphere();
     release(g.getAttribute('position'));
     release(idx);
     offset += count * 2;
