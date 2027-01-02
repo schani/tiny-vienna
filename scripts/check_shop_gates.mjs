@@ -74,3 +74,5 @@ try {
 } finally {
   rmSync(tmp, { recursive: true, force: true });
 }
+// The offline canvas and geometry bundle retain workers after the last front.
+process.exit(0);
