@@ -1,3 +1,4 @@
+import { sit, type Footrest } from './roomSeat';
 import * as THREE from 'three';
 import { edgeDepth, GROWTH, OUTLINE_BOX } from '../../outline';
 import { breath, due } from '../../render/breath';
@@ -134,6 +135,7 @@ export type StaticKind = 'driver' | 'sitter' | 'musician' | 'person';
 /** Coordinates and floor in world space. Indoor visitors share the city's
  * body and clothing pools, but a roof keeps the rain out. */
 export interface RoomGuest {
+  footrest?: Footrest;
   x: number; z: number; yaw: number; floor: number; seat: number;
   way?: [number, number][];
   outside: boolean; staff: boolean; present: (hour:number) => boolean;
@@ -625,8 +627,7 @@ export async function buildCrowd(T: TrafficData, grid: WalkGrid, total: number, 
     ag.room = guest;
     ag.w.y = guest.floor - street(guest.x, guest.z);
     if (guest.seat) {
-      ag.w.seat = guest.seat + .105;
-      ag.w.legsOut = .36 + R() * .09;
+      sit(ag.w, guest.seat, guest.footrest, R());
       ag.guest = true;
     }
     dress(ag);

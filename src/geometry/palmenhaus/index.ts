@@ -46,6 +46,7 @@ export function palmenhaus(renderer: THREE.WebGLRenderer, base: number, living: 
         z,
         yaw: p.az + TURN,
         seat: seated ? p.y - floor : 0,
+        footrest: p.footrest,
         floor: origin + floor,
         way: p.way?.map(toWorld),
         outside: name === 'exterior',

@@ -1,3 +1,5 @@
+import type { Place } from '../types';
+
 /** Ohmann's middle hall. Dimensions from terrace.ts and the measured envelope in
  * heroes/palmenhaus.ts. Within this file x=0 is the door, z increases gardenwards.
  * Furniture is estimated from https://www.palmenhaus.at/impressionen/ (F21 a01,
@@ -18,7 +20,8 @@ export const trees = [
   [-2.7, -0.65],
   [2.7, -0.65],
 ];
-export type Spot = { x: number; y: number; z: number; az: number; kind: string };
+export type Spot = Place;
+export const stoolZ = -5.24, footrest = { height: 0.37, forward: 0.45 };
 export const seats: Spot[] = [],
   posts: Spot[] = [];
 export const tables: { x: number; z: number; w: number; d: number; round: boolean }[] = [];
@@ -36,6 +39,7 @@ function seat(x: number, z: number, side: number, kind = 'chair') {
     z,
     az: (side === 1 ? 0 : Math.PI) + yaw,
     kind,
+    footrest: kind === 'stool' ? footrest : undefined,
   });
   if (kind !== 'bench') block(x, z, Math.abs(x) > 10 && z > 0 ? 0.57 : 0.5, 0.56);
 }
@@ -111,7 +115,7 @@ block(-15.422, 2.018, 0.694, 3.39);
 block(0, -6.22, 16.9, 0.86);
 block(0, -8.93, 18.3, 1.58);
 block(12.19, -8.48, 6.85, 1.87);
-for (let i = 0; i < 18; i++) seat(-6.97 + i * 0.82, -5.24, -1, 'stool');
+for (let i = 0; i < 18; i++) seat(-6.97 + i * 0.82, stoolZ, -1, 'stool');
 for (const x of [-6.2, -2.6, 1.4, 5.9]) posts.push({ x: centre + x, y: floor, z: -7.36, az: 0, kind: 'bartender' });
 for (const x of [-9.6, 0, 9.6]) posts.push({ x: centre + x, y: floor, z: -3.62, az: Math.PI, kind: 'waiter' });
 /** The service aisle behind the bar is not a public shortcut. The shell tests

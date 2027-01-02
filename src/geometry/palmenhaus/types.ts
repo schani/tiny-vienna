@@ -1,3 +1,4 @@
+import type { Footrest } from '../life/roomSeat';
 import type * as THREE from 'three';
 
 /** All positions in terrace.ts metres, y includes the finished floor. */
@@ -11,6 +12,7 @@ export interface Context {
   checkpoint: () => Promise<void>;
 }
 export interface Place {
+  footrest?: Footrest;
   x: number;
   y: number;
   z: number;
