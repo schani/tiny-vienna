@@ -1558,7 +1558,7 @@ ${WATER_SURFACE}
     float pores = ( 1. - smoothstep( .003, .009, gPixel ) ) * smoothstep( .68, .97, fleck );
     float crust = smoothstep( .62, .96, trace - .25 * gN.y + .23 * pores );
     diffuseColor.rgb *= 1. - ( 1. - smoothstep( .011, .028, gPixel ) ) *
-      ( .53 * pores + .38 * crust + .06 * trace );
+      ( .37 * pores + .31 * crust + .041 * trace );
   }
 #endif
 #ifdef G_CASEMENT

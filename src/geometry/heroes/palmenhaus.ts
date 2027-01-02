@@ -954,8 +954,8 @@ function eastUrn(p: Part, x: number) {
     const hues = ['#d2c6aa', '#6b6254', '#b7ac96', '#948977', '#ded6c8'];
     for (let j = 0; j < 480; j++) {
       const t = (j * 0.618034) % 1, [u, v] = kerb(t, 0.21);
-      const h = 1.45 + (v - 1.45) * ((j * 0.414214) % 1);
-      const w = 0.017 + 0.01 * Math.sin(j * 78);
+      const h = 1.45 + (v - 1.45) * ((Math.sin(j * 58.21) * 567.2 + 568) % 1);
+      const w = 0.031 + 0.014 * Math.sin(j * 78);
       const tip: V3 = [u + 0.005, 0.162 + w, h];
       const a: V3 = [u - w, 0.16, h + w], b: V3 = [u + w, 0.16, h], c: V3 = [u - w, 0.16, h - w];
       p.tri(hues[j % 5], a, b, tip);
@@ -1001,7 +1001,7 @@ function eastUrn(p: Part, x: number) {
         const streak = 0.5 + 0.5 * Math.sin(13 * Math.floor(i / 6) + 1.7);
         const run = groove && j < 8 && j > 1 + 3 * streak;
         const stain = run ? 0.19 + 0.58 * streak : j === 8 ? 0.37 : j < 4 ? 0.79 : 1;
-        p.quad(run ? 'limestone#928f82' : STONE, point(i, j - 1), point(i + 1, j - 1),
+        p.quad(run ? 'limestone#ada99e' : STONE, point(i, j - 1), point(i + 1, j - 1),
           point(i + 1, j), point(i, j), stain);
       }
   });
